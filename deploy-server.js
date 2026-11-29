@@ -23679,6 +23679,13 @@ async function handler(req, res) {
     }
 
 
+    if (pathname === "/api/admin/sales-document-sequence" && req.method === "GET") {
+      const hasBearer = /^Bearer\s+\S+/i.test(String(req.headers.authorization || ""));
+      const admin = hasBearer ? await azAdminIdentityFromRequest(req, parsed) : null;
+      const allowed = Boolean(admin?.isAdmin && admin.authMethod !== "api-secret");
+      return send(res, allowed ? 200 : 403, JSON.stringify({ok:allowed}), "application/json", {"Cache-Control":"no-store"});
+    }
+
     if (pathname === "/api/admin/sales-document-sequence" && req.method === "POST") {
       try {
         const adminIdentity = await azAdminIdentityFromRequest(req, parsed);

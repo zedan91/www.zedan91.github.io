@@ -1,7 +1,7 @@
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
-import { getFirestore, collection, doc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
+import { getFirestore, collection, doc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
 
 const firebaseConfig={apiKey:'AIzaSyDuf03esBSpddXAOwuP-uOmHVRp54pZyr8',authDomain:'azobss.firebaseapp.com',projectId:'azobss',storageBucket:'azobss.firebasestorage.app',messagingSenderId:'159277716405',appId:'1:159277716405:web:17d8924b6b6380e2b77ffc'};
 const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
@@ -1026,9 +1026,9 @@ async function freshManualRows(){
   const snap=await getDocs(query(collection(db,'receipts'),limit(FIRESTORE_LIST_LIMIT)));const rows=[];
   snap.forEach(d=>{const data=d.data()||{};if(String(data.source||'')===MANUAL_SOURCE)rows.push(normalizeManual(d.id,data))});return rows;
 }
-async function reserveGlobalDocumentPair(dateMs=Date.now()){
+async function reserveGlobalDocumentPair(dateMs=Date.now(),headers){
   const response=await fetch(BACKEND+'/api/admin/sales-document-sequence',{
-    method:'POST',headers:await adminBackendHeaders(),body:JSON.stringify({action:'reserve',dateMs:Number(dateMs||Date.now())}),cache:'no-store'
+    method:'POST',headers:headers||await adminBackendHeaders(),body:JSON.stringify({action:'reserve',dateMs:Number(dateMs||Date.now())}),cache:'no-store'
   });
   const text=await response.text();let data={};try{data=JSON.parse(text)}catch(_e){}
   if(!response.ok||data.ok===false||!data.invoiceNo||!data.receiptNo)throw new Error(data.error||`Sales sequence HTTP ${response.status}`);
@@ -2107,6 +2107,7 @@ function serviceBookingInvoicePrefill(booking={}){
   const notes=[device?`Peranti: ${device}`:'',booking.deviceSerial?`Serial: ${booking.deviceSerial}`:'',issueText?`Masalah: ${issueText}`:'',booking.problemDetails?`Catatan: ${booking.problemDetails}`:'',booking.extraRequests?`Permintaan tambahan: ${booking.extraRequests}`:'',`Anggaran asal: ${booking.estimateDisplay||money(booking.estimatedMinimum||0)}`,booking.serviceMethod?`Cara serahan: ${booking.serviceMethod}`:''].filter(Boolean).join('\n');
   return {status:'pending',paymentMethod:'Maybank',saleDateMs:bookingCreatedMs,invoiceDateMs:bookingCreatedMs,saleDateTime:localDateTimeInput(bookingCreatedMs),createdAtMs:bookingCreatedMs,customerName:booking.customerName||'',customerPhone:booking.customerPhone||'',customerEmail:booking.customerEmail||'',customerAddress:[booking.floorUnit,booking.fullAddress||booking.customerArea].filter(Boolean).join(', '),items,discount,shippingCharge:0,shippingCost:0,paymentFee:0,commission:0,otherCost:0,notes,sourceBookingId:bookingId,sourceBookingSnapshot:{device,estimateDisplay:booking.estimateDisplay||'',finalPrice,bookingCreatedMs}};
 }
+if(el('salesreceipts')){
 window.azSalesReceiptsOpenFromServiceBooking=function(booking={}){bind();openForm(serviceBookingInvoicePrefill(booking));};
 window.azSalesReceiptsOpenServiceInvoice=async function(invoiceDocId=''){
   bind();await loadData();const id=String(invoiceDocId||'').trim();const row=manualRows.find(item=>String(item.docId||item.id)===id);
@@ -2155,8 +2156,70 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else queueSalesReceiptsAutoLoad();
 onAuthStateChanged(auth,user=>{if(user){startManualReceiptPaymentWatch();queueSalesReceiptsAutoLoad()}});
 const salesReceiptsSection=el('salesreceipts');
-if(salesReceiptsSection){
   new MutationObserver(()=>{
     if(salesReceiptsSection.classList.contains('active'))queueSalesReceiptsAutoLoad();
   }).observe(salesReceiptsSection,{attributes:true,attributeFilter:['class']});
 }
+
+export function observeCounterAdmin(callback){
+  let generation=0;
+  const unsubscribe=onAuthStateChanged(auth,async user=>{
+    const check=++generation;
+    callback({state:user?'checking':'signed-out'});
+    if(!user)return;
+    try{
+      const response=await fetch(BACKEND+'/api/admin/sales-document-sequence',{
+        headers:{Authorization:'Bearer '+await user.getIdToken()},cache:'no-store',
+        signal:AbortSignal.timeout(45000)
+      });
+      if(check!==generation)return;
+      if(response.status===401||response.status===403)return callback({state:'denied'});
+      const data=await response.json();
+      if(check===generation)callback(response.ok&&data.ok===true?{state:'ready',user}:{state:'unavailable'});
+    }catch{if(check===generation)callback({state:'unavailable'});}
+  },()=>callback({state:'unavailable'}));
+  return ()=>{generation++;unsubscribe();};
+}
+
+export async function saveCounterDocument(user,draft,attempt){
+  if(!user||auth.currentUser?.uid!==user.uid)throw new Error('Sesi admin sudah tamat.');
+  const kind=draft.kind;
+  const isInvoice=kind==='invoice';
+  const status=isInvoice?'pending':'quote-draft';
+  const paymentMethod=isInvoice?draft.paymentMethod:'Not Applicable';
+  const totals=manualCalc(draft.items,draft);
+  if(!attempt.number){
+    const headers={'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()};
+    const reserved=await reserveGlobalDocumentPair(attempt.dateMs,headers);
+    attempt.number=isInvoice?reserved.invoiceNo:deriveQuotationNo(reserved.invoiceNo);
+  }
+  if(auth.currentUser?.uid!==user.uid)throw new Error('Sesi admin sudah tamat.');
+  const categories=[...new Set(totals.items.map(item=>item.category))];
+  const payload={
+    ...totals,source:MANUAL_SOURCE,uid:user.uid,createdByUid:user.uid,createdByEmail:user.email||'',
+    documentType:kind,documentNo:attempt.number,quotationNo:isInvoice?'':attempt.number,
+    invoiceNo:isInvoice?attempt.number:'',receiptNo:'',status,paymentMethod,paymentRecognized:false,
+    quotationDateMs:isInvoice?0:attempt.dateMs,
+    invoiceDateMs:isInvoice?attempt.dateMs:0,quotationValidUntil:isInvoice?'':draft.dueDate,
+    dueDate:isInvoice?draft.dueDate:'',customerName:draft.customerName,customerPhone:draft.customerPhone,
+    customerEmail:draft.customerEmail,customerAddress:draft.customerAddress,customerType:'individual',
+    notes:draft.notes,categories,category:categories.length===1?categories[0]:'mixed',
+    saleDate:localDateInput(attempt.dateMs),
+    saleDateTime:localDateTimeInput(attempt.dateMs),dateTimeVersion:1461,saleDateMs:attempt.dateMs,
+    amountDue:isInvoice?totals.gross:0,paidGross:0,recognizedTotalCost:0,recognizedProfit:0,
+    createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdAtMs:attempt.dateMs,updatedAtMs:attempt.dateMs
+  };
+  const ref=doc(db,'receipts',attempt.id);
+  const saved=await runTransaction(db,async transaction=>{
+    const current=await transaction.get(ref);
+    if(current.exists()){
+      const existing=current.data();
+      if(existing.createdByUid!==user.uid||existing.documentNo!==attempt.number)throw new Error('Rujukan dokumen tidak sepadan.');
+      return existing;
+    }
+    transaction.set(ref,payload);
+    return payload;
+  });
+  return normalizeManual(attempt.id,saved);
+}
+export {manualCalc as calculateCounterSale,createDocumentFile,createDocumentTemporary,documentShareText,normalizeWhatsAppPhone};
