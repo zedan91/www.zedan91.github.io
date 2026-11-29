@@ -1,7 +1,7 @@
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
-import { getFirestore, collection, doc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
+import { getFirestore, collection, doc, getDocs, getDocFromServer, addDoc, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
 
 const firebaseConfig={apiKey:'AIzaSyDuf03esBSpddXAOwuP-uOmHVRp54pZyr8',authDomain:'azobss.firebaseapp.com',projectId:'azobss',storageBucket:'azobss.firebasestorage.app',messagingSenderId:'159277716405',appId:'1:159277716405:web:17d8924b6b6380e2b77ffc'};
 const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
@@ -32,6 +32,8 @@ let editingQuotationNo='';
 let salesReceiptDocView='all';
 let editingSourceBookingId='';
 let editingSourceBookingSnapshot=null;
+let editingServiceNote=null;
+let savingServiceDocument=false;
 let editingMode='manual';
 let editingWebsiteRowId='';
 let editingAutoTargetKey='';
@@ -866,7 +868,7 @@ function applyFilters(){
   const f=getFilters();let rows=[...manualRows,...websiteRows];
   const from=f.from?new Date(f.from+'T00:00:00').getTime():0;const to=f.to?new Date(f.to+'T23:59:59.999').getTime():0;
   rows=rows.filter(r=>{
-    const hay=[r.documentNo,r.invoiceNo,r.receiptNo,r.customerName,r.customerEmail,r.customerPhone,r.customerAddress,r.paymentMethod,r.status,r.sourceName,...(r.items||[]).map(i=>i.name),...categoriesForRow(r)].join(' ').toLowerCase();
+    const hay=[r.documentNo,r.invoiceNo,r.receiptNo,r.customerName,r.customerEmail,r.customerPhone,r.customerAddress,r.sourceServiceIntakeReference,r.paymentMethod,r.status,r.sourceName,...(r.items||[]).map(i=>i.name),...categoriesForRow(r)].join(' ').toLowerCase();
     const statusMatch=f.status==='all'||(f.status==='paid-not-sent'?r.status==='paid'&&r.receiptSent!==true:r.status===f.status);
     const kind=documentKindForStatus(r.status);
     const viewMatch=salesReceiptDocView==='all'||(salesReceiptDocView==='quotation'?kind==='quotation':salesReceiptDocView==='invoice'?kind==='invoice':salesReceiptDocView==='receipt'?kind==='receipt':salesReceiptDocView==='pending'?['pending','deposit-paid'].includes(normalizeStatus(r.status)):salesReceiptDocView==='paid'?normalizeStatus(r.status)==='paid':true);
@@ -1234,6 +1236,14 @@ function syncFormDocumentMode(initial=false){
     if(status==='pending'&&!String(paymentSelect.value||'').trim())paymentSelect.value='Maybank';
   }
   syncManualPaymentFeeDefault();syncToyyibCustomerRequirements();configureFormMode();
+  const serviceReference=el('salesReceiptServiceNoteRef');
+  if(serviceReference){
+    serviceReference.hidden=!editingServiceNote;
+    serviceReference.textContent=editingServiceNote
+      ?'Service Note '+editingServiceNote.reference+(status==='paid'&&editingOriginalStatus!=='paid'
+        ?' · Sahkan jumlah, kaedah dan penerimaan bayaran sebelum simpan resit.':'')
+      :'';
+  }
 }
 function openForm(row=null){
   editingMode=row?.source==='website'?'website':'manual';
@@ -1242,6 +1252,9 @@ function openForm(row=null){
   editingAutoOverrideDocId=editingMode==='website'?String(row?.autoInvoiceEditDocId||autoInvoiceEditDocIdFromKey(editingAutoTargetKey)):'';
   editingDocId=editingMode==='manual'?(row?.docId||''):'';editingOriginalStatus=normalizeStatus(row?.status||'pending');editingQuotationNo=row?quotationNoForRow(row):'';editingInvoiceNo=row?invoiceNoForRow(row):'';editingReceiptNo=row?receiptNoForRow(row):'';
   editingSourceBookingId=editingMode==='manual'?String(row?.sourceBookingId||row?.bookingId||'').trim():'';editingSourceBookingSnapshot=editingMode==='manual'?(row?.sourceBookingSnapshot||null):null;
+  editingServiceNote=editingMode==='manual'&&row?.sourceServiceIntakeId
+    ?{id:row.sourceServiceIntakeId,reference:row.sourceServiceIntakeReference,existing:row.docId?row:null}
+    :null;
   const paymentSelect=el('salesReceiptPaymentMethod');
   paymentSelect.querySelector('[data-sr-existing-payment-method]')?.remove();
   const payment=String(row?.paymentMethod||(editingMode==='website'?(row?.verifiedPaymentMethod||'Other'):'Maybank'));
@@ -1268,6 +1281,9 @@ function openForm(row=null){
 }
 function openQuotationForm(){openForm({source:'manual',status:'quote-draft',customerName:'',items:[{category:'other',name:'',qty:1,unitPrice:0,unitCost:0}],paymentMethod:'Other',quotationValidUntil:''});editingDocId='';editingOriginalStatus='quote-draft';syncFormDocumentMode(true);}
 function closeForm(){
+  editingServiceNote=null;
+  const reference=el('salesReceiptServiceNoteRef');
+  if(reference){reference.hidden=true;reference.textContent='';}
   hideRegisteredCustomerSuggestions();hideCommissionStaffSuggestions();selectedCommissionStaff=null;
   el('salesReceiptDialog').hidden=true;document.body.style.overflow='';editingDocId='';editingOriginalStatus='';editingInvoiceNo='';editingReceiptNo='';editingSourceBookingId='';editingSourceBookingSnapshot=null;editingMode='manual';editingWebsiteRowId='';editingAutoTargetKey='';editingAutoOverrideDocId='';configureFormMode();
 }
@@ -1297,6 +1313,19 @@ async function syncManualInvoiceCommission(savedId,payload,c){
   try{const headers=await adminBackendHeaders();const productName=(payload.items||[]).map(i=>i.name).filter(Boolean).slice(0,3).join(' + ')||('Manual Invoice '+(payload.invoiceNo||payload.documentNo||savedId));const res=await fetch(BACKEND+'/api/admin/manual-invoice-commission',{method:'POST',headers,body:JSON.stringify({invoiceDocId:savedId,invoiceNo:payload.invoiceNo||payload.documentNo||'',paymentStatus:payload.status,saleAmount:c.gross,commissionAmount:c.commission,commissionRate:payload.commissionPercent||0,staffUsername:payload.commissionStaffUsername||'',staffUid:payload.commissionStaffUid||'',staffEmail:payload.commissionStaffEmail||'',staffRole:payload.commissionStaffRole||'',customerName:payload.customerName||'',productName,note:'Linked from Sales & Receipts manual invoice.'})});const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false)throw new Error(data.error||`HTTP ${res.status}`);return data;}catch(error){console.error('Manual invoice commission sync failed:',error);throw error;}
 }
 async function saveForm(){
+  if(!editingServiceNote)return saveSalesDocument();
+  if(savingServiceDocument)return;
+  savingServiceDocument=true;
+  const controls=['salesReceiptSave','salesReceiptDialogClose','salesReceiptCancel'].map(el);
+  controls.forEach(control=>control.disabled=true);
+  try{await saveSalesDocument();}
+  catch(error){notify('Save failed: '+error.message,true);}
+  finally{
+    savingServiceDocument=false;
+    controls.forEach(control=>control.disabled=false);
+  }
+}
+async function saveSalesDocument(){
   if(editingMode==='website')return saveWebsiteEditForm();
   const user=await waitForUser();if(!user)return notify('Admin login not ready.',true);
   const customer=String(el('salesReceiptCustomerName')?.value||'').trim();const items=collectFormItems();if(!customer)return notify('Enter customer name.',true);if(!items.length||items.some(i=>!i.name))return notify('Enter a name for every item.',true);if(items.some(i=>i.qty<=0))return notify('Quantity must be more than zero.',true);
@@ -1310,19 +1339,54 @@ async function saveForm(){
   else if(kind==='invoice')editingInvoiceNo=String(numberInput?.value||editingInvoiceNo||(editingQuotationNo?deriveInvoiceNo(editingQuotationNo):(editingReceiptNo?deriveInvoiceNo(editingReceiptNo):nextDocumentNo('invoice')))).trim();
   else editingReceiptNo=String(numberInput?.value||editingReceiptNo||(editingInvoiceNo?deriveReceiptNo(editingInvoiceNo):nextDocumentNo('receipt'))).trim();
   const c=manualCalc(items,formExtras());const commissionPercent=num(el('salesReceiptCommissionPercent')?.value);if(c.commission>0&&!selectedCommissionStaff)return notify('Pilih Staff / Manager untuk commission ini.',true);const dateRaw=el('salesReceiptSaleDate')?.value||localDateTimeInput();const saleDateMs=parseMalaysiaDateTime(dateRaw);const categories=[...new Set(c.items.map(i=>i.category))];
-  const existing=manualRows.find(r=>r.docId===editingDocId);const transitionedToPaid=status==='paid'&&editingOriginalStatus!=='paid';const transitionedToDeposit=status==='deposit-paid'&&editingOriginalStatus!=='deposit-paid';
+  const serviceNote=editingServiceNote;
+  const existing=serviceNote?.existing||manualRows.find(r=>r.docId===editingDocId);
+  const transitionedToPaid=status==='paid'&&editingOriginalStatus!=='paid';
+  const transitionedToDeposit=status==='deposit-paid'&&editingOriginalStatus!=='deposit-paid';
+  if(serviceNote&&status==='paid'&&(!editingDocId||transitionedToPaid)&&c.gross<=0){
+    return notify('Masukkan jumlah bayaran sebenar sebelum simpan resit.',true);
+  }
   await ensureUniqueManualNumbers(kind,saleDateMs,editingDocId);if(numberInput)numberInput.value=kind==='quotation'?editingQuotationNo:(kind==='invoice'?editingInvoiceNo:editingReceiptNo);
   const documentNo=kind==='quotation'?editingQuotationNo:(kind==='invoice'?editingInvoiceNo:editingReceiptNo);
   const depositPaid=status==='deposit-paid';const depositValue=depositPaid?clampMoney(c.gross*0.5):0;const requestedReceived=clampMoney(el('salesReceiptAmountReceived')?.value||existing?.paidGross||0);const paidGross=recognized?c.gross:(depositPaid?depositValue:Math.min(c.gross,requestedReceived));const payload={uid:user.uid,source:MANUAL_SOURCE,documentType:kind,documentNo,quotationNo:editingQuotationNo||'',invoiceNo:kind==='quotation'?'':(editingInvoiceNo||''),receiptNo:editingReceiptNo||'',quotationDateMs:kind==='quotation'?(num(existing?.quotationDateMs)||saleDateMs):(num(existing?.quotationDateMs)||0),quotationValidUntil:String(el('salesReceiptQuoteValidUntil')?.value||existing?.quotationValidUntil||'').slice(0,10),paymentRecognized:recognized,depositPercent:depositPaid?50:0,depositAmount:depositValue,amountDue:recognized?0:clampMoney(Math.max(0,c.gross-paidGross)),paidGross,partialPaymentAmount:paidGross,recognizedTotalCost:recognized?c.totalCost:0,recognizedProfit:recognized?c.profit:0,invoiceDateMs:num(existing?.invoiceDateMs)||(kind==='invoice'?saleDateMs:(num(existing?.saleDateMs)||saleDateMs)),customerName:customer,customerPhone:String(el('salesReceiptCustomerPhone')?.value||'').trim(),customerEmail,customerAddress:String(el('salesReceiptCustomerAddress')?.value||'').trim(),customerType:String(el('salesReceiptCustomerType')?.value||existing?.customerType||'individual'),customerTin:String(el('salesReceiptCustomerTin')?.value||'').trim(),customerIdType:String(el('salesReceiptCustomerIdType')?.value||'').trim(),customerIdNo:String(el('salesReceiptCustomerIdNo')?.value||'').trim(),customerBrn:String(el('salesReceiptCustomerIdType')?.value||'')==='BRN'?String(el('salesReceiptCustomerIdNo')?.value||'').trim():'',dueDate:String(el('salesReceiptDueDate')?.value||'').slice(0,10),paymentTerms:String(el('salesReceiptPaymentTerms')?.value||'').trim(),paymentReference:String(el('salesReceiptPaymentReference')?.value||'').trim(),status,paymentMethod:kind==='quotation'?'Not Applicable':(String(el('salesReceiptPaymentMethod')?.value||'Maybank').trim()||'Maybank'),saleDate:dateRaw.slice(0,10),saleDateTime:dateRaw,saleDateMs,dateTimeVersion:1461,items:c.items,categories,category:categories.length===1?categories[0]:'mixed',subtotal:c.subtotal,discount:c.discount,shippingCharge:c.shippingCharge,gross:c.gross,productCost:c.productCost,shippingCost:c.shippingCost,paymentFee:c.paymentFee,commission:c.commission,commissionPercent,commissionRate:commissionPercent,commissionStaffUsername:selectedCommissionStaff?.username||'',commissionStaffUid:selectedCommissionStaff?.uid||'',commissionStaffEmail:selectedCommissionStaff?.email||'',commissionStaffRole:selectedCommissionStaff?.role||'',commissionStaffName:selectedCommissionStaff?.name||'',commissionStaffPhone:selectedCommissionStaff?.phone||'',otherCost:c.otherCost,totalCost:c.totalCost,profit:c.profit,notes:String(el('salesReceiptNotes')?.value||'').trim(),showDepositTerms:el('salesReceiptShowDepositTerms')?.checked===true,sourceBookingId:editingSourceBookingId||'',sourceBookingCollection:editingSourceBookingId?'serviceBookings':'',sourceBookingLinked:Boolean(editingSourceBookingId),sourceBookingDevice:editingSourceBookingSnapshot?.device||'',updatedAt:serverTimestamp(),updatedAtMs:Date.now(),createdByUid:user.uid,createdByEmail:user.email||''};
   payload.salesFilterMaybankAccount=selectedMaybankAccount();
+  if(serviceNote){
+    payload.sourceServiceIntakeId=serviceNote.id;
+    payload.sourceServiceIntakeReference=serviceNote.reference;
+    if(existing&&isQuotationStatus(existing.status)&&kind!=='quotation'){
+      payload.quotationStatusBeforeConversion=existing.status;
+      payload.quotationConvertedAtMs=Date.now();
+    }
+  }
   if(recognized){payload.paidAtMs=num(existing?.paidAtMs)||(transitionedToPaid?Date.now():saleDateMs);if(transitionedToPaid||!editingDocId)payload.paidAt=serverTimestamp()}
   if(depositPaid){payload.depositPaidAtMs=num(existing?.depositPaidAtMs)||(transitionedToDeposit?Date.now():saleDateMs);if(transitionedToDeposit||!editingDocId)payload.depositPaidAt=serverTimestamp()}
   const wasEditing=Boolean(editingDocId);const editId=editingDocId;const btn=el('salesReceiptSave');const label=kind==='quotation'?'Quotation':(kind==='invoice'?'Invoice':'Receipt');btn.disabled=true;btn.textContent='Saving...';
   try{
     let savedId=editId;
-    if(wasEditing)await updateDoc(doc(db,'receipts',editId),payload);else{
-      const created=await addDoc(collection(db,'receipts'),{...payload,createdAt:serverTimestamp(),createdAtMs:Date.now()});
+    const createdFields={createdAt:serverTimestamp(),createdAtMs:Date.now()};
+    if(serviceNote){
+      const ref=doc(db,'receipts',editId||'service-note-'+serviceNote.id);
+      await runTransaction(db,async tx=>{
+        const snapshot=await tx.get(ref);
+        if(wasEditing){
+          const current=snapshot.exists()?snapshot.data():null;
+          if(!current||current.sourceServiceIntakeId!==serviceNote.id||current.updatedAtMs!==existing?.updatedAtMs){
+            throw new Error('Dokumen telah berubah. Buka semula melalui Service Note.');
+          }
+          tx.update(ref,payload);
+        }else{
+          if(snapshot.exists())throw new Error('Dokumen sudah wujud. Buka semula melalui Service Note.');
+          tx.set(ref,{...payload,...createdFields});
+        }
+      });
+      savedId=ref.id;
+      serviceNote.existing={...existing,...payload,docId:savedId};
+    }else if(wasEditing)await updateDoc(doc(db,'receipts',editId),payload);
+    else{
+      const created=await addDoc(collection(db,'receipts'),{...payload,...createdFields});
       savedId=created.id;
+    }
+    if(!wasEditing){
       // Keep the newly created record attached to the open form. If ToyyibPay fails,
       // the next Save updates this same invoice instead of creating a duplicate.
       editingDocId=savedId;
@@ -1345,12 +1409,64 @@ async function saveForm(){
       }catch(error){bookingLinkWarning=' Tempahan asal belum berjaya dipautkan: '+(error.message||error);}
     }
     closeForm();
-    if(transitionedToPaid)notify('Payment marked Paid. Invoice converted to Receipt and included in sales, costs and net profit.'+bookingLinkWarning+commissionWarning,Boolean(bookingLinkWarning||commissionWarning));
+    if(transitionedToPaid)notify((serviceNote?'Receipt saved and included in sales, costs and net profit.':
+      'Payment marked Paid. Invoice converted to Receipt and included in sales, costs and net profit.')+
+      bookingLinkWarning+commissionWarning,Boolean(bookingLinkWarning||commissionWarning));
     else notify(`${label} ${wasEditing?'updated':'created'}${toyyibReady?' with ToyyibPay QR':''}.${bookingLinkWarning}${commissionWarning}`,Boolean(bookingLinkWarning||commissionWarning));
     await loadData({force:true});
     if(sourceBookingId&&typeof window.loadServiceBookings==='function')window.loadServiceBookings(true);
   }
   catch(e){console.error(e);notify('Save failed: '+(e.message||e),true)}finally{btn.disabled=false;btn.textContent='Save '+label}
+}
+async function openServiceNoteDocument(){
+  if(!el('salesReceiptDialog'))return;
+  const url=new URL(location.href);
+  const id=url.searchParams.get('serviceNote')||'';
+  const kind=url.searchParams.get('document');
+  if(!/^[a-f0-9]{64}$/.test(id)||!['quotation','invoice','receipt'].includes(kind))return;
+  try{
+    const user=await waitForUser();
+    if(!user)throw new Error('Log masuk sebagai admin untuk membuka rekod serahan.');
+    const response=await fetch(BACKEND+'/api/admin/service-intake?'+new URLSearchParams({id,status:'1'}),{
+      headers:{Authorization:'Bearer '+await user.getIdToken()},cache:'no-store',signal:AbortSignal.timeout(30000)
+    });
+    const note=await response.json();
+    if(!response.ok||!note.ok||note.id!==id||!note.receivedAtMs||!note.name||!note.phone){
+      throw new Error(note.error||'Rekod serahan pelanggan belum tersedia.');
+    }
+    const snapshot=await getDocFromServer(doc(db,'receipts','service-note-'+id));
+    if(auth.currentUser?.uid!==user.uid)return;
+    if(!el('salesReceiptDialog').hidden)throw new Error('Tutup borang semasa dan muat semula halaman untuk membuka rekod serahan.');
+    const status={quotation:'quote-draft',invoice:'pending',receipt:'paid'}[kind];
+    const existing=snapshot.exists()?normalizeManual(snapshot.id,snapshot.data()):null;
+    const phone='+'+note.phone;
+    if(existing){
+      const priorKind=documentKindForStatus(existing.status);
+      const closed=['cancelled','failed','refunded','quote-rejected','quote-expired'].includes(existing.status);
+      const advance=!closed&&((priorKind==='quotation'&&kind!=='quotation')||(priorKind==='invoice'&&kind==='receipt'));
+      openForm({...existing,customerName:existing.customerName||note.name,customerPhone:existing.customerPhone||phone});
+      if(advance){
+        el('salesReceiptFormStatus').value=status;
+        if(priorKind==='quotation'){
+          el('salesReceiptPaymentMethod').value=kind==='invoice'?'Maybank':'Other';
+          editingInvoiceNo=editingQuotationNo.replace(/^AZQ-/i,'AZI-');
+        }
+        if(priorKind==='quotation'||kind==='receipt')el('salesReceiptSaleDate').value=localDateTimeInput(Date.now());
+        syncFormDocumentMode(false);
+        recalcForm();
+      }
+    }else{
+      openForm({source:'manual',customerName:note.name,customerPhone:phone,status,
+        paymentMethod:kind==='invoice'?'Maybank':'Other',
+        sourceServiceIntakeId:id,sourceServiceIntakeReference:note.reference});
+      // A new receipt draft only records payment when the administrator saves it.
+      editingOriginalStatus='';
+      syncFormDocumentMode(false);
+    }
+    url.searchParams.delete('serviceNote');
+    url.searchParams.delete('document');
+    history.replaceState(history.state,'',url);
+  }catch(error){notify('Service Note: '+error.message,true);}
 }
 function findRow(id){return [...manualRows,...websiteRows].find(r=>r.id===id)}
 async function updateQuotationStatus(id,status,button=null){
@@ -1363,7 +1479,9 @@ async function convertQuotationToInvoice(id,button=null){
   if(!confirm(`Convert quotation ${quotationNoForRow(row)} to Invoice?\n\nQuotation history will be preserved on the same record.`))return;
   if(button)button.disabled=true;
   try{
-    const quotationNo=quotationNoForRow(row);const invoiceNo=deriveInvoiceNo(quotationNo);const now=Date.now();
+    const quotationNo=quotationNoForRow(row);
+    const invoiceNo=row.sourceServiceIntakeId?quotationNo.replace(/^AZQ-/i,'AZI-'):deriveInvoiceNo(quotationNo);
+    const now=Date.now();
     await updateDoc(doc(db,'receipts',row.docId),{status:'pending',documentType:'invoice',documentNo:invoiceNo,quotationNo,quotationStatusBeforeConversion:normalizeStatus(row.status),quotationConvertedAtMs:now,invoiceNo,invoiceDateMs:now,receiptNo:'',paymentRecognized:false,amountDue:num(row.gross),paymentMethod:row.paymentMethod&&row.paymentMethod!=='Not Applicable'?row.paymentMethod:'ToyyibPay',updatedAt:serverTimestamp(),updatedAtMs:now});
     notify(`Quotation ${quotationNo} converted to Invoice ${invoiceNo}.`);await loadData({force:true});
   }catch(e){notify('Convert to Invoice failed: '+(e.message||e),true)}finally{if(button)button.disabled=false}
@@ -1650,6 +1768,7 @@ function isFirefoxDesktop(){
 const AZ_SR_FIREFOX_WA_BRIDGE_VERSION=1552;
 const azSrFirefoxBridgeWaiters=new Map();
 const azSrFirefoxBridgeTransfers=new Map();
+const azSrFirefoxAttachmentResults=new Map();
 function firefoxWhatsAppBridgeVersion(){
   const raw=document.documentElement?.getAttribute('data-azobss-firefox-whatsapp-pdf-bridge')||'';
   const n=Number(raw);return Number.isFinite(n)?n:0;
@@ -1672,6 +1791,12 @@ window.addEventListener('message',event=>{
   if(transfer&&['attached','needs-caption','error','closed'].includes(status)){
     transfer.context.firefoxTransfer.phase=status;azSrFirefoxBridgeTransfers.delete(requestId);
     if(sharePanelContext===transfer.context&&transfer.button){transfer.button.disabled=true;transfer.button.classList.remove('busy');setSharePanelText('salesReceiptShareNativeLabel',status==='attached'?'PDF + note prepared — review WhatsApp':status==='needs-caption'?'Review preview / Copy Message':'Stopped — no automatic retry');}
+  }
+  const attachmentResult=azSrFirefoxAttachmentResults.get(requestId);
+  if(attachmentResult&&['attached','needs-caption','error','closed'].includes(status)){
+    clearTimeout(attachmentResult.timer);
+    azSrFirefoxAttachmentResults.delete(requestId);
+    attachmentResult.onResult(status,data.message);
   }
   if(!el('salesreceipts'))return;
   if(status==='attached')notify(data.message||'Physical PDF sudah dilampirkan dalam WhatsApp Web. Semak preview dan tekan Send.');
@@ -2155,6 +2280,7 @@ bind();
 const queueSalesReceiptsAutoLoad=()=>setTimeout(()=>autoLoadSalesReceiptsWhenActive(),0);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',queueSalesReceiptsAutoLoad,{once:true});
 else queueSalesReceiptsAutoLoad();
+void openServiceNoteDocument();
 onAuthStateChanged(auth,user=>{if(user){startManualReceiptPaymentWatch();queueSalesReceiptsAutoLoad()}});
 const salesReceiptsSection=el('salesreceipts');
   new MutationObserver(()=>{
@@ -2225,12 +2351,17 @@ export async function saveCounterDocument(user,draft,attempt){
 }
 export {manualCalc as calculateCounterSale,createDocumentFile,createDocumentTemporary,documentShareText,normalizeWhatsAppPhone,firefoxWhatsAppBridgeReady};
 
-export async function prepareFirefoxPdfAttachment(file,phone,caption,isCurrent){
+export async function prepareFirefoxPdfAttachment(file,phone,caption,isCurrent,onResult){
   if(!firefoxWhatsAppBridgeReady())throw new Error('Firefox WhatsApp Bridge belum sedia.');
   const dataUrl=await blobToDataUrl(file);
   if(!isCurrent())return {ok:false,status:'cancelled'};
   const requestId='azsr-wa-'+crypto.randomUUID();
   const acceptance=waitForFirefoxBridgeAcceptance(requestId);
+  const timer=setTimeout(()=>{
+    azSrFirefoxAttachmentResults.delete(requestId);
+    onResult('timeout');
+  },120000);
+  azSrFirefoxAttachmentResults.set(requestId,{onResult,timer});
   window.postMessage({type:'AZOBSS_FIREFOX_WA_PDF_SHARE_REQUEST',bridgeVersion:AZ_SR_FIREFOX_WA_BRIDGE_VERSION,
     requestId,filename:file.name,dataUrl,caption,phone:normalizeWhatsAppPhone(phone)},location.origin);
   return acceptance;

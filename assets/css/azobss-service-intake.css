@@ -61,3 +61,10 @@
 .intake-share-dialog .az-sr-share-option { text-decoration:none }
 
 #intakePdfDialog [hidden] { display:none!important }
+
+.intake-search label { display:block;font-weight:700;margin-bottom:6px }
+.intake-search div { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px }
+.intake-search input { width:100%;min-width:0;padding:9px 12px;border:1px solid #45617d;border-radius:8px;background:#0b1728;color:#f0f6ff }
+.intake-records button strong { color:#8ef3ca;overflow-wrap:anywhere }
+#intakeOlder { margin-top:10px }
+.intake-sales-actions { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px }

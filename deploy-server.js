@@ -24778,6 +24778,7 @@ async function handler(req, res) {
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
           serviceIntakeDirectEntry: true,
+          serviceIntakeSearch: true,
           jupemSelectionReadRetries: AZOBSS_JUPEM_LOT_READ_RETRY_MS.length,
           jupemSelectionReady: Boolean(
             String(process.env.JUPEM_EBIZ_USERNAME || "").trim() &&

@@ -3966,6 +3966,7 @@ body[data-dashboard-page="admin"] .topbar{
         <div class="az-sr-dialog" role="dialog" aria-modal="true" aria-labelledby="salesReceiptDialogTitle">
           <div class="az-sr-dialog-head"><h3 id="salesReceiptDialogTitle">Create Manual Receipt</h3><button id="salesReceiptDialogClose" class="az-sr-close" type="button" aria-label="Close">×</button></div>
           <div class="az-sr-form">
+            <p id="salesReceiptServiceNoteRef" class="az-sr-share-note" hidden></p>
             <div class="az-sr-form-grid">
               <label><span id="salesReceiptDocumentNoLabel">Receipt No</span><input id="salesReceiptReceiptNo" readonly></label>
               <label>Sale Date & Time<input id="salesReceiptSaleDate" type="datetime-local" step="60"></label>
@@ -9211,7 +9212,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1632"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1633"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -10773,7 +10774,7 @@ document.addEventListener('click', async function(e){
 <script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
 <script defer src="/assets/js/azobss-admin-business-checkout.js?v=1614"></script>
 <script defer src="/assets/js/azobss-admin-finance.js?v=1616"></script>
-<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1630" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
+<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1633" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1577"></script>
 <script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1577"></script>

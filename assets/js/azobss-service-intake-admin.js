@@ -1,4 +1,4 @@
-import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment} from './azobss-admin-sales-receipts.js?v=1630';
+import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment} from './azobss-admin-sales-receipts.js?v=1633';
 
 import {setupServiceSignature} from './azobss-service-signature.js?v=1631';
 
@@ -12,6 +12,7 @@ const statusLabels={received:'Barang diterima',checking:'Dalam pemeriksaan',asse
 const formatDate=new Intl.DateTimeFormat('ms-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'});
 let user,unsubscribe,invitation,active,dirty=false,saving=false,pollTimer,detailSequence=0;
 let objectUrls=[];
+let recordTerm='',recordCursor=null,recordSequence=0;
 let retryPhoto=null,pdfState=null,manualAttempt=null,inviteGeneration=0;
 
 function message(text='',error=false){
@@ -35,32 +36,55 @@ function post(params,body){
   return request(params,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 }
 
-async function refreshRecords(){
+async function refreshRecords(append=false){
+  const sequence=++recordSequence;
   const button=el('intakeRefresh');
-  if(button.disabled)return;
-  button.disabled=true;
-  try{
-    const data=await request();
-    const list=el('intakeRecords');
+  const older=el('intakeOlder');
+  const feedback=el('intakeSearchStatus');
+  const list=el('intakeRecords');
+  button.disabled=older.disabled=true;
+  if(!append){
     list.replaceChildren();
-    if(!data.records.length){
-      list.append(Object.assign(document.createElement('li'),{textContent:'Belum ada barang diserahkan.'}));
-      return;
-    }
+    recordCursor=null;
+    older.hidden=true;
+  }
+  feedback.textContent=recordTerm?'Mencari Service Note…':'Memuatkan serahan terkini…';
+  try{
+    const data=recordTerm
+      ?await post({action:'search'},{term:recordTerm,after:recordCursor})
+      :await request();
+    if(sequence!==recordSequence)return;
     for(const row of data.records){
       const li=document.createElement('li');
       const control=document.createElement('button');
+      const reference=document.createElement('strong');
+      const customer=document.createElement('span');
       const meta=document.createElement('span');
       control.type='button';
       control.className='counter-secondary';
-      control.textContent=row.name||row.reference;
       control.dataset.noteId=row.id;
-      meta.textContent=row.reference+' · '+formatDate.format(row.receivedAtMs)+' · '+statusLabels[row.status];
-      control.append(meta);
-      li.append(control);list.append(li);
+      reference.textContent=row.reference;
+      customer.textContent=[row.name,row.phone?'+'+row.phone:''].filter(Boolean).join(' · ');
+      meta.textContent=formatDate.format(row.receivedAtMs)+' · '+statusLabels[row.status];
+      control.append(reference,customer,meta);
+      li.append(control);
+      list.append(li);
     }
-  }catch(error){if(user)message(error.message,true);}
-  finally{button.disabled=false;}
+    recordCursor=data.nextCursor||null;
+    older.hidden=!recordCursor;
+    const count=list.children.length;
+    if(recordTerm){
+      feedback.textContent=count?count+' rekod ditemui.':(recordCursor
+        ?'Tiada padanan dalam kumpulan ini. Cari rekod lebih lama.'
+        :'Tiada Service Note sepadan.');
+    }else{
+      feedback.textContent=count?'Serahan terkini':'Belum ada barang diserahkan.';
+    }
+  }catch(error){
+    if(user&&sequence===recordSequence)feedback.textContent=error.message;
+  }finally{
+    if(sequence===recordSequence)button.disabled=older.disabled=false;
+  }
 }
 
 function stopPoll(){clearTimeout(pollTimer);pollTimer=null;}
@@ -190,8 +214,9 @@ function resetPdf(){
   pdfState=null;
   el('intakePdfDirect').hidden=true;
   el('intakePdfDownload').disabled=true;
-  for(const id of ['intakePdfBridge','intakePdfShare','intakePdfRetry','intakeWhatsApp'])el(id).hidden=true;
+  for(const id of ['intakePdfBridge','intakePdfShare','intakePdfRetry','intakeWhatsApp','intakeCopyCaption'])el(id).hidden=true;
   el('intakePdfBridge').disabled=false;
+  el('intakePdfBridgeLabel').textContent='Sediakan PDF + nota di WhatsApp';
   el('intakePdfShare').disabled=false;
   el('intakeWhatsApp').removeAttribute('href');
   el('intakePdfRecipient').textContent='';
@@ -263,7 +288,8 @@ function downloadPdf(){
   return true;
 }
 function captionFor(state){
-  return 'AZOBSS ENTERPRISE - Nota Serahan Servis '+state.record.reference;
+  return 'Salam '+state.record.name+', ini Service Note '+state.record.reference+
+    ' sebagai bukti serahan barang kepada AZOBSS ENTERPRISE. Sila rujuk PDF yang dilampirkan. Terima kasih.';
 }
 async function attachPdfInFirefox(state=pdfState){
   if(!state?.file||!currentPdf(state)||state.bridgeStarted)return;
@@ -274,26 +300,53 @@ async function attachPdfInFirefox(state=pdfState){
   state.bridgeStarted=true;
   state.bridgePending=true;
   el('intakePdfBridge').disabled=true;
-  state.bridgeMessage='Membuka chat +'+state.record.phone+' dan menyediakan lampiran…';
+  el('intakePdfBridgeLabel').textContent='Menyediakan PDF + nota…';
+  state.bridgeMessage='Menyemak nombor +'+state.record.phone+' dan menyediakan lampiran…';
   pdfHelp(state.bridgeMessage);
   try{
     const result=await prepareFirefoxPdfAttachment(state.file,state.record.phone,captionFor(state),
-      ()=>currentPdf(state)&&shareDialog.open);
-    if(!currentPdf(state))return;
+      ()=>currentPdf(state)&&shareDialog.open,
+      (phase,detail)=>finishPdfAttachment(state,phase,detail));
+    if(!currentPdf(state)||!state.bridgePending)return;
     if(result.status==='cancelled'){
       state.bridgeStarted=false;
+      state.bridgePending=false;
       state.bridgeMessage='';
+      el('intakePdfBridgeLabel').textContent='Sediakan PDF + nota di WhatsApp';
       el('intakePdfBridge').disabled=false;
       return;
     }
-    if(!result.ok)throw new Error(result.message||'Lampiran belum disahkan.');
-    state.bridgeMessage='Chat +'+state.record.phone+' disahkan. Semak lampiran PDF dalam WhatsApp sebelum tekan Hantar.';
-    pdfHelp(state.bridgeMessage);
+    if(!result.ok)finishPdfAttachment(state,result.status,result.message);
   }catch(error){
-    if(!currentPdf(state))return;
-    state.bridgeMessage=error.message+' Semak tab WhatsApp dahulu. Gunakan pilihan muat turun jika lampiran belum ada.';
-    pdfHelp(state.bridgeMessage);
-  }finally{state.bridgePending=false;}
+    finishPdfAttachment(state,'error',error.message);
+  }
+}
+function finishPdfAttachment(state,phase,detail){
+  if(!currentPdf(state)||!state.bridgePending)return;
+  state.bridgePending=false;
+  const label=el('intakePdfBridgeLabel');
+  if(phase==='attached'){
+    label.textContent='PDF + nota sedia — semak WhatsApp';
+    state.bridgeMessage='Semak penerima +'+state.record.phone+' dan pratonton PDF dalam WhatsApp, kemudian tekan Send.';
+  }else if(phase==='needs-caption'){
+    label.textContent='PDF sedia — salin nota WhatsApp';
+    el('intakeCopyCaption').hidden=false;
+    state.bridgeMessage='PDF sudah tersedia dalam WhatsApp. Salin nota dan tampal pada pratonton sebelum tekan Send.';
+  }else{
+    label.textContent='Semak tab WhatsApp';
+    state.bridgeMessage=(detail?detail+' ':'')+'Gunakan pilihan muat turun dan buka WhatsApp jika PDF belum dilampirkan.';
+  }
+  pdfHelp(state.bridgeMessage);
+}
+async function copyCaption(){
+  const state=pdfState;
+  if(!state?.file||!currentPdf(state))return;
+  try{
+    await navigator.clipboard.writeText(captionFor(state));
+    if(currentPdf(state))pdfHelp('Nota disalin. Tampal pada pratonton PDF dalam WhatsApp.');
+  }catch{
+    if(currentPdf(state))pdfHelp(captionFor(state));
+  }
 }
 async function sharePdf(){
   const state=pdfState;
@@ -341,6 +394,10 @@ async function openNote(id,prompt=true){
     }
     if(!d.status)form.elements.namedItem('status').value='received';
     el('noteReference').textContent=row.reference;
+    for(const link of el('noteSalesActions').querySelectorAll('[data-document]')){
+      const params=new URLSearchParams({tab:'salesreceipts',serviceNote:row.id,document:link.dataset.document});
+      link.href='/admin/?'+params;
+    }
     el('noteCustomer').textContent=row.name;
     el('notePhone').textContent='+'+row.phone;
     el('noteReceivedAt').textContent=formatDate.format(row.receivedAtMs);
@@ -439,7 +496,13 @@ function hideNote(){
   stopPoll();clearPhotos();form.reset();bySaveEnabled(true);
   el('intakeNote').hidden=true;el('intakeQrBox').hidden=true;
   el('intakeQr').removeAttribute('src');el('noteSignature').removeAttribute('src');
+  ++recordSequence;
+  recordTerm='';recordCursor=null;
+  el('intakeSearch').reset();
+  el('intakeSearchStatus').textContent='';
+  el('intakeOlder').hidden=true;
   el('intakeRecords').replaceChildren();
+  for(const link of el('noteSalesActions').querySelectorAll('[data-document]'))link.removeAttribute('href');
   for(const id of ['noteCustomer','notePhone','noteReceivedAt','noteReference','intakeReference','intakeQrStatus'])el(id).textContent='';
   resetPdf();
   message();
@@ -459,13 +522,26 @@ function checkAccess(){
   });
 }
 el('intakeCreate').onclick=createQr;
-el('intakeRefresh').onclick=refreshRecords;
+el('intakeRefresh').onclick=()=>refreshRecords();
+el('intakeOlder').onclick=()=>refreshRecords(true);
+el('intakeSearch').addEventListener('submit',event=>{
+  event.preventDefault();
+  recordTerm=el('intakeSearchTerm').value.trim();
+  refreshRecords();
+});
+el('intakeSearchTerm').addEventListener('input',event=>{
+  if(recordTerm&&!event.target.value){
+    recordTerm='';
+    refreshRecords();
+  }
+});
 el('intakeAccessRetry').onclick=checkAccess;
 el('intakePdfDirect').onclick=directPdf;
 el('intakePdfRetry').onclick=directPdf;
 el('intakePdfClose').onclick=closePdfDialog;
 shareDialog.addEventListener('cancel',()=>{shareVisit++;});
 el('intakePdfBridge').onclick=()=>attachPdfInFirefox();
+el('intakeCopyCaption').onclick=copyCaption;
 el('intakeWhatsApp').onclick=event=>{
   if(pdfState?.bridgePending){
     event.preventDefault();

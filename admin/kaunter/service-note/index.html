@@ -8,9 +8,9 @@
   <link rel="icon" href="/favicon-192x192.png">
   <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
   <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
-  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1632">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1633">
   <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
-  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1632"></script>
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1633"></script>
 </head>
 <body>
   <header class="counter-header"><div class="counter-shell">
@@ -48,17 +48,31 @@
           <p class="intake-help">Pelanggan imbas QR dengan telefon, kemudian isi nama, nombor telefon dan tandatangan.</p>
         </section>
         <section class="counter-card intake-recent">
-          <div class="intake-heading"><h2>Serahan Terkini</h2><button type="button" id="intakeRefresh" class="counter-secondary">Muat Semula</button></div>
+          <div class="intake-heading"><h2>Carian Service Note</h2><button type="button" id="intakeRefresh" class="counter-secondary">Muat Semula</button></div>
+          <form id="intakeSearch" class="intake-search">
+            <label for="intakeSearchTerm">No. Service Note, nama atau telefon</label>
+            <div>
+              <input id="intakeSearchTerm" type="search" maxlength="120" placeholder="Contoh: AZS-20261129 atau 012…" autocomplete="off">
+              <button type="submit" class="counter-secondary">Cari</button>
+            </div>
+          </form>
+          <p id="intakeSearchStatus" class="intake-help" role="status"></p>
           <ul id="intakeRecords" class="intake-records"></ul>
+          <button type="button" id="intakeOlder" class="counter-secondary" hidden>Cari Rekod Lebih Lama</button>
         </section>
       </div>
       <section class="counter-card" id="intakeNote" hidden>
-        <div class="intake-heading"><h2>Service Note</h2><strong id="noteReference" class="intake-reference"></strong></div>
+        <div class="intake-heading"><h2>Service Note</h2><strong>No. Service Note <span id="noteReference" class="intake-reference"></span></strong></div>
         <div class="intake-evidence">
           <div><strong id="noteCustomer"></strong><p id="notePhone"></p><p id="noteReceivedAt" class="intake-help"></p></div>
           <figure><figcaption>Tandatangan pelanggan</figcaption><img id="noteSignature" alt="Tandatangan bukti serahan pelanggan" hidden>
           <p id="noteSignatureMissing" class="intake-help" hidden>Tiada tandatangan direkodkan.</p></figure>
         </div>
+        <nav id="noteSalesActions" class="counter-actions intake-sales-actions" aria-label="Dokumen jualan pelanggan">
+          <a class="counter-secondary" data-document="quotation" target="_blank" rel="noopener">Create Quotation</a>
+          <a class="counter-secondary" data-document="invoice" target="_blank" rel="noopener">Create Invoice</a>
+          <a class="counter-secondary" data-document="receipt" target="_blank" rel="noopener">Create Receipt</a>
+        </nav>
         <form id="intakeForm">
           <div class="counter-fields">
             <label>Jenis barang <input name="deviceType" required maxlength="65" placeholder="Contoh: Laptop"></label>
@@ -103,7 +117,11 @@
     <div class="az-sr-share-grid">
       <button type="button" id="intakePdfBridge" class="az-sr-share-option whatsapp-option" hidden>
         <span class="az-sr-share-option-icon" aria-hidden="true">↗</span>
-        <span><b>Lampir PDF di WhatsApp Web</b><small>Buka chat pelanggan dan sediakan lampiran melalui Firefox Bridge.</small></span>
+        <span><b id="intakePdfBridgeLabel">Sediakan PDF + nota di WhatsApp</b><small>Guna tab WhatsApp sedia ada, sahkan penerima dan sediakan satu PDF bersama nota. Memerlukan Firefox Bridge 1.3.4 atau lebih baharu. Tekan Send selepas semakan.</small></span>
+      </button>
+      <button type="button" id="intakeCopyCaption" class="az-sr-share-option" hidden>
+        <span class="az-sr-share-option-icon" aria-hidden="true">⧉</span>
+        <span><b>Salin Nota WhatsApp</b><small>Tampal nota pada pratonton PDF yang sudah dilampirkan.</small></span>
       </button>
       <button type="button" id="intakePdfShare" class="az-sr-share-option native" hidden>
         <span class="az-sr-share-option-icon" aria-hidden="true">↑</span>
