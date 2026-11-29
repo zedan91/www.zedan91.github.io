@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Bukti Serahan Barang | AZOBSS</title>
+  <link rel="icon" href="/favicon-192x192.png">
+  <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1628">
+  <script type="module" src="/assets/js/azobss-service-intake-public.js?v=1628"></script>
+</head>
+<body>
+  <header class="counter-header"><div class="counter-shell"><div class="counter-brand"><img src="/favicon-192x192.png" alt="" width="34" height="34"><span>AZOBSS ENTERPRISE</span></div></div></header>
+  <main class="counter-shell intake-page intake-public">
+    <h1>Bukti Serahan Barang</h1>
+    <p class="intake-help">Isi maklumat dan tandatangan apabila anda meninggalkan barang di kedai untuk pemeriksaan.</p>
+    <form id="dropForm" class="counter-card" hidden>
+      <label>Nama pelanggan<input name="name" maxlength="120" autocomplete="name" required></label>
+      <label>No. telefon / WhatsApp<input name="phone" type="tel" maxlength="35" autocomplete="tel" required></label>
+      <fieldset>
+        <legend>Tandatangan</legend>
+        <p class="intake-help" id="signatureHelp">Lukis tandatangan dalam kotak menggunakan jari atau tetikus.</p>
+        <canvas id="intakeSignature" width="760" height="300" aria-label="Kotak tandatangan" aria-describedby="signatureHelp"></canvas>
+        <button type="button" id="intakeErase" class="counter-secondary">Padam Tandatangan</button>
+      </fieldset>
+      <label class="intake-consent"><input type="checkbox" name="consent" required><span>Saya mengesahkan barang diserahkan kepada AZOBSS untuk pemeriksaan. AZOBSS boleh menghubungi saya mengenai pemeriksaan dan anggaran. Sebarang pembaikan memerlukan persetujuan saya.</span></label>
+      <button type="submit" id="dropSubmit">Hantar Bukti Serahan</button>
+    </form>
+    <p id="dropStatus" role="status" aria-live="polite"></p>
+    <section class="counter-card" id="dropSuccess" hidden>
+      <h2>Bukti serahan diterima</h2>
+      <p>Simpan nombor rujukan ini untuk semakan dengan AZOBSS.</p>
+      <strong id="dropReference" class="intake-reference"></strong>
+    </section>
+  </main>
+</body>
+</html>

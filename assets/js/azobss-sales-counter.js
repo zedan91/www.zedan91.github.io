@@ -223,6 +223,7 @@ function startAccessCheck(){
     user=result.user;
     byId('counterApp').hidden=!ready;
     byId('counterAdminLink').hidden=!ready;
+    byId('counterServiceLink').hidden=!ready;
     byId('counterAccess').hidden=ready;
     byId('counterLogin').hidden=!['signed-out','denied'].includes(result.state);
     byId('counterRetryAccess').hidden=result.state!=='unavailable';

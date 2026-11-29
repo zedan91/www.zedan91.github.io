@@ -17076,6 +17076,7 @@ async function azStripeDigitalRequest(pathname, options = {}) {
 const { createBusinessPayments, paymentError: azBusinessPaymentError } = require('./lib/azobss-business-payments.cjs');
 const { CHIP_SECTIONS } = require('./lib/azobss-chip-collect.cjs');
 const { financeRoute } = require('./lib/azobss-finance-route.cjs');
+const { serviceIntakeRoute } = require('./lib/azobss-service-intake.cjs');
 const { createChipAdminTest } = require('./lib/azobss-chip-admin-test.cjs');
 const azChipAdminTest = createChipAdminTest({
   getDb: getAzobssBackendDb,
@@ -21581,6 +21582,17 @@ async function handler(req, res) {
       } catch (error) {
         return send(res, Number(error && error.statusCode) || 500, JSON.stringify({ ok:false, error:azSoftwareKeyText(error && error.message, 300) || "Software Key action failed." }, null, 2), "application/json");
       }
+    }
+
+    if (pathname === "/api/service-intake" || pathname === "/api/admin/service-intake") {
+      const admin = pathname === "/api/admin/service-intake";
+      if (azRateLimitOrSend(req,res,admin?"service-intake-admin":"service-intake-customer",admin?240:25,10*60*1000)) return;
+      return serviceIntakeRoute(req,res,{
+        admin,parsed,getDb:getAzobssBackendDb,identity:azAdminIdentityFromRequest,readBinary:readBinaryBody,send,
+        secret:process.env.AZOBSS_FINANCE_DATA_KEY || process.env.SOLATTIME_ORDER_CIPHER_KEY,
+        getSharp:()=>sharp||(sharp=azobssLoadBackendModule("sharp")),
+        getQr:()=>QRCode||(QRCode=azobssLoadBackendModule("qrcode"))
+      });
     }
 
     if (pathname === "/api/admin/service-bookings" && req.method === "GET") {

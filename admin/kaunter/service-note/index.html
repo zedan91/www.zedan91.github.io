@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Service Note | AZOBSS</title>
+  <link rel="icon" href="/favicon-192x192.png">
+  <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1628">
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1628"></script>
+</head>
+<body>
+  <header class="counter-header"><div class="counter-shell">
+    <div class="counter-brand"><img src="/favicon-192x192.png" alt="" width="34" height="34"><span>AZOBSS <strong>Service Note</strong></span></div>
+    <a href="/admin/kaunter/">Kembali ke Mod Kaunter</a>
+  </div></header>
+  <main class="counter-shell intake-page">
+    <h1>Serahan Barang untuk Servis</h1>
+    <p class="intake-help" id="intakeAccess" role="status">Menyemak akses admin…</p>
+    <button type="button" id="intakeAccessRetry" hidden>Cuba Lagi</button>
+    <div id="intakeApp" hidden>
+      <div class="intake-layout">
+        <section class="counter-card">
+          <div class="intake-heading"><h2>QR Serahan</h2><button type="button" id="intakeCreate">Jana QR Serahan</button></div>
+          <div id="intakeQrBox" hidden>
+            <img id="intakeQr" width="280" height="280" alt="QR borang bukti serahan">
+            <p id="intakeReference" class="intake-reference"></p>
+            <p id="intakeQrStatus" class="intake-help" role="status"></p>
+            <button type="button" id="intakeCopy" class="counter-secondary">Salin Pautan Borang</button>
+          </div>
+          <p class="intake-help">Pelanggan imbas QR dengan telefon, kemudian isi nama, nombor telefon dan tandatangan.</p>
+        </section>
+        <section class="counter-card">
+          <div class="intake-heading"><h2>Serahan Terkini</h2><button type="button" id="intakeRefresh" class="counter-secondary">Muat Semula</button></div>
+          <ul id="intakeRecords" class="intake-records"></ul>
+        </section>
+      </div>
+      <section class="counter-card" id="intakeNote" hidden>
+        <div class="intake-heading"><h2>Service Note</h2><strong id="noteReference" class="intake-reference"></strong></div>
+        <div class="intake-evidence">
+          <div><strong id="noteCustomer"></strong><p id="notePhone"></p><p id="noteReceivedAt" class="intake-help"></p></div>
+          <figure><figcaption>Tandatangan pelanggan</figcaption><img id="noteSignature" alt="Tandatangan bukti serahan pelanggan"></figure>
+        </div>
+        <form id="intakeForm">
+          <div class="counter-fields">
+            <label>Jenis barang <input name="deviceType" required maxlength="65" placeholder="Contoh: Laptop"></label>
+            <label>Jenama <input name="brand" maxlength="90"></label>
+            <label>Model <input name="model" maxlength="130"></label>
+            <label>Nombor siri <input name="serial" maxlength="130"></label>
+            <label>Keadaan semasa <input name="condition" maxlength="750"></label>
+            <label>Aksesori ditinggalkan <input name="accessories" maxlength="600" placeholder="Contoh: Pengecas dan beg"></label>
+            <label class="counter-wide">Spesifikasi <textarea name="specs" maxlength="1500" rows="2" placeholder="Contoh: CPU, RAM, storan dan sistem operasi"></textarea></label>
+            <label class="counter-wide">Masalah dilaporkan <textarea name="problem" maxlength="1500" rows="3" required></textarea></label>
+            <label class="counter-wide">Pemeriksaan / anggaran kerosakan <textarea name="assessment" maxlength="1500" rows="3"></textarea></label>
+            <label>Anggaran minimum (RM) <input name="estimateMin" type="number" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
+            <label>Anggaran maksimum (RM) <input name="estimateMax" type="number" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
+            <label>Status <select name="status"><option value="received">Barang diterima</option><option value="checking">Dalam pemeriksaan</option><option value="assessed">Anggaran tersedia</option><option value="collected">Barang dipulangkan</option></select></label>
+          </div>
+          <div class="counter-actions intake-buttons">
+            <button type="submit" id="intakeSave">Simpan Nota</button>
+            <a id="intakeWhatsApp" class="intake-share" target="_blank" rel="noopener noreferrer" hidden>Buka Draf WhatsApp</a>
+          </div>
+        </form>
+        <div class="intake-photo-block">
+          <h3>Gambar Bukti Penerimaan</h3>
+          <div class="counter-actions">
+            <label class="intake-file">Ambil Gambar<input id="intakeCamera" type="file" accept="image/*" capture="environment"></label>
+            <label class="intake-file">Muat Naik Gambar<input id="intakeFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+          </div>
+          <div class="intake-photos" id="intakePhotos"></div>
+        </div>
+      </section>
+    </div>
+    <p id="intakeAdminStatus" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

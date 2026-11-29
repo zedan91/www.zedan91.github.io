@@ -14,6 +14,7 @@ body { margin:0 }
 }
 .counter-header .counter-shell { min-height:64px;padding-block:10px }
 .counter-brand { justify-content:flex-start;font-weight:800 }
+.counter-links { display:flex;gap:16px;flex-wrap:wrap }
 .counter-brand strong { color:#9eb6d0;margin-inline-start:8px;font-size:.85rem }
 .counter-brand img { border-radius:8px }
 a { color:#87e8cf;text-underline-offset:3px }
