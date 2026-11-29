@@ -1951,7 +1951,7 @@ body[data-dashboard-page="admin"] .topbar{
 
 <link rel="stylesheet" href="/assets/css/azobss-global-compact-font-more-nav.css?v=1496">
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
-<link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1625">
+<link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
 <link rel="stylesheet" href="/assets/css/azobss-admin-finance.css?v=1616">
 <link rel="stylesheet" href="/assets/css/azobss-admin-business-ops-v1461.css?v=1461">
 
@@ -3838,7 +3838,7 @@ body[data-dashboard-page="admin"] .topbar{
 
       <div class="card az-sr-hero az-sr-hero-compact">
         <div class="az-sr-hero-actions">
-          <a class="btn gray" href="/admin/kaunter/" target="_blank" rel="noopener">Mod Kaunter</a>
+          <a class="btn gray" href="/admin/kaunter/service-note/" target="_blank" rel="noopener">＋ Service Note</a>
           <button class="btn" id="salesReceiptNewQuotation" type="button">＋ Create Quotation</button>
           <button class="btn green" id="salesReceiptNew" type="button">＋ Create Invoice / Receipt</button>
           <button class="btn" id="salesReceiptServiceBookingsShortcut" type="button" title="Open Service Bookings">🛠️ Service Bookings</button>
@@ -3847,14 +3847,17 @@ body[data-dashboard-page="admin"] .topbar{
         </div>
       </div>
 
-      <div class="grid az-sr-kpis">
+      <details class="az-sr-summary" id="salesReceiptSummary">
+        <summary class="btn gray"><span data-summary-show>Show Sales Summary</span><span data-summary-hide>Hide Sales Summary</span></summary>
+        <div class="grid az-sr-kpis">
         <div class="card az-kpi-card is-money"><div><div class="stat-label">Paid Gross Sales</div><div id="srGrossSales" class="stat-value">RM0.00</div></div><div class="az-kpi-note">Jumlah dibayar pelanggan selepas diskaun dan termasuk shipping charged.</div></div>
         <div class="card az-kpi-card"><div><div class="stat-label">Total Costs</div><div id="srTotalCosts" class="stat-value">RM0.00</div></div><div class="az-kpi-note">Modal, shipping cost, fee, komisen dan kos lain.</div></div>
         <div class="card az-kpi-card is-money az-net-income-card az-sr-gold-bar"><div><div class="stat-label">Net Profit</div><div id="srNetProfit" class="stat-value">RM0.00</div></div><div class="az-kpi-note">Paid gross sales ditolak semua kos dalaman.</div></div>
         <div class="card az-kpi-card"><div><div class="stat-label">Hardware Sales</div><div id="srPhysicalSales" class="stat-value">RM0.00</div></div><div class="az-kpi-note">Produk hardware termasuk Computer &amp; IT yang berstatus Paid.</div></div>
         <div class="card az-kpi-card"><div><div class="stat-label">Software / Digital</div><div id="srSoftwareSales" class="stat-value">RM0.00</div></div><div class="az-kpi-note">Software, CAD Tools dan PA/BM yang Paid.</div></div>
         <div class="card az-kpi-card is-alert"><div><div class="stat-label">Pending Records</div><div id="srPendingCount" class="stat-value">0</div></div><div class="az-kpi-note">Belum dimasukkan dalam gross sales atau profit.</div></div>
-      </div>
+        </div>
+      </details>
 
       <div class="az-sr-docviews" id="salesReceiptDocViews" role="group" aria-label="Document view">
         <button type="button" class="btn gray active" data-sr-doc-view="all">All</button>
@@ -9208,7 +9211,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1630"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1631"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 

@@ -42,3 +42,14 @@
 #dropReference { margin-top:8px }
 @media(max-width:650px){ .intake-layout,.intake-evidence { grid-template-columns:minmax(0,1fr) } }
 @media(max-width:390px){ .intake-page .counter-fields { grid-template-columns:minmax(0,1fr) } }
+
+.intake-manual-form { display:grid;gap:10px }
+.intake-manual-form > button { justify-self:start }
+.intake-recent { grid-column:1/-1 }
+.intake-signature-option summary { cursor:pointer;color:#bde9e1 }
+#intakeManualSignature {
+  display:block;width:100%;aspect-ratio:760/300;min-height:125px;
+  border:1px solid #8ca6bd;border-radius:8px;background:#fff;touch-action:none;margin:8px 0
+}
+#intakeManualStatus:empty { display:none }
+#intakeManualStatus[data-error] { color:#ffb7aa }

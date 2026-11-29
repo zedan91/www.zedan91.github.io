@@ -1,14 +1,18 @@
 import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment} from './azobss-admin-sales-receipts.js?v=1630';
 
+import {setupServiceSignature} from './azobss-service-signature.js?v=1631';
+
 const endpoint='https://azobss-backend.onrender.com/api/admin/service-intake';
 const el=id=>document.getElementById(id);
 const form=el('intakeForm');
+const manualForm=el('intakeManualForm');
+const manualSignature=setupServiceSignature(el('intakeManualSignature'),el('intakeManualErase'));
 const status=el('intakeAdminStatus');
 const statusLabels={received:'Barang diterima',checking:'Dalam pemeriksaan',assessed:'Anggaran tersedia',collected:'Barang dipulangkan'};
 const formatDate=new Intl.DateTimeFormat('ms-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'});
 let user,unsubscribe,invitation,active,dirty=false,saving=false,pollTimer,detailSequence=0;
 let objectUrls=[];
-let retryPhoto=null,pdfState=null;
+let retryPhoto=null,pdfState=null,manualAttempt=null,inviteGeneration=0;
 
 function message(text='',error=false){
   status.textContent=text;
@@ -63,6 +67,7 @@ function stopPoll(){clearTimeout(pollTimer);pollTimer=null;}
 async function checkInvitation(current){
   if(!user||invitation!==current)return;
   if(current.expiresAtMs<=Date.now()){
+    current.pending=false;
     el('intakeQrStatus').textContent='QR tamat tempoh. Jana QR baharu.';
     el('intakeCopy').hidden=true;
     el('intakeQr').hidden=true;
@@ -72,11 +77,12 @@ async function checkInvitation(current){
     const received=await request({id:current.id,status:'1'});
     if(invitation!==current)return;
     if(received.receivedAtMs){
+      current.pending=false;
       el('intakeQrStatus').textContent='Bukti serahan diterima.';
       el('intakeCopy').hidden=true;
       el('intakeQr').hidden=true;
       refreshRecords();
-      if(!dirty&&!saving)await openNote(received.id,false);
+      if(!dirty&&!saving&&!el('intakeManualSave').disabled)await openNote(received.id,false);
       else message('Serahan baharu diterima. Buka rekodnya selepas simpan nota semasa.');
       return;
     }
@@ -89,11 +95,14 @@ async function checkInvitation(current){
 async function createQr(){
   const button=el('intakeCreate');
   if(button.disabled)return;
+  const generation=++inviteGeneration;
   button.disabled=true;
   message('Menjana QR…');
   try{
     const created=await post({action:'create'},{});
+    if(generation!==inviteGeneration||el('intakeManualSave').disabled)return;
     stopPoll();
+    created.pending=true;
     invitation=created;
     el('intakeQr').src=created.qr;
     el('intakeQr').hidden=false;
@@ -104,6 +113,46 @@ async function createQr(){
     message();
     pollTimer=setTimeout(()=>checkInvitation(created),2500);
   }catch(error){if(user)message(error.message,true);}
+  finally{button.disabled=false;}
+}
+
+function manualMessage(text='',error=false){
+  const node=el('intakeManualStatus');
+  node.textContent=text;
+  node.toggleAttribute('data-error',error);
+}
+async function submitManual(event){
+  event.preventDefault();
+  const button=el('intakeManualSave');
+  if(!user||button.disabled||saving)return;
+  if(dirty&&!confirm('Buka serahan baharu tanpa menyimpan nota semasa?'))return;
+  const fields=new FormData(manualForm);
+  manualAttempt??={requestId:crypto.randomUUID(),id:invitation?.pending?invitation.id:''};
+  const operation=manualAttempt;
+  const account=user;
+  button.disabled=true;
+  manualMessage('Menyimpan serahan…');
+  try{
+    const result=await post({action:'manual',...(operation.id?{id:operation.id}:{})},{
+      requestId:operation.requestId,name:fields.get('name'),phone:fields.get('phone'),signature:manualSignature.value()
+    });
+    if(user!==account)return;
+    manualAttempt=null;
+    manualForm.reset();
+    manualSignature.clear();
+    manualForm.querySelector('details').open=false;
+    if(!invitation||invitation.id===result.id||!operation.id){
+      if(invitation)invitation.pending=false;
+      inviteGeneration++;
+      stopPoll();
+      el('intakeQrStatus').textContent='Serahan direkodkan di kaunter.';
+      el('intakeCopy').hidden=true;
+      el('intakeQr').hidden=true;
+    }
+    manualMessage('Serahan disimpan. Isi butiran barang di bawah.');
+    refreshRecords();
+    await openNote(result.id,false);
+  }catch(error){if(user===account)manualMessage(error.message,true);}
   finally{button.disabled=false;}
 }
 
@@ -131,7 +180,7 @@ async function showPhotos(record){
 }
 function resetPdf(){
   pdfState=null;
-  for(const id of ['intakePdfPrepare','intakePdfShare','intakePdfDownload']){
+  for(const id of ['intakePdfDirect','intakePdfPrepare','intakePdfShare','intakePdfDownload']){
     el(id).hidden=true;
     el(id).disabled=false;
   }
@@ -147,7 +196,7 @@ function pdfHelp(text){
 }
 function showShare(record){
   resetPdf();
-  el('intakePdfPrepare').hidden=!record?.details||dirty;
+  el('intakePdfDirect').hidden=el('intakePdfPrepare').hidden=!record?.details||dirty;
 }
 function nativeFileShare(file){
   try{return !!navigator.share&&navigator.canShare?.({files:[file]})===true;}
@@ -156,14 +205,19 @@ function nativeFileShare(file){
 function currentPdf(state){
   return pdfState===state&&active===state.record&&!dirty&&!!user;
 }
-async function preparePdf(){
-  if(!active?.details||dirty)return;
+function preparePdf(){
+  if(!active?.details||dirty)return null;
+  if(pdfState?.file&&currentPdf(pdfState))return pdfState;
+  if(pdfState?.task&&currentPdf(pdfState))return pdfState.task;
   const prepare=el('intakePdfPrepare');
-  if(prepare.disabled)return;
   const state={record:active,file:null,bridgeStarted:false};
   pdfState=state;
   prepare.disabled=true;
   pdfHelp('Menyediakan PDF Service Note…');
+  state.task=loadPdf(state,prepare);
+  return state.task;
+}
+async function loadPdf(state,prepare){
   try{
     const {id,revision,reference}=state.record;
     const bytes=await request({id,action:'pdf',revision:String(revision)},{binary:true});
@@ -177,8 +231,9 @@ async function preparePdf(){
     el('intakePdfShare').textContent=bridge?'Lampir PDF di WhatsApp':'Kongsi PDF';
     el('intakePdfDownload').hidden=false;
     pdfHelp(file.name+' · Penerima: +'+state.record.phone);
+    return state;
   }catch(error){if(currentPdf(state))pdfHelp(error.message);}
-  finally{if(currentPdf(state))prepare.disabled=false;}
+  finally{state.task=null;if(currentPdf(state))prepare.disabled=false;}
 }
 function downloadPdf(){
   const state=pdfState;
@@ -189,7 +244,7 @@ function downloadPdf(){
   document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(address),10000);
   const whatsapp=el('intakeWhatsApp');
-  whatsapp.href='https://web.whatsapp.com/send?phone='+encodeURIComponent(state.record.phone);
+  whatsapp.href='https://wa.me/'+encodeURIComponent(state.record.phone);
   whatsapp.hidden=false;
   pdfHelp('Buka WhatsApp pelanggan, pilih lampiran Dokumen, dan pilih '+state.file.name+'.');
 }
@@ -219,6 +274,35 @@ async function sharePdf(){
   }finally{if(currentPdf(state))button.disabled=state.bridgeStarted;}
 }
 
+async function directPdf(){
+  const record=active;
+  const button=el('intakePdfDirect');
+  if(!record?.details||dirty||button.disabled)return;
+  if(pdfState?.bridgeStarted){
+    pdfHelp('Semak lampiran yang telah disediakan untuk +'+record.phone+' dalam WhatsApp.');
+    return;
+  }
+  button.disabled=true;
+  const bridge=firefoxWhatsAppBridgeReady();
+  const popup=bridge?null:window.open('about:blank','_blank');
+  if(popup)popup.opener=null;
+  try{
+    const state=await preparePdf();
+    if(!state?.file||!currentPdf(state)||record!==active){popup?.close();return;}
+    if(bridge){
+      await sharePdf();
+      return;
+    }
+    downloadPdf();
+    const link=el('intakeWhatsApp');
+    if(popup&&!popup.closed)popup.location.replace(link.href);
+    else link.focus();
+  }catch{
+    popup?.close();
+    if(record===active)pdfHelp('Buka WhatsApp Pelanggan selepas muat turun PDF.');
+  }finally{if(record===active)button.disabled=false;}
+}
+
 async function openNote(id,prompt=true){
   if(saving)return;
   if(dirty&&prompt&&!confirm('Tutup nota tanpa menyimpan perubahan?'))return;
@@ -241,7 +325,10 @@ async function openNote(id,prompt=true){
     el('noteCustomer').textContent=row.name;
     el('notePhone').textContent='+'+row.phone;
     el('noteReceivedAt').textContent=formatDate.format(row.receivedAtMs);
-    el('noteSignature').src=row.signature;
+    el('noteSignature').hidden=!row.signature;
+    el('noteSignatureMissing').hidden=!!row.signature;
+    if(row.signature)el('noteSignature').src=row.signature;
+    else el('noteSignature').removeAttribute('src');
     el('intakeNote').hidden=false;
     showShare(row);
     message();
@@ -263,7 +350,7 @@ async function saveNote(event){
     account.details=saved.details;
     dirty=false;
     showShare(account);
-    message('Nota disimpan. Tekan Sediakan PDF WhatsApp untuk berkongsi dokumen.');
+    message('Nota disimpan. PDF sedia untuk disediakan dan dihantar ke nombor pelanggan.');
     refreshRecords();
   }catch(error){if(active===account)message(error.message,true);}
   finally{if(active===account)bySaveEnabled(true);}
@@ -327,7 +414,9 @@ async function upload(event){
 
 function hideNote(){
   ++detailSequence;
-  active=null;invitation=null;dirty=false;retryPhoto=null;
+  ++inviteGeneration;
+  active=null;invitation=null;dirty=false;retryPhoto=null;manualAttempt=null;
+  manualForm.reset();manualSignature.clear();manualMessage();
   stopPoll();clearPhotos();form.reset();bySaveEnabled(true);
   el('intakeNote').hidden=true;el('intakeQrBox').hidden=true;
   el('intakeQr').removeAttribute('src');el('noteSignature').removeAttribute('src');
@@ -347,13 +436,15 @@ function checkAccess(){
     const messages={checking:'Menyemak akses admin…','signed-out':'Log masuk sebagai admin melalui Mod Kaunter.',
       denied:'Service Note hanya untuk admin.',unavailable:'Akses admin belum dapat disahkan.'};
     el('intakeAccess').textContent=messages[result.state]||'';
-    if(user)refreshRecords();
+    if(user){refreshRecords();createQr();}
   });
 }
 el('intakeCreate').onclick=createQr;
 el('intakeRefresh').onclick=refreshRecords;
 el('intakeAccessRetry').onclick=checkAccess;
 el('intakePdfPrepare').onclick=preparePdf;
+el('intakePdfDirect').onclick=directPdf;
+manualForm.addEventListener('submit',submitManual);
 el('intakePdfShare').onclick=sharePdf;
 el('intakePdfDownload').onclick=downloadPdf;
 el('intakeRecords').onclick=event=>{

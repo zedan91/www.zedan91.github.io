@@ -793,3 +793,11 @@
 
 /* Direct customer contact shares no files and changes no receipt status. */
 .az-sr-actions a.az-sr-icon-btn.wa{display:inline-flex!important;text-decoration:none!important;box-sizing:border-box;align-items:center;justify-content:center}.az-sr-icon-btn.wa[data-customer-whatsapp]:disabled{cursor:not-allowed!important;opacity:.4!important}
+
+.az-sr-summary { margin-bottom:14px }
+.az-sr-summary > summary { width:max-content;max-width:100%;cursor:pointer;list-style:none }
+.az-sr-summary > summary::-webkit-details-marker { display:none }
+.az-sr-summary:not([open]) .az-sr-kpis,
+.az-sr-summary:not([open]) [data-summary-hide],
+.az-sr-summary[open] [data-summary-show] { display:none!important }
+.az-sr-summary[open] .az-sr-kpis { margin-top:12px }
