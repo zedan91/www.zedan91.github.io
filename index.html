@@ -9785,6 +9785,29 @@ body.az-home-banner-admin-editing .az-home-software-promo-arrow{
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1575"></script>
+<style id="azobss-home-counter-shortcut-style">
+.az-home-counter-shortcut{display:none}
+html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home-counter-shortcut{
+  position:fixed;
+  inset-inline-end:max(18px,env(safe-area-inset-right));
+  inset-block-end:calc(88px + env(safe-area-inset-bottom));
+  z-index:1000;
+  display:inline-flex;
+  align-items:center;
+  padding:8px 13px;
+  min-height:44px;
+  box-sizing:border-box;
+  border:1px solid #59c8ae;
+  border-radius:999px;
+  background:#102e35;
+  box-shadow:0 4px 14px #0008;
+  color:#e1fff5;
+  font:750 12px/1.2 system-ui,sans-serif;
+  text-decoration:none;
+}
+html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home-counter-shortcut:hover{background:#17474a}
+.az-home-counter-shortcut:focus-visible{outline:2px solid #91f1d7;outline-offset:3px}
+</style>
 </head>
 <body id="top">
 <nav class="azobss-topbar azobss-topbar-carousel" hidden="" id="azobssTopbar">
@@ -10763,6 +10786,7 @@ body.az-home-banner-admin-editing .az-home-software-promo-arrow{
       </p>
 </div>
 </div>
+<a class="az-home-counter-shortcut" href="/admin/kaunter/" target="_blank" rel="noopener">Mod Kaunter</a>
 <a class="whatsapp" href="https://alvo.chat/6nZ2" rel="noopener" target="_blank"></a>
 <footer>
 <div>(c) 2026 AZOBSS. All rights reserved.</div>
@@ -13881,7 +13905,7 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 })();
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1628" type="module"></script><script type="module" src="/assets/js/azobss-home-likes-lite.js?v=704"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><style>
+<script src="/assets/js/azobss-global-auth.js?v=1629" type="module"></script><script type="module" src="/assets/js/azobss-home-likes-lite.js?v=704"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><style>
 /* AZOBSS FINAL FIX: keep purchase rows compact but make Show + Reset fully visible */
 body.pa-bm-page.pabm-owner-admin #purchaseSummaryList,
 body.pa-bm-page.pabm-owner-admin #purchaseSummaryList *{
