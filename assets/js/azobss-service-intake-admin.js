@@ -555,7 +555,7 @@ function hideNote(){
   active=null;invitation=null;dirty=false;contactDirty=false;savingContact=false;retryPhoto=null;manualAttempt=null;
   manualForm.reset();manualSignature.clear();manualMessage();
   stopPoll();clearPhotos();form.reset();bySaveEnabled(true);
-  el('intakeNote').hidden=true;el('intakeQrBox').hidden=true;
+  el('intakeNote').hidden=true;el('intakeQrBox').hidden=true;el('intakeCopy').hidden=true;
   el('intakeQr').removeAttribute('src');el('noteSignature').removeAttribute('src');
   ++recordSequence;
   clearTimeout(searchTimer);

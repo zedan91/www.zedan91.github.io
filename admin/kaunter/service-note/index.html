@@ -8,9 +8,9 @@
   <link rel="icon" href="/favicon-192x192.png">
   <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
   <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
-  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1634">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1635">
   <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
-  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1634"></script>
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1635"></script>
 </head>
 <body>
   <header class="counter-header"><div class="counter-shell">
@@ -38,15 +38,19 @@
             <p id="intakeManualStatus" class="intake-help" role="status"></p>
           </form>
         </section>
-        <section class="counter-card intake-qr-card">
-          <div class="intake-heading"><h2>QR Serahan (Pilihan)</h2><button type="button" id="intakeCreate" class="counter-secondary">Jana QR Baharu</button></div>
+        <section class="counter-card intake-qr-card" aria-labelledby="intakeQrTitle">
+          <h2 id="intakeQrTitle">QR Serahan (Pilihan)</h2>
           <div id="intakeQrBox" hidden>
             <img id="intakeQr" width="180" height="180" alt="QR borang bukti serahan">
             <div class="intake-qr-info">
+              <p class="intake-qr-instruction">Pelanggan imbas kod QR untuk isi maklumat dan tandatangan.</p>
               <p id="intakeReference" class="intake-reference"></p>
               <p id="intakeQrStatus" class="intake-help" role="status"></p>
-              <button type="button" id="intakeCopy" class="counter-secondary">Salin Pautan</button>
             </div>
+          </div>
+          <div class="counter-actions intake-qr-actions">
+            <button type="button" id="intakeCopy" class="counter-secondary" hidden>Salin Pautan Borang</button>
+            <button type="button" id="intakeCreate" class="counter-secondary">Jana QR Baharu</button>
           </div>
         </section>
         <section class="counter-card intake-recent">
