@@ -8,9 +8,9 @@
   <link rel="icon" href="/favicon-192x192.png">
   <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
   <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
-  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1633">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1634">
   <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
-  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1633"></script>
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1634"></script>
 </head>
 <body>
   <header class="counter-header"><div class="counter-shell">
@@ -28,6 +28,7 @@
           <form id="intakeManualForm" class="intake-manual-form">
             <label>Nama pelanggan<input name="name" maxlength="120" autocomplete="off" required></label>
             <label>No. telefon / WhatsApp<input name="phone" type="tel" maxlength="35" autocomplete="off" required></label>
+            <label>Gmail (optional)<input name="email" type="email" maxlength="254" autocomplete="off" placeholder="nama@gmail.com"></label>
             <details class="intake-signature-option">
               <summary>Tandatangan pelanggan (pilihan)</summary>
               <canvas id="intakeManualSignature" width="760" height="300" aria-label="Kotak tandatangan pelanggan"></canvas>
@@ -37,35 +38,53 @@
             <p id="intakeManualStatus" class="intake-help" role="status"></p>
           </form>
         </section>
-        <section class="counter-card">
+        <section class="counter-card intake-qr-card">
           <div class="intake-heading"><h2>QR Serahan (Pilihan)</h2><button type="button" id="intakeCreate" class="counter-secondary">Jana QR Baharu</button></div>
           <div id="intakeQrBox" hidden>
-            <img id="intakeQr" width="280" height="280" alt="QR borang bukti serahan">
-            <p id="intakeReference" class="intake-reference"></p>
-            <p id="intakeQrStatus" class="intake-help" role="status"></p>
-            <button type="button" id="intakeCopy" class="counter-secondary">Salin Pautan Borang</button>
+            <img id="intakeQr" width="180" height="180" alt="QR borang bukti serahan">
+            <div class="intake-qr-info">
+              <p id="intakeReference" class="intake-reference"></p>
+              <p id="intakeQrStatus" class="intake-help" role="status"></p>
+              <button type="button" id="intakeCopy" class="counter-secondary">Salin Pautan</button>
+            </div>
           </div>
-          <p class="intake-help">Pelanggan imbas QR dengan telefon, kemudian isi nama, nombor telefon dan tandatangan.</p>
         </section>
         <section class="counter-card intake-recent">
           <div class="intake-heading"><h2>Carian Service Note</h2><button type="button" id="intakeRefresh" class="counter-secondary">Muat Semula</button></div>
           <form id="intakeSearch" class="intake-search">
-            <label for="intakeSearchTerm">No. Service Note, nama atau telefon</label>
-            <div>
-              <input id="intakeSearchTerm" type="search" maxlength="120" placeholder="Contoh: AZS-20261129 atau 012…" autocomplete="off">
-              <button type="submit" class="counter-secondary">Cari</button>
+            <label class="intake-keyword">No. Service Note, nama atau telefon
+              <input id="intakeSearchTerm" name="term" type="search" maxlength="120" placeholder="Contoh: AZS-20261129 atau 012…" autocomplete="off">
+            </label>
+            <div class="intake-filters">
+              <label>Nama pelanggan<input name="name" type="search" maxlength="120" autocomplete="off" placeholder="Semua nama"></label>
+              <label>Tarikh mula<input name="from" type="date"></label>
+              <label>Tarikh akhir<input name="to" type="date"></label>
+              <label>Status<select name="status"><option value="">Semua status</option><option value="received">Barang diterima</option><option value="checking">Dalam pemeriksaan</option><option value="assessed">Anggaran tersedia</option><option value="collected">Barang dipulangkan</option></select></label>
+              <label>Susunan<select name="sort"><option value="newest">Terbaharu dahulu</option><option value="oldest">Terlama dahulu</option></select></label>
+              <button type="reset" class="counter-secondary">Kosongkan</button>
             </div>
           </form>
           <p id="intakeSearchStatus" class="intake-help" role="status"></p>
-          <ul id="intakeRecords" class="intake-records"></ul>
-          <button type="button" id="intakeOlder" class="counter-secondary" hidden>Cari Rekod Lebih Lama</button>
+          <ol id="intakeRecords" class="intake-records"></ol>
+          <button type="button" id="intakeOlder" class="counter-secondary" hidden>Muat Lagi</button>
         </section>
       </div>
       <section class="counter-card" id="intakeNote" hidden>
         <div class="intake-heading"><h2>Service Note</h2><strong>No. Service Note <span id="noteReference" class="intake-reference"></span></strong></div>
         <div class="intake-evidence">
-          <div><strong id="noteCustomer"></strong><p id="notePhone"></p><p id="noteReceivedAt" class="intake-help"></p></div>
-          <figure><figcaption>Tandatangan pelanggan</figcaption><img id="noteSignature" alt="Tandatangan bukti serahan pelanggan" hidden>
+          <form id="intakeContactForm" class="intake-contact">
+            <div class="intake-contact-fields">
+              <label>Nama pelanggan<input id="noteCustomer" name="name" maxlength="120" autocomplete="off" required></label>
+              <label>No. telefon / WhatsApp<input id="notePhone" name="phone" type="tel" maxlength="35" autocomplete="off" required></label>
+              <label>Gmail (optional)<input id="noteEmail" name="email" type="email" maxlength="254" autocomplete="off"></label>
+            </div>
+            <div class="counter-actions intake-contact-actions">
+              <button type="submit" id="intakeContactSave" class="counter-secondary" disabled>Simpan Maklumat Pelanggan</button>
+              <p id="noteReceivedAt" class="intake-help"></p>
+            </div>
+            <p id="intakeContactStatus" class="intake-help" role="status"></p>
+          </form>
+          <figure><figcaption>Tandatangan semasa serahan</figcaption><img id="noteSignature" alt="Tandatangan bukti serahan pelanggan" hidden>
           <p id="noteSignatureMissing" class="intake-help" hidden>Tiada tandatangan direkodkan.</p></figure>
         </div>
         <nav id="noteSalesActions" class="counter-actions intake-sales-actions" aria-label="Dokumen jualan pelanggan">

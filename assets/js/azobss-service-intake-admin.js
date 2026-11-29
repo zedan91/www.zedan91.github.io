@@ -1,10 +1,12 @@
-import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment} from './azobss-admin-sales-receipts.js?v=1633';
+import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment} from './azobss-admin-sales-receipts.js?v=1634';
 
 import {setupServiceSignature} from './azobss-service-signature.js?v=1631';
 
 const endpoint='https://azobss-backend.onrender.com/api/admin/service-intake';
 const el=id=>document.getElementById(id);
 const form=el('intakeForm');
+const contactForm=el('intakeContactForm');
+const searchForm=el('intakeSearch');
 const manualForm=el('intakeManualForm');
 const manualSignature=setupServiceSignature(el('intakeManualSignature'),el('intakeManualErase'));
 const status=el('intakeAdminStatus');
@@ -12,7 +14,8 @@ const statusLabels={received:'Barang diterima',checking:'Dalam pemeriksaan',asse
 const formatDate=new Intl.DateTimeFormat('ms-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'});
 let user,unsubscribe,invitation,active,dirty=false,saving=false,pollTimer,detailSequence=0;
 let objectUrls=[];
-let recordTerm='',recordCursor=null,recordSequence=0;
+let recordCursor=null,recordSequence=0,searchTimer;
+let contactDirty=false,savingContact=false;
 let retryPhoto=null,pdfState=null,manualAttempt=null,inviteGeneration=0;
 
 function message(text='',error=false){
@@ -37,51 +40,55 @@ function post(params,body){
 }
 
 async function refreshRecords(append=false){
+  clearTimeout(searchTimer);
   const sequence=++recordSequence;
   const button=el('intakeRefresh');
   const older=el('intakeOlder');
   const feedback=el('intakeSearchStatus');
   const list=el('intakeRecords');
+  const filters=Object.fromEntries(new FormData(searchForm));
   button.disabled=older.disabled=true;
   if(!append){
     list.replaceChildren();
     recordCursor=null;
     older.hidden=true;
   }
-  feedback.textContent=recordTerm?'Mencari Service Note…':'Memuatkan serahan terkini…';
+  feedback.textContent='Mencari Service Note…';
+  feedback.removeAttribute('data-error');
   try{
-    const data=recordTerm
-      ?await post({action:'search'},{term:recordTerm,after:recordCursor})
-      :await request();
+    const data=await post({action:'search'},{...filters,after:recordCursor});
     if(sequence!==recordSequence)return;
     for(const row of data.records){
       const li=document.createElement('li');
       const control=document.createElement('button');
+      const number=document.createElement('span');
       const reference=document.createElement('strong');
       const customer=document.createElement('span');
       const meta=document.createElement('span');
       control.type='button';
       control.className='counter-secondary';
       control.dataset.noteId=row.id;
+      number.className='intake-number';
+      number.textContent=(list.children.length+1)+'.';
       reference.textContent=row.reference;
       customer.textContent=[row.name,row.phone?'+'+row.phone:''].filter(Boolean).join(' · ');
+      meta.className='intake-meta';
       meta.textContent=formatDate.format(row.receivedAtMs)+' · '+statusLabels[row.status];
-      control.append(reference,customer,meta);
+      control.append(number,reference,customer,meta);
       li.append(control);
       list.append(li);
     }
     recordCursor=data.nextCursor||null;
     older.hidden=!recordCursor;
     const count=list.children.length;
-    if(recordTerm){
-      feedback.textContent=count?count+' rekod ditemui.':(recordCursor
-        ?'Tiada padanan dalam kumpulan ini. Cari rekod lebih lama.'
-        :'Tiada Service Note sepadan.');
-    }else{
-      feedback.textContent=count?'Serahan terkini':'Belum ada barang diserahkan.';
-    }
+    feedback.textContent=count?count+' rekod dipaparkan.':(recordCursor
+      ?'Tiada padanan dalam kumpulan ini. Tekan Muat Lagi untuk sambung.'
+      :'Tiada Service Note sepadan.');
   }catch(error){
-    if(user&&sequence===recordSequence)feedback.textContent=error.message;
+    if(user&&sequence===recordSequence){
+      feedback.textContent=error.message;
+      feedback.setAttribute('data-error','');
+    }
   }finally{
     if(sequence===recordSequence)button.disabled=older.disabled=false;
   }
@@ -106,7 +113,7 @@ async function checkInvitation(current){
       el('intakeCopy').hidden=true;
       el('intakeQr').hidden=true;
       refreshRecords();
-      if(!dirty&&!saving&&!el('intakeManualSave').disabled)await openNote(received.id,false);
+      if(!dirty&&!contactDirty&&!saving&&!savingContact&&!el('intakeManualSave').disabled)await openNote(received.id,false);
       else message('Serahan baharu diterima. Buka rekodnya selepas simpan nota semasa.');
       return;
     }
@@ -148,8 +155,8 @@ function manualMessage(text='',error=false){
 async function submitManual(event){
   event.preventDefault();
   const button=el('intakeManualSave');
-  if(!user||button.disabled||saving)return;
-  if(dirty&&!confirm('Buka serahan baharu tanpa menyimpan nota semasa?'))return;
+  if(!user||button.disabled||saving||savingContact)return;
+  if((dirty||contactDirty)&&!confirm('Buka serahan baharu tanpa menyimpan nota semasa?'))return;
   const fields=new FormData(manualForm);
   manualAttempt??={requestId:crypto.randomUUID(),id:invitation?.pending?invitation.id:''};
   const operation=manualAttempt;
@@ -158,7 +165,7 @@ async function submitManual(event){
   manualMessage('Menyimpan serahan…');
   try{
     const result=await post({action:'manual',...(operation.id?{id:operation.id}:{})},{
-      requestId:operation.requestId,name:fields.get('name'),phone:fields.get('phone'),signature:manualSignature.value()
+      requestId:operation.requestId,name:fields.get('name'),phone:fields.get('phone'),email:fields.get('email'),signature:manualSignature.value()
     });
     if(user!==account)return;
     manualAttempt=null;
@@ -227,17 +234,17 @@ function pdfHelp(text){
 }
 function showShare(record){
   resetPdf();
-  el('intakePdfDirect').hidden=!record?.details||dirty;
+  el('intakePdfDirect').hidden=!record?.details||dirty||contactDirty;
 }
 function nativeFileShare(file){
   try{return !!navigator.share&&navigator.canShare?.({files:[file]})===true;}
   catch{return false;}
 }
 function currentPdf(state){
-  return pdfState===state&&active===state.record&&!dirty&&!!user;
+  return pdfState===state&&active===state.record&&!dirty&&!contactDirty&&!!user;
 }
 function preparePdf(){
-  if(!active?.details||dirty)return null;
+  if(!active?.details||dirty||contactDirty)return null;
   if(pdfState&&currentPdf(pdfState))return pdfState.file?pdfState:pdfState.task;
   const state={record:active,file:null,bridgeStarted:false,bridgePending:false};
   pdfState=state;
@@ -365,7 +372,7 @@ async function sharePdf(){
   }finally{if(currentPdf(state))button.disabled=false;}
 }
 async function directPdf(){
-  if(!active?.details||dirty)return;
+  if(!active?.details||dirty||contactDirty)return;
   const visit=++shareVisit;
   el('intakePdfRecipient').textContent=[active.reference,active.name,'+'+active.phone].join(' · ');
   if(!shareDialog.open)shareDialog.showModal();
@@ -375,13 +382,64 @@ async function directPdf(){
   if(firefoxWhatsAppBridgeReady()&&!state.bridgeStarted)await attachPdfInFirefox(state);
 }
 
+function contactMessage(value='',error=false){
+  const feedback=el('intakeContactStatus');
+  feedback.textContent=value;
+  feedback.toggleAttribute('data-error',error);
+}
+function updateContactActions(){
+  el('intakeContactSave').disabled=!contactDirty||savingContact||saving;
+  for(const link of el('noteSalesActions').querySelectorAll('[data-document]')){
+    const available=active&&!contactDirty&&!savingContact;
+    link.setAttribute('aria-disabled',String(!available));
+    if(available){
+      const params=new URLSearchParams({tab:'salesreceipts',serviceNote:active.id,document:link.dataset.document});
+      link.href='/admin/?'+params;
+    }else link.removeAttribute('href');
+  }
+}
+function fillContact(row){
+  el('noteCustomer').value=row.name;
+  el('notePhone').value='+'+row.phone;
+  el('noteEmail').value=row.email||'';
+  contactDirty=false;
+  updateContactActions();
+}
+async function saveContact(event){
+  event.preventDefault();
+  if(!active||!contactDirty||savingContact||saving)return;
+  const record=active;
+  const data={...Object.fromEntries(new FormData(contactForm)),revision:record.revision};
+  savingContact=true;
+  for(const field of contactForm.elements)field.disabled=true;
+  try{
+    const saved=await post({id:record.id,action:'contact'},data);
+    if(active!==record)return;
+    Object.assign(record,{revision:saved.revision,name:saved.name,phone:saved.phone,email:saved.email});
+    fillContact(record);
+    showShare(record);
+    contactMessage('Maklumat pelanggan disimpan.');
+    refreshRecords();
+  }catch(error){
+    if(active===record)contactMessage(error.message,true);
+  }finally{
+    if(active===record){
+      savingContact=false;
+      for(const field of contactForm.elements)field.disabled=false;
+      updateContactActions();
+    }
+  }
+}
+
 async function openNote(id,prompt=true){
-  if(saving)return;
-  if(dirty&&prompt&&!confirm('Tutup nota tanpa menyimpan perubahan?'))return;
+  if(saving||savingContact)return;
+  if((dirty||contactDirty)&&prompt&&!confirm('Tutup nota tanpa menyimpan perubahan?'))return;
   const sequence=++detailSequence;
+  el('intakeNote').hidden=true;
   try{
     const row=await request({id});
-    if(sequence!==detailSequence||!row.receivedAtMs)return;
+    if(sequence!==detailSequence)return;
+    if(!row.receivedAtMs)throw new Error('Rekod belum menerima bukti serahan.');
     active=row;dirty=false;retryPhoto=null;
     form.reset();
     const d=row.details||{};
@@ -394,12 +452,9 @@ async function openNote(id,prompt=true){
     }
     if(!d.status)form.elements.namedItem('status').value='received';
     el('noteReference').textContent=row.reference;
-    for(const link of el('noteSalesActions').querySelectorAll('[data-document]')){
-      const params=new URLSearchParams({tab:'salesreceipts',serviceNote:row.id,document:link.dataset.document});
-      link.href='/admin/?'+params;
-    }
-    el('noteCustomer').textContent=row.name;
-    el('notePhone').textContent='+'+row.phone;
+    for(const field of contactForm.elements)field.disabled=false;
+    fillContact(row);
+    contactMessage();
     el('noteReceivedAt').textContent=formatDate.format(row.receivedAtMs);
     el('noteSignature').hidden=!row.signature;
     el('noteSignatureMissing').hidden=!!row.signature;
@@ -410,12 +465,17 @@ async function openNote(id,prompt=true){
     message();
     showPhotos(row);
     el('intakeNote').scrollIntoView({block:'start'});
-  }catch(error){if(user&&sequence===detailSequence)message(error.message,true);}
+  }catch(error){
+    if(user&&sequence===detailSequence){
+      el('intakeNote').hidden=!active;
+      message(error.message,true);
+    }
+  }
 }
 
 async function saveNote(event){
   event.preventDefault();
-  if(!active||saving)return;
+  if(!active||saving||savingContact)return;
   const account=active;
   const data={...Object.fromEntries(new FormData(form)),revision:account.revision};
   bySaveEnabled(false);
@@ -434,6 +494,7 @@ async function saveNote(event){
 function bySaveEnabled(enabled){
   saving=!enabled;
   for(const field of form.elements)field.disabled=!enabled;
+  updateContactActions();
 }
 
 async function compress(file){
@@ -491,19 +552,21 @@ async function upload(event){
 function hideNote(){
   ++detailSequence;
   ++inviteGeneration;
-  active=null;invitation=null;dirty=false;retryPhoto=null;manualAttempt=null;
+  active=null;invitation=null;dirty=false;contactDirty=false;savingContact=false;retryPhoto=null;manualAttempt=null;
   manualForm.reset();manualSignature.clear();manualMessage();
   stopPoll();clearPhotos();form.reset();bySaveEnabled(true);
   el('intakeNote').hidden=true;el('intakeQrBox').hidden=true;
   el('intakeQr').removeAttribute('src');el('noteSignature').removeAttribute('src');
   ++recordSequence;
-  recordTerm='';recordCursor=null;
-  el('intakeSearch').reset();
+  clearTimeout(searchTimer);
+  recordCursor=null;
+  searchForm.reset();
+  contactForm.reset();
+  contactMessage();
   el('intakeSearchStatus').textContent='';
   el('intakeOlder').hidden=true;
   el('intakeRecords').replaceChildren();
-  for(const link of el('noteSalesActions').querySelectorAll('[data-document]'))link.removeAttribute('href');
-  for(const id of ['noteCustomer','notePhone','noteReceivedAt','noteReference','intakeReference','intakeQrStatus'])el(id).textContent='';
+  for(const id of ['noteReceivedAt','noteReference','intakeReference','intakeQrStatus'])el(id).textContent='';
   resetPdf();
   message();
 }
@@ -524,17 +587,26 @@ function checkAccess(){
 el('intakeCreate').onclick=createQr;
 el('intakeRefresh').onclick=()=>refreshRecords();
 el('intakeOlder').onclick=()=>refreshRecords(true);
-el('intakeSearch').addEventListener('submit',event=>{
+searchForm.addEventListener('submit',event=>{
   event.preventDefault();
-  recordTerm=el('intakeSearchTerm').value.trim();
   refreshRecords();
 });
-el('intakeSearchTerm').addEventListener('input',event=>{
-  if(recordTerm&&!event.target.value){
-    recordTerm='';
-    refreshRecords();
-  }
+searchForm.addEventListener('input',()=>{
+  ++recordSequence;
+  clearTimeout(searchTimer);
+  el('intakeOlder').disabled=true;
+  searchTimer=setTimeout(()=>refreshRecords(),220);
 });
+searchForm.addEventListener('reset',()=>setTimeout(()=>{if(user)refreshRecords();},0));
+contactForm.addEventListener('input',()=>{
+  if(!active)return;
+  contactDirty=el('noteCustomer').value.trim()!==active.name||
+    el('notePhone').value.trim()!=='+'+active.phone||el('noteEmail').value.trim()!==(active.email||'');
+  updateContactActions();
+  showShare(active);
+  contactMessage(contactDirty?'Simpan perubahan sebelum membuka dokumen atau menyediakan PDF.':'');
+});
+contactForm.addEventListener('submit',saveContact);
 el('intakeAccessRetry').onclick=checkAccess;
 el('intakePdfDirect').onclick=directPdf;
 el('intakePdfRetry').onclick=directPdf;
@@ -566,6 +638,6 @@ form.addEventListener('input',()=>{if(active){dirty=true;showShare(active);}});
 form.addEventListener('submit',saveNote);
 el('intakeFiles').onchange=upload;
 el('intakeCamera').onchange=upload;
-window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(dirty||contactDirty){event.preventDefault();event.returnValue='';}});
 checkAccess();
 

@@ -872,7 +872,8 @@ function applyFilters(){
     const statusMatch=f.status==='all'||(f.status==='paid-not-sent'?r.status==='paid'&&r.receiptSent!==true:r.status===f.status);
     const kind=documentKindForStatus(r.status);
     const viewMatch=salesReceiptDocView==='all'||(salesReceiptDocView==='quotation'?kind==='quotation':salesReceiptDocView==='invoice'?kind==='invoice':salesReceiptDocView==='receipt'?kind==='receipt':salesReceiptDocView==='pending'?['pending','deposit-paid'].includes(normalizeStatus(r.status)):salesReceiptDocView==='paid'?normalizeStatus(r.status)==='paid':true);
-    return viewMatch&&(!f.q||hay.includes(f.q))&&statusMatch&&(f.source==='all'||r.source===f.source)&&(f.payment==='all'||paymentFilterGroup(r)===f.payment)&&rowMatchesCategory(r,f.category)&&(!from||r.saleDateMs>=from)&&(!to||r.saleDateMs<=to);
+    const sourceMatch=f.source==='service-note'?isServiceNoteSale(r):f.source==='all'||r.source===f.source;
+    return viewMatch&&(!f.q||hay.includes(f.q))&&statusMatch&&sourceMatch&&(f.payment==='all'||paymentFilterGroup(r)===f.payment)&&rowMatchesCategory(r,f.category)&&(!from||r.saleDateMs>=from)&&(!to||r.saleDateMs<=to);
   });
   rows.sort((a,b)=>{
     if(f.sort==='oldest')return a.saleDateMs-b.saleDateMs;
@@ -899,7 +900,11 @@ function statusDisplayLabel(row={}){
 }
 function statusPill(status,row=null){const normalized=normalizeStatus(status);const label=row?statusDisplayLabel(row):statusText(normalized);return `<span class="az-sr-pill ${esc(normalized)}">${esc(label)}</span>`}
 function paymentMethodDisplay(row={}){const method=String(row.paymentMethod||'-');return row.source==='website'&&row.adminPaymentMethodOverride?`${method} · Admin override`:method}
-function sourcePill(row){return `<span class="az-sr-pill ${row.source==='manual'?'manual':'website'}">${row.source==='manual'?'MANUAL':'WEBSITE'}</span>`}
+function isServiceNoteSale(row){return row.source==='manual'&&Boolean(row.sourceServiceIntakeId);}
+function sourcePill(row){
+  const label=isServiceNoteSale(row)?'SERVICE NOTE':row.source==='manual'?'MANUAL':'WEBSITE';
+  return `<span class="az-sr-pill ${row.source==='manual'?'manual':'website'}">${label}</span>`;
+}
 function currentPageRows(){const start=(currentPage-1)*PAGE_SIZE;return visibleRows.slice(start,start+PAGE_SIZE)}
 function getSelectedRows(){return [...selectedRowIds].map(findRow).filter(Boolean)}
 function updateBulkUI(){
@@ -993,7 +998,8 @@ function renderTable(){
     const costCell=paid?money(r.totalCost):`<span class="az-sr-unrecognized">${money(0)}</span>`;
     const profitValue=paid?num(r.profit):0;
     const profitCell=paid?money(profitValue):`<span class="az-sr-unrecognized">${money(0)}</span><div class="az-sr-subtext">Not recognized</div>`;
-    return `<tr class="${selected?'az-sr-row-selected':''}" data-sr-table-row="${rowId}"><td class="az-sr-select-cell"><input class="az-sr-row-select" type="checkbox" data-sr-select="${rowId}" aria-label="Select ${esc(label)} ${esc(docNo)}"${selected?' checked':''}></td><td><div class="az-sr-doc-kind ${docType}">${docLabel}</div><div class="az-sr-receipt-no">${esc(docNo)}</div><div class="az-sr-subtext">${formatDate(currentDocumentDateMs(r))}</div></td><td><div class="az-sr-customer">${esc(r.customerName)}</div><div class="az-sr-subtext">${esc(r.customerPhone||r.customerEmail||'-')}</div></td><td>${sourcePill(r)}<div class="az-sr-subtext">${esc(categoryLabel(r.category))}</div></td><td class="az-sr-items-payment">${itemHtml}<div class="az-sr-subtext">${esc(paymentMethodDisplay(r))}</div></td><td class="az-sr-qty-cell">${esc(qtyText)}</td><td>${statusPill(r.status,r)}${receiptDeliveryBadge(r)}</td><td class="az-sr-money">${grossCell}</td><td class="az-sr-money">${costCell}</td><td class="az-sr-money ${profitValue>=0?'az-sr-profit':'az-sr-loss'}">${profitCell}</td><td><div class="az-sr-actions">${actions.join('')}</div></td></tr>`;
+    const serviceRef=isServiceNoteSale(r)?`<div class="az-sr-subtext">${esc(r.sourceServiceIntakeReference)}</div>`:'';
+    return `<tr class="${selected?'az-sr-row-selected':''}" data-sr-table-row="${rowId}"><td class="az-sr-select-cell"><input class="az-sr-row-select" type="checkbox" data-sr-select="${rowId}" aria-label="Select ${esc(label)} ${esc(docNo)}"${selected?' checked':''}></td><td><div class="az-sr-doc-kind ${docType}">${docLabel}</div><div class="az-sr-receipt-no">${esc(docNo)}</div><div class="az-sr-subtext">${formatDate(currentDocumentDateMs(r))}</div></td><td><div class="az-sr-customer">${esc(r.customerName)}</div><div class="az-sr-subtext">${esc(r.customerPhone||r.customerEmail||'-')}</div></td><td>${sourcePill(r)}${serviceRef}<div class="az-sr-subtext">${esc(categoryLabel(r.category))}</div></td><td class="az-sr-items-payment">${itemHtml}<div class="az-sr-subtext">${esc(paymentMethodDisplay(r))}</div></td><td class="az-sr-qty-cell">${esc(qtyText)}</td><td>${statusPill(r.status,r)}${receiptDeliveryBadge(r)}</td><td class="az-sr-money">${grossCell}</td><td class="az-sr-money">${costCell}</td><td class="az-sr-money ${profitValue>=0?'az-sr-profit':'az-sr-loss'}">${profitCell}</td><td><div class="az-sr-actions">${actions.join('')}</div></td></tr>`;
   }).join('')||'<tr><td colspan="11"><div class="az-sr-empty">No quotation, invoice or receipt matches the current filter.</div></td></tr>';
   if(el('salesReceiptPageInfo'))el('salesReceiptPageInfo').textContent=`Page ${currentPage} / ${pages} • ${visibleRows.length} record(s)`;
   if(el('salesReceiptPrev'))el('salesReceiptPrev').disabled=currentPage<=1;if(el('salesReceiptNext'))el('salesReceiptNext').disabled=currentPage>=pages;
@@ -1439,12 +1445,14 @@ async function openServiceNoteDocument(){
     if(!el('salesReceiptDialog').hidden)throw new Error('Tutup borang semasa dan muat semula halaman untuk membuka rekod serahan.');
     const status={quotation:'quote-draft',invoice:'pending',receipt:'paid'}[kind];
     const existing=snapshot.exists()?normalizeManual(snapshot.id,snapshot.data()):null;
-    const phone='+'+note.phone;
+    const contact={customerName:note.name,customerPhone:'+'+note.phone,customerEmail:note.email||''};
     if(existing){
       const priorKind=documentKindForStatus(existing.status);
       const closed=['cancelled','failed','refunded','quote-rejected','quote-expired'].includes(existing.status);
       const advance=!closed&&((priorKind==='quotation'&&kind!=='quotation')||(priorKind==='invoice'&&kind==='receipt'));
-      openForm({...existing,customerName:existing.customerName||note.name,customerPhone:existing.customerPhone||phone});
+      const editableContact=!closed&&existing.status!=='paid'&&
+        (priorKind==='quotation'||['pending','deposit-paid'].includes(existing.status));
+      openForm(editableContact?{...existing,...contact,customerEmail:contact.customerEmail||existing.customerEmail}:existing);
       if(advance){
         el('salesReceiptFormStatus').value=status;
         if(priorKind==='quotation'){
@@ -1456,7 +1464,7 @@ async function openServiceNoteDocument(){
         recalcForm();
       }
     }else{
-      openForm({source:'manual',customerName:note.name,customerPhone:phone,status,
+      openForm({source:'manual',...contact,status,
         paymentMethod:kind==='invoice'?'Maybank':'Other',
         sourceServiceIntakeId:id,sourceServiceIntakeReference:note.reference});
       // A new receipt draft only records payment when the administrator saves it.
