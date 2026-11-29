@@ -1424,11 +1424,11 @@ async function saveSalesDocument(){
   }
   catch(e){console.error(e);notify('Save failed: '+(e.message||e),true)}finally{btn.disabled=false;btn.textContent='Save '+label}
 }
-async function openServiceNoteDocument(){
-  if(!el('salesReceiptDialog'))return;
+export async function openServiceNoteDocument(selection=null){
+  if(!el('salesReceiptDialog'))return false;
   const url=new URL(location.href);
-  const id=url.searchParams.get('serviceNote')||'';
-  const kind=url.searchParams.get('document');
+  const id=selection?.id||url.searchParams.get('serviceNote')||'';
+  const kind=selection?.kind||url.searchParams.get('document');
   if(!/^[a-f0-9]{64}$/.test(id)||!['quotation','invoice','receipt'].includes(kind))return;
   try{
     const user=await waitForUser();
@@ -1471,10 +1471,17 @@ async function openServiceNoteDocument(){
       editingOriginalStatus='';
       syncFormDocumentMode(false);
     }
-    url.searchParams.delete('serviceNote');
-    url.searchParams.delete('document');
-    history.replaceState(history.state,'',url);
-  }catch(error){notify('Service Note: '+error.message,true);}
+    if(!selection){
+      url.searchParams.delete('serviceNote');
+      url.searchParams.delete('document');
+      history.replaceState(history.state,'',url);
+    }
+    return true;
+  }catch(error){
+    if(selection)throw error;
+    notify('Service Note: '+error.message,true);
+    return false;
+  }
 }
 function findRow(id){return [...manualRows,...websiteRows].find(r=>r.id===id)}
 async function updateQuotationStatus(id,status,button=null){
@@ -2118,12 +2125,35 @@ function exportCsv(){
   const rows=visibleRows.map(r=>[documentKindForStatus(r.status),currentDocumentNo(r),r.invoiceNo||'',r.receiptNo||'',new Date(r.saleDateMs||0).toISOString(),r.source,r.status,r.customerName,r.customerPhone,r.customerEmail,r.customerAddress||'',categoriesForRow(r).map(categoryLabel).join(' | '),(r.items||[]).map(i=>`${i.name} x${i.qty}`).join(' | '),r.paymentMethod,num(r.gross).toFixed(2),receivedAmount(r).toFixed(2),num(r.productCost).toFixed(2),num(r.shippingCharge).toFixed(2),num(r.shippingCost).toFixed(2),num(r.paymentFee).toFixed(2),num(r.commission).toFixed(2),num(r.otherCost).toFixed(2),recognizedCosts(r).toFixed(2),recognizedProfit(r).toFixed(2)]);
   const csv='\ufeff'+[headers,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='AZOBSS-Sales-Invoices-Receipts-'+localDateInput()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);notify('CSV exported.')
 }
-function clearFilters(){salesReceiptDocView='all';document.querySelectorAll('[data-sr-doc-view]').forEach((x,i)=>x.classList.toggle('active',i===0));['salesReceiptSearch','salesReceiptFrom','salesReceiptTo'].forEach(id=>{if(el(id))el(id).value=''});if(el('salesReceiptCategory'))el('salesReceiptCategory').value='all';if(el('salesReceiptStatus'))el('salesReceiptStatus').value='all';if(el('salesReceiptSource'))el('salesReceiptSource').value='all';if(el('salesReceiptPaymentFilter'))el('salesReceiptPaymentFilter').value='all';if(el('salesReceiptSort'))el('salesReceiptSort').value='newest';currentPage=1;applyFilters()}
+function selectSalesReceiptView(view){
+  for(const button of el('salesReceiptDocViews')?.querySelectorAll('[data-sr-doc-view]')||[]){
+    const selected=button.dataset.srDocView===view;
+    button.classList.toggle('active',selected);
+    button.setAttribute('aria-pressed',String(selected));
+  }
+  const service=view==='service-notes',purchasing=view==='purchase-orders';
+  for(const id of ['salesReceiptLedgerPanel','salesReceiptSummary','salesReceiptRefresh','salesReceiptExport']){
+    if(el(id))el(id).hidden=service||purchasing;
+  }
+  if(el('salesReceiptServiceNotesPanel'))el('salesReceiptServiceNotesPanel').hidden=!service;
+  if(el('salesReceiptPurchaseOrdersPanel'))el('salesReceiptPurchaseOrdersPanel').hidden=!purchasing;
+  document.dispatchEvent(new CustomEvent('azobss:sales-receipts-view',{detail:{view}}));
+}
+function clearFilters(){salesReceiptDocView='all';selectSalesReceiptView('all');['salesReceiptSearch','salesReceiptFrom','salesReceiptTo'].forEach(id=>{if(el(id))el(id).value=''});if(el('salesReceiptCategory'))el('salesReceiptCategory').value='all';if(el('salesReceiptStatus'))el('salesReceiptStatus').value='all';if(el('salesReceiptSource'))el('salesReceiptSource').value='all';if(el('salesReceiptPaymentFilter'))el('salesReceiptPaymentFilter').value='all';if(el('salesReceiptSort'))el('salesReceiptSort').value='newest';currentPage=1;applyFilters()}
 function bind(){
   if(window.__azSalesReceiptsBound)return;window.__azSalesReceiptsBound=true;
   ['salesReceiptSearch','salesReceiptCategory','salesReceiptStatus','salesReceiptSource','salesReceiptPaymentFilter','salesReceiptSort','salesReceiptFrom','salesReceiptTo'].forEach(id=>el(id)?.addEventListener(id==='salesReceiptSearch'?'input':'change',()=>{currentPage=1;applyFilters()}));
   el('salesReceiptNewQuotation')?.addEventListener('click',openQuotationForm);el('salesReceiptNew')?.addEventListener('click',()=>openForm());el('salesReceiptRefresh')?.addEventListener('click',()=>loadData({force:true}));el('salesReceiptExport')?.addEventListener('click',exportCsv);el('salesReceiptClearFilters')?.addEventListener('click',clearFilters);el('salesReceiptPrev')?.addEventListener('click',()=>{if(currentPage>1){currentPage--;renderTable()}});el('salesReceiptNext')?.addEventListener('click',()=>{const p=Math.ceil(visibleRows.length/PAGE_SIZE);if(currentPage<p){currentPage++;renderTable()}});
-  el('salesReceiptDocViews')?.addEventListener('click',e=>{const b=e.target.closest('[data-sr-doc-view]');if(!b)return;salesReceiptDocView=b.dataset.srDocView||'all';document.querySelectorAll('[data-sr-doc-view]').forEach(x=>x.classList.toggle('active',x===b));currentPage=1;applyFilters()});
+  el('salesReceiptDocViews')?.addEventListener('click',e=>{
+    const button=e.target.closest('[data-sr-doc-view]');
+    if(!button)return;
+    const view=button.dataset.srDocView;
+    selectSalesReceiptView(view);
+    if(view==='service-notes'||view==='purchase-orders')return;
+    salesReceiptDocView=view;
+    currentPage=1;
+    applyFilters();
+  });
   el('salesReceiptSelectAllFiltered')?.addEventListener('change',e=>setRowsSelected(visibleRows,e.target.checked));el('salesReceiptSelectPage')?.addEventListener('change',e=>setRowsSelected(currentPageRows(),e.target.checked));
   el('salesReceiptBulkDownload')?.addEventListener('click',e=>bulkDownloadSelected(e.currentTarget));el('salesReceiptBulkCopyLink')?.addEventListener('click',e=>bulkCopyLinkSelected(e.currentTarget));el('salesReceiptBulkShare')?.addEventListener('click',openBulkSharePanel);el('salesReceiptBulkDelete')?.addEventListener('click',e=>bulkDeleteSelected(e.currentTarget));
   const customerNameInput=el('salesReceiptCustomerName');

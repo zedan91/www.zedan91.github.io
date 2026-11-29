@@ -1952,6 +1952,8 @@ body[data-dashboard-page="admin"] .topbar{
 <link rel="stylesheet" href="/assets/css/azobss-global-compact-font-more-nav.css?v=1496">
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
 <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
+<link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1635">
+<link rel="stylesheet" href="/assets/css/azobss-admin-service-workspace.css?v=1636">
 <link rel="stylesheet" href="/assets/css/azobss-admin-finance.css?v=1616">
 <link rel="stylesheet" href="/assets/css/azobss-admin-business-ops-v1461.css?v=1461">
 
@@ -3838,12 +3840,17 @@ body[data-dashboard-page="admin"] .topbar{
 
       <div class="card az-sr-hero az-sr-hero-compact">
         <div class="az-sr-hero-actions">
-          <a class="btn gray" href="/admin/kaunter/service-note/" target="_blank" rel="noopener">＋ Service Note</a>
-          <button class="btn" id="salesReceiptNewQuotation" type="button">＋ Create Quotation</button>
-          <button class="btn green" id="salesReceiptNew" type="button">＋ Create Invoice / Receipt</button>
-          <button class="btn" id="salesReceiptServiceBookingsShortcut" type="button" title="Open Service Bookings">🛠️ Service Bookings</button>
-          <button class="btn" id="salesReceiptRefresh" type="button">↻ Refresh</button>
-          <button class="btn gray" id="salesReceiptExport" type="button">⇩ Export CSV</button>
+          <div class="az-sr-workspace-create" role="group" aria-label="Create document">
+            <a class="btn" id="salesReceiptNewServiceNote" href="/admin/kaunter/service-note/" aria-haspopup="dialog">＋ Create Service Note</a>
+            <button class="btn" id="salesReceiptNewQuotation" type="button">＋ Create Quotation</button>
+            <button class="btn" id="salesReceiptNew" type="button">＋ Create Invoice / Receipt</button>
+            <button class="btn" id="salesReceiptNewPurchaseOrder" type="button" aria-haspopup="dialog">＋ Create Purchase Order</button>
+          </div>
+          <div class="az-sr-workspace-tools" role="group" aria-label="Sales tools">
+            <button class="btn gray" id="salesReceiptServiceBookingsShortcut" type="button">Service Bookings</button>
+            <button class="btn gray" id="salesReceiptRefresh" type="button">↻ Refresh Sales</button>
+            <button class="btn gray" id="salesReceiptExport" type="button">⇩ Export Sales CSV</button>
+          </div>
         </div>
       </div>
 
@@ -3860,7 +3867,9 @@ body[data-dashboard-page="admin"] .topbar{
       </details>
 
       <div class="az-sr-docviews" id="salesReceiptDocViews" role="group" aria-label="Document view">
-        <button type="button" class="btn gray active" data-sr-doc-view="all">All</button>
+        <button type="button" class="btn gray active" data-sr-doc-view="all" aria-pressed="true">All</button>
+        <button type="button" class="btn gray" data-sr-doc-view="service-notes" aria-pressed="false" aria-controls="salesReceiptServiceNotesPanel">Service Notes</button>
+        <button type="button" class="btn gray" data-sr-doc-view="purchase-orders" aria-pressed="false" aria-controls="salesReceiptPurchaseOrdersPanel">Purchase Orders</button>
         <button type="button" class="btn gray" data-sr-doc-view="quotation">Quotations</button>
         <button type="button" class="btn gray" data-sr-doc-view="invoice">Invoices</button>
         <button type="button" class="btn gray" data-sr-doc-view="pending">Pending Payment</button>
@@ -3868,6 +3877,28 @@ body[data-dashboard-page="admin"] .topbar{
         <button type="button" class="btn gray" data-sr-doc-view="receipt">Receipts</button>
       </div>
 
+      <section id="salesReceiptServiceNotesPanel" aria-label="Service Notes" hidden>
+        <p id="salesServiceIntakeLoad" class="az-sr-workspace-feedback" role="status"></p>
+        <button id="salesServiceIntakeRetry" type="button" class="btn gray" hidden>Cuba Lagi</button>
+        <div id="salesServiceIntakeHost" class="az-sr-inline-intake"></div>
+      </section>
+      <section id="salesReceiptPurchaseOrdersPanel" class="card az-sr-po-panel" aria-labelledby="salesReceiptPurchaseOrdersTitle" hidden>
+        <div class="az-sr-po-heading">
+          <h3 id="salesReceiptPurchaseOrdersTitle">Purchase Orders</h3>
+          <button type="button" class="btn gray" id="salesReceiptPurchaseOrdersRefresh">Refresh POs</button>
+        </div>
+        <div class="az-sr-po-filters">
+          <label>Search<input id="salesReceiptPurchaseOrdersSearch" type="search" placeholder="PO number, supplier or item"></label>
+          <label>Status<select id="salesReceiptPurchaseOrdersStatus"><option value="">All Status</option><option value="draft">Draft</option><option value="issued">Issued</option><option value="sent">Sent</option><option value="received">Received</option><option value="cancelled">Cancelled</option></select></label>
+        </div>
+        <p id="salesReceiptPurchaseOrdersFeedback" class="az-sr-workspace-feedback" role="status">Loading purchase orders…</p>
+        <div class="az-biz-table-wrap">
+          <table class="az-biz-table"><thead><tr><th>PO / Date</th><th>Items / Reference</th><th>Supplier</th><th>Status</th><th>Total</th><th>Actions</th></tr></thead>
+          <tbody id="salesReceiptPurchaseOrdersBody"></tbody></table>
+        </div>
+      </section>
+
+      <div id="salesReceiptLedgerPanel">
       <div class="card az-sr-filter-card">
         <div class="az-sr-filter-head">
           <h3>Search &amp; Filter</h3>
@@ -3915,6 +3946,17 @@ body[data-dashboard-page="admin"] .topbar{
         <div class="az-sr-pagination"><button class="btn gray" id="salesReceiptPrev" type="button">◀ Prev</button><span id="salesReceiptPageInfo">Page 1 / 1</span><button class="btn gray" id="salesReceiptNext" type="button">Next ▶</button></div>
       </div>
 
+      </div>
+
+      <dialog id="salesServiceIntakeDialog" class="az-sr-inline-intake az-sr-intake-dialog" aria-labelledby="salesServiceIntakeTitle">
+        <div class="az-sr-dialog-head">
+          <h3 id="salesServiceIntakeTitle">Create Service Note</h3>
+          <button type="button" class="az-sr-close" id="salesServiceIntakeClose" aria-label="Tutup Service Note">×</button>
+        </div>
+        <div id="salesServiceIntakeDialogBody">
+          <div id="salesServiceIntakeCreatePane" class="intake-layout"></div>
+        </div>
+      </dialog>
       <div id="salesReceiptSharePanel" class="az-sr-share-modal" hidden>
         <div class="az-sr-share-dialog" role="dialog" aria-modal="true" aria-labelledby="salesReceiptShareTitle">
           <div class="az-sr-share-head">
@@ -9212,7 +9254,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1635"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1636"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -10774,11 +10816,12 @@ document.addEventListener('click', async function(e){
 <script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
 <script defer src="/assets/js/azobss-admin-business-checkout.js?v=1614"></script>
 <script defer src="/assets/js/azobss-admin-finance.js?v=1616"></script>
-<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1634" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
+<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1636" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1577"></script>
 <script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1577"></script>
-<script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1461"></script>
+<script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1636"></script>
+<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1636"></script>
 
 <style id="az900-admin-software-key-force-dark-style">
 /*

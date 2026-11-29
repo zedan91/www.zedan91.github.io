@@ -1,0 +1,77 @@
+
+#salesreceipts .az-sr-hero-compact .az-sr-hero-actions {
+  display:flex!important;justify-content:space-between!important;gap:12px!important
+}
+.az-sr-workspace-create,.az-sr-workspace-tools { display:flex;flex-wrap:wrap;gap:8px;align-items:center }
+#salesreceipts .az-sr-workspace-create .btn {
+  min-height:40px;border:1px solid #38c883;background:#147149;color:#fff;
+  font-weight:750;white-space:normal;text-align:center
+}
+#salesreceipts .az-sr-workspace-create .btn:hover { background:#1b8455 }
+#salesreceipts .az-sr-workspace-create a { text-decoration:none }
+#salesreceipts #salesReceiptNewPurchaseOrder { border-color:#a78bfa;background:#52428e;color:#fff }
+#salesreceipts #salesReceiptNewPurchaseOrder:hover { background:#6754a9 }
+#salesreceipts .az-sr-workspace-tools .btn,.az-sr-po-heading .btn {
+  min-height:37px;border:1px solid #526783;background:#24354c;color:#e9f3ff
+}
+#salesreceipts .az-sr-workspace-tools .btn:hover,.az-sr-po-heading .btn:hover { background:#324762 }
+#salesreceipts .az-sr-workspace-create .btn:focus-visible,
+#salesreceipts .az-sr-workspace-tools .btn:focus-visible { outline:2px solid #85edc4;outline-offset:2px }
+#salesreceipts [hidden] { display:none!important }
+
+.az-sr-workspace-feedback { margin:0 0 8px;color:#bed0e8;font-size:.88rem }
+.az-sr-workspace-feedback:empty { display:none }
+.az-sr-po-heading { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px }
+.az-sr-po-heading h3 { margin:0 }
+.az-sr-po-filters { display:grid;grid-template-columns:minmax(0,2fr) minmax(130px,1fr);gap:10px;margin:14px 0 8px }
+.az-sr-po-filters label { display:grid;gap:4px;font-size:.84rem }
+.az-sr-po-filters :is(input,select) {
+  width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #45617d;border-radius:8px;
+  background:#0b1728;color:#f1f7ff;font:inherit
+}
+.az-sr-po-panel .az-biz-table-wrap { overflow:auto }
+.az-sr-po-panel .az-biz-table { min-width:640px }
+
+.az-sr-intake-dialog {
+  width:min(1000px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);
+  margin:auto;padding:0;border:1px solid #3f5874;border-radius:14px;
+  background:#0e1828;color:#e8f1ff;overflow:auto;overscroll-behavior:contain
+}
+.az-sr-intake-dialog::backdrop { background:#020617cd;backdrop-filter:blur(5px) }
+#salesServiceIntakeDialogBody { padding:14px }
+.az-sr-inline-intake .counter-card {
+  margin:0 0 12px;padding:16px;background:#111f32;border:1px solid #38516d;border-radius:12px;text-align:left
+}
+#salesreceipts .az-sr-inline-intake .counter-card h2 {
+  margin:0 0 10px;color:#f0f6ff;font-size:1.06rem;text-align:left
+}
+.az-sr-inline-intake p { text-align:left }
+.az-sr-inline-intake label { display:grid;gap:4px;min-width:0;font-size:.84rem;font-weight:650;color:#c4d5e9 }
+.az-sr-inline-intake :is(input,select,textarea) {
+  box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:8px 10px;
+  border:1px solid #45617d;border-radius:8px;background:#0b1728;color:#f1f7ff;font:inherit
+}
+.az-sr-inline-intake .counter-actions { display:flex;flex-wrap:wrap;align-items:center;gap:8px }
+.az-sr-inline-intake .counter-fields { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px }
+.az-sr-inline-intake .counter-wide { grid-column:1/-1 }
+.az-sr-inline-intake .counter-card button:not(.az-sr-close),#intakeAccessRetry {
+  min-height:42px;padding:7px 12px;border:1px solid #48627d;border-radius:8px;
+  background:#162a43;color:#f0f6ff;font:inherit;font-weight:700;cursor:pointer
+}
+.az-sr-inline-intake .counter-card :is(#intakeManualSave,#intakeSave,#intakePdfDirect) {
+  background:#68dfba;border-color:#68dfba;color:#061d18
+}
+.az-sr-inline-intake .counter-card button:disabled { opacity:.55;cursor:default }
+.az-sr-inline-intake .counter-card button:focus-visible { outline:2px solid #55dbc6;outline-offset:2px }
+.az-sr-inline-intake .intake-records button span { font-weight:550 }
+.az-sr-inline-intake #intakeAdminStatus { margin:8px 0 0 }
+.az-sr-inline-intake #intakeAdminStatus:empty { display:none }
+@media(max-width:650px){
+  .az-sr-inline-intake .counter-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:440px){
+  .az-sr-inline-intake .counter-fields,.az-sr-po-filters { grid-template-columns:minmax(0,1fr) }
+  #salesServiceIntakeDialogBody,.az-sr-inline-intake .counter-card { padding:10px }
+  .az-sr-workspace-tools { width:100% }
+}
+

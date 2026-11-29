@@ -1,4 +1,4 @@
-import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment} from './azobss-admin-sales-receipts.js?v=1634';
+import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment,openServiceNoteDocument} from './azobss-admin-sales-receipts.js?v=1636';
 
 import {setupServiceSignature} from './azobss-service-signature.js?v=1631';
 
@@ -10,6 +10,9 @@ const searchForm=el('intakeSearch');
 const manualForm=el('intakeManualForm');
 const manualSignature=setupServiceSignature(el('intakeManualSignature'),el('intakeManualErase'));
 const status=el('intakeAdminStatus');
+const dashboardDialog=el('salesServiceIntakeDialog');
+let salesHandoff=false,resolveAccess;
+const firstAccess=new Promise(resolve=>{resolveAccess=resolve;});
 const statusLabels={received:'Barang diterima',checking:'Dalam pemeriksaan',assessed:'Anggaran tersedia',collected:'Barang dipulangkan'};
 const formatDate=new Intl.DateTimeFormat('ms-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'});
 let user,unsubscribe,invitation,active,dirty=false,saving=false,pollTimer,detailSequence=0;
@@ -113,6 +116,7 @@ async function checkInvitation(current){
       el('intakeCopy').hidden=true;
       el('intakeQr').hidden=true;
       refreshRecords();
+      if(dashboardDialog&&!dashboardDialog.open)return;
       if(!dirty&&!contactDirty&&!saving&&!savingContact&&!el('intakeManualSave').disabled)await openNote(received.id,false);
       else message('Serahan baharu diterima. Buka rekodnya selepas simpan nota semasa.');
       return;
@@ -432,7 +436,7 @@ async function saveContact(event){
 }
 
 async function openNote(id,prompt=true){
-  if(saving||savingContact)return;
+  if(saving||savingContact||salesHandoff)return;
   if((dirty||contactDirty)&&prompt&&!confirm('Tutup nota tanpa menyimpan perubahan?'))return;
   const sequence=++detailSequence;
   el('intakeNote').hidden=true;
@@ -461,6 +465,7 @@ async function openNote(id,prompt=true){
     if(row.signature)el('noteSignature').src=row.signature;
     else el('noteSignature').removeAttribute('src');
     el('intakeNote').hidden=false;
+    if(dashboardDialog)showDashboardDialog('record');
     showShare(row);
     message();
     showPhotos(row);
@@ -552,6 +557,7 @@ async function upload(event){
 function hideNote(){
   ++detailSequence;
   ++inviteGeneration;
+  dashboardDialog?.close();
   active=null;invitation=null;dirty=false;contactDirty=false;savingContact=false;retryPhoto=null;manualAttempt=null;
   manualForm.reset();manualSignature.clear();manualMessage();
   stopPoll();clearPhotos();form.reset();bySaveEnabled(true);
@@ -581,7 +587,63 @@ function checkAccess(){
     const messages={checking:'Menyemak akses admin…','signed-out':'Log masuk sebagai admin melalui Mod Kaunter.',
       denied:'Service Note hanya untuk admin.',unavailable:'Akses admin belum dapat disahkan.'};
     el('intakeAccess').textContent=messages[result.state]||'';
-    if(user){refreshRecords();createQr();}
+    if(result.state!=='checking')resolveAccess();
+    if(user){
+      refreshRecords();
+      if(!dashboardDialog)createQr();
+    }
+  });
+}
+function showDashboardDialog(mode){
+  el('salesServiceIntakeTitle').textContent=mode==='create'?'Create Service Note':'Service Note';
+  el('salesServiceIntakeCreatePane').hidden=mode!=='create';
+  if(!dashboardDialog.open)dashboardDialog.showModal();
+  dashboardDialog.scrollTop=0;
+}
+function canLeaveDashboardNote(){
+  if(saving||savingContact||salesHandoff||el('intakeManualSave').disabled)return false;
+  return !(dirty||contactDirty)||confirm('Tutup Service Note tanpa menyimpan perubahan?');
+}
+function closeDashboardNote(){
+  if(canLeaveDashboardNote())dashboardDialog.close();
+}
+export async function openDashboardServiceNote(){
+  await firstAccess;
+  if(!dashboardDialog||!user)return false;
+  if(dashboardDialog.open)return true;
+  ++detailSequence;
+  active=null;
+  dirty=contactDirty=false;
+  clearPhotos();
+  resetPdf();
+  el('intakeNote').hidden=true;
+  showDashboardDialog('create');
+  if(!invitation?.pending||invitation.expiresAtMs<=Date.now())void createQr();
+  else message();
+  return true;
+}
+if(dashboardDialog){
+  el('salesServiceIntakeClose').addEventListener('click',closeDashboardNote);
+  dashboardDialog.addEventListener('cancel',event=>{
+    event.preventDefault();
+    closeDashboardNote();
+  });
+  dashboardDialog.addEventListener('close',()=>{
+    ++detailSequence;
+    dirty=contactDirty=false;
+    resetPdf();
+  });
+  el('noteSalesActions').addEventListener('click',async event=>{
+    const link=event.target.closest('a[data-document][href]');
+    if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    if(!active||!canLeaveDashboardNote())return;
+    salesHandoff=true;
+    const record=active;
+    try{
+      if(await openServiceNoteDocument({id:record.id,kind:link.dataset.document}))dashboardDialog.close();
+    }catch(error){message(error.message,true);}
+    finally{salesHandoff=false;}
   });
 }
 el('intakeCreate').onclick=createQr;
