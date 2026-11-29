@@ -7,9 +7,10 @@
   <title>Service Note | AZOBSS</title>
   <link rel="icon" href="/favicon-192x192.png">
   <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
-  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1631">
+  <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1632">
   <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
-  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1631"></script>
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1632"></script>
 </head>
 <body>
   <header class="counter-header"><div class="counter-shell">
@@ -76,12 +77,8 @@
           <div class="counter-actions intake-buttons">
             <button type="submit" id="intakeSave">Simpan Nota</button>
             <button type="button" id="intakePdfDirect" hidden>Hantar PDF WhatsApp</button>
-            <button type="button" id="intakePdfPrepare" class="counter-secondary" hidden>Sediakan PDF</button>
-            <button type="button" id="intakePdfShare" class="counter-secondary" hidden>Kongsi PDF</button>
-            <button type="button" id="intakePdfDownload" class="counter-secondary" hidden>Muat Turun PDF</button>
-            <a id="intakeWhatsApp" class="intake-share" target="_blank" rel="noopener noreferrer" hidden>Buka WhatsApp Pelanggan</a>
+
           </div>
-          <p id="intakePdfHelp" class="intake-help" role="status" hidden></p>
         </form>
         <div class="intake-photo-block">
           <h3>Gambar Bukti Penerimaan</h3>
@@ -95,5 +92,34 @@
     </div>
     <p id="intakeAdminStatus" role="status" aria-live="polite"></p>
   </main>
+  <dialog id="intakePdfDialog" class="az-sr-share-dialog intake-share-dialog" aria-labelledby="intakePdfTitle">
+    <div class="az-sr-share-head">
+      <div class="az-sr-share-heading">
+        <span class="az-sr-share-main-icon" aria-hidden="true">↗</span>
+        <div><h2 id="intakePdfTitle">Kongsi Service Note</h2><p id="intakePdfRecipient"></p></div>
+      </div>
+      <button type="button" id="intakePdfClose" class="az-sr-share-close" aria-label="Tutup paparan kongsi">×</button>
+    </div>
+    <div class="az-sr-share-grid">
+      <button type="button" id="intakePdfBridge" class="az-sr-share-option whatsapp-option" hidden>
+        <span class="az-sr-share-option-icon" aria-hidden="true">↗</span>
+        <span><b>Lampir PDF di WhatsApp Web</b><small>Buka chat pelanggan dan sediakan lampiran melalui Firefox Bridge.</small></span>
+      </button>
+      <button type="button" id="intakePdfShare" class="az-sr-share-option native" hidden>
+        <span class="az-sr-share-option-icon" aria-hidden="true">↑</span>
+        <span><b>Kongsi Fail PDF</b><small>Pilih WhatsApp dan semak penerima dalam menu kongsi peranti.</small></span>
+      </button>
+      <a id="intakeWhatsApp" class="az-sr-share-option whatsapp-option" target="_blank" rel="noopener noreferrer" hidden>
+        <span class="az-sr-share-option-icon" aria-hidden="true">↗</span>
+        <span><b>Muat Turun PDF &amp; Buka WhatsApp</b><small>Buka nombor pelanggan, kemudian pilih fail PDF melalui lampiran Dokumen.</small></span>
+      </a>
+      <button type="button" id="intakePdfDownload" class="az-sr-share-option download-option" disabled>
+        <span class="az-sr-share-option-icon" aria-hidden="true">↓</span>
+        <span><b>Muat Turun PDF</b><small>Simpan fail Service Note pada peranti ini.</small></span>
+      </button>
+      <button type="button" id="intakePdfRetry" class="az-sr-share-option" hidden><span><b>Cuba Sediakan PDF Semula</b></span></button>
+    </div>
+    <p id="intakePdfHelp" class="az-sr-share-note" role="status" aria-live="polite"></p>
+  </dialog>
 </body>
 </html>

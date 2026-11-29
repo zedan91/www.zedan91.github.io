@@ -53,3 +53,11 @@
 }
 #intakeManualStatus:empty { display:none }
 #intakeManualStatus[data-error] { color:#ffb7aa }
+
+.intake-share-dialog { max-width:calc(100vw - 28px);margin:auto }
+.intake-share-dialog::backdrop { background:#020617c7;backdrop-filter:blur(6px) }
+.intake-share-dialog .az-sr-share-heading h2 { margin:0;font-size:1.22rem }
+.intake-share-dialog .az-sr-share-close { min-height:0;padding:0 }
+.intake-share-dialog .az-sr-share-option { text-decoration:none }
+
+#intakePdfDialog [hidden] { display:none!important }

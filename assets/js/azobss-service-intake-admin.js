@@ -178,25 +178,31 @@ async function showPhotos(record){
     }catch(error){if(active===record&&user)message(error.message,true);}
   }
 }
+const shareDialog=el('intakePdfDialog');
+let shareVisit=0;
+
+function closePdfDialog(){
+  shareVisit++;
+  if(shareDialog.open)shareDialog.close();
+}
 function resetPdf(){
+  closePdfDialog();
   pdfState=null;
-  for(const id of ['intakePdfDirect','intakePdfPrepare','intakePdfShare','intakePdfDownload']){
-    el(id).hidden=true;
-    el(id).disabled=false;
-  }
-  const link=el('intakeWhatsApp');
-  link.hidden=true;link.removeAttribute('href');
-  el('intakePdfHelp').hidden=true;
-  el('intakePdfHelp').textContent='';
+  el('intakePdfDirect').hidden=true;
+  el('intakePdfDownload').disabled=true;
+  for(const id of ['intakePdfBridge','intakePdfShare','intakePdfRetry','intakeWhatsApp'])el(id).hidden=true;
+  el('intakePdfBridge').disabled=false;
+  el('intakePdfShare').disabled=false;
+  el('intakeWhatsApp').removeAttribute('href');
+  el('intakePdfRecipient').textContent='';
+  pdfHelp('');
 }
 function pdfHelp(text){
-  const hint=el('intakePdfHelp');
-  hint.textContent=text;
-  hint.hidden=!text;
+  el('intakePdfHelp').textContent=text;
 }
 function showShare(record){
   resetPdf();
-  el('intakePdfDirect').hidden=el('intakePdfPrepare').hidden=!record?.details||dirty;
+  el('intakePdfDirect').hidden=!record?.details||dirty;
 }
 function nativeFileShare(file){
   try{return !!navigator.share&&navigator.canShare?.({files:[file]})===true;}
@@ -207,100 +213,113 @@ function currentPdf(state){
 }
 function preparePdf(){
   if(!active?.details||dirty)return null;
-  if(pdfState?.file&&currentPdf(pdfState))return pdfState;
-  if(pdfState?.task&&currentPdf(pdfState))return pdfState.task;
-  const prepare=el('intakePdfPrepare');
-  const state={record:active,file:null,bridgeStarted:false};
+  if(pdfState&&currentPdf(pdfState))return pdfState.file?pdfState:pdfState.task;
+  const state={record:active,file:null,bridgeStarted:false,bridgePending:false};
   pdfState=state;
-  prepare.disabled=true;
+  el('intakePdfRetry').hidden=true;
   pdfHelp('Menyediakan PDF Service Note…');
-  state.task=loadPdf(state,prepare);
+  state.task=loadPdf(state);
   return state.task;
 }
-async function loadPdf(state,prepare){
+async function loadPdf(state){
   try{
     const {id,revision,reference}=state.record;
     const bytes=await request({id,action:'pdf',revision:String(revision)},{binary:true});
     if(!currentPdf(state))return;
     if(bytes.type!=='application/pdf'||!bytes.size)throw new Error('Sistem belum dapat menyediakan PDF.');
-    const file=new File([bytes],'AZOBSS-Service-Note-'+reference+'.pdf',{type:'application/pdf'});
-    state.file=file;
-    prepare.hidden=true;
-    const bridge=firefoxWhatsAppBridgeReady();
-    el('intakePdfShare').hidden=!bridge&&!nativeFileShare(file);
-    el('intakePdfShare').textContent=bridge?'Lampir PDF di WhatsApp':'Kongsi PDF';
-    el('intakePdfDownload').hidden=false;
-    pdfHelp(file.name+' · Penerima: +'+state.record.phone);
+    state.file=new File([bytes],'AZOBSS-Service-Note-'+reference+'.pdf',{type:'application/pdf'});
     return state;
-  }catch(error){if(currentPdf(state))pdfHelp(error.message);}
-  finally{state.task=null;if(currentPdf(state))prepare.disabled=false;}
+  }catch(error){
+    if(currentPdf(state)){
+      pdfState=null;
+      el('intakePdfRetry').hidden=false;
+      pdfHelp(error.message+' Cuba lagi untuk menyediakan lampiran.');
+    }
+  }
+}
+function showPdfActions(state){
+  const whatsapp=el('intakeWhatsApp');
+  const target=window.AZOBSSCustomerWhatsApp1542?.url?.(state.record.phone);
+  if(target)whatsapp.href=target;
+  whatsapp.hidden=!target;
+  const hasBridge=firefoxWhatsAppBridgeReady();
+  el('intakePdfBridge').hidden=!hasBridge;
+  el('intakePdfBridge').disabled=state.bridgeStarted;
+  el('intakePdfShare').hidden=!nativeFileShare(state.file);
+  el('intakePdfDownload').disabled=false;
+  const ready=hasBridge?'Semak nombor dan lampiran sebelum tekan Hantar dalam WhatsApp Web.':
+    'Pilih muat turun dan buka WhatsApp untuk lampir PDF sebagai Dokumen.';
+  pdfHelp(state.bridgeMessage||state.file.name+' · '+ready);
 }
 function downloadPdf(){
   const state=pdfState;
-  if(!state?.file||!currentPdf(state))return;
+  if(!state?.file||!currentPdf(state))return false;
   const address=URL.createObjectURL(new Blob([state.file],{type:'application/octet-stream'}));
   const link=document.createElement('a');
   link.href=address;link.download=state.file.name;link.rel='noopener';
   document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(address),10000);
-  const whatsapp=el('intakeWhatsApp');
-  whatsapp.href='https://wa.me/'+encodeURIComponent(state.record.phone);
-  whatsapp.hidden=false;
-  pdfHelp('Buka WhatsApp pelanggan, pilih lampiran Dokumen, dan pilih '+state.file.name+'.');
+  pdfHelp('Fail dimuat turun. Dalam chat pelanggan, pilih lampiran Dokumen dan pilih '+state.file.name+'.');
+  return true;
+}
+function captionFor(state){
+  return 'AZOBSS ENTERPRISE - Nota Serahan Servis '+state.record.reference;
+}
+async function attachPdfInFirefox(state=pdfState){
+  if(!state?.file||!currentPdf(state)||state.bridgeStarted)return;
+  if(!firefoxWhatsAppBridgeReady()){
+    pdfHelp('Firefox Bridge belum sedia. Muat turun dan buka WhatsApp untuk lampirkan fail.');
+    return;
+  }
+  state.bridgeStarted=true;
+  state.bridgePending=true;
+  el('intakePdfBridge').disabled=true;
+  state.bridgeMessage='Membuka chat +'+state.record.phone+' dan menyediakan lampiran…';
+  pdfHelp(state.bridgeMessage);
+  try{
+    const result=await prepareFirefoxPdfAttachment(state.file,state.record.phone,captionFor(state),
+      ()=>currentPdf(state)&&shareDialog.open);
+    if(!currentPdf(state))return;
+    if(result.status==='cancelled'){
+      state.bridgeStarted=false;
+      state.bridgeMessage='';
+      el('intakePdfBridge').disabled=false;
+      return;
+    }
+    if(!result.ok)throw new Error(result.message||'Lampiran belum disahkan.');
+    state.bridgeMessage='Chat +'+state.record.phone+' disahkan. Semak lampiran PDF dalam WhatsApp sebelum tekan Hantar.';
+    pdfHelp(state.bridgeMessage);
+  }catch(error){
+    if(!currentPdf(state))return;
+    state.bridgeMessage=error.message+' Semak tab WhatsApp dahulu. Gunakan pilihan muat turun jika lampiran belum ada.';
+    pdfHelp(state.bridgeMessage);
+  }finally{state.bridgePending=false;}
 }
 async function sharePdf(){
   const state=pdfState;
   const button=el('intakePdfShare');
-  if(!state?.file||!currentPdf(state)||button.disabled)return;
-  button.disabled=true;
-  const phone=state.record.phone;
-  const caption='AZOBSS ENTERPRISE - Nota Serahan Servis '+state.record.reference;
-  try{
-    if(firefoxWhatsAppBridgeReady()){
-      if(state.bridgeStarted)return;
-      state.bridgeStarted=true;
-      pdfHelp('Menyediakan lampiran untuk +'+phone+' di WhatsApp Web…');
-      const result=await prepareFirefoxPdfAttachment(state.file,phone,caption,()=>currentPdf(state));
-      if(!currentPdf(state))return;
-      if(!result.ok)throw new Error(result.message||'Lampiran belum disahkan.');
-      pdfHelp('Semak lampiran PDF dan nombor +'+phone+' dalam WhatsApp sebelum tekan Hantar.');
-    }else if(nativeFileShare(state.file)){
-      await navigator.share({files:[state.file],title:'Nota Serahan Servis',text:caption});
-      if(currentPdf(state))pdfHelp('Semak penerima +'+phone+' dan penghantaran dalam WhatsApp.');
-    }else pdfHelp('Muat turun PDF untuk dilampirkan sebagai Dokumen di WhatsApp.');
-  }catch(error){
-    if(!currentPdf(state)||error.name==='AbortError')return;
-    pdfHelp(state.bridgeStarted?'Lampiran belum disahkan. Semak WhatsApp dahulu sebelum muat turun atau lampir semula.':'Kongsi fail belum berjaya. Muat turun PDF dan lampirkan melalui WhatsApp.');
-  }finally{if(currentPdf(state))button.disabled=state.bridgeStarted;}
-}
-
-async function directPdf(){
-  const record=active;
-  const button=el('intakePdfDirect');
-  if(!record?.details||dirty||button.disabled)return;
-  if(pdfState?.bridgeStarted){
-    pdfHelp('Semak lampiran yang telah disediakan untuk +'+record.phone+' dalam WhatsApp.');
+  if(!state?.file||!currentPdf(state)||button.disabled||state.bridgePending)return;
+  if(!nativeFileShare(state.file)){
+    pdfHelp('Muat turun PDF untuk dilampirkan sebagai Dokumen di WhatsApp.');
     return;
   }
   button.disabled=true;
-  const bridge=firefoxWhatsAppBridgeReady();
-  const popup=bridge?null:window.open('about:blank','_blank');
-  if(popup)popup.opener=null;
   try{
-    const state=await preparePdf();
-    if(!state?.file||!currentPdf(state)||record!==active){popup?.close();return;}
-    if(bridge){
-      await sharePdf();
-      return;
-    }
-    downloadPdf();
-    const link=el('intakeWhatsApp');
-    if(popup&&!popup.closed)popup.location.replace(link.href);
-    else link.focus();
-  }catch{
-    popup?.close();
-    if(record===active)pdfHelp('Buka WhatsApp Pelanggan selepas muat turun PDF.');
-  }finally{if(record===active)button.disabled=false;}
+    await navigator.share({files:[state.file],title:'Nota Serahan Servis',text:captionFor(state)});
+    if(currentPdf(state))pdfHelp('Semak penerima +'+state.record.phone+' dan penghantaran dalam WhatsApp.');
+  }catch(error){
+    if(currentPdf(state)&&error.name!=='AbortError')pdfHelp('Kongsi fail belum berjaya. Muat turun PDF dan lampirkan melalui WhatsApp.');
+  }finally{if(currentPdf(state))button.disabled=false;}
+}
+async function directPdf(){
+  if(!active?.details||dirty)return;
+  const visit=++shareVisit;
+  el('intakePdfRecipient').textContent=[active.reference,active.name,'+'+active.phone].join(' · ');
+  if(!shareDialog.open)shareDialog.showModal();
+  const state=await preparePdf();
+  if(!state?.file||!currentPdf(state)||visit!==shareVisit||!shareDialog.open)return;
+  showPdfActions(state);
+  if(firefoxWhatsAppBridgeReady()&&!state.bridgeStarted)await attachPdfInFirefox(state);
 }
 
 async function openNote(id,prompt=true){
@@ -442,8 +461,19 @@ function checkAccess(){
 el('intakeCreate').onclick=createQr;
 el('intakeRefresh').onclick=refreshRecords;
 el('intakeAccessRetry').onclick=checkAccess;
-el('intakePdfPrepare').onclick=preparePdf;
 el('intakePdfDirect').onclick=directPdf;
+el('intakePdfRetry').onclick=directPdf;
+el('intakePdfClose').onclick=closePdfDialog;
+shareDialog.addEventListener('cancel',()=>{shareVisit++;});
+el('intakePdfBridge').onclick=()=>attachPdfInFirefox();
+el('intakeWhatsApp').onclick=event=>{
+  if(pdfState?.bridgePending){
+    event.preventDefault();
+    pdfHelp('Tunggu semakan lampiran pada tab WhatsApp sedia ada.');
+    return;
+  }
+  if(!downloadPdf())event.preventDefault();
+};
 manualForm.addEventListener('submit',submitManual);
 el('intakePdfShare').onclick=sharePdf;
 el('intakePdfDownload').onclick=downloadPdf;
