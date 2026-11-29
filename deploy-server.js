@@ -21588,7 +21588,7 @@ async function handler(req, res) {
       const admin = pathname === "/api/admin/service-intake";
       if (azRateLimitOrSend(req,res,admin?"service-intake-admin":"service-intake-customer",admin?240:25,10*60*1000)) return;
       return serviceIntakeRoute(req,res,{
-        admin,parsed,getDb:getAzobssBackendDb,identity:azAdminIdentityFromRequest,readBinary:readBinaryBody,send,
+        admin,parsed,getDb:getAzobssBackendDb,identity:azAdminIdentityFromRequest,readBinary:readBinaryBody,send,PDFDocument,
         secret:process.env.AZOBSS_FINANCE_DATA_KEY || process.env.SOLATTIME_ORDER_CIPHER_KEY,
         getSharp:()=>sharp||(sharp=azobssLoadBackendModule("sharp")),
         getQr:()=>QRCode||(QRCode=azobssLoadBackendModule("qrcode"))
@@ -24776,6 +24776,7 @@ async function handler(req, res) {
           ok: true,
           server: "AZOBSS Backend Running",
           jupemStoreVersion: 36,
+          serviceIntakePdf: Boolean(PDFDocument),
           jupemSelectionReadRetries: AZOBSS_JUPEM_LOT_READ_RETRY_MS.length,
           jupemSelectionReady: Boolean(
             String(process.env.JUPEM_EBIZ_USERNAME || "").trim() &&

@@ -1673,6 +1673,7 @@ window.addEventListener('message',event=>{
     transfer.context.firefoxTransfer.phase=status;azSrFirefoxBridgeTransfers.delete(requestId);
     if(sharePanelContext===transfer.context&&transfer.button){transfer.button.disabled=true;transfer.button.classList.remove('busy');setSharePanelText('salesReceiptShareNativeLabel',status==='attached'?'PDF + note prepared — review WhatsApp':status==='needs-caption'?'Review preview / Copy Message':'Stopped — no automatic retry');}
   }
+  if(!el('salesreceipts'))return;
   if(status==='attached')notify(data.message||'Physical PDF sudah dilampirkan dalam WhatsApp Web. Semak preview dan tekan Send.');
   else if(status==='needs-caption')notify((data.message||'Nota belum dapat diisi.')+' Gunakan Copy Message dan tampal nota pada preview. PDF tidak akan dilampirkan semula.',true);
   else if(status==='error'&&!waiter)notify('Firefox WhatsApp PDF Bridge: '+(data.message||'attachment gagal.'),true);
@@ -2222,4 +2223,15 @@ export async function saveCounterDocument(user,draft,attempt){
   });
   return normalizeManual(attempt.id,saved);
 }
-export {manualCalc as calculateCounterSale,createDocumentFile,createDocumentTemporary,documentShareText,normalizeWhatsAppPhone};
+export {manualCalc as calculateCounterSale,createDocumentFile,createDocumentTemporary,documentShareText,normalizeWhatsAppPhone,firefoxWhatsAppBridgeReady};
+
+export async function prepareFirefoxPdfAttachment(file,phone,caption,isCurrent){
+  if(!firefoxWhatsAppBridgeReady())throw new Error('Firefox WhatsApp Bridge belum sedia.');
+  const dataUrl=await blobToDataUrl(file);
+  if(!isCurrent())return {ok:false,status:'cancelled'};
+  const requestId='azsr-wa-'+crypto.randomUUID();
+  const acceptance=waitForFirefoxBridgeAcceptance(requestId);
+  window.postMessage({type:'AZOBSS_FIREFOX_WA_PDF_SHARE_REQUEST',bridgeVersion:AZ_SR_FIREFOX_WA_BRIDGE_VERSION,
+    requestId,filename:file.name,dataUrl,caption,phone:normalizeWhatsAppPhone(phone)},location.origin);
+  return acceptance;
+}

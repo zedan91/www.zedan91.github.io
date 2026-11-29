@@ -8,7 +8,8 @@
   <link rel="icon" href="/favicon-192x192.png">
   <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
   <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1628">
-  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1628"></script>
+  <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1630"></script>
 </head>
 <body>
   <header class="counter-header"><div class="counter-shell">
@@ -59,8 +60,12 @@
           </div>
           <div class="counter-actions intake-buttons">
             <button type="submit" id="intakeSave">Simpan Nota</button>
-            <a id="intakeWhatsApp" class="intake-share" target="_blank" rel="noopener noreferrer" hidden>Buka Draf WhatsApp</a>
+            <button type="button" id="intakePdfPrepare" class="counter-secondary" hidden>Sediakan PDF WhatsApp</button>
+            <button type="button" id="intakePdfShare" class="counter-secondary" hidden>Kongsi PDF</button>
+            <button type="button" id="intakePdfDownload" class="counter-secondary" hidden>Muat Turun PDF</button>
+            <a id="intakeWhatsApp" class="intake-share" target="_blank" rel="noopener noreferrer" hidden>Buka WhatsApp Pelanggan</a>
           </div>
+          <p id="intakePdfHelp" class="intake-help" role="status" hidden></p>
         </form>
         <div class="intake-photo-block">
           <h3>Gambar Bukti Penerimaan</h3>
