@@ -54,7 +54,7 @@
 .az-sr-inline-intake .counter-actions { display:flex;flex-wrap:wrap;align-items:center;gap:8px }
 .az-sr-inline-intake .counter-fields { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px }
 .az-sr-inline-intake .counter-wide { grid-column:1/-1 }
-.az-sr-inline-intake .counter-card button:not(.az-sr-close,.intake-qr-icon),#intakeAccessRetry {
+.az-sr-inline-intake .counter-card button:not(.az-sr-close,.intake-qr-icon,.intake-accessory-chip),#intakeAccessRetry {
   min-height:42px;padding:7px 12px;border:1px solid #48627d;border-radius:8px;
   background:#162a43;color:#f0f6ff;font:inherit;font-weight:700;cursor:pointer
 }

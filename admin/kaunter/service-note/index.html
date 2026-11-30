@@ -8,9 +8,9 @@
   <link rel="icon" href="/favicon-192x192.png">
   <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
   <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
-  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1637">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1638">
   <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
-  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1636"></script>
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1638"></script>
 </head>
 <body>
   <header class="counter-header"><div class="counter-shell">
@@ -99,12 +99,28 @@
         </nav>
         <form id="intakeForm">
           <div class="counter-fields">
-            <label>Jenis barang <input name="deviceType" required maxlength="65" placeholder="Contoh: Laptop"></label>
-            <label>Jenama <input name="brand" maxlength="90"></label>
-            <label>Model <input name="model" maxlength="130"></label>
+            <div class="intake-picker">
+              <label for="intakeDeviceType">Jenis barang</label>
+              <input id="intakeDeviceType" name="deviceType" required maxlength="65" placeholder="Pilih atau taip jenis barang" autocomplete="off">
+              <div class="intake-picker-menu" id="intakeDeviceTypeOptions" hidden></div>
+            </div>
+            <div class="intake-picker">
+              <label for="intakeDeviceBrand">Jenama</label>
+              <input id="intakeDeviceBrand" name="brand" maxlength="90" placeholder="Pilih atau taip jenama" autocomplete="off">
+              <div class="intake-picker-menu" id="intakeDeviceBrandOptions" hidden></div>
+            </div>
+            <div class="intake-picker">
+              <label for="intakeDeviceModel">Model</label>
+              <input id="intakeDeviceModel" name="model" maxlength="130" placeholder="Pilih atau taip model" autocomplete="off">
+              <div class="intake-picker-menu" id="intakeDeviceModelOptions" hidden></div>
+            </div>
             <label>Nombor siri <input name="serial" maxlength="130"></label>
             <label>Keadaan semasa <input name="condition" maxlength="750"></label>
-            <label>Aksesori ditinggalkan <input name="accessories" maxlength="600" placeholder="Contoh: Pengecas dan beg"></label>
+            <fieldset class="counter-wide intake-accessories">
+              <legend>Aksesori ditinggalkan</legend>
+              <div class="intake-accessory-options" id="intakeAccessoryOptions"></div>
+              <label>Catatan aksesori <input name="accessories" maxlength="600" placeholder="Contoh: Adapter 65W, beg hitam atau aksesori lain"></label>
+            </fieldset>
             <label class="counter-wide">Spesifikasi <textarea name="specs" maxlength="1500" rows="2" placeholder="Contoh: CPU, RAM, storan dan sistem operasi"></textarea></label>
             <label class="counter-wide">Masalah dilaporkan <textarea name="problem" maxlength="1500" rows="3" required></textarea></label>
             <label class="counter-wide">Pemeriksaan / anggaran kerosakan <textarea name="assessment" maxlength="1500" rows="3"></textarea></label>

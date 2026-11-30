@@ -107,3 +107,40 @@
 .intake-records button strong { color:#8ef3ca;overflow-wrap:anywhere }
 #intakeOlder { margin-top:10px }
 .intake-sales-actions { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px }
+
+.intake-picker { position:relative;display:grid;align-content:start;gap:5px;min-width:0 }
+.intake-picker:focus-within { z-index:4 }
+.intake-picker-menu {
+  position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:5;
+  max-height:min(240px,38dvh);overflow:auto;overscroll-behavior:contain;
+  color:#eaf4ff;background:#0a1728;border:1px solid #486683;border-radius:9px;
+  box-shadow:0 10px 24px #050b16a6;text-align:left
+}
+.intake-picker-count {
+  position:sticky;top:0;padding:6px 10px;background:#11253a;color:#b3d2ec;font-size:.75rem
+}
+.intake-picker-option {
+  display:grid;gap:2px;padding:9px 11px;border-top:1px solid #283b52;
+  font-size:.86rem;cursor:pointer;overflow-wrap:anywhere
+}
+.intake-picker-option small { color:#acc8e1;font-size:.75rem }
+.intake-picker-option:hover,.intake-picker-option[aria-selected="true"] { background:#234464;color:#fff }
+.intake-accessories {
+  min-width:0;display:grid;gap:8px;margin:0;padding:0;border:0
+}
+.intake-accessories legend { margin-bottom:7px;padding:0;color:#c4d5e9;font-size:.84rem;font-weight:700 }
+.intake-accessory-options { display:flex;flex-wrap:wrap;gap:6px }
+.intake-accessory-options .intake-accessory-chip {
+  box-sizing:border-box;min-width:60px;min-height:54px;padding:5px 8px;display:grid;
+  place-items:center;gap:3px;border:1px solid #48627d;border-radius:8px;
+  background:#122338;color:#e4f0ff;font-size:.72rem;font-weight:700;line-height:1.2;cursor:pointer
+}
+.intake-accessory-options .intake-accessory-chip svg {
+  width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linecap:round;stroke-linejoin:round
+}
+.intake-accessory-options .intake-accessory-chip:hover { border-color:#8daeca;background:#1a334c }
+.intake-accessory-options .intake-accessory-chip[aria-pressed="true"] {
+  background:#164739;border-color:#69e4ae;color:#a1f7cb;box-shadow:inset 0 0 0 1px #69e4ae
+}
+.intake-accessory-options .intake-accessory-chip:focus-visible { outline:2px solid #65e4c6;outline-offset:2px }

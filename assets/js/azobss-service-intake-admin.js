@@ -1,10 +1,12 @@
 import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment,openServiceNoteDocument} from './azobss-admin-sales-receipts.js?v=1636';
 
 import {setupServiceSignature} from './azobss-service-signature.js?v=1631';
+import {setupIntakeEquipment} from './azobss-service-intake-fields.js?v=1638';
 
 const endpoint='https://azobss-backend.onrender.com/api/admin/service-intake';
 const el=id=>document.getElementById(id);
 const form=el('intakeForm');
+const equipment=setupIntakeEquipment(form);
 const contactForm=el('intakeContactForm');
 const searchForm=el('intakeSearch');
 const manualForm=el('intakeManualForm');
@@ -450,6 +452,7 @@ async function openNote(id,prompt=true){
     for(const field of form.elements){
       if(field.name&&Object.hasOwn(d,field.name))field.value=d[field.name];
     }
+    equipment.restore(d);
     for(const bound of ['Min','Max']){
       const sen=d['estimate'+bound+'Sen'];
       form.elements.namedItem('estimate'+bound).value=sen==null?'':(sen/100).toFixed(2);
@@ -482,7 +485,8 @@ async function saveNote(event){
   event.preventDefault();
   if(!active||saving||savingContact)return;
   const account=active;
-  const data={...Object.fromEntries(new FormData(form)),revision:account.revision};
+  const data={...Object.fromEntries(new FormData(form)),...equipment.accessoryValues(),revision:account.revision};
+  equipment.close();
   bySaveEnabled(false);
   try{
     const saved=await post({id:account.id,action:'save'},data);
@@ -560,7 +564,7 @@ function hideNote(){
   dashboardDialog?.close();
   active=null;invitation=null;dirty=false;contactDirty=false;savingContact=false;retryPhoto=null;manualAttempt=null;
   manualForm.reset();manualSignature.clear();manualMessage();
-  stopPoll();clearPhotos();form.reset();bySaveEnabled(true);
+  stopPoll();clearPhotos();form.reset();equipment.restore({});bySaveEnabled(true);
   el('intakeNote').hidden=true;el('intakeQrBox').hidden=true;el('intakeCopy').hidden=true;
   el('intakeQr').removeAttribute('src');el('noteSignature').removeAttribute('src');
   ++recordSequence;
@@ -631,6 +635,7 @@ if(dashboardDialog){
   dashboardDialog.addEventListener('close',()=>{
     ++detailSequence;
     dirty=contactDirty=false;
+    equipment.close();
     resetPdf();
   });
   el('noteSalesActions').addEventListener('click',async event=>{
