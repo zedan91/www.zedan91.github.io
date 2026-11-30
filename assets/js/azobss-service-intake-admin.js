@@ -437,11 +437,31 @@ async function copyCaption(state,download=false){
     if(download)downloadPdf(state);
     const copied=navigator.clipboard.writeText(captionFor(state));
     await copied;
-    if(currentPdf(state))pdfHelp(download?'PDF dimuat turun dan nota disalin. Tukar ke tab WhatsApp sedia ada.':
+    if(currentPdf(state))documentMessage(state,download?
+      'PDF dimuat turun dan nota disalin. Dalam tab WhatsApp sedia ada, lampirkan PDF sebagai Dokumen dan tampal nota.':
       'Nota disalin. Tampal pada pratonton PDF dalam WhatsApp.');
   }catch{
-    if(currentPdf(state))pdfHelp(captionFor(state));
+    if(currentPdf(state))documentMessage(state,
+      (download?'PDF dimuat turun. ':'')+'Salin nota di bawah untuk ditampal dalam WhatsApp: '+captionFor(state));
   }
+}
+function offerManualWhatsApp(state){
+  documentMessage(state,'PDF sedia. Lampirkan dalam tab WhatsApp sedia ada atau kemas kini Firefox Bridge untuk lampiran terus.');
+  const feedback=state.mode==='editor'?status:el('intakeRecordActionStatus');
+  const controls=document.createElement('span');
+  controls.className='intake-whatsapp-fallback';
+  const manual=document.createElement('button');
+  manual.type='button';
+  manual.className='counter-secondary';
+  manual.textContent='Muat Turun PDF + Salin Nota';
+  manual.addEventListener('click',()=>copyCaption(state,true));
+  controls.append(manual);
+  if(/Firefox/i.test(navigator.userAgent)){
+    const guide=el('intakePdfBridgeGuide').querySelector('a').cloneNode();
+    guide.textContent='Kemas kini Firefox Bridge';
+    controls.append(guide);
+  }
+  feedback.append(controls);
 }
 async function sharePdf(){
   const state=pdfState;
@@ -449,7 +469,7 @@ async function sharePdf(){
   if(!state?.file||!currentPdf(state)||button.disabled||state.bridgePending||!nativeFileShare(state.file))return;
   button.disabled=true;
   try{
-    await navigator.share({files:[state.file],title:'Nota Serahan Servis',text:captionFor(state)});
+    await navigator.share({files:[state.file],title:'Service Note',text:captionFor(state)});
     if(currentPdf(state))pdfHelp('Semak penerima +'+state.record.phone+' dan penghantaran dalam WhatsApp.');
   }catch(error){
     if(currentPdf(state)&&error.name!=='AbortError')pdfHelp('Kongsi fail belum berjaya. Muat turun PDF dan lampirkan melalui WhatsApp.');
@@ -458,13 +478,12 @@ async function sharePdf(){
 async function directPdf(record,mode){
   if(!record?.details||pdfState?.bridgePending)return;
   const state={record,account:user,mode};
-  if(!canReuseWhatsApp()){
-    documentMessage(state,'WhatsApp terus memerlukan Firefox Bridge 1.3.7. Gunakan ikon Kongsi untuk muat turun PDF dan salin nota.',true);
-    return;
-  }
   pdfState=state;
   if(mode==='editor')el('intakePdfDirect').disabled=true;
-  if(await loadPdf(state))await attachPdfInFirefox(state);
+  if(await loadPdf(state)){
+    if(canReuseWhatsApp())await attachPdfInFirefox(state);
+    else offerManualWhatsApp(state);
+  }
   if(mode==='editor'&&!state.bridgePending)el('intakePdfDirect').disabled=false;
 }
 function presentPdf(state,popup,print){

@@ -101,6 +101,9 @@
 .intake-consent { display:flex;align-items:flex-start;gap:10px;font-size:.91rem;line-height:1.5 }
 .intake-consent input { width:20px;height:20px;min-height:0;flex:0 0 20px;margin-top:2px }
 #dropStatus[data-error],#intakeAdminStatus[data-error] { color:#ffb7aa }
+.intake-whatsapp-fallback { display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px }
+.intake-whatsapp-fallback button { padding:5px 8px;font:inherit;font-weight:700 }
+.intake-whatsapp-fallback a { color:#93e9da;text-decoration:underline }
 #dropReference { margin-top:8px }
 @media(max-width:650px){ .intake-layout,.intake-evidence { grid-template-columns:minmax(0,1fr) } }
 @media(max-width:390px){ .intake-page .counter-fields { grid-template-columns:minmax(0,1fr) } }

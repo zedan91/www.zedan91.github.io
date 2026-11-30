@@ -24779,6 +24779,7 @@ async function handler(req, res) {
           serviceIntakePdf: Boolean(PDFDocument),
           serviceIntakePdfInMemory: Boolean(PDFDocument),
           serviceIntakeBrandedPdf: Boolean(PDFDocument),
+          serviceIntakeEnglishPdfTitle: Boolean(PDFDocument),
           serviceIntakeDirectEntry: true,
           serviceIntakeSearch: true,
           serviceIntakeFiltersAndContact: true,
