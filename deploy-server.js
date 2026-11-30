@@ -24778,6 +24778,7 @@ async function handler(req, res) {
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
           serviceIntakePdfInMemory: Boolean(PDFDocument),
+          serviceIntakeBrandedPdf: Boolean(PDFDocument),
           serviceIntakeDirectEntry: true,
           serviceIntakeSearch: true,
           serviceIntakeFiltersAndContact: true,
