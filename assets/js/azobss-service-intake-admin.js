@@ -227,7 +227,7 @@ function resetPdf(){
   pdfState=null;
   el('intakePdfDirect').hidden=true;
   el('intakePdfDownload').disabled=true;
-  for(const id of ['intakePdfBridge','intakePdfShare','intakePdfRetry','intakeWhatsApp','intakeCopyCaption'])el(id).hidden=true;
+  for(const id of ['intakePdfBridge','intakePdfShare','intakePdfRetry','intakeWhatsApp','intakeCopyCaption','intakePdfBridgeGuide'])el(id).hidden=true;
   el('intakePdfBridge').disabled=false;
   el('intakePdfBridgeLabel').textContent='Sediakan PDF + nota di WhatsApp';
   el('intakePdfShare').disabled=false;
@@ -252,7 +252,7 @@ function currentPdf(state){
 function preparePdf(){
   if(!active?.details||dirty||contactDirty)return null;
   if(pdfState&&currentPdf(pdfState))return pdfState.file?pdfState:pdfState.task;
-  const state={record:active,file:null,bridgeStarted:false,bridgePending:false};
+  const state={record:active,file:null,bridgeStarted:false,bridgePending:false,bridgePhase:''};
   pdfState=state;
   el('intakePdfRetry').hidden=true;
   pdfHelp('Menyediakan PDF Service Note…');
@@ -262,31 +262,42 @@ function preparePdf(){
 async function loadPdf(state){
   try{
     const {id,revision,reference}=state.record;
-    const bytes=await request({id,action:'pdf',revision:String(revision)},{binary:true});
+    const data=await post({id,action:'prepare-document'},{revision});
     if(!currentPdf(state))return;
-    if(bytes.type!=='application/pdf'||!bytes.size)throw new Error('Sistem belum dapat menyediakan PDF.');
+    const decoded=typeof data.pdfBase64==='string'&&atob(data.pdfBase64);
+    if(!decoded||!decoded.startsWith('%PDF-'))throw new Error('PDF Service Note belum tersedia.');
+    const bytes=Uint8Array.from(decoded,character=>character.charCodeAt(0));
     state.file=new File([bytes],'AZOBSS-Service-Note-'+reference+'.pdf',{type:'application/pdf'});
     return state;
   }catch(error){
     if(currentPdf(state)){
       pdfState=null;
       el('intakePdfRetry').hidden=false;
-      pdfHelp(error.message+' Cuba lagi untuk menyediakan lampiran.');
+      const reason=error.name==='TypeError'?'Sambungan ke Service Note terganggu.':
+        error.name==='TimeoutError'?'Penyediaan PDF mengambil masa terlalu lama.':error.message;
+      pdfHelp(reason+' Cuba lagi untuk menyediakan lampiran.');
     }
   }
 }
 function showPdfActions(state){
   const whatsapp=el('intakeWhatsApp');
   const target=window.AZOBSSCustomerWhatsApp1542?.url?.(state.record.phone);
-  if(target)whatsapp.href=target;
-  whatsapp.hidden=!target;
   const hasBridge=firefoxWhatsAppBridgeReady();
-  el('intakePdfBridge').hidden=!hasBridge;
+  const bridgeDone=['attached','needs-caption'].includes(state.bridgePhase);
+  const fallback=!bridgeDone&&!state.bridgePending&&(!hasBridge||state.bridgeStarted);
+  if(target){
+    const chat=new URL(target);
+    chat.searchParams.set('text',captionFor(state));
+    whatsapp.href=chat.href;
+  }else whatsapp.removeAttribute('href');
+  whatsapp.hidden=!target||!fallback;
+  el('intakePdfBridge').hidden=!hasBridge&&!state.bridgeStarted;
   el('intakePdfBridge').disabled=state.bridgeStarted;
-  el('intakePdfShare').hidden=!nativeFileShare(state.file);
+  el('intakePdfShare').hidden=!fallback||!nativeFileShare(state.file);
+  el('intakePdfBridgeGuide').hidden=hasBridge||!/Firefox/i.test(navigator.userAgent);
   el('intakePdfDownload').disabled=false;
-  const ready=hasBridge?'Semak nombor dan lampiran sebelum tekan Hantar dalam WhatsApp Web.':
-    'Pilih muat turun dan buka WhatsApp untuk lampir PDF sebagai Dokumen.';
+  const ready=hasBridge?'Semak nombor dan lampiran sebelum tekan Send dalam WhatsApp Web.':
+    'Pilih Buka WhatsApp dengan Nota, kemudian lampirkan PDF yang dimuat turun.';
   pdfHelp(state.bridgeMessage||state.file.name+' · '+ready);
 }
 function downloadPdf(){
@@ -301,8 +312,12 @@ function downloadPdf(){
   return true;
 }
 function captionFor(state){
-  return 'Salam '+state.record.name+', ini Service Note '+state.record.reference+
-    ' sebagai bukti serahan barang kepada AZOBSS ENTERPRISE. Sila rujuk PDF yang dilampirkan. Terima kasih.';
+  const {name,reference,details}=state.record;
+  const device=[details.deviceType,details.brand,details.model].filter(Boolean).join(' ');
+  return ['Salam '+name+',',
+    'Dilampirkan Service Note '+reference+' sebagai bukti serahan barang kepada AZOBSS ENTERPRISE.',
+    device?'Barang diserahkan: '+device+'.':'',
+    'Sila rujuk PDF untuk butiran serahan. Terima kasih.'].filter(Boolean).join('\n');
 }
 async function attachPdfInFirefox(state=pdfState){
   if(!state?.file||!currentPdf(state)||state.bridgeStarted)return;
@@ -312,10 +327,9 @@ async function attachPdfInFirefox(state=pdfState){
   }
   state.bridgeStarted=true;
   state.bridgePending=true;
-  el('intakePdfBridge').disabled=true;
   el('intakePdfBridgeLabel').textContent='Menyediakan PDF + nota…';
   state.bridgeMessage='Menyemak nombor +'+state.record.phone+' dan menyediakan lampiran…';
-  pdfHelp(state.bridgeMessage);
+  showPdfActions(state);
   try{
     const result=await prepareFirefoxPdfAttachment(state.file,state.record.phone,captionFor(state),
       ()=>currentPdf(state)&&shareDialog.open,
@@ -326,7 +340,7 @@ async function attachPdfInFirefox(state=pdfState){
       state.bridgePending=false;
       state.bridgeMessage='';
       el('intakePdfBridgeLabel').textContent='Sediakan PDF + nota di WhatsApp';
-      el('intakePdfBridge').disabled=false;
+      showPdfActions(state);
       return;
     }
     if(!result.ok)finishPdfAttachment(state,result.status,result.message);
@@ -337,6 +351,7 @@ async function attachPdfInFirefox(state=pdfState){
 function finishPdfAttachment(state,phase,detail){
   if(!currentPdf(state)||!state.bridgePending)return;
   state.bridgePending=false;
+  state.bridgePhase=phase;
   const label=el('intakePdfBridgeLabel');
   if(phase==='attached'){
     label.textContent='PDF + nota sedia — semak WhatsApp';
@@ -347,9 +362,9 @@ function finishPdfAttachment(state,phase,detail){
     state.bridgeMessage='PDF sudah tersedia dalam WhatsApp. Salin nota dan tampal pada pratonton sebelum tekan Send.';
   }else{
     label.textContent='Semak tab WhatsApp';
-    state.bridgeMessage=(detail?detail+' ':'')+'Gunakan pilihan muat turun dan buka WhatsApp jika PDF belum dilampirkan.';
+    state.bridgeMessage=(detail?detail+' ':'')+'Gunakan Buka WhatsApp dengan Nota jika PDF belum dilampirkan.';
   }
-  pdfHelp(state.bridgeMessage);
+  showPdfActions(state);
 }
 async function copyCaption(){
   const state=pdfState;

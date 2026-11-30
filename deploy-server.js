@@ -24777,6 +24777,7 @@ async function handler(req, res) {
           server: "AZOBSS Backend Running",
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
+          serviceIntakePdfInMemory: Boolean(PDFDocument),
           serviceIntakeDirectEntry: true,
           serviceIntakeSearch: true,
           serviceIntakeFiltersAndContact: true,
