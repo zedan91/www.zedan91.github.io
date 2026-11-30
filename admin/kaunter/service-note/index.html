@@ -8,7 +8,7 @@
   <link rel="icon" href="/favicon-192x192.png">
   <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
   <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
-  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1635">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1637">
   <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
   <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1636"></script>
 </head>
@@ -41,16 +41,17 @@
         <section class="counter-card intake-qr-card" aria-labelledby="intakeQrTitle">
           <h2 id="intakeQrTitle">QR Serahan (Pilihan)</h2>
           <div id="intakeQrBox" hidden>
-            <img id="intakeQr" width="180" height="180" alt="QR borang bukti serahan">
-            <div class="intake-qr-info">
-              <p class="intake-qr-instruction">Pelanggan imbas kod QR untuk isi maklumat dan tandatangan.</p>
-              <p id="intakeReference" class="intake-reference"></p>
-              <p id="intakeQrStatus" class="intake-help" role="status"></p>
-            </div>
+            <img id="intakeQr" width="340" height="340" alt="Imbas kod QR untuk buka borang bukti serahan">
+            <p id="intakeReference"></p>
+            <p id="intakeQrStatus" class="intake-help" role="status"></p>
           </div>
           <div class="counter-actions intake-qr-actions">
-            <button type="button" id="intakeCopy" class="counter-secondary" hidden>Salin Pautan Borang</button>
-            <button type="button" id="intakeCreate" class="counter-secondary">Jana QR Baharu</button>
+            <button type="button" id="intakeCopy" class="counter-secondary intake-qr-icon" aria-label="Salin Pautan Borang" title="Salin Pautan Borang" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            </button>
+            <button type="button" id="intakeCreate" class="counter-secondary intake-qr-icon" aria-label="Jana QR Baharu" title="Jana QR Baharu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 11.5-2L20 9M4 15l2.5 3A7 7 0 0 0 18 16"/></svg>
+            </button>
           </div>
         </section>
         <section class="counter-card intake-recent">
