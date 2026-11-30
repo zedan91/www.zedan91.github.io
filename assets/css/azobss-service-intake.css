@@ -25,7 +25,7 @@
 }
 .intake-qr-icon:hover { background:#23415f }
 .intake-qr-icon:focus-visible { outline:2px solid #55dbc6;outline-offset:2px }
-.intake-records { margin:0;padding:0;list-style:none;max-height:390px;overflow:auto }
+.intake-records { margin:0;padding:0;list-style:none }
 .intake-bulk {
   display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 8px;
   padding:6px 9px;border:1px solid #36526b;border-radius:9px;color:#bfd3e8;font-size:.84rem
@@ -147,7 +147,15 @@
 @media(max-width:565px){ .intake-filters,.intake-contact-fields { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 @media(max-width:355px){ .intake-contact-fields { grid-template-columns:minmax(0,1fr) } }
 .intake-records button strong { color:#8ef3ca;overflow-wrap:anywhere }
-#intakeOlder { margin-top:10px }
+#intakePagination {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;
+  padding-top:10px;margin-top:10px;border-top:1px solid #36526b;color:#bfd3e8;font-size:.84rem
+}
+#intakePagination[hidden] { display:none }
+#intakePagination label,.intake-page-navigation { display:flex;align-items:center;gap:8px }
+#intakePagination select { width:auto;min-width:58px;padding:4px 6px;min-height:34px }
+#intakePagination button { min-height:34px;padding:4px 9px;font-size:.84rem }
+#intakePage { white-space:nowrap }
 .intake-sales-actions { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px }
 
 .intake-picker { position:relative;display:grid;align-content:start;gap:5px;min-width:0 }

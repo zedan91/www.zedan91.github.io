@@ -19,7 +19,13 @@ const statusLabels={received:'Barang diterima',checking:'Dalam pemeriksaan',asse
 const formatDate=new Intl.DateTimeFormat('ms-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'});
 let user,unsubscribe,invitation,active,dirty=false,saving=false,pollTimer,detailSequence=0;
 let objectUrls=[];
-let recordCursor=null,recordSequence=0,searchTimer;
+let recordSearch=null,recordPage=1,loadingRecords=false,searchTimer;
+const pageSize=el('intakePageSize');
+let shownPageSize=pageSize.value;
+const previousPage=el('intakePreviousPage');
+const nextPage=el('intakeNextPage');
+const pageLabel=el('intakePage');
+const searchFeedback=el('intakeSearchStatus');
 const selectedRecords=new Set();
 const recordsList=el('intakeRecords');
 const bulk=el('intakeBulk');
@@ -48,21 +54,23 @@ function recordMessage(text='',error=false){
 function selectionChanged(){
   const boxes=[...recordsList.querySelectorAll('input[data-select-note]')];
   bulk.hidden=!boxes.length;
+  const locked=deleting||loadingRecords;
   for(const box of boxes){
     box.checked=selectedRecords.has(box.value);
-    box.disabled=deleting;
+    box.disabled=locked;
   }
-  selectAll.disabled=deleting;
+  selectAll.disabled=locked;
   selectAll.checked=!!boxes.length&&selectedRecords.size===boxes.length;
   selectAll.indeterminate=selectedRecords.size>0&&!selectAll.checked;
   el('intakeSelectedCount').textContent=selectedRecords.size+' dipilih';
-  deleteSelected.disabled=deleting||!selectedRecords.size;
+  deleteSelected.disabled=locked||!selectedRecords.size;
 }
 async function deleteRecords(ids){
-  if(!ids.length||deleting||rowDocumentBusy||pdfState?.bridgePending)return;
+  if(!ids.length||deleting||loadingRecords||rowDocumentBusy||pdfState?.bridgePending)return;
   if(!confirm(ids.length===1?'Padam Service Note ini?':'Padam '+ids.length+' Service Note yang dipilih?'))return;
   deleting=true;
   recordMessage('Memadam Service Note…');
+  updatePagination();
   selectionChanged();
   let count=0;
   try{
@@ -82,7 +90,7 @@ async function deleteRecords(ids){
     if(user)recordMessage((count?count+' Service Note dipadam. ':'')+error.message,true);
   }finally{
     deleting=false;
-    if(user)await refreshRecords();
+    if(user)await refreshRecords(recordPage);
   }
 }
 let contactDirty=false,savingContact=false;
@@ -109,78 +117,125 @@ function post(params,body){
   return request(params,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 }
 
-async function refreshRecords(append=false){
+function updatePagination(){
+  const perPage=Number(pageSize.value);
+  const total=recordSearch?.records.length||0;
+  const locked=loadingRecords||deleting;
+  el('intakePagination').hidden=!recordsList.children.length;
+  previousPage.disabled=locked||recordPage<=1;
+  nextPage.disabled=locked||(recordPage*perPage>=total&&recordSearch?.complete);
+  pageSize.disabled=locked;
+  el('intakeRefresh').disabled=locked;
+  recordsList.setAttribute('aria-busy',String(loadingRecords));
+  pageLabel.textContent='Halaman '+recordPage+
+    (recordSearch?.complete&&total?' / '+Math.ceil(total/perPage):'');
+}
+function resetRecordSearch(){
+  recordSearch=null;
+  recordPage=1;
+  loadingRecords=false;
+  recordsList.replaceChildren();
+  selectedRecords.clear();
+  selectionChanged();
+  updatePagination();
+}
+function refreshRecords(page=1){
   clearTimeout(searchTimer);
-  const sequence=++recordSequence;
-  const button=el('intakeRefresh');
-  const older=el('intakeOlder');
-  const feedback=el('intakeSearchStatus');
-  const list=el('intakeRecords');
-  const filters=Object.fromEntries(new FormData(searchForm));
-  button.disabled=older.disabled=true;
-  if(!append){
-    list.replaceChildren();
-    selectedRecords.clear();
-    selectionChanged();
-    recordCursor=null;
-    older.hidden=true;
-  }
-  feedback.textContent='Mencari Service Note…';
-  feedback.removeAttribute('data-error');
+  resetRecordSearch();
+  recordSearch={filters:Object.fromEntries(new FormData(searchForm)),records:[],ids:new Set(),cursor:null,complete:false};
+  return showRecordPage(page);
+}
+function moveRecordPage(page){
+  if(!recordSearch||loadingRecords||deleting||page<1)return;
+  recordMessage();
+  return showRecordPage(page);
+}
+async function showRecordPage(page){
+  const search=recordSearch;
+  const perPage=Number(pageSize.value);
+  loadingRecords=true;
+  updatePagination();
+  selectionChanged();
+  searchFeedback.textContent='Mencari Service Note…';
+  searchFeedback.removeAttribute('data-error');
   try{
-    const data=await post({action:'search'},{...filters,after:recordCursor});
-    if(sequence!==recordSequence)return;
-    for(const row of data.records){
-      const li=document.createElement('li');
-      li.dataset.id=row.id;
-      const box=document.createElement('input');
-      box.type='checkbox';
-      box.value=row.id;
-      box.dataset.selectNote='';
-      box.setAttribute('aria-label','Pilih '+row.reference);
-      const actions=document.createElement('div');
-      actions.className='intake-record-actions';
-      for(const [kind,label] of rowActions){
-        const action=recordAction(kind,label);
-        if(kind!=='edit'&&kind!=='delete'&&row.hasDetails===false){
-          action.disabled=true;
-          action.title='Simpan butiran Service Note dahulu.';
-        }
-        actions.append(action);
+    // The API paginates the underlying records before applying text filters.
+    // Scan another chunk when necessary so pages contain matching records only.
+    while(!search.complete&&search.records.length<=page*perPage){
+      const data=await post({action:'search'},{...search.filters,after:search.cursor});
+      if(search!==recordSearch)return;
+      for(const row of data.records){
+        if(search.ids.has(row.id))continue;
+        search.ids.add(row.id);
+        search.records.push(row);
       }
-      const control=document.createElement('button');
-      const number=document.createElement('span');
-      const reference=document.createElement('strong');
-      const customer=document.createElement('span');
-      const meta=document.createElement('span');
-      control.type='button';
-      control.className='counter-secondary intake-record-open';
-      control.dataset.noteId=row.id;
-      number.className='intake-number';
-      number.textContent=(list.children.length+1)+'.';
-      reference.textContent=row.reference;
-      customer.textContent=[row.name,row.phone?'+'+row.phone:''].filter(Boolean).join(' · ');
-      meta.className='intake-meta';
-      meta.textContent=formatDate.format(row.receivedAtMs)+' · '+statusLabels[row.status];
-      control.append(number,reference,customer,meta);
-      li.append(box,control,actions);
-      list.append(li);
+      if(data.nextCursor&&data.nextCursor===search.cursor)throw new Error('Carian Service Note tidak dapat diteruskan. Muat semula senarai.');
+      search.cursor=data.nextCursor||null;
+      search.complete=!search.cursor;
     }
-    selectionChanged();
-    recordCursor=data.nextCursor||null;
-    older.hidden=!recordCursor;
-    const count=list.children.length;
-    feedback.textContent=count?count+' rekod dipaparkan.':(recordCursor
-      ?'Tiada padanan dalam kumpulan ini. Tekan Muat Lagi untuk sambung.'
-      :'Tiada Service Note sepadan.');
+    recordPage=Math.min(page,Math.max(1,Math.ceil(search.records.length/perPage)));
+    shownPageSize=pageSize.value;
+    renderRecords(search,perPage);
   }catch(error){
-    if(user&&sequence===recordSequence){
-      feedback.textContent=error.message;
-      feedback.setAttribute('data-error','');
+    if(search===recordSearch){
+      if(recordsList.children.length)pageSize.value=shownPageSize;
+      searchFeedback.textContent=error.message;
+      searchFeedback.setAttribute('data-error','');
     }
   }finally{
-    if(sequence===recordSequence)button.disabled=older.disabled=false;
+    if(search===recordSearch){
+      loadingRecords=false;
+      selectionChanged();
+      updatePagination();
+    }
   }
+}
+function renderRecords(search,perPage){
+  const start=(recordPage-1)*perPage;
+  const rows=search.records.slice(start,start+perPage);
+  selectedRecords.clear();
+  const list=document.createDocumentFragment();
+  rows.forEach((row,index)=>{
+    const li=document.createElement('li');
+    li.dataset.id=row.id;
+    const box=document.createElement('input');
+    box.type='checkbox';
+    box.value=row.id;
+    box.dataset.selectNote='';
+    box.setAttribute('aria-label','Pilih '+row.reference);
+    const actions=document.createElement('div');
+    actions.className='intake-record-actions';
+    for(const [kind,label] of rowActions){
+      const action=recordAction(kind,label);
+      if(kind!=='edit'&&kind!=='delete'&&row.hasDetails===false){
+        action.disabled=true;
+        action.title='Simpan butiran Service Note dahulu.';
+      }
+      actions.append(action);
+    }
+    const control=document.createElement('button');
+    const number=document.createElement('span');
+    const reference=document.createElement('strong');
+    const customer=document.createElement('span');
+    const meta=document.createElement('span');
+    control.type='button';
+    control.className='counter-secondary intake-record-open';
+    control.dataset.noteId=row.id;
+    number.className='intake-number';
+    number.textContent=(start+index+1)+'.';
+    reference.textContent=row.reference;
+    customer.textContent=[row.name,row.phone?'+'+row.phone:''].filter(Boolean).join(' · ');
+    meta.className='intake-meta';
+    meta.textContent=formatDate.format(row.receivedAtMs)+' · '+statusLabels[row.status];
+    control.append(number,reference,customer,meta);
+    li.append(box,control,actions);
+    list.append(li);
+  });
+  recordsList.start=start+1;
+  recordsList.replaceChildren(list);
+  searchFeedback.textContent=rows.length
+    ?(start+1)+'–'+(start+rows.length)+(search.complete?' daripada '+search.records.length:'')+' rekod'
+    :'Tiada Service Note sepadan.';
 }
 
 function stopPoll(){clearTimeout(pollTimer);pollTimer=null;}
@@ -706,17 +761,15 @@ function hideNote(){
   stopPoll();clearPhotos();form.reset();equipment.restore({});bySaveEnabled(true);
   el('intakeNote').hidden=true;el('intakeQrBox').hidden=true;el('intakeCopy').hidden=true;
   el('intakeQr').removeAttribute('src');el('noteSignature').removeAttribute('src');
-  ++recordSequence;
   clearTimeout(searchTimer);
-  recordCursor=null;
+  resetRecordSearch();
   searchForm.reset();
   contactForm.reset();
   contactMessage();
   el('intakeSearchStatus').textContent='';
-  el('intakeOlder').hidden=true;
-  recordsList.replaceChildren();
-  selectedRecords.clear();
-  selectionChanged();
+  pageSize.selectedIndex=0;
+  shownPageSize=pageSize.value;
+  updatePagination();
   recordMessage();
   for(const id of ['noteReceivedAt','noteReference','intakeReference','intakeQrStatus'])el(id).textContent='';
   resetPdf();
@@ -799,16 +852,25 @@ if(dashboardDialog){
 }
 el('intakeCreate').onclick=createQr;
 el('intakeRefresh').onclick=()=>refreshRecords();
-el('intakeOlder').onclick=()=>refreshRecords(true);
+previousPage.onclick=()=>moveRecordPage(recordPage-1);
+nextPage.onclick=()=>moveRecordPage(recordPage+1);
+pageSize.onchange=()=>{
+  if(recordSearch&&!loadingRecords&&!deleting){
+    recordMessage();
+    showRecordPage(1);
+  }
+};
 searchForm.addEventListener('submit',event=>{
   event.preventDefault();
   refreshRecords();
 });
 searchForm.addEventListener('input',()=>{
-  ++recordSequence;
   clearTimeout(searchTimer);
-  el('intakeOlder').disabled=true;
-  searchTimer=setTimeout(()=>refreshRecords(),220);
+  resetRecordSearch();
+  recordMessage();
+  searchFeedback.textContent='Mencari Service Note…';
+  searchFeedback.removeAttribute('data-error');
+  searchTimer=setTimeout(()=>{if(user)refreshRecords();},220);
 });
 searchForm.addEventListener('reset',()=>setTimeout(()=>{if(user)refreshRecords();},0));
 contactForm.addEventListener('input',()=>{
