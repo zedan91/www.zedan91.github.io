@@ -1,4 +1,4 @@
-import {observeCounterAdmin,firefoxWhatsAppBridgeReady,prepareFirefoxPdfAttachment,openServiceNoteDocument,actionIcon} from './azobss-admin-sales-receipts.js?v=1641';
+import {observeCounterAdmin,firefoxWhatsAppBridgeReady,waitForFirefoxBridgeReady,prepareFirefoxPdfAttachment,openServiceNoteDocument,actionIcon} from './azobss-admin-sales-receipts.js?v=1646';
 
 import {setupServiceSignature} from './azobss-service-signature.js?v=1631';
 import {setupIntakeEquipment} from './azobss-service-intake-fields.js?v=1638';
@@ -391,10 +391,6 @@ function documentMessage(state,text,error=false){
   else if(state.mode==='editor')message(text,error);
   else recordMessage(text,error);
 }
-function canReuseWhatsApp(){
-  return firefoxWhatsAppBridgeReady()&&
-    document.documentElement.getAttribute('data-azobss-firefox-whatsapp-existing-pdf')==='1';
-}
 async function loadPdf(state){
   const {id,revision,reference}=state.record;
   documentMessage(state,'Menyediakan PDF Service Note…');
@@ -417,7 +413,7 @@ async function loadPdf(state){
   }
 }
 function showPdfActions(state){
-  const hasBridge=canReuseWhatsApp();
+  const hasBridge=firefoxWhatsAppBridgeReady();
   el('intakePdfBridge').hidden=!hasBridge;
   el('intakePdfBridge').disabled=state.bridgePending||state.bridgePhase==='attached'||state.bridgePhase==='needs-caption';
   el('intakePdfBridgeLabel').textContent=state.bridgePending?'Menyediakan PDF + nota…':
@@ -440,7 +436,8 @@ async function openShare(record){
   if(!shareDialog.open)shareDialog.showModal();
   const state={record,account:user,mode:'share'};
   pdfState=state;
-  if(await loadPdf(state)){
+  const [loaded]=await Promise.all([loadPdf(state),waitForFirefoxBridgeReady(900)]);
+  if(loaded&&currentPdf(state)){
     showPdfActions(state);
     pdfHelp('PDF sedia untuk '+record.name+'.');
   }
@@ -468,13 +465,17 @@ async function attachPdfInFirefox(state){
   if(state.mode==='share')showPdfActions(state);
   try{
     const result=await prepareFirefoxPdfAttachment(state.file,state.record.phone,captionFor(state),
-      ()=>currentPdf(state),(phase,detail)=>finishPdfAttachment(state,phase,detail),{existingOnly:true});
+      {
+        isCurrent:()=>currentPdf(state),
+        onResult:(phase,detail,copied)=>finishPdfAttachment(state,phase,detail,copied),
+        existingOnly:true
+      });
     if(!result.ok)finishPdfAttachment(state,result.status,result.message);
   }catch(error){
     finishPdfAttachment(state,'error',error.message);
   }
 }
-function finishPdfAttachment(state,phase,detail){
+function finishPdfAttachment(state,phase,detail,captionCopied=false){
   if(!currentPdf(state)||!state.bridgePending)return;
   state.bridgePending=false;
   state.bridgePhase=phase;
@@ -482,9 +483,13 @@ function finishPdfAttachment(state,phase,detail){
   if(phase==='attached'){
     documentMessage(state,'PDF dan nota sedia di WhatsApp. Semak penerima +'+state.record.phone+' dan tekan Send.');
   }else if(phase==='needs-caption'){
-    documentMessage(state,'PDF sedia di WhatsApp. Gunakan ikon Kongsi untuk salin nota dan tampal pada lampiran sebelum tekan Send.');
+    documentMessage(state,captionCopied?
+      'Semak lampiran di WhatsApp. Nota telah disalin untuk ditampal pada pratonton PDF sebelum menekan Send.':
+      'Semak lampiran di WhatsApp. Gunakan ikon Kongsi untuk salin nota sebelum menekan Send.');
   }else{
-    const reason=detail||'Penyediaan WhatsApp belum selesai.';
+    const reason=detail||(phase==='requires-update'?
+      'Firefox Bridge belum sedia. Semak versi dalam Firefox dan muat semula tab Admin serta WhatsApp.':
+      'Penyediaan WhatsApp belum selesai.');
     if(state.mode==='editor')offerManualWhatsApp(state,reason,true);
     else documentMessage(state,reason+' Gunakan pilihan manual di bawah.',error);
   }
@@ -540,10 +545,7 @@ async function directPdf(record){
   const state={record,account:user,mode:'editor'};
   pdfState=state;
   el('intakePdfDirect').disabled=true;
-  if(await loadPdf(state)){
-    if(canReuseWhatsApp())await attachPdfInFirefox(state);
-    else offerManualWhatsApp(state);
-  }
+  if(await loadPdf(state))await attachPdfInFirefox(state);
   if(!state.bridgePending)el('intakePdfDirect').disabled=false;
 }
 function presentPdf(state,popup,print){

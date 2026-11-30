@@ -28,7 +28,10 @@ test('Firefox single-document WhatsApp/native actions use local physical-PDF bri
   const fn=sales.match(/async function firefoxPhysicalPdfToWhatsAppWeb\(context,button=null\)\{[\s\S]*?\n\}/)?.[0]||'';
   assert.ok(fn);
   assert.doesNotMatch(fn,/ensureSharePanelTemporary|shareUrl|createDocumentTemporary/);
-  assert.match(fn,/blobToDataUrl\(payload\.file\)/);
+  assert.match(fn,/prepareFirefoxPdfAttachment\(payload\.file,payload\.row\?\.customerPhone,payload\.text/);
+  const service=fs.readFileSync(path.join(root,'assets','js','azobss-service-intake-admin.js'),'utf8');
+  assert.match(service,/prepareFirefoxPdfAttachment\(state\.file,state\.record\.phone,captionFor\(state\)/);
+  assert.doesNotMatch(service,/data-azobss-firefox-whatsapp-existing-pdf/);
 });
 
 test('Firefox extension is scoped to AZOBSS admin and WhatsApp Web',()=>{

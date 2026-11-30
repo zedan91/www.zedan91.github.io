@@ -1783,7 +1783,6 @@ function isFirefoxDesktop(){
 }
 const AZ_SR_FIREFOX_WA_BRIDGE_VERSION=1552;
 const azSrFirefoxBridgeWaiters=new Map();
-const azSrFirefoxBridgeTransfers=new Map();
 const azSrFirefoxAttachmentResults=new Map();
 function firefoxWhatsAppBridgeVersion(){
   const raw=document.documentElement?.getAttribute('data-azobss-firefox-whatsapp-pdf-bridge')||'';
@@ -1796,29 +1795,19 @@ function firefoxWhatsAppBridgeReady(){
     /^\d+\.\d+\.\d+$/.test(version) && version.localeCompare('1.3.4',undefined,{numeric:true})>=0;
 }
 function blobToDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error||new Error('Could not read PDF bytes.'));reader.readAsDataURL(blob)})}
-function waitForFirefoxBridgeReady(timeoutMs=1000){return new Promise(resolve=>{const started=Date.now();const tick=()=>{if(firefoxWhatsAppBridgeReady())return resolve(true);if(Date.now()-started>=timeoutMs)return resolve(false);setTimeout(tick,80)};tick()})}
+export function waitForFirefoxBridgeReady(timeoutMs=1000){return new Promise(resolve=>{const started=Date.now();const tick=()=>{if(firefoxWhatsAppBridgeReady())return resolve(true);if(Date.now()-started>=timeoutMs)return resolve(false);setTimeout(tick,80)};tick()})}
 function waitForFirefoxBridgeAcceptance(requestId,timeoutMs=120000){return new Promise(resolve=>{const timer=setTimeout(()=>{azSrFirefoxBridgeWaiters.delete(requestId);resolve({ok:false,status:'timeout',message:'Chat pelanggan belum dapat disahkan oleh Firefox bridge.'})},timeoutMs);azSrFirefoxBridgeWaiters.set(requestId,{resolve:data=>{clearTimeout(timer);azSrFirefoxBridgeWaiters.delete(requestId);resolve(data)}})})}
 window.addEventListener('message',event=>{
   if(event.source!==window||event.origin!==location.origin)return;
   const data=event.data;if(!data||data.type!=='AZOBSS_FIREFOX_WA_PDF_BRIDGE_STATUS')return;
   const requestId=String(data.requestId||'');const status=String(data.status||'');
   const waiter=azSrFirefoxBridgeWaiters.get(requestId);if(waiter&&['accepted','error'].includes(status))waiter.resolve({ok:status==='accepted',...data});
-  const transfer=azSrFirefoxBridgeTransfers.get(requestId);
-  if(transfer&&['attached','needs-caption','error','closed'].includes(status)){
-    transfer.context.firefoxTransfer.phase=status;azSrFirefoxBridgeTransfers.delete(requestId);
-    if(sharePanelContext===transfer.context&&transfer.button){transfer.button.disabled=true;transfer.button.classList.remove('busy');setSharePanelText('salesReceiptShareNativeLabel',status==='attached'?'PDF + note prepared — review WhatsApp':status==='needs-caption'?'Review preview / Copy Message':'Stopped — no automatic retry');}
-  }
   const attachmentResult=azSrFirefoxAttachmentResults.get(requestId);
   if(attachmentResult&&['attached','needs-caption','error','closed'].includes(status)){
     clearTimeout(attachmentResult.timer);
     azSrFirefoxAttachmentResults.delete(requestId);
     attachmentResult.onResult(status,data.message);
-    return;
   }
-  if(!el('salesreceipts'))return;
-  if(status==='attached')notify(data.message||'Physical PDF sudah dilampirkan dalam WhatsApp Web. Semak preview dan tekan Send.');
-  else if(status==='needs-caption')notify((data.message||'Nota belum dapat diisi.')+' Gunakan Copy Message dan tampal nota pada preview. PDF tidak akan dilampirkan semula.',true);
-  else if(status==='error'&&!waiter)notify('Firefox WhatsApp PDF Bridge: '+(data.message||'attachment gagal.'),true);
 });
 function downloadBlobFile(blob,name,{forceAttachment=false}={}){
   // Firefox Desktop can be configured to open PDFs in its built-in viewer even when a
@@ -1919,15 +1908,25 @@ async function firefoxPhysicalPdfToWhatsAppWeb(context,button=null){
       notify('Untuk tindakan automatik ini, pasang Firefox Bridge bertandatangan 1.3.4. Disable/remove bridge lama dahulu untuk menghentikan queue lama. Pasang versi baharu melalui panduan Firefox Bridge; kemudian refresh Admin dan WhatsApp. Tiada PDF dihantar.',true);return false;
     }
     const payload=await prepareSingleActualPdf(context);
-    try{await copyPlainText(payload.text);}catch(_e){notify('Nota tidak dapat disalin ke clipboard. Jika caption gagal, gunakan Copy Message.',true);}
-    const dataUrl=await blobToDataUrl(payload.file);
-    const requestId=`azsr-wa-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
-    context.firefoxTransfer={phase:'queued',requestId};
-    azSrFirefoxBridgeTransfers.set(requestId,{context,button});
-    const acceptance=waitForFirefoxBridgeAcceptance(requestId);
-    window.postMessage({type:'AZOBSS_FIREFOX_WA_PDF_SHARE_REQUEST',bridgeVersion:AZ_SR_FIREFOX_WA_BRIDGE_VERSION,requestId,filename:payload.file.name,dataUrl,caption:payload.text,phone:normalizeWhatsAppPhone(payload.row?.customerPhone)},location.origin);
-    const response=await acceptance;
-    if(!response?.ok){context.firefoxTransfer.phase='error';azSrFirefoxBridgeTransfers.delete(requestId);notify(`Bridge belum mengesahkan permintaan (${response?.message||response?.status||'unknown error'}). Semak WhatsApp dahulu. Tiada retry atau fallback penghantaran automatik.`,true);return false;}
+    context.firefoxTransfer.phase='queued';
+    const response=await prepareFirefoxPdfAttachment(payload.file,payload.row?.customerPhone,payload.text,{
+      onResult(status,message){
+        const accepted=context.firefoxTransfer.phase==='accepted';
+        context.firefoxTransfer.phase=status;
+        if(sharePanelContext===context&&button){
+          setSharePanelText('salesReceiptShareNativeLabel',status==='attached'?'PDF + note prepared — review WhatsApp':
+            status==='needs-caption'?'Review preview / Copy Message':'Stopped — no automatic retry');
+        }
+        if(status==='attached')notify(message||'PDF dan nota sedia. Semak WhatsApp dan tekan Send.');
+        if(status==='needs-caption')notify((message||'Nota belum dapat diisi.')+' Gunakan Copy Message dan tampal pada pratonton.',true);
+        if(status==='closed'||status==='timeout'||(status==='error'&&accepted)){
+          notify(message||'Penyediaan lampiran WhatsApp terhenti. Semak pratonton WhatsApp dahulu.',true);
+        }
+      }
+    });
+    if(!response?.ok){context.firefoxTransfer.phase='error';notify('Bridge belum mengesahkan permintaan: '+(response?.message||response?.status||'unknown error')+'. Semak WhatsApp dahulu.',true);return false;}
+    if(context.firefoxTransfer.phase!=='queued')return context.firefoxTransfer.phase==='attached';
+    context.firefoxTransfer.phase='accepted';
     notify(`${payload.file.name} dan nota diminta sekali sahaja. Semak preview WhatsApp sebelum menekan Send.`);return true;
   }catch(error){context.firefoxTransfer.phase='error';notify('Persediaan PDF dihentikan: '+(error?.message||error)+'. Semak WhatsApp; tiada retry automatik.',true);return false;}
   finally{if(button){button.disabled=true;button.classList.remove('busy')}}
@@ -2391,18 +2390,30 @@ export async function saveCounterDocument(user,draft,attempt){
 }
 export {manualCalc as calculateCounterSale,createDocumentFile,createDocumentTemporary,documentShareText,normalizeWhatsAppPhone,firefoxWhatsAppBridgeReady};
 
-export async function prepareFirefoxPdfAttachment(file,phone,caption,isCurrent,onResult,{existingOnly=false}={}){
-  if(!firefoxWhatsAppBridgeReady())throw new Error('Firefox WhatsApp Bridge belum sedia.');
+export async function prepareFirefoxPdfAttachment(file,phone,caption,{isCurrent=()=>true,onResult,existingOnly=false}={}){
+  if(!await waitForFirefoxBridgeReady(900))return {ok:false,status:'requires-update'};
+  const recipient=normalizeWhatsAppPhone(phone);
+  if(!recipient)return {ok:false,status:'invalid-phone',message:'Nombor WhatsApp pelanggan tidak sah.'};
   const dataUrl=await blobToDataUrl(file);
   if(!isCurrent())return {ok:false,status:'cancelled'};
+  // Keep the caption on hand if WhatsApp cannot accept it in the PDF preview.
+  let captionCopied=false;
+  try{await copyPlainText(caption);captionCopied=true;}catch{}
+  if(!isCurrent())return {ok:false,status:'cancelled'};
+
   const requestId='azsr-wa-'+crypto.randomUUID();
   const acceptance=waitForFirefoxBridgeAcceptance(requestId);
   const timer=setTimeout(()=>{
     azSrFirefoxAttachmentResults.delete(requestId);
-    onResult('timeout');
-  },120000);
-  azSrFirefoxAttachmentResults.set(requestId,{onResult,timer});
+    onResult?.('timeout');
+  },150000);
+  azSrFirefoxAttachmentResults.set(requestId,{timer,onResult:(status,message)=>onResult?.(status,message,captionCopied)});
   window.postMessage({type:'AZOBSS_FIREFOX_WA_PDF_SHARE_REQUEST',bridgeVersion:AZ_SR_FIREFOX_WA_BRIDGE_VERSION,
-    requestId,filename:file.name,dataUrl,caption,phone:normalizeWhatsAppPhone(phone),existingOnly},location.origin);
-  return acceptance;
+    requestId,filename:file.name,dataUrl,caption,phone:recipient,existingOnly},location.origin);
+  const response=await acceptance;
+  if(!response.ok&&response.status!=='timeout'){
+    clearTimeout(timer);
+    azSrFirefoxAttachmentResults.delete(requestId);
+  }
+  return response;
 }
