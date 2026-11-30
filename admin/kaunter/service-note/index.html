@@ -8,9 +8,9 @@
   <link rel="icon" href="/favicon-192x192.png">
   <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
   <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
-  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1638">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1640">
   <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1595"></script>
-  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1639"></script>
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1640"></script>
 </head>
 <body>
   <header class="counter-header"><div class="counter-shell">
@@ -23,18 +23,22 @@
     <button type="button" id="intakeAccessRetry" hidden>Cuba Lagi</button>
     <div id="intakeApp" hidden>
       <div class="intake-layout">
-        <section class="counter-card">
+        <section class="counter-card intake-counter-card">
           <h2>Isi Terus di Kaunter</h2>
           <form id="intakeManualForm" class="intake-manual-form">
-            <label>Nama pelanggan<input name="name" maxlength="120" autocomplete="off" required></label>
-            <label>No. telefon / WhatsApp<input name="phone" type="tel" maxlength="35" autocomplete="off" required></label>
-            <label>Gmail (optional)<input name="email" type="email" maxlength="254" autocomplete="off" placeholder="nama@gmail.com"></label>
-            <details class="intake-signature-option">
-              <summary>Tandatangan pelanggan (pilihan)</summary>
+            <div class="intake-manual-identity">
+              <label>Nama pelanggan<input name="name" maxlength="120" autocomplete="off" required></label>
+              <label>No. telefon / WhatsApp<input name="phone" type="tel" maxlength="35" autocomplete="off" required></label>
+              <label class="intake-manual-email">Gmail (optional)<input name="email" type="email" maxlength="254" autocomplete="off" placeholder="nama@gmail.com"></label>
+            </div>
+            <fieldset class="intake-signature-option">
+              <legend>Tandatangan pelanggan (pilihan)</legend>
               <canvas id="intakeManualSignature" width="760" height="300" aria-label="Kotak tandatangan pelanggan"></canvas>
+            </fieldset>
+            <div class="counter-actions intake-manual-actions">
               <button id="intakeManualErase" class="counter-secondary" type="button">Padam Tandatangan</button>
-            </details>
-            <button type="submit" id="intakeManualSave">Simpan Serahan dan Isi Nota</button>
+              <button type="submit" id="intakeManualSave">Simpan Serahan dan Isi Nota</button>
+            </div>
             <p id="intakeManualStatus" class="intake-help" role="status"></p>
           </form>
         </section>
@@ -99,7 +103,8 @@
         </nav>
         <form id="intakeForm">
           <div class="counter-fields">
-            <div class="intake-picker">
+            <div class="counter-wide intake-device-fields">
+              <div class="intake-picker">
               <label for="intakeDeviceType">Jenis barang</label>
               <input id="intakeDeviceType" name="deviceType" required maxlength="65" placeholder="Pilih atau taip jenis barang" autocomplete="off">
               <div class="intake-picker-menu" id="intakeDeviceTypeOptions" hidden></div>
@@ -114,16 +119,17 @@
               <input id="intakeDeviceModel" name="model" maxlength="130" placeholder="Pilih atau taip model" autocomplete="off">
               <div class="intake-picker-menu" id="intakeDeviceModelOptions" hidden></div>
             </div>
-            <label>Nombor siri <input name="serial" maxlength="130"></label>
-            <label>Keadaan semasa <input name="condition" maxlength="750"></label>
+              <label>Nombor siri <input name="serial" maxlength="130"></label>
+              <label>Keadaan semasa <input name="condition" maxlength="750"></label>
+            </div>
             <fieldset class="counter-wide intake-accessories">
               <legend>Aksesori ditinggalkan</legend>
               <div class="intake-accessory-options" id="intakeAccessoryOptions"></div>
               <label>Catatan aksesori <input name="accessories" maxlength="600" placeholder="Contoh: Adapter 65W, beg hitam atau aksesori lain"></label>
             </fieldset>
-            <label class="counter-wide">Spesifikasi <textarea name="specs" maxlength="1500" rows="2" placeholder="Contoh: CPU, RAM, storan dan sistem operasi"></textarea></label>
-            <label class="counter-wide">Masalah dilaporkan <textarea name="problem" maxlength="1500" rows="3" required></textarea></label>
-            <label class="counter-wide">Pemeriksaan / anggaran kerosakan <textarea name="assessment" maxlength="1500" rows="3"></textarea></label>
+            <label class="intake-diagnosis-field">Spesifikasi <textarea name="specs" maxlength="1500" rows="2" placeholder="Contoh: CPU, RAM, storan dan sistem operasi"></textarea></label>
+            <label class="intake-diagnosis-field">Masalah dilaporkan <textarea name="problem" maxlength="1500" rows="3" required></textarea></label>
+            <label class="intake-diagnosis-field">Pemeriksaan / anggaran kerosakan <textarea name="assessment" maxlength="1500" rows="3"></textarea></label>
             <label>Anggaran minimum (RM) <input name="estimateMin" type="number" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
             <label>Anggaran maksimum (RM) <input name="estimateMax" type="number" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
             <label>Status <select name="status"><option value="received">Barang diterima</option><option value="checking">Dalam pemeriksaan</option><option value="assessed">Anggaran tersedia</option><option value="collected">Barang dipulangkan</option></select></label>

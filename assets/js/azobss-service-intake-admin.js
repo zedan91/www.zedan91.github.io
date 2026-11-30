@@ -177,7 +177,6 @@ async function submitManual(event){
     manualAttempt=null;
     manualForm.reset();
     manualSignature.clear();
-    manualForm.querySelector('details').open=false;
     if(!invitation||invitation.id===result.id||!operation.id){
       if(invitation)invitation.pending=false;
       inviteGeneration++;
@@ -484,10 +483,10 @@ async function openNote(id,prompt=true){
     else el('noteSignature').removeAttribute('src');
     el('intakeNote').hidden=false;
     if(dashboardDialog)showDashboardDialog('record');
+    else el('intakeNote').scrollIntoView({block:'start'});
     showShare(row);
     message();
     showPhotos(row);
-    el('intakeNote').scrollIntoView({block:'start'});
   }catch(error){
     if(user&&sequence===detailSequence){
       el('intakeNote').hidden=!active;
@@ -614,6 +613,10 @@ function checkAccess(){
   });
 }
 function showDashboardDialog(mode){
+  dashboardDialog.dataset.intakeMode=mode;
+  const reference=el('salesServiceIntakeReference');
+  reference.hidden=mode!=='record';
+  reference.querySelector('b').textContent=mode==='record'?el('noteReference').textContent:'';
   el('salesServiceIntakeTitle').textContent=mode==='create'?'Create Service Note':'Service Note';
   el('salesServiceIntakeCreatePane').hidden=mode!=='create';
   if(!dashboardDialog.open)dashboardDialog.showModal();

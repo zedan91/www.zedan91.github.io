@@ -71,14 +71,19 @@
 @media(max-width:650px){ .intake-layout,.intake-evidence { grid-template-columns:minmax(0,1fr) } }
 @media(max-width:390px){ .intake-page .counter-fields { grid-template-columns:minmax(0,1fr) } }
 
-.intake-manual-form { display:grid;gap:10px }
-.intake-manual-form > button { justify-self:start }
+.intake-manual-form,.intake-manual-identity { display:grid;gap:10px }
+.intake-manual-actions { gap:7px }
 .intake-recent { grid-column:1/-1 }
-.intake-signature-option summary { cursor:pointer;color:#bde9e1 }
+.intake-signature-option { min-width:0;margin:0;padding:0;border:0 }
+.intake-signature-option legend { padding:0;color:#bde9e1;font-size:.84rem;font-weight:700 }
 #intakeManualSignature {
   display:block;width:100%;aspect-ratio:760/300;min-height:125px;
-  border:1px solid #8ca6bd;border-radius:8px;background:#fff;touch-action:none;margin:8px 0
+  border:1px solid #8ca6bd;border-radius:8px;background:#fff;touch-action:none;margin:5px 0 0
 }
+.intake-device-fields { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:inherit }
+.intake-diagnosis-field { grid-column:1/-1 }
+@media(max-width:650px){ .intake-device-fields { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:390px){ .intake-device-fields { grid-template-columns:minmax(0,1fr) } }
 #intakeManualStatus:empty { display:none }
 #intakeManualStatus[data-error] { color:#ffb7aa }
 

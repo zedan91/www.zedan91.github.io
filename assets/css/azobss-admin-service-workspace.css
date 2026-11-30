@@ -75,3 +75,69 @@
   .az-sr-workspace-tools { width:100% }
 }
 
+
+#salesServiceIntakeDialog .counter-card { margin-bottom:0 }
+#salesServiceIntakeReference { display:none }
+#salesServiceIntakeDialog .intake-sales-actions a { color:#e4f1ff;background:#162a43 }
+@media(min-width:920px){
+  #salesServiceIntakeDialog[data-intake-mode="record"] { width:min(1120px,calc(100vw - 24px)) }
+  #salesServiceIntakeDialog .az-sr-dialog-head { padding:7px 14px }
+  #salesServiceIntakeDialogBody { padding:8px }
+  #salesServiceIntakeDialog .counter-card { padding:10px }
+  #salesServiceIntakeReference { display:block;margin:0 2px 0 auto;color:#cbdcf1;font-size:.8rem }
+  #salesServiceIntakeReference b { margin-inline-start:4px;color:#8ef3ca }
+  #salesServiceIntakeDialog :is(input:not([type="file"]),select,textarea) {
+    min-height:34px;padding:5px 8px;font-size:.88rem
+  }
+  #salesServiceIntakeDialog :is(input:not([type="file"]),select) { height:34px }
+  #salesServiceIntakeDialog label { gap:3px }
+  #salesServiceIntakeDialog .counter-card button:not(.intake-qr-icon,.intake-accessory-chip) {
+    min-height:34px;padding:5px 9px;font-size:.82rem
+  }
+
+  #salesServiceIntakeDialog .intake-manual-identity { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px }
+  #salesServiceIntakeDialog .intake-manual-email { grid-column:1/-1 }
+  #salesServiceIntakeDialog .intake-manual-form { gap:8px }
+  #salesServiceIntakeDialog #intakeManualSignature {
+    aspect-ratio:auto;height:clamp(112px,20dvh,148px);min-height:112px
+  }
+  #salesServiceIntakeDialog #intakeManualStatus { margin:0 }
+
+  #salesServiceIntakeDialog #intakeNote .intake-heading { display:none }
+  #salesServiceIntakeDialog .intake-evidence {
+    grid-template-columns:minmax(0,1fr) 195px;gap:12px;align-items:start;margin:0 0 6px
+  }
+  #salesServiceIntakeDialog .intake-contact-fields { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #salesServiceIntakeDialog .intake-contact-actions { margin-top:6px;gap:8px }
+  #salesServiceIntakeDialog .intake-contact .intake-help { margin:0;font-size:.8rem }
+  #salesServiceIntakeDialog .intake-contact [role="status"]:not(:empty) { margin-top:4px }
+  #salesServiceIntakeDialog .intake-evidence figcaption { margin-bottom:4px;font-size:.78rem }
+  #salesServiceIntakeDialog #noteSignature { max-height:68px;width:auto;max-width:100%;object-fit:contain }
+  #salesServiceIntakeDialog #noteSignatureMissing { margin:4px 0;font-size:.8rem }
+  #salesServiceIntakeDialog .intake-sales-actions { margin-bottom:6px }
+  #salesServiceIntakeDialog .intake-sales-actions a {
+    box-sizing:border-box;min-height:32px;font-size:.82rem;padding:4px 9px
+  }
+
+  #salesServiceIntakeDialog #intakeForm .counter-fields { gap:6px }
+  #salesServiceIntakeDialog .intake-device-fields { grid-template-columns:repeat(5,minmax(0,1fr));gap:8px }
+  #salesServiceIntakeDialog .intake-accessories {
+    grid-template-columns:minmax(440px,1.35fr) minmax(0,1fr);align-items:end;gap:8px
+  }
+  #salesServiceIntakeDialog .intake-accessories legend { margin-bottom:2px }
+  #salesServiceIntakeDialog .intake-accessory-chip { min-height:40px;min-width:44px;padding:4px 6px }
+  #salesServiceIntakeDialog .intake-accessory-chip svg { width:17px;height:17px }
+  #salesServiceIntakeDialog .intake-diagnosis-field { grid-column:auto }
+  #salesServiceIntakeDialog .intake-diagnosis-field textarea { min-height:54px;height:54px }
+  #salesServiceIntakeDialog .intake-buttons { margin-top:8px }
+  #salesServiceIntakeDialog .intake-photo-block {
+    display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px;margin-top:8px;padding-top:8px
+  }
+  #salesServiceIntakeDialog .intake-photo-block h3 { margin:0;font-size:.85rem }
+  #salesServiceIntakeDialog .intake-photo-block .intake-file {
+    box-sizing:border-box;min-height:34px;padding:5px 8px;font-size:.8rem
+  }
+  #salesServiceIntakeDialog .intake-photos { display:flex;flex-wrap:wrap;gap:5px;margin:0 }
+  #salesServiceIntakeDialog .intake-photos a { width:44px }
+}
+
