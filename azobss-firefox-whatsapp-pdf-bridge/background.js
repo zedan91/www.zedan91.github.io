@@ -47,6 +47,7 @@ ext.runtime.onMessage.addListener((message, sender) => {
   const type = String(message?.type || '');
 
   if(type==='AZOBSS_FIREFOX_WA_CONTACT_PING')return Promise.resolve(validAzobssSender(sender)?{ok:true,bridgeVersion:BRIDGE_VERSION,tabReuse:true}:{ok:false});
+  if(type==='AZOBSS_FIREFOX_WA_PREPARE_TEXT'&&!String(message.text||'').trim())return Promise.resolve({ok:false,error:'Nota dealer kosong.'});
   if(type==='AZOBSS_FIREFOX_WA_PREPARE_TEXT')return router.route(sender,{phone:message.phone,text:message.text,requireExisting:true,requestId:message.requestId,delivery:message.delivery,beforeNavigate:async tab=>dealerDelivery1594.register(tab.id,message.requestId,message.phone,message.delivery)}).catch(error=>({ok:false,error:error.message,code:error.code}));
   if(type==='AZOBSS_FIREFOX_WA_OPEN_CHAT')return router.route(sender,{phone:message.phone,home:message.home===true,requestId:message.requestId}).catch(error=>({ok:false,bridgeVersion:BRIDGE_VERSION,error:error.message,code:error.code}));
 
@@ -75,7 +76,7 @@ ext.runtime.onMessage.addListener((message, sender) => {
       if(pdfRequests.size>=256)return {ok:false,error:'Terlalu banyak permintaan PDF. Tunggu sebentar.'};
       let entry={requestId,sourceTabId:sender.tab.id,filename,mimeType:'application/pdf',dataUrl,caption,phone,createdAt:now,phase:'opening'};
       pdfRequests.set(key,entry);
-      const result=await router.route(sender,{phone,home:!phone,requestId,beforeNavigate:async tab=>{
+      const result=await router.route(sender,{phone,home:!phone,requestId,requireExisting:message.existingOnly===true,beforeNavigate:async tab=>{
         entry.whatsappTabId=tab.id;entry.phase='opening';
         pendingByWhatsappTab.set(tab.id, entry);
       }}).catch(error=>{if(entry){entry.phase='error';entry.dataUrl='';entry.caption='';pendingByWhatsappTab.delete(entry.whatsappTabId);}throw error;});

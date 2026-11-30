@@ -9,6 +9,7 @@
     try{const response=await ext.runtime.sendMessage({type:'AZOBSS_FIREFOX_WA_CONTACT_PING'});if(!response?.ok||!response.tabReuse)return;document.documentElement?.setAttribute('data-azobss-firefox-whatsapp-tab-reuse',String(BRIDGE_VERSION));}catch{return;}
     try {
       document.documentElement?.setAttribute(READY_ATTR, String(BRIDGE_VERSION));
+      document.documentElement?.setAttribute('data-azobss-firefox-whatsapp-existing-pdf','1');
       document.documentElement?.setAttribute('data-azobss-firefox-whatsapp-extension-version',ext.runtime.getManifest().version);
       document.documentElement?.setAttribute('data-azobss-firefox-whatsapp-text-draft','1593');
       document.documentElement?.setAttribute('data-azobss-firefox-whatsapp-delivery','1594');
@@ -45,7 +46,8 @@
       filename: data.filename,
       dataUrl: data.dataUrl,
       caption: data.caption,
-      phone: data.phone
+      phone: data.phone,
+      existingOnly: data.existingOnly === true
     }).then(response => {
       window.postMessage({
         type: 'AZOBSS_FIREFOX_WA_PDF_BRIDGE_STATUS',

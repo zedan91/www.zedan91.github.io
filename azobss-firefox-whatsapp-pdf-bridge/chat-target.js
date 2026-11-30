@@ -43,14 +43,14 @@
   await edit(box,'+'+phone);
   for(let i=0;i<35;i++){
    if(!box.isConnected||digits(text(box))!==phone)throw fault('phone_search_changed','Carian penerima berubah. PDF tidak dilampirkan.');
-   const allRows=[...document.querySelectorAll('[role="listitem"],[role="row"],[data-testid="cell-frame-container"]')].filter(el=>visible(el)&&!el.closest('#main')&&!el.contains(box)&&!/^(new (?:group|contact|community)|kenalan (?:baru|baharu)|kumpulan (?:baru|baharu)|invite to whatsapp|jemput)/i.test(text(el)));
+   const allRows=[...document.querySelectorAll('[role="listitem"],[role="option"],[role="row"],[data-testid="cell-frame-container"],[data-testid="contact-list-item"]')].filter(el=>visible(el)&&!el.closest('#main')&&!el.contains(box)&&!/^(new (?:group|contact|community)|kenalan (?:baru|baharu)|kumpulan (?:baru|baharu)|invite to whatsapp|jemput)/i.test(text(el)));
    const rows=allRows.filter(el=>!allRows.some(other=>other!==el&&el.contains(other)));
    const matching=rows.filter(el=>hasPhone(el,phone));
    let result=matching.length===1?matching[0]:null;
    // A saved contact can hide its number in search results. A unique result from
    // this exact phone query is opened, then independently verified in Contact info.
    if(!result&&matching.length===0&&rows.length===1)result=rows[0];
-   if(result){result.click();await sleep(400);return;}
+   if(result){(result.closest('[role="button"],[tabindex="0"]')||result).click();await sleep(500);return;}
    await sleep(220);
   }
   throw fault('recipient_not_found','Nombor pelanggan belum ditemui di WhatsApp. Semak kod negara dan akaun WhatsApp pelanggan.');
@@ -58,7 +58,7 @@
  async function verifyInfo(phone){
   if(phoneInChat(phone))return remember(phone);
   const head=header();if(!head)return false;
-  const title=[...head.querySelectorAll('[data-testid="conversation-info-header"],span[title]')].find(el=>visible(el)&&text(el)&&!/call|panggil|search|cari|menu/i.test(el.getAttribute('title')||''));
+  const title=[...head.querySelectorAll('[data-testid="conversation-info-header"],[data-testid="conversation-info-header-chat-title"],[data-testid="chat-title"],span[title]')].find(el=>visible(el)&&text(el)&&!/call|panggil|search|cari|menu/i.test(el.getAttribute('title')||''));
   if(!title)return false;
   title.click();let pane=null;
   for(let i=0;i<25&&!pane;i++){
@@ -78,6 +78,12 @@
   const promise=(async()=>{
    if(existingDraft())throw fault('unfinished_draft','Selesaikan draf WhatsApp dahulu. Ia tidak akan dipadam secara automatik.');
    if(current(phone))return remember(phone);
+   // /send may load the chat after the WhatsApp sidebar is already ready.
+   const target=new URL(location.href);
+   if(target.pathname==='/send'&&target.searchParams.get('phone')===phone){
+    for(let i=0;i<24&&!header();i++)await sleep(250);
+    if(existingDraft())throw fault('unfinished_draft','Selesaikan draf WhatsApp dahulu. Ia tidak akan dipadam secara automatik.');
+   }
    if(await verifyInfo(phone))return true;
    await openByNumber(phone);
    if(!await verifyInfo(phone))throw fault('recipient_unverified','Chat dibuka tetapi nombor penerima belum dapat disahkan. PDF dan nota tidak dilampirkan untuk mengelakkan tersalah pelanggan.');

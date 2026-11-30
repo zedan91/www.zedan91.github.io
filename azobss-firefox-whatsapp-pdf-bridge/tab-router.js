@@ -59,7 +59,7 @@ async function routeNow(sender,phone,home,beforeNavigate,requestId,text,requireE
 function route(sender,{phone='',home=false,requestId='',beforeNavigate,text='',requireExisting=false,delivery=null}={}){
  if(!adminUrl(sender?.url)||!Number.isInteger(sender?.tab?.id)||(sender.frameId!==undefined&&sender.frameId!==0))return Promise.reject(fault('untrusted_sender','Only the AZOBSS admin page can open this chat.'));
  if(typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{1,120}$/.test(requestId))return Promise.reject(fault('invalid_request','Invalid contact request.'));
- if(typeof text!=='string'||text.length>12000||(requireExisting&&!text.trim()))return Promise.reject(fault('invalid_text','Nota dealer kosong atau terlalu panjang.'));
+ if(typeof text!=='string'||text.length>12000||(delivery&&!text.trim()))return Promise.reject(fault('invalid_text','Nota dealer kosong atau terlalu panjang.'));
  const key=String(sender?.tab?.id)+':'+requestId,now=Date.now();
  for(const [id,item] of requests)if(item.expires<=now)requests.delete(id);
  if(requests.has(key)){const item=requests.get(key);if(item.phone!==phone||item.home!==home||item.text!==text||item.requireExisting!==requireExisting||JSON.stringify(item.delivery)!==JSON.stringify(delivery))return Promise.reject(fault('request_changed','Contact request changed. Click again.'));return item.promise;}

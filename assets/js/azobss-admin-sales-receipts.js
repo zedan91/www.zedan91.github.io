@@ -916,8 +916,9 @@ function updateBulkUI(){
   document.querySelectorAll('[data-sr-select]').forEach(cb=>{cb.checked=selectedRowIds.has(cb.dataset.srSelect||'');cb.closest('tr')?.classList.toggle('az-sr-row-selected',cb.checked)});
 }
 function setRowsSelected(rows,checked){rows.forEach(r=>{if(checked)selectedRowIds.add(r.id);else selectedRowIds.delete(r.id)});updateBulkUI()}
-function actionIcon(name){
+export function actionIcon(name){
   const icons={
+    'service-note':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h6"/></svg>',
     download:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>',
     quotation:'<svg class="az-sr-doc-letter-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="az-sr-doc-paper" opacity=".42" d="M4 1.5h11l5 5V22.5H4Z"/><path class="az-sr-doc-fold" opacity=".42" d="M15 1.5V7h5"/><text x="12" y="18" text-anchor="middle" style="fill:currentColor;stroke:none;font:900 16px Arial,sans-serif">Q</text></svg>',
     invoice:'<svg class="az-sr-doc-letter-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="az-sr-doc-paper" opacity=".42" d="M4 1.5h11l5 5V22.5H4Z"/><path class="az-sr-doc-fold" opacity=".42" d="M15 1.5V7h5"/><text x="12" y="18" text-anchor="middle" style="fill:currentColor;stroke:none;font:900 16px Arial,sans-serif">I</text></svg>',
@@ -1812,6 +1813,7 @@ window.addEventListener('message',event=>{
     clearTimeout(attachmentResult.timer);
     azSrFirefoxAttachmentResults.delete(requestId);
     attachmentResult.onResult(status,data.message);
+    return;
   }
   if(!el('salesreceipts'))return;
   if(status==='attached')notify(data.message||'Physical PDF sudah dilampirkan dalam WhatsApp Web. Semak preview dan tekan Send.');
@@ -2389,7 +2391,7 @@ export async function saveCounterDocument(user,draft,attempt){
 }
 export {manualCalc as calculateCounterSale,createDocumentFile,createDocumentTemporary,documentShareText,normalizeWhatsAppPhone,firefoxWhatsAppBridgeReady};
 
-export async function prepareFirefoxPdfAttachment(file,phone,caption,isCurrent,onResult){
+export async function prepareFirefoxPdfAttachment(file,phone,caption,isCurrent,onResult,{existingOnly=false}={}){
   if(!firefoxWhatsAppBridgeReady())throw new Error('Firefox WhatsApp Bridge belum sedia.');
   const dataUrl=await blobToDataUrl(file);
   if(!isCurrent())return {ok:false,status:'cancelled'};
@@ -2401,6 +2403,6 @@ export async function prepareFirefoxPdfAttachment(file,phone,caption,isCurrent,o
   },120000);
   azSrFirefoxAttachmentResults.set(requestId,{onResult,timer});
   window.postMessage({type:'AZOBSS_FIREFOX_WA_PDF_SHARE_REQUEST',bridgeVersion:AZ_SR_FIREFOX_WA_BRIDGE_VERSION,
-    requestId,filename:file.name,dataUrl,caption,phone:normalizeWhatsAppPhone(phone)},location.origin);
+    requestId,filename:file.name,dataUrl,caption,phone:normalizeWhatsAppPhone(phone),existingOnly},location.origin);
   return acceptance;
 }

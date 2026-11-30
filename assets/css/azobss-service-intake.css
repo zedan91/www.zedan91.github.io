@@ -26,20 +26,54 @@
 .intake-qr-icon:hover { background:#23415f }
 .intake-qr-icon:focus-visible { outline:2px solid #55dbc6;outline-offset:2px }
 .intake-records { margin:0;padding:0;list-style:none;max-height:390px;overflow:auto }
+.intake-bulk {
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 8px;
+  padding:6px 9px;border:1px solid #36526b;border-radius:9px;color:#bfd3e8;font-size:.84rem
+}
+.intake-bulk[hidden],#intakeRecordActionStatus:empty { display:none }
+.intake-bulk label { display:flex;align-items:center;gap:7px;cursor:pointer }
+.intake-bulk input[type="checkbox"],.intake-records input[type="checkbox"] {
+  width:17px;height:17px;min-height:0;margin:0;padding:0;accent-color:#52dd9e
+}
+.intake-records li {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;
+  padding:3px 7px;border:1px solid #426079;background:#15263b;border-radius:8px
+}
+.intake-records li:has(input:checked) { background:#183645;border-color:#4b8b86 }
 .intake-records li+li { margin-top:4px }
-.intake-records button {
-  width:100%;text-align:left;display:grid;grid-template-columns:4ch minmax(10.5em,auto) minmax(0,1fr) auto;
-  align-items:center;column-gap:10px;row-gap:0;font-size:.88rem;padding:6px 10px;line-height:1.35
+.intake-records .intake-record-open {
+  display:grid;grid-template-columns:2.4ch minmax(11.5rem,auto) minmax(0,1fr) auto;align-items:center;
+  width:100%;min-width:0;gap:4px 8px;padding:6px 4px;border:0;background:transparent;text-align:left;
 }
-.intake-records button span { color:#bfd3e8;font-size:.8rem;font-weight:550;overflow-wrap:anywhere }
-.intake-records button .intake-number { color:#a7c8df;font-variant-numeric:tabular-nums }
-.intake-records button .intake-meta { text-align:right }
-@media(max-width:730px) {
-  .intake-records button { grid-template-columns:4ch minmax(0,1fr);padding:6px 9px }
-  .intake-records button .intake-number { grid-row:1/4;align-self:start }
-  .intake-records button .intake-meta { text-align:left }
+.intake-records .intake-record-open span { color:#bfd3e8;font-size:.8rem;font-weight:550;overflow-wrap:anywhere }
+.intake-records .intake-record-open .intake-number { color:#a7c8df;font-variant-numeric:tabular-nums }
+.intake-records .intake-record-open .intake-meta { text-align:right }
+.intake-record-actions { display:flex;flex-wrap:wrap;gap:4px;justify-self:end }
+.intake-record-actions .az-sr-icon-btn,.intake-bulk .az-sr-icon-btn {
+  display:inline-grid;place-items:center;width:30px;height:30px;min-width:0;min-height:0;padding:0;
+  border:1px solid #52697e;border-radius:50%;color:#fff;background:#26384b
 }
-.intake-evidence { display:grid;grid-template-columns:1fr minmax(0,260px);gap:16px;margin:10px 0 18px }
+.intake-record-actions .az-sr-icon-btn svg,.intake-bulk .az-sr-icon-btn svg {
+  width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round
+}
+.intake-record-actions .az-sr-icon-btn.service-note { background:#6333a5;border-color:#a87fed }
+.intake-record-actions .az-sr-icon-btn.wa { background:#136b42;border-color:#3cc58a }
+.intake-record-actions .az-sr-icon-btn.share { background:#106782;border-color:#43b8e8 }
+.intake-record-actions .az-sr-icon-btn.edit { background:#16645f;border-color:#50bdb2 }
+.intake-record-actions .az-sr-icon-btn.delete,.intake-bulk .az-sr-icon-btn.delete { background:#9b2e40;border-color:#f07f90 }
+.intake-record-actions .az-sr-icon-btn:disabled,.intake-bulk .az-sr-icon-btn:disabled { opacity:.45 }
+@media (max-width:1450px) {
+  .intake-records .intake-record-open { grid-template-columns:2.4ch minmax(10rem,auto) minmax(0,1fr) }
+  .intake-records .intake-record-open .intake-meta { grid-column:2/-1;text-align:left }
+}
+@media (max-width:850px) {
+  .intake-records .intake-record-open { grid-template-columns:2.4ch minmax(0,1fr) }
+  .intake-records .intake-record-open .intake-number { grid-row:1/4;align-self:start }
+}
+@media (max-width:540px) {
+  .intake-records li { grid-template-columns:auto minmax(0,1fr);gap:2px 6px }
+  .intake-record-actions { grid-column:2;justify-self:start }
+}.intake-evidence { display:grid;grid-template-columns:1fr minmax(0,260px);gap:16px;margin:10px 0 18px }
 .intake-evidence figure { margin:0 }
 .intake-evidence figcaption { color:#adc3dc;margin-bottom:6px;font-size:.86rem }
 #noteSignature { width:min(100%,260px);height:auto;display:block;background:#fff;border-radius:6px }

@@ -24782,6 +24782,7 @@ async function handler(req, res) {
           serviceIntakeSearch: true,
           serviceIntakeFiltersAndContact: true,
           serviceIntakeDevicePickers: true,
+          serviceIntakeListActions: true,
           jupemSelectionReadRetries: AZOBSS_JUPEM_LOT_READ_RETRY_MS.length,
           jupemSelectionReady: Boolean(
             String(process.env.JUPEM_EBIZ_USERNAME || "").trim() &&

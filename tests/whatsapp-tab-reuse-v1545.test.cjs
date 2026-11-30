@@ -49,6 +49,18 @@ test('legacy PDF payload is registered before navigating the reused tab',async()
  const f=fixture([wa(40)]);let registered=false;const update=f.ext.tabs.update;f.ext.tabs.update=async(id,opts)=>{if(opts.url)assert.equal(registered,true);return update(id,opts);};await f.open('601100000001',{beforeNavigate:async tab=>{assert.equal(tab.id,40);registered=true;}});assert.equal(f.calls.created.length,0);
 });
 
+test('Service Note PDF resolves only within an existing same-container WhatsApp tab',async()=>{
+ const other=fixture([wa(41,{cookieStoreId:'firefox-container-1'})]);
+ await assert.rejects(other.open('60182491182',{requireExisting:true}),error=>error.code==='no_existing_tab');
+ assert.equal(other.calls.created.length,0);
+ assert.equal(other.calls.updated.length,0);
+ const f=fixture([wa(40)]);
+ const result=await f.open('60182491182',{requireExisting:true});
+ assert.equal(result.whatsappTabId,40);
+ assert.equal(result.phoneVerified,true);
+ assert.equal(f.calls.created.length,0);
+});
+
 test('a dealer draft is prepared inside the reused tab after recipient verification',async()=>{
  const f=fixture([wa(40)]),send=f.ext.tabs.sendMessage,prepared=[];
  f.ext.tabs.sendMessage=async(id,message)=>{
