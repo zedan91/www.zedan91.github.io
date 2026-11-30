@@ -33,8 +33,8 @@
       }).catch(error=>window.postMessage({type:'AZOBSS_FIREFOX_WA_TEXT_STATUS',requestId:data.requestId,ok:false,error:String(error?.message||error)},location.origin));return;
     }
     if(data?.type==='AZOBSS_FIREFOX_WA_OPEN_CHAT_REQUEST'){
-      ext.runtime.sendMessage({type:'AZOBSS_FIREFOX_WA_OPEN_CHAT',requestId:String(data.requestId||''),phone:data.phone,home:data.home===true}).then(response=>{
-        window.postMessage({type:'AZOBSS_FIREFOX_WA_OPEN_CHAT_STATUS',requestId:data.requestId,ok:response?.ok===true,error:response?.error||'',phoneVerified:response?.phoneVerified===true,phone:response?.phone||'',reused:response?.reused===true,bridgeVersion:BRIDGE_VERSION},location.origin);
+      ext.runtime.sendMessage({type:'AZOBSS_FIREFOX_WA_OPEN_CHAT',requestId:String(data.requestId||''),phone:data.phone,home:data.home===true,navigateOnly:data.navigateOnly===true}).then(response=>{
+        window.postMessage({type:'AZOBSS_FIREFOX_WA_OPEN_CHAT_STATUS',requestId:data.requestId,ok:response?.ok===true,error:response?.error||'',phoneVerified:response?.phoneVerified===true,navigationRequested:response?.navigationRequested===true,phone:response?.phone||'',reused:response?.reused===true,bridgeVersion:BRIDGE_VERSION},location.origin);
       }).catch(error=>window.postMessage({type:'AZOBSS_FIREFOX_WA_OPEN_CHAT_STATUS',requestId:data.requestId,ok:false,error:String(error?.message||error),bridgeVersion:BRIDGE_VERSION},location.origin));return;
     }
     if (!data || data.type !== 'AZOBSS_FIREFOX_WA_PDF_SHARE_REQUEST') return;

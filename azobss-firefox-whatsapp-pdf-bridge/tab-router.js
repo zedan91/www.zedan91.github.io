@@ -26,7 +26,7 @@ async function confirmTarget(tab,phone,requestId,oldInstance){
  throw fault('navigation_unconfirmed','WhatsApp belum selesai membuka chat pelanggan. Tiada PDF diambil oleh tab lama. Refresh tab WhatsApp dan cuba lagi.');
 }
 async function focus(tab){await ext.tabs.update(tab.id,{active:true});try{await ext.windows.update(tab.windowId,{focused:true});}catch{} }
-async function routeNow(sender,phone,home,beforeNavigate,requestId,text,requireExisting,delivery){
+async function routeNow(sender,phone,home,beforeNavigate,requestId,text,requireExisting,delivery,navigateOnly){
  if(!adminUrl(sender?.url)||!Number.isInteger(sender?.tab?.id)||(sender.frameId!==undefined&&sender.frameId!==0))throw fault('untrusted_sender','Only the AZOBSS admin page can open this chat.');
  if(!(home===true&&phone==='')&&!validPhone(phone))throw fault('invalid_phone','Customer phone unavailable or invalid.');
  const source=await ext.tabs.get(sender.tab.id);
@@ -49,6 +49,7 @@ async function routeNow(sender,phone,home,beforeNavigate,requestId,text,requireE
   await ext.tabs.update(tab.id,{active:true,...(home&&reused?{}:{url:target})});
   try{await ext.windows.update(tab.windowId,{focused:true});}catch{}
  }catch(error){throw fault('tab_update_failed','The WhatsApp tab could not be activated. Refresh and retry; no extra tab was opened.');}
+ if(navigateOnly)return {ok:true,bridgeVersion:1552,whatsappTabId:tab.id,reused,phone,navigationRequested:true};
  const confirmation=phone?await confirmTarget(tab,phone,requestId,oldInstance):{};
  if(text){
   const prepared=await timeout(ext.tabs.sendMessage(tab.id,{type:'AZOBSS_WA_PREPARE_TEXT_1593',phone,text,requestId,delivery,instanceId:confirmation.instanceId}),30000);
@@ -56,16 +57,17 @@ async function routeNow(sender,phone,home,beforeNavigate,requestId,text,requireE
  }
  return {ok:true,bridgeVersion:1552,whatsappTabId:tab.id,reused,...confirmation,...(text?{draftVerified:true}:{})};
 }
-function route(sender,{phone='',home=false,requestId='',beforeNavigate,text='',requireExisting=false,delivery=null}={}){
+function route(sender,{phone='',home=false,requestId='',beforeNavigate,text='',requireExisting=false,delivery=null,navigateOnly=false}={}){
  if(!adminUrl(sender?.url)||!Number.isInteger(sender?.tab?.id)||(sender.frameId!==undefined&&sender.frameId!==0))return Promise.reject(fault('untrusted_sender','Only the AZOBSS admin page can open this chat.'));
  if(typeof requestId!=='string'||!/^[-a-zA-Z0-9_]{1,120}$/.test(requestId))return Promise.reject(fault('invalid_request','Invalid contact request.'));
  if(typeof text!=='string'||text.length>12000||(delivery&&!text.trim()))return Promise.reject(fault('invalid_text','Nota dealer kosong atau terlalu panjang.'));
+ if(navigateOnly&&(text||beforeNavigate||delivery||!requireExisting||home))return Promise.reject(fault('invalid_chat_only_options','Chat sahaja memerlukan nombor pelanggan dan tab WhatsApp sedia ada.'));
  const key=String(sender?.tab?.id)+':'+requestId,now=Date.now();
  for(const [id,item] of requests)if(item.expires<=now)requests.delete(id);
- if(requests.has(key)){const item=requests.get(key);if(item.phone!==phone||item.home!==home||item.text!==text||item.requireExisting!==requireExisting||JSON.stringify(item.delivery)!==JSON.stringify(delivery))return Promise.reject(fault('request_changed','Contact request changed. Click again.'));return item.promise;}
+ if(requests.has(key)){const item=requests.get(key);if(item.phone!==phone||item.home!==home||item.text!==text||item.requireExisting!==requireExisting||item.navigateOnly!==navigateOnly||JSON.stringify(item.delivery)!==JSON.stringify(delivery))return Promise.reject(fault('request_changed','Contact request changed. Click again.'));return item.promise;}
  if(requests.size>=256)return Promise.reject(fault('too_many_requests','Wait a moment and retry.'));
- const promise=queue.then(()=>routeNow(sender,phone,home,beforeNavigate,requestId,text,requireExisting,delivery));queue=promise.catch(()=>{});
- requests.set(key,{phone,home,text,requireExisting,delivery,promise,expires:now+120000});return promise;
+ const promise=queue.then(()=>routeNow(sender,phone,home,beforeNavigate,requestId,text,requireExisting,delivery,navigateOnly));queue=promise.catch(()=>{});
+ requests.set(key,{phone,home,text,requireExisting,delivery,navigateOnly,promise,expires:now+120000});return promise;
 }
 return Object.freeze({route,adminUrl,whatsappUrl});
 });

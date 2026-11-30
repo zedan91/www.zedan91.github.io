@@ -11,6 +11,22 @@ const wa=(id,extra={})=>({id,url:'https://web.whatsapp.com/',windowId:8,cookieSt
 test('existing WhatsApp in another window is reused and focused with only the selected phone',async()=>{
  const f=fixture([wa(40)]),r=await f.open();assert.equal(r.reused,true);assert.equal(r.whatsappTabId,40);assert.equal(r.phoneVerified,true);assert.equal(f.calls.created.length,0);assert.equal(f.tabs.get(40).url,'https://web.whatsapp.com/send?phone=601100000001&type=phone_number&app_absent=0');assert.equal(f.calls.focused.at(-1).id,8);assert.ok(!f.tabs.get(40).url.includes('text='));
 });
+test('chat-only reuses an existing tab without entering the attachment, draft or verification workflow',async()=>{
+ const f=fixture([wa(40)]),sent=[],send=f.ext.tabs.sendMessage;
+ f.ext.tabs.sendMessage=(id,message)=>{sent.push(message.type);return send(id,message);};
+ const r=await f.open('601100000001',{requireExisting:true,navigateOnly:true});
+ assert.equal(r.navigationRequested,true);
+ assert.equal(r.reused,true);
+ assert.equal(r.phone,'601100000001');
+ assert.equal(r.phoneVerified,undefined);
+ assert.equal(f.calls.created.length,0);
+ assert.equal(f.tabs.get(40).url,'https://web.whatsapp.com/send?phone=601100000001&type=phone_number&app_absent=0');
+ assert.deepEqual(sent,['AZOBSS_WA_TAB_STATUS_1545']);
+ await assert.rejects(f.open('601100000001',{requireExisting:true,navigateOnly:true,text:'do not inject'}),e=>e.code==='invalid_chat_only_options');
+ const missing=fixture();
+ await assert.rejects(missing.open('601100000001',{requireExisting:true,navigateOnly:true}),e=>e.code==='no_existing_tab');
+ assert.equal(missing.calls.created.length,0);
+});
 test('no matching tab creates exactly one tab in the source window and container',async()=>{
  const f=fixture(),r=await f.open();assert.equal(r.reused,false);assert.equal(f.calls.created.length,1);assert.equal(f.calls.created[0].windowId,5);assert.equal(f.calls.created[0].cookieStoreId,'firefox-default');assert.equal(f.tabs.get(r.whatsappTabId).url,'https://web.whatsapp.com/send?phone=601100000001&type=phone_number&app_absent=0');
 });

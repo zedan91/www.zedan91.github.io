@@ -46,7 +46,7 @@ async function manualContact(destination){
  notice(message,{number:destination.phone,guide:/Firefox\/\d+/i.test(navigator.userAgent||'')});
  return false; // Prepared for manual use; never claim the customer chat was opened.
 }
-async function requestOpen(value){
+async function requestOpen(value,navigateOnly){
  if(!browserWindow||!target(value))return false;
  const destination=target(value);
  if(!bridgeReady())return manualContact(destination);
@@ -54,12 +54,13 @@ async function requestOpen(value){
  const requestId='wa1545-'+(browserWindow.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
  return new Promise(resolve=>{
   const timer=setTimeout(()=>{pending.delete(requestId);notice('Chat pelanggan belum dapat disahkan. Semak status/login pada tab WhatsApp sedia ada; tiada tab tambahan dibuka.');resolve(false);},120000);
-  pending.set(requestId,{resolve,timer,...destination});browserWindow.postMessage({type:'AZOBSS_FIREFOX_WA_OPEN_CHAT_REQUEST',requestId,...destination},location.origin);
+  pending.set(requestId,{resolve,timer,...destination,navigateOnly});browserWindow.postMessage({type:'AZOBSS_FIREFOX_WA_OPEN_CHAT_REQUEST',requestId,...destination,...(navigateOnly?{navigateOnly}: {})},location.origin);
  });
 }
-function openURL(value){
- if(inflight.has(value))return inflight.get(value);
- const task=requestOpen(value).finally(()=>inflight.delete(value));inflight.set(value,task);return task;
+function openURL(value,{navigateOnly=false}={}){
+ const key=navigateOnly?'contact:'+value:value;
+ if(inflight.has(key))return inflight.get(key);
+ const task=requestOpen(value,navigateOnly).finally(()=>inflight.delete(key));inflight.set(key,task);return task;
 }
 function bridgeDraftReady(){return bridgeReady()&&Number(document.documentElement.getAttribute('data-azobss-firefox-whatsapp-text-draft'))>=1593;}
 function bridgeDeliveryReady(){return bridgeDraftReady()&&Number(document.documentElement.getAttribute('data-azobss-firefox-whatsapp-delivery'))>=1594;}
@@ -90,7 +91,10 @@ if(browserWindow?.document){
  browserWindow.addEventListener('message',event=>{
   if(event.source!==browserWindow||event.origin!==location.origin||!['AZOBSS_FIREFOX_WA_OPEN_CHAT_STATUS','AZOBSS_FIREFOX_WA_TEXT_STATUS'].includes(event.data?.type))return;
   const item=pending.get(event.data.requestId);if(!item)return;pending.delete(event.data.requestId);clearTimeout(item.timer);
-  const confirmed=event.data.ok===true&&(item.home||event.data.phoneVerified===true&&event.data.phone===item.phone)&&(!item.draft||event.data.draftVerified===true&&event.data.reused===true);
+  const opened=event.data.phoneVerified===true||
+    (item.navigateOnly&&event.data.navigationRequested===true&&event.data.reused===true);
+  const confirmed=event.data.ok===true&&(item.home||opened&&event.data.phone===item.phone)&&
+    (!item.draft||event.data.draftVerified===true&&event.data.reused===true);
   if(confirmed)document.getElementById('azWhatsappReuseStatus1545')?.remove();else notice(event.data.error||'Tab WhatsApp terbuka tetapi nombor penerima belum disahkan. PDF dan nota tidak dihantar.');item.resolve(confirmed);
  });
  const click=event=>{const a=event.target?.closest?.('a[data-customer-whatsapp]');if(!a)return;event.preventDefault();event.stopImmediatePropagation();openURL(a.href);};

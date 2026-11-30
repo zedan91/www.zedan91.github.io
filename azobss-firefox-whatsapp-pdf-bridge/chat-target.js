@@ -8,21 +8,46 @@
  const fault=(code,message)=>Object.assign(new Error(message),{code});
  let proof=null,task=null;
  function header(){return document.querySelector('#main header');}
- function signature(el){return el?text(el)+'|'+[...el.querySelectorAll('[title],[data-jid]')].map(n=>n.getAttribute('data-jid')||n.getAttribute('title')).join('|'):'';}
+ const titleSelector='[data-testid="conversation-info-header-chat-title"],[data-testid="chat-title"],span[title]';
+ const userAddress=/^([\d-]+)@(c\.us|s\.whatsapp\.net|g\.us|lid)$/;
+ const messageAddress=/^(?:true|false)_([\d-]+@(c\.us|s\.whatsapp\.net|g\.us|lid))_/;
+ function titleNode(head){
+  for(const selector of titleSelector.split(',')){
+   const title=[...head.querySelectorAll(selector)].find(el=>visible(el)&&text(el)&&
+    !/^(video call|voice call|search|cari|menu|back|panggilan suara|panggilan video)$/i.test(el.getAttribute('title')||''));
+   if(title)return title;
+  }
+ }
+ function chatIdentifiers(head){
+  const main=head.closest('#main');
+  const attributes=[head,main].flatMap(node=>['data-jid','data-id'].map(name=>node?.getAttribute(name)));
+  const explicit=attributes.map(value=>value?.match(userAddress)?.[0]||value?.match(messageAddress)?.[1]).filter(Boolean);
+  if(explicit.length)return [...new Set(explicit)];
+  // WhatsApp exposes the conversation address in message wrappers, separate from
+  // sender names, sidebar search results and the /send URL.
+  return [...new Set([...main.querySelectorAll('[data-id^="true_"],[data-id^="false_"]')]
+    .filter(visible).map(node=>node.getAttribute('data-id').match(messageAddress)?.[1]).filter(Boolean))];
+ }
+ function signature(head){
+  const title=titleNode(head);
+  return [title?.getAttribute('title')||text(title),...chatIdentifiers(head)].join('|');
+ }
  function hasPhone(node,phone){
   if(!node)return false;
   return [node,...node.querySelectorAll('[title],span,p,a,div')].some(el=>{
    if(!visible(el))return false;
-   const value=String(el.getAttribute?.('title')||text(el));
+   const href=el.getAttribute('href')||'';
+   const value=href.startsWith('tel:')?href.slice(4):String(el.getAttribute('title')||text(el));
    return /^[+\d\s().-]{8,28}$/.test(value)&&digits(value)===phone;
   });
  }
  function phoneInChat(phone){
   const head=header();if(!head||!visible(head))return false;
-  if(/@g\.us/.test(String(document.querySelector('#main')?.getAttribute('data-jid')||document.querySelector('#main')?.getAttribute('data-id')||'')))return false;
-  if(hasPhone(head,phone))return true;
-  const ids=[head.getAttribute('data-jid'),document.querySelector('#main')?.getAttribute('data-jid'),document.querySelector('#main')?.getAttribute('data-id')].filter(Boolean);
-  return ids.some(id=>{const match=String(id).match(/(?:^|_)([\d-]+)@(c\.us|s\.whatsapp\.net|g\.us)(?:_|$)/);return match&&match[2]!=='g.us'&&match[1]===phone;});
+  const ids=chatIdentifiers(head);
+  if(ids.some(id=>id.endsWith('@g.us')))return false;
+  const directlyAddressed=ids.filter(id=>!id.endsWith('@lid'));
+  if(directlyAddressed.length)return directlyAddressed.every(id=>id.split('@')[0]===phone);
+  return hasPhone(head,phone);
  }
  function remember(phone){const el=header();if(!el)throw fault('chat_not_ready','Chat pelanggan belum siap.');proof={phone,header:el,signature:signature(el),at:Date.now()};return true;}
  function current(phone){return phoneInChat(phone)||!!(proof&&proof.phone===phone&&proof.header===header()&&proof.header.isConnected&&proof.signature===signature(header())&&Date.now()-proof.at<10000);}
@@ -43,8 +68,16 @@
   await edit(box,'+'+phone);
   for(let i=0;i<35;i++){
    if(!box.isConnected||digits(text(box))!==phone)throw fault('phone_search_changed','Carian penerima berubah. PDF tidak dilampirkan.');
-   const allRows=[...document.querySelectorAll('[role="listitem"],[role="option"],[role="row"],[data-testid="cell-frame-container"],[data-testid="contact-list-item"]')].filter(el=>visible(el)&&!el.closest('#main')&&!el.contains(box)&&!/^(new (?:group|contact|community)|kenalan (?:baru|baharu)|kumpulan (?:baru|baharu)|invite to whatsapp|jemput)/i.test(text(el)));
-   const rows=allRows.filter(el=>!allRows.some(other=>other!==el&&el.contains(other)));
+   const sidebar=box.closest('#side,aside,[role="complementary"]')||document.querySelector('#side')||document.body;
+   const allRows=[...sidebar.querySelectorAll('[role="listitem"],[role="option"],[role="row"],[data-testid="cell-frame-container"],[data-testid="contact-list-item"]')].filter(el=>visible(el)&&!el.closest('#main')&&!el.contains(box)&&!/^(new (?:group|contact|community)|kenalan (?:baru|baharu)|kumpulan (?:baru|baharu)|invite to whatsapp|jemput)/i.test(text(el)));
+   const sectionPattern=/^(chats|contacts|sembang|kenalan|groups(?: in common)?|kumpulan(?: yang sama)?|messages|mesej)$/i;
+   const headings=[...sidebar.querySelectorAll('h1,h2,h3,[role="heading"],span')].filter(el=>visible(el)&&sectionPattern.test(text(el)));
+   const section=row=>headings.filter(heading=>!row.contains(heading)&&
+    (heading.compareDocumentPosition(row)&Node.DOCUMENT_POSITION_FOLLOWING)).at(-1);
+   const rows=allRows.filter(el=>!allRows.some(other=>other!==el&&el.contains(other))&&
+    !/^(groups|kumpulan|messages|mesej)/i.test(text(section(el)))&&
+    ![el,...el.querySelectorAll('[data-jid],[data-id]')].some(node=>
+      /@g\.us\b/.test((node.getAttribute('data-jid')||'')+' '+(node.getAttribute('data-id')||''))));
    const matching=rows.filter(el=>hasPhone(el,phone));
    let result=matching.length===1?matching[0]:null;
    // A saved contact can hide its number in search results. A unique result from
@@ -58,16 +91,29 @@
  async function verifyInfo(phone){
   if(phoneInChat(phone))return remember(phone);
   const head=header();if(!head)return false;
-  const title=[...head.querySelectorAll('[data-testid="conversation-info-header"],[data-testid="conversation-info-header-chat-title"],[data-testid="chat-title"],span[title]')].find(el=>visible(el)&&text(el)&&!/call|panggil|search|cari|menu/i.test(el.getAttribute('title')||''));
-  if(!title)return false;
-  title.click();let pane=null;
+  const known=chatIdentifiers(head);
+  if(known.some(id=>id.endsWith('@g.us')||(!id.endsWith('@lid')&&id.split('@')[0]!==phone)))return false;
+  const title=titleNode(head);
+  const clickable=title?.closest('[role="button"],button,[tabindex="0"],[data-testid="conversation-info-header"]');
+  const target=clickable&&head.contains(clickable)?clickable:
+    head.querySelector('[data-testid="conversation-info-header"]')||title;
+  if(!visible(target))return false;
+  target.click();let pane=null;
+  const closeSelector='[aria-label="Close"],[aria-label="Tutup"],[aria-label="Close contact info"],[data-icon="x"],[data-icon="x-alt"]';
   for(let i=0;i<25&&!pane;i++){
    await sleep(150);
    const named=[...document.querySelectorAll('h1,h2,h3,[role="heading"],span,div')].filter(el=>visible(el)&&/^(Contact info|Info kontak|Maklumat kenalan|Info kenalan)$/i.test(text(el)));
-   for(const label of named){let p=label.parentElement;for(let j=0;p&&p!==document.body&&j<8;j++,p=p.parentElement){if(p.querySelector('#main,#pane-side'))break;const numberVisible=hasPhone(p,phone)||[...p.querySelectorAll('span,p,a')].some(el=>visible(el)&&/^\+[\d\s().-]{7,26}$/.test(text(el)));if(numberVisible&&p.querySelector('[aria-label="Close"],[aria-label="Tutup"],[data-icon="x"]')){pane=p;break;}}if(pane)break;}
+   for(const label of named){
+    for(let p=label.parentElement;p&&p!==document.body&&!p.matches('#main,#pane-side')&&!p.querySelector('#main,#pane-side');p=p.parentElement){
+     const numberVisible=hasPhone(p,phone)||[...p.querySelectorAll('span,p,a')].some(el=>
+       visible(el)&&(/^\+[\d\s().-]{7,26}$/.test(text(el))||el.getAttribute('href')?.startsWith('tel:')));
+     if(numberVisible&&[...p.querySelectorAll(closeSelector)].some(visible)){pane=p;break;}
+    }
+    if(pane)break;
+   }
   }
   if(!pane)return false;
-  const matched=hasPhone(pane,phone),close=[...pane.querySelectorAll('[aria-label="Close"],[aria-label="Tutup"],[data-icon="x"]')].find(visible);
+  const matched=header()===head&&hasPhone(pane,phone),close=[...pane.querySelectorAll(closeSelector)].find(visible);
   if(close)(close.closest('button,[role="button"]')||close).click();
   if(!matched)return false;
   return remember(phone);
@@ -86,6 +132,7 @@
    }
    if(await verifyInfo(phone))return true;
    await openByNumber(phone);
+   if(existingDraft())throw fault('unfinished_draft','Selesaikan draf WhatsApp dahulu. Ia tidak akan dipadam secara automatik.');
    if(!await verifyInfo(phone))throw fault('recipient_unverified','Chat dibuka tetapi nombor penerima belum dapat disahkan. PDF dan nota tidak dilampirkan untuk mengelakkan tersalah pelanggan.');
    return true;
   })();task={phone,promise};try{return await promise;}finally{if(task?.promise===promise)task=null;}

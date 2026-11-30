@@ -33,7 +33,7 @@ const selectAll=el('intakeSelectAll');
 const deleteSelected=el('intakeDeleteSelected');
 let deleting=false,rowDocumentBusy=false;
 const rowActions=[
-  ['service-note','Lihat PDF Service Note'],['whatsapp','Sediakan PDF dan nota di WhatsApp'],
+  ['service-note','Lihat PDF Service Note'],['whatsapp','Buka chat WhatsApp pelanggan'],
   ['share','Kongsi Service Note'],['print','Cetak Service Note'],['edit','Edit Service Note'],['delete','Padam Service Note']
 ];
 function recordAction(kind,label){
@@ -207,7 +207,11 @@ function renderRecords(search,perPage){
     actions.className='intake-record-actions';
     for(const [kind,label] of rowActions){
       const action=recordAction(kind,label);
-      if(kind!=='edit'&&kind!=='delete'&&row.hasDetails===false){
+      if(kind==='whatsapp'&&!window.AZOBSSCustomerWhatsApp1542?.phone(row.phone)){
+        action.disabled=true;
+        action.title='Nombor WhatsApp pelanggan belum tersedia.';
+      }
+      if(kind!=='edit'&&kind!=='delete'&&kind!=='whatsapp'&&row.hasDetails===false){
         action.disabled=true;
         action.title='Simpan butiran Service Note dahulu.';
       }
@@ -480,8 +484,9 @@ function finishPdfAttachment(state,phase,detail){
   }else if(phase==='needs-caption'){
     documentMessage(state,'PDF sedia di WhatsApp. Gunakan ikon Kongsi untuk salin nota dan tampal pada lampiran sebelum tekan Send.');
   }else{
-    documentMessage(state,(detail||'Penyediaan WhatsApp belum selesai.')+
-      (state.mode==='share'?' Gunakan pilihan manual di bawah.':' Gunakan ikon Kongsi untuk muat turun PDF dan salin nota.'),error);
+    const reason=detail||'Penyediaan WhatsApp belum selesai.';
+    if(state.mode==='editor')offerManualWhatsApp(state,reason,true);
+    else documentMessage(state,reason+' Gunakan pilihan manual di bawah.',error);
   }
   if(state.mode==='share')showPdfActions(state);
   if(state.mode==='editor')el('intakePdfDirect').disabled=false;
@@ -500,8 +505,8 @@ async function copyCaption(state,download=false){
       (download?'PDF dimuat turun. ':'')+'Salin nota di bawah untuk ditampal dalam WhatsApp: '+captionFor(state));
   }
 }
-function offerManualWhatsApp(state){
-  documentMessage(state,'PDF sedia. Lampirkan dalam tab WhatsApp sedia ada atau kemas kini Firefox Bridge untuk lampiran terus.');
+function offerManualWhatsApp(state,reason='',error=false){
+  documentMessage(state,(reason?reason+' ':'')+'PDF sedia untuk dilampirkan dalam tab WhatsApp sedia ada.',error);
   const feedback=state.mode==='editor'?status:el('intakeRecordActionStatus');
   const controls=document.createElement('span');
   controls.className='intake-whatsapp-fallback';
@@ -530,16 +535,16 @@ async function sharePdf(){
     if(currentPdf(state)&&error.name!=='AbortError')pdfHelp('Kongsi fail belum berjaya. Muat turun PDF dan lampirkan melalui WhatsApp.');
   }finally{if(currentPdf(state))button.disabled=false;}
 }
-async function directPdf(record,mode){
+async function directPdf(record){
   if(!record?.details||pdfState?.bridgePending)return;
-  const state={record,account:user,mode};
+  const state={record,account:user,mode:'editor'};
   pdfState=state;
-  if(mode==='editor')el('intakePdfDirect').disabled=true;
+  el('intakePdfDirect').disabled=true;
   if(await loadPdf(state)){
     if(canReuseWhatsApp())await attachPdfInFirefox(state);
     else offerManualWhatsApp(state);
   }
-  if(mode==='editor'&&!state.bridgePending)el('intakePdfDirect').disabled=false;
+  if(!state.bridgePending)el('intakePdfDirect').disabled=false;
 }
 function presentPdf(state,popup,print){
   const address=URL.createObjectURL(state.file);
@@ -567,9 +572,16 @@ async function runRecordAction(id,kind){
   recordMessage('Membuka Service Note…');
   try{
     const row=await request({id});
+    if(kind==='whatsapp'){
+      const whatsapp=window.AZOBSSCustomerWhatsApp1542;
+      const address=whatsapp?.url(row.phone);
+      if(!address)throw new Error('Nombor WhatsApp pelanggan tidak sah.');
+      recordMessage();
+      await whatsapp.openURL(address,{navigateOnly:true});
+      return;
+    }
     if(!row.details)throw new Error('Simpan Service Note dahulu untuk menyediakan PDF.');
     if(kind==='share'){recordMessage();await openShare(row);return;}
-    if(kind==='whatsapp'){await directPdf(row,'list');return;}
     const state={record:row,account:user,mode:'list'};
     pdfState=state;
     if(await loadPdf(state)){
@@ -883,7 +895,7 @@ contactForm.addEventListener('input',()=>{
 });
 contactForm.addEventListener('submit',saveContact);
 el('intakeAccessRetry').onclick=checkAccess;
-el('intakePdfDirect').onclick=()=>{if(!dirty&&!contactDirty)directPdf(active,'editor');};
+el('intakePdfDirect').onclick=()=>{if(!dirty&&!contactDirty)directPdf(active);};
 el('intakePdfRetry').onclick=()=>{if(shareRecord)openShare(shareRecord).catch(error=>pdfHelp(error.message));};
 el('intakePdfClose').onclick=closePdfDialog;
 shareDialog.addEventListener('close',()=>{if(pdfState?.mode==='share')pdfState=null;shareRecord=null;});
