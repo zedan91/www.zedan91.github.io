@@ -10540,9 +10540,9 @@ async function searchJupemLotCadastre(productCode, stateCode, lotNo) {
 // "PAxxxx" to the Lot Kadaster form (which only searches lot numbers).
 const azobssPaMapSearchCache = new Map();
 
-function parseJupemPaRows(html, stateCode, exactPaNo = "") {
+function parseJupemPaRows(html, stateCode, exactPaNo = "", limit = 100) {
   const tableMatch = String(html || "").match(/<table[^>]+id=["']example["'][^>]*>([\s\S]*?)<\/table>/i);
-  if (!tableMatch) return [];
+  if (!tableMatch) throw new Error("JUPEM PA search result table is unavailable.");
   const rows = [];
   const rowPattern = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
   let rowMatch;
@@ -10582,62 +10582,62 @@ function parseJupemPaRows(html, stateCode, exactPaNo = "") {
     if (exactRows.length) {
       const exactKeys = new Set(exactRows.map((row) => [row.paNo, row.viewPaUrl, row.negeri, row.daerah, row.mukim, row.seksyen].join("|")));
       const remainder = rows.filter((row) => !exactKeys.has([row.paNo, row.viewPaUrl, row.negeri, row.daerah, row.mukim, row.seksyen].join("|")));
-      return exactRows.concat(remainder).slice(0, 100);
+      return exactRows.concat(remainder).slice(0, limit);
     }
   }
-  return rows.slice(0, 100);
+  return rows.slice(0, limit);
 }
 
-async function searchJupemPaCadastre(stateCode, paNo, exactTargetPaNo = "") {
+async function searchJupemPaCadastre(stateCode, paNo, exactTargetPaNo = "", { tableSearch = false } = {}) {
   const cleanStateCode = cleanLotStateCode(stateCode);
   const cleanPaDigits = cleanLotNumber(paNo).replace(/^PA/i, "");
   if (!cleanStateCode || !cleanPaDigits) return { sourceUrl: "", results: [] };
-  const cacheKey = `${cleanStateCode}|${cleanPaDigits}|${azobssPabmNormalizePaNumber(exactTargetPaNo || "")}`;
+  const cacheKey = `${cleanStateCode}|${cleanPaDigits}|${azobssPabmNormalizePaNumber(exactTargetPaNo || "")}|${tableSearch}`;
   const cached = azobssPaMapSearchCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
   const sourceUrl = "https://ebiz.jupem.gov.my/Produk/PelanAkui";
-  let cookie = "";
-  try {
-    const pageResponse = await fetch(sourceUrl, azJupemFetchOptions({
-      redirect: "follow",
-      signal: AbortSignal.timeout(20000),
-      headers: azobssJupemBaseHeaders({
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Referer": sourceUrl
-      })
-    }));
-    if (pageResponse.ok) {
-      cookie = azobssExtractCookieHeader(pageResponse.headers);
-      try { await pageResponse.arrayBuffer(); } catch (_) {}
-    }
-  } catch (_) {}
+  const signal = AbortSignal.timeout(24000);
+  const pageHeaders = azobssJupemBaseHeaders({
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Referer": sourceUrl
+  });
+  const pageResponse = await fetch(sourceUrl, azJupemFetchOptions({
+    redirect: "error",
+    signal,
+    headers: pageHeaders
+  }));
+  if (!pageResponse.ok) throw new Error(`JUPEM PA search form returned HTTP ${pageResponse.status}.`);
+  const cookie = azobssMergeCookieHeaders("", azobssExtractCookieHeader(pageResponse.headers));
+  const formHtml = await pageResponse.text();
+  const form = formHtml.match(/<form\b[^>]+action=["']\/Produk\/PelanAkui["'][\s\S]*?<\/form>/i);
+  const token = form?.[0].match(/<input\b[^>]+name=["']__RequestVerificationToken["'][^>]+value=["']([^"']+)["']/i)?.[1];
+  if (!cookie || !token) throw new Error("JUPEM PA search session is unavailable.");
 
   const body = new URLSearchParams({
+    __RequestVerificationToken: decodeHtmlEntities(token),
     negeri: String(Number(cleanStateCode)),
     noPa: cleanPaDigits,
     cetak: "0"
   });
-  const headers = azobssJupemBaseHeaders({
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  const headers = {
+    ...pageHeaders,
     "Content-Type": "application/x-www-form-urlencoded",
-    "Referer": sourceUrl,
-    "Origin": "https://ebiz.jupem.gov.my"
-  });
-  if (cookie) headers.Cookie = cookie;
+    "Cookie": cookie
+  };
   const response = await fetch(sourceUrl, azJupemFetchOptions({
     method: "POST",
-    redirect: "follow",
-    signal: AbortSignal.timeout(25000),
+    redirect: "error",
+    signal,
     headers,
     body: body.toString()
   }));
   if (!response.ok) throw new Error(`JUPEM PA search returned HTTP ${response.status}.`);
   const html = await response.text();
   const wanted = azobssFocusedLotComparable(cleanPaDigits);
-  const results = parseJupemPaRows(html, cleanStateCode, exactTargetPaNo || `PA${cleanPaDigits}`)
-    .filter((row) => azobssFocusedLotComparable(String(row && row.paNo || "").replace(/^PA/i, "")).startsWith(wanted))
-    .slice(0, 24);
+  const candidates = parseJupemPaRows(html, cleanStateCode, exactTargetPaNo || `PA${cleanPaDigits}`, tableSearch ? Infinity : 100);
+  const prefixResults = candidates.filter((row) => azobssFocusedLotComparable(row.paNo.replace(/^PA/i, "")).startsWith(wanted));
+  const results = tableSearch ? prefixResults : prefixResults.slice(0, 24);
   const value = { sourceUrl, results };
   if (azobssPaMapSearchCache.size > 180) azobssPaMapSearchCache.clear();
   azobssPaMapSearchCache.set(cacheKey, { value, expiresAt: Date.now() + 5 * 60 * 1000 });
@@ -24984,6 +24984,24 @@ async function handler(req, res) {
     // =========================
     // PA / BM / SBM MAP SEARCH (v1098)
     // =========================
+
+    if (pathname === "/api/pabm-pa-search" && req.method === "GET") {
+      if (azRateLimitOrSend(req, res, "pabm-pa-search", 30, 60 * 1000)) return;
+      const noCache = { "Cache-Control": "no-store" };
+      const stateCode = cleanLotStateCode(parsed.query.negeri);
+      const number = String(parsed.query.noPa || "");
+      if (!stateCode || ["12", "13"].includes(stateCode) || !/^\d{1,12}$/.test(number)) {
+        return send(res, 400, JSON.stringify({ ok:false, error:"Pilih negeri yang disokong dan masukkan nombor PA yang sah." }), "application/json", noCache);
+      }
+      try {
+        const { results } = await searchJupemPaCadastre(stateCode, number, "", { tableSearch: true });
+        const rows = results.filter((row) => /^PA\d+$/.test(row.paNo) && (number.length > 2 || row.paNo === `PA${number}`));
+        return send(res, 200, JSON.stringify({ ok:true, results:rows }), "application/json", noCache);
+      } catch (error) {
+        console.warn("JUPEM PA search failed:", error.message);
+        return send(res, 502, JSON.stringify({ ok:false, error:"Carian di JUPEM belum dapat disahkan. Sila cuba lagi." }), "application/json", noCache);
+      }
+    }
 
     if (pathname === "/api/pabm-pa-map-search" && req.method === "GET") {
       if (azRateLimitOrSend(req, res, "pabm-pa-map-search", 60, 60 * 1000)) return;

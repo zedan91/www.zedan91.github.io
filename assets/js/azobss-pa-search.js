@@ -3,6 +3,7 @@
 
   const JUPEM_SEARCH_URL = 'https://ebiz.jupem.gov.my/Produk/PelanAkui';
   const PDF_API = 'https://azobss-backend.onrender.com/api/pa-pdf';
+  const SEARCH_API = 'https://azobss-backend.onrender.com/api/pabm-pa-search';
   const ROWS_PER_PAGE = 5;
   const JUPEM_STATE_CODES = Object.freeze({
     JOHOR: '01',
@@ -308,43 +309,13 @@
     };
   }
 
-  function parseOfficialResults(html) {
-    const documentResult = new DOMParser().parseFromString(String(html || ''), 'text/html');
-    const table = documentResult.querySelector('table#example');
-    if (!table) return [];
-    return Array.from(table.querySelectorAll('tr')).map((row) => {
-      const cells = Array.from(row.querySelectorAll('td'));
-      if (cells.length < 7) return null;
-      const paNo = cells[1]?.textContent.trim().toUpperCase() || '';
-      const viewPaTrigger = row.querySelector('[onclick*="PelanAkuiDetail"]');
-      const viewPaMatch = String(viewPaTrigger?.getAttribute('onclick') || '').match(/createModal\(\s*['"]([^'"]+)['"]/i);
-      return {
-        paNo,
-        negeri: cells[2]?.textContent.trim() || '',
-        daerah: cells[3]?.textContent.trim() || '',
-        mukim: cells[4]?.textContent.trim() || '',
-        seksyen: cells[5]?.textContent.trim() || '',
-        viewPaUrl: absoluteJupemUrl(viewPaMatch?.[1])
-      };
-    }).filter((record) => record && /^PA\d+$/i.test(record.paNo));
-  }
-
   async function fetchOfficialResults(number, stateCode, signal) {
-    const body = new URLSearchParams({
-      negeri: String(Number(stateCode)),
-      noPa: number,
-      cetak: '0'
-    });
-    const response = await fetch(JUPEM_SEARCH_URL, {
-      method: 'POST',
-      cache: 'no-store',
-      mode: 'cors',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-      signal
-    });
+    const params = new URLSearchParams({ negeri: stateCode, noPa: number });
+    const response = await fetch(`${SEARCH_API}?${params.toString()}`, { cache: 'no-store', signal });
     if (!response.ok) throw new Error(`Server carian mengembalikan HTTP ${response.status}.`);
-    return parseOfficialResults(await response.text());
+    const payload = await response.json();
+    if (payload.ok !== true || !Array.isArray(payload.results)) throw new Error('Respons carian PA tidak sah.');
+    return payload.results;
   }
 
   function clearResults() {
