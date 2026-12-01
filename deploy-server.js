@@ -10597,41 +10597,19 @@ async function searchJupemPaCadastre(stateCode, paNo, exactTargetPaNo = "", { ta
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
   const sourceUrl = "https://ebiz.jupem.gov.my/Produk/PelanAkui";
-  const signal = AbortSignal.timeout(24000);
-  const pageHeaders = azobssJupemBaseHeaders({
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Referer": sourceUrl
-  });
-  const pageResponse = await fetch(sourceUrl, azJupemFetchOptions({
-    redirect: "error",
-    signal,
-    headers: pageHeaders
-  }));
-  if (!pageResponse.ok) throw new Error(`JUPEM PA search form returned HTTP ${pageResponse.status}.`);
-  const cookie = azobssMergeCookieHeaders("", azobssExtractCookieHeader(pageResponse.headers));
-  const formHtml = await pageResponse.text();
-  const form = formHtml.match(/<form\b[^>]+action=["']\/Produk\/PelanAkui["'][\s\S]*?<\/form>/i);
-  const token = form?.[0].match(/<input\b[^>]+name=["']__RequestVerificationToken["'][^>]+value=["']([^"']+)["']/i)?.[1];
-  if (!cookie || !token) throw new Error("JUPEM PA search session is unavailable.");
-
-  const body = new URLSearchParams({
-    __RequestVerificationToken: decodeHtmlEntities(token),
+  const params = new URLSearchParams({
     negeri: String(Number(cleanStateCode)),
     noPa: cleanPaDigits,
     cetak: "0"
   });
-  const headers = {
-    ...pageHeaders,
-    "Content-Type": "application/x-www-form-urlencoded",
-    "Cookie": cookie
-  };
-  const response = await fetch(sourceUrl, azJupemFetchOptions({
-    method: "POST",
+  const response = await fetchJupem(`${sourceUrl}?${params}`, {
     redirect: "error",
-    signal,
-    headers,
-    body: body.toString()
-  }));
+    signal: AbortSignal.timeout(18000),
+    headers: {
+      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Referer": sourceUrl
+    }
+  });
   if (!response.ok) throw new Error(`JUPEM PA search returned HTTP ${response.status}.`);
   const html = await response.text();
   const wanted = azobssFocusedLotComparable(cleanPaDigits);
@@ -24998,7 +24976,7 @@ async function handler(req, res) {
         const rows = results.filter((row) => /^PA\d+$/.test(row.paNo) && (number.length > 2 || row.paNo === `PA${number}`));
         return send(res, 200, JSON.stringify({ ok:true, results:rows }), "application/json", noCache);
       } catch (error) {
-        console.warn("JUPEM PA search failed:", error.message);
+        console.warn("JUPEM PA search failed:", error.message, error.cause?.code || "");
         return send(res, 502, JSON.stringify({ ok:false, error:"Carian di JUPEM belum dapat disahkan. Sila cuba lagi." }), "application/json", noCache);
       }
     }

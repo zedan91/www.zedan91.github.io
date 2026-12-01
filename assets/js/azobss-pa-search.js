@@ -309,8 +309,42 @@
     };
   }
 
+  function parseOfficialResults(html) {
+    const documentResult = new DOMParser().parseFromString(html, 'text/html');
+    const table = documentResult.querySelector('table#example');
+    if (!table) throw new Error('Jadual carian PA JUPEM tidak tersedia.');
+    return Array.from(table.querySelectorAll('tbody tr')).flatMap((row) => {
+      const cells = row.cells;
+      const paNo = normalize(cells[1]?.textContent);
+      if (cells.length < 7 || !/^PA\d+$/.test(paNo)) return [];
+      const trigger = row.querySelector('[onclick*="PelanAkuiDetail"]');
+      const path = trigger?.getAttribute('onclick')?.match(/createModal\(\s*['"]([^'"]+)['"]/i)?.[1];
+      return [{
+        paNo,
+        negeri: cells[2].textContent.trim(),
+        daerah: cells[3].textContent.trim(),
+        mukim: cells[4].textContent.trim(),
+        seksyen: cells[5].textContent.trim(),
+        viewPaUrl: absoluteJupemUrl(path)
+      }];
+    });
+  }
+
   async function fetchOfficialResults(number, stateCode, signal) {
-    const params = new URLSearchParams({ negeri: stateCode, noPa: number });
+    const params = new URLSearchParams({ negeri: String(Number(stateCode)), noPa: number, cetak: '0' });
+    try {
+      const response = await fetch(`${JUPEM_SEARCH_URL}?${params}`, {
+        cache: 'no-store',
+        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])
+      });
+      if (!response.ok) throw new Error(`JUPEM mengembalikan HTTP ${response.status}.`);
+      return parseOfficialResults(await response.text());
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+
+    params.set('negeri', stateCode);
+    params.delete('cetak');
     const response = await fetch(`${SEARCH_API}?${params.toString()}`, { cache: 'no-store', signal });
     if (!response.ok) throw new Error(`Server carian mengembalikan HTTP ${response.status}.`);
     const payload = await response.json();
