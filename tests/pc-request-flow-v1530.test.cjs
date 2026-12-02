@@ -314,3 +314,54 @@ test('parts use trusted variant pricing and the courier estimate stays separate 
   assert.match(shipment.body,/1–3 hari bekerja/);
  }finally{f.close();}
 });
+
+test('direct CHIP checkout invoices snapshot items at the server total and handles concurrent retries and verified receipts',async()=>{
+ const f=fixture();try{
+  const items=[{productId:'fixture-hardware',qty:1,unitPrice:1},{productId:'ITPART-known-adapter',qty:1,unitPrice:1}];
+  const estimate=await f.createCurrent({action:'price-checkout',items});
+  assert.equal(estimate.status,200);
+  assert.ok(estimate.body.subtotal>120);
+  assert.equal(estimate.body.delivery.shippingCharge,25);
+  assert.equal(estimate.body.items[1].confirmedUnitPrice,120);
+  assert.equal([...f.saved.keys()].filter(k=>k.startsWith('pcShopOrders/')).length,0);
+  const checkout={action:'pay-now',items,shippingMethod:'Courier',checkoutKey:'cc3c7d30-2b37-4d60-b170-4cf985a1a1a3',
+    customerAddress:'1 Fixture Street',checkoutContact:{firstName:'Fixture',email:'fixture@example.invalid',city:'Batu Caves',state:'Selangor',postcode:'68100'}};
+  assert.equal((await f.createCurrent({...checkout,acceptedTotal:1})).body.error,'checkout_total_changed');
+  const total=estimate.body.subtotal+25;
+  const [first,retry]=await Promise.all([f.createCurrent({...checkout,acceptedTotal:total}),f.createCurrent({...checkout,acceptedTotal:total})]);
+  assert.deepEqual([first.status,retry.status],[201,200]);
+  const order=first.body.order,id=order.orderId;
+  assert.equal(retry.body.order.orderId,id);
+  assert.equal(order.directCheckout,true);
+  assert.equal(order.stockConfirmed,false);
+  assert.equal(order.invoiceIssued,true);
+  assert.equal(order.quoteNo,'');
+  assert.equal(order.canPay,true);
+  assert.equal(order.chipOnly,true);
+  assert.equal(order.confirmedTotal,total);
+  assert.equal(order.receiptAvailable,false);
+  assert.equal(f.saved.get('purchaseLogs/pcshop-'+id).status,'pending');
+  assert.equal((await f.createCurrent({...checkout,acceptedTotal:total,customerAddress:'2 Fixture Street'})).body.error,'checkout_already_saved');
+  assert.equal((await f.patch(id,{paymentStatus:'paid'})).body.error,'chip_verification_required');
+  const payment={pcOrderId:id,pcInvoiceNo:order.invoiceNo,pcInvoiceVersion:1,amountSen:Math.round(total*100),user:{uid:'customer-1'},orderId:'mock-chip'};
+  assert.ok((await f.recordPayment(payment,'stripe','ref')).issue);
+  assert.ok((await f.recordPayment({...payment,amountSen:10},'chip','ref')).issue);
+  assert.equal((await f.recordPayment(payment,'chip','ref')).row.paymentStatus,'paid');
+  assert.equal((await f.call('GET','/api/pc-shop/orders/'+id+'/documents/receipt')).body.document.total,total);
+  assert.equal(f.saved.get('purchaseLogs/pcshop-'+id).status,'paid');
+  assert.deepEqual(f.fetches,[]);
+ }finally{f.close();}
+});
+
+test('direct CHIP checkout keeps pickup free and rejects an invalid delivery address',async()=>{
+ const f=fixture();try{
+  const items=[{productId:'ITPART-known-adapter'}],checkoutContact={firstName:'Fixture',email:'fixture@example.invalid'};
+  const input={action:'pay-now',items,checkoutContact,acceptedTotal:120,checkoutKey:'17169eac-0abe-4bd4-abbd-afa22dbac7f7'};
+  assert.equal((await f.createCurrent({...input,shippingMethod:'Courier'})).body.error,'checkout_address');
+  const result=await f.createCurrent(input);
+  assert.equal(result.status,201);
+  assert.equal(result.body.order.shippingCharge,0);
+  assert.equal(result.body.order.confirmedTotal,120);
+  assert.ok(result.body.order.delivery.pickupLocation);
+ }finally{f.close();}
+});

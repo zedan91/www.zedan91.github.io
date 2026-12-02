@@ -268,17 +268,21 @@ function checkoutFields(profile,order){
 function deliveryCheckoutHtml(order){
  const profile=profileDefaults();
  const dedicated=order.newRequest||!!document.getElementById('azCheckoutStage');
- const shipping=choiceCards('azPcShipping',[{value:'Courier',label:'Penghantaran ke Alamat',sub:order.fixedDeliveryOffer?money(order.fixedDeliveryOffer.charge)+' · kadar tetap':'Caj disahkan dalam sebut harga'},{value:'Pickup at AZOBSS',label:'Ambil Sendiri',sub:'Percuma · Tiada minimum'}],'Courier');
+ const shipping=choiceCards('azPcShipping',[{value:'Courier',label:'Penghantaran ke Alamat',sub:order.fixedDeliveryOffer?money(order.fixedDeliveryOffer.charge)+' · kadar tetap':order.directCheckout?'Kadar dikira untuk troli ini':'Caj disahkan dalam sebut harga'},{value:'Pickup at AZOBSS',label:'Ambil Sendiri',sub:'Percuma · Tiada minimum'}],'Courier');
  return '<div class="az-pc-checkout-layout"><form data-delivery-checkout><h4>Maklumat untuk dihubungi</h4>'+(dedicated?checkoutFields(profile,order):'')+
    '<div class="az-pc-checkout-grid"><label class="span-2">No. telefon *<input id="azPcCustomerPhone" type="tel" autocomplete="tel" required maxlength="60" value="'+esc(order.customerPhone||profile.phone)+'"></label>'+
    '<div class="span-2 az-pc-choice-section"><div class="az-pc-choice-title">Kaedah penerimaan</div>'+shipping+'</div>'+
    '<label id="azPcAddressField" class="span-2"><span id="azPcAddressLabel">Alamat penghantaran</span><textarea id="azPcCustomerAddress" autocomplete="street-address" rows="3" maxlength="500">'+esc(profile.address)+'</textarea></label>'+
    (dedicated?'<div class="span-2 az-checkout-address" data-checkout-address><label>Bandar *<input name="city" autocomplete="address-level2" maxlength="80" value="'+esc(profile.city)+'"></label><label>Negeri *<select name="state" autocomplete="address-level1"><option value="">Pilih negeri</option>'+['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Sabah','Sarawak','Selangor','Terengganu','Kuala Lumpur','Labuan','Putrajaya'].map(state=>'<option'+(state===profile.state?' selected':'')+'>'+state+'</option>').join('')+'</select></label><label>Poskod *<input name="postcode" autocomplete="postal-code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" value="'+esc(profile.postcode)+'"></label><div>Negara<br><strong>Malaysia</strong></div></div>':'')+
-   (window.AZOBSSTechDelivery?.checkout||'')+'</div>'+
+   (order.directCheckout?(window.AZOBSSTechDelivery?.checkout||'')
+     .replace('Semakan caj penghantaran dibuat sebelum invois dikeluarkan.','Anggaran penghantaran dan nombor penjejakan akan dikongsi selepas pesanan dipos.')
+     .replace('AZOBSS akan mengesahkan waktu pengambilan selepas menyemak pesanan.','Kami akan maklumkan apabila pesanan sedia diambil di kedai.')
+     :(window.AZOBSSTechDelivery?.checkout||''))+'</div>'+
+   (order.directCheckout?'<section class="az-checkout-payment"><strong>Bayaran selamat melalui CHIP</strong><p>Anda akan dibawa ke halaman CHIP untuk melengkapkan bayaran. Invois disediakan semasa checkout dan resit tersedia selepas bayaran disahkan.</p></section>':'')+
    (order.newRequest?'<label>Catatan (pilihan)<textarea name="notes" rows="3" maxlength="800">'+esc(order.notes||'')+'</textarea></label>':'')+
    '<p role="status" data-delivery-message></p><div class="az-pc-cart-actions"><button class="az-pc-shop-btn" type="button" data-back-to-quote>Kembali</button>'+
-   '<button class="az-pc-shop-btn primary" type="submit"'+(order.newRequest?' data-submit-order':'')+' disabled>Teruskan</button></div></form>'+
-   quoteSummary(order.items||[],order.confirmedItemTotal,order.newRequest?'Subtotal rujukan':'Subtotal barang',true).replace('</aside>','<div class="az-pc-cart-summary-row"><span>Penghantaran</span><b id="azPcShippingSummary"></b></div><div class="az-pc-cart-summary-row total"><span>Jumlah</span><b id="azPcCheckoutTotal"></b></div></aside>')+'</div>';
+   '<button class="az-pc-shop-btn primary" type="submit"'+(order.newRequest?' data-submit-order':'')+' disabled>'+(order.directCheckout?'Pay Now':'Teruskan')+'</button>'+(order.directCheckout?'<button class="az-pc-shop-btn" type="button" data-checkout-retry hidden>Cuba lagi</button>':'')+'</div></form>'+
+   quoteSummary(order.items||[],order.confirmedItemTotal,order.newRequest&&!order.directCheckout?'Subtotal rujukan':'Subtotal barang',true).replace('</aside>','<div class="az-pc-cart-summary-row"><span>Penghantaran</span><b id="azPcShippingSummary"></b></div><div class="az-pc-cart-summary-row total"><span>Jumlah</span><b id="azPcCheckoutTotal"></b></div></aside>')+'</div>';
 }
 async function continueToChip(order,root){
  if(root.dataset.pcCustomerOwner!==currentCustomerUid())return;
@@ -296,10 +300,45 @@ function openDeliveryCheckout(order){
  const root=modal('Maklumat pesanan',deliveryCheckoutHtml(order));
  root.dataset.pcCustomerOwner=currentCustomerUid();
  const form=root.querySelector('form'),button=form.querySelector('[type=submit]'),message=form.querySelector('[data-delivery-message]');
+ const direct=order.directCheckout;
+ const checkoutKey=direct?crypto.randomUUID():'';
+ const requested=order.items.map(({productId,qty})=>({productId,qty}));
+ const retry=form.querySelector('[data-checkout-retry]');
+ let estimate=null,shippingReady=false,busy=false,submitTotal=null;
+ async function send(path,body){
+   const headers={...await requireLogin(),'Content-Type':'application/json'};
+   if(root.dataset.pcCustomerOwner!==currentCustomerUid())throw Error('Akaun telah berubah. Buka troli semula.');
+   const response=await fetchWithTimeout(BACKEND+path,{method:'POST',headers,body:JSON.stringify(body)},45000,'Checkout');
+   const result=await response.json();
+   if(!response.ok||!result.ok)throw Object.assign(Error(orderErrorMessage(response,result)),{code:result.error});
+   return result;
+ }
+ async function loadEstimate(){
+   estimate=null;retry.hidden=true;message.textContent='Mengira jumlah checkout…';sync();
+   try{
+     estimate=await send('/api/pc-shop/orders',{action:'price-checkout',items:requested});
+     const summary=root.querySelector('.az-pc-summary-items');
+     estimate.items.forEach((item,index)=>{
+       const line=summary?.querySelectorAll('li')[index];
+       if(line){line.querySelector('[data-checkout-line-price]')?.remove();const price=document.createElement('span');price.dataset.checkoutLinePrice='';price.textContent=agreedLinePrice(item);line.append(price);}
+     });
+     message.textContent='';
+   }catch(error){message.textContent=error.message;retry.hidden=false;}
+   sync();
+ }
  const sync=()=>{
    syncCheckoutShipping(root,order.items||[]);
    const shippingSummary=root.querySelector('#azPcShippingSummary'),totalSummary=root.querySelector('#azPcCheckoutTotal');
-   const pickup=root.querySelector('input[name="azPcShipping"]:checked')?.value==='Pickup at AZOBSS';
+   const radios=[...root.querySelectorAll('input[name="azPcShipping"]')];
+   if(direct&&estimate&&shippingReady){
+     for(const radio of radios)radio.disabled=radio.value==='Courier'?estimate.delivery.shippingCharge===null:estimate.delivery.pickup!==true;
+     if(!radios.some(radio=>radio.checked&&!radio.disabled)){
+       const available=radios.find(radio=>!radio.disabled);
+       if(available){available.checked=true;syncCheckoutShipping(root,order.items);}
+     }
+   }
+   const selected=radios.find(radio=>radio.checked&&!radio.disabled);
+   const pickup=selected?.value==='Pickup at AZOBSS';
    const addressFields=form.querySelector('[data-checkout-address]');
    if(addressFields){
      addressFields.hidden=pickup;
@@ -307,7 +346,17 @@ function openDeliveryCheckout(order){
    }
    const slot=root.querySelector('#azTechPickupSlot');
    if(slot){slot.required=pickup&&!order.newRequest&&!order.chipOnly;slot.disabled=!pickup;}
-   if(order.newRequest){
+   if(direct){
+     const fee=pickup?0:estimate?.delivery.shippingCharge;
+     submitTotal=estimate&&selected&&fee!=null?Math.round((estimate.subtotal+fee)*100)/100:null;
+     const subtotal=root.querySelector('.az-pc-checkout-summary .az-pc-cart-summary-row.total b');
+     if(subtotal)subtotal.textContent=estimate?money(estimate.subtotal):'—';
+     if(shippingSummary)shippingSummary.textContent=fee!=null?money(fee):'—';
+     if(totalSummary)totalSummary.textContent=submitTotal!=null?money(submitTotal):'—';
+     button.disabled=busy||!shippingReady||submitTotal==null;
+     button.textContent=busy?'Membuka CHIP…':submitTotal!=null?'Pay Now · '+money(submitTotal):'Pay Now';
+     if(shippingReady&&estimate&&!selected)message.textContent='Pilihan penghantaran atau ambil sendiri tiada untuk troli ini.';
+   }else if(order.newRequest){
      if(totalSummary)totalSummary.textContent='Menunggu pengesahan';
      button.textContent='Hantar untuk Pengesahan';
      message.textContent='AZOBSS akan sahkan stok dan jumlah akhir. Anda kemudian boleh bayar melalui CHIP.';
@@ -325,11 +374,18 @@ function openDeliveryCheckout(order){
  };
  sync();
  const module=window.AZOBSSTechDelivery;
- if(module)module.attachCheckout(root,currentCustomerUid(),requireLogin,()=>{sync();button.disabled=!root.querySelector('input[name="azPcShipping"]:checked:not(:disabled)');});
+ if(module)module.attachCheckout(root,currentCustomerUid(),requireLogin,()=>{
+   shippingReady=true;sync();
+   if(!direct)button.disabled=!root.querySelector('input[name="azPcShipping"]:checked:not(:disabled)');
+ });
  else message.textContent='Delivery options could not load. Reload the page and try again.';
+ if(direct){retry.onclick=loadEstimate;loadEstimate();}
  root.querySelector('[data-back-to-quote]').onclick=()=>order.newRequest?location.assign('/cart/'):openOrders(order.orderId,'quote');
  form.onsubmit=async event=>{
-   event.preventDefault();button.disabled=true;
+   event.preventDefault();
+   if(button.disabled)return;
+   busy=true;button.disabled=true;
+   if(direct){button.textContent='Membuka CHIP…';message.textContent='';}
    try{
      const shippingMethod=root.querySelector('input[name="azPcShipping"]:checked')?.value;
      const payload={action:'delivery-details',quoteVersion:order.quoteVersion,shippingMethod,customerPhone:root.querySelector('#azPcCustomerPhone').value.trim()};
@@ -346,21 +402,22 @@ function openDeliveryCheckout(order){
        payload.customerAddress=root.querySelector('#azPcCustomerAddress').value.trim();
        payload.deliveryPin=module.pin(root);
      }else payload.pickupRequestedSlot=root.querySelector('#azTechPickupSlot').value;
-     const headers={...await requireLogin(),'Content-Type':'application/json'};
-     if(root.dataset.pcCustomerOwner!==currentCustomerUid())throw Error('Akaun telah berubah. Buka troli semula.');
      const path=order.newRequest?'/api/pc-shop/orders':'/api/pc-shop/orders/'+encodeURIComponent(order.orderId)+'/decision';
-     const body=order.newRequest?{...payload,intent:'quote',items:order.items.map(item=>({productId:item.productId,qty:item.qty})),
+     const body=order.newRequest?{...payload,intent:'quote',items:requested,
        customerName:payload.checkoutContact.firstName.trim(),customerEmail:payload.checkoutContact.email,
        notes:form.elements.notes.value.trim()}:payload;
-     const response=await fetchWithTimeout(BACKEND+path,{method:'POST',headers,body:JSON.stringify(body)},45000,'Checkout');
-     const result=await response.json();
-     if(!response.ok||!result.ok)throw Error(orderErrorMessage(response,result));
+     if(direct)Object.assign(body,{action:'pay-now',checkoutKey,acceptedTotal:submitTotal});
+     const result=await send(path,body);
+     if(direct&&(!result.order?.directCheckout||!result.order.invoiceNo))throw Error('Checkout CHIP belum tersedia. Troli anda masih disimpan.');
      if(root.dataset.pcCustomerOwner!==currentCustomerUid())return;
      if(order.newRequest)removeSubmittedItems(order.items);
      if(!root.isConnected)return;
-     if(result.order.invoiceNo&&payload.payWithChip)return continueToChip(result.order,root);
+     if(result.order.invoiceNo&&(direct||payload.payWithChip))return await continueToChip(result.order,root);
      await openOrders(result.order.orderId,'order');
-   }catch(error){message.textContent=error.message||'Unable to save details.';button.disabled=false;}
+   }catch(error){
+     if(direct&&error.code==='checkout_total_changed')await loadEstimate();
+     message.textContent=error.message||'Unable to save details.';
+   }finally{busy=false;if(direct)sync();else button.disabled=false;}
  };
 }
 function syncCheckoutShipping(root,items){const ship=root.querySelector('input[name="azPcShipping"]:checked')?.value||'Courier',needs=items.some(x=>x.requiresConfirmation||!Number(x.unitPrice)),subtotal=cartTotals(items),s=root.querySelector('#azPcShippingSummary'),t=root.querySelector('#azPcCheckoutTotal'),addr=root.querySelector('#azPcCustomerAddress'),label=root.querySelector('#azPcAddressLabel'),courier=ship==='Courier';const pickup=ship==='Pickup at AZOBSS';const field=root.querySelector('#azPcAddressField'),pickupBox=root.querySelector('#azTechPickup'),deliveryBox=root.querySelector('#azTechDelivery');if(field)field.hidden=pickup;if(pickupBox)pickupBox.hidden=!pickup;if(deliveryBox)deliveryBox.hidden=!courier;if(addr){addr.required=courier;addr.setAttribute('aria-required',courier?'true':'false');addr.placeholder=ship==='Pickup at AZOBSS'?'Alamat tidak diperlukan untuk pickup':(courier?'Masukkan alamat penghantaran (wajib untuk Courier)':'Alamat jika diperlukan untuk urusan penghantaran')}if(label)label.textContent=courier?'Alamat penghantaran *':'Alamat penghantaran';if(s)s.textContent=ship==='Pickup at AZOBSS'?'PERCUMA':(courier?'Dikira selepas alamat':'Akan diatur dengan AZOBSS');if(t)t.textContent=needs?'Semakan diperlukan':money(subtotal)}
@@ -373,7 +430,7 @@ async function openCheckout(intent='quote',itemsOverride=null){
  const state=await checkBackend(false);
  if(state.ready&&state.capabilities.chipOrderCheckout&&window.AZOBSSTechDelivery){
    const notes=[...new Set(items.map(item=>item.requestNote).filter(Boolean))].join('\n').slice(0,800);
-   return openDeliveryCheckout({newRequest:true,items,notes,confirmedItemTotal:cartTotals(items)});
+   return openDeliveryCheckout({newRequest:true,directCheckout:state.capabilities.directChipCheckout===true,items,notes,confirmedItemTotal:cartTotals(items)});
  }
  const root=modal('Request Quote',checkoutHtml(items));
  root.dataset.pcCustomerOwner=currentCustomerUid();

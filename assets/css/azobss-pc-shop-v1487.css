@@ -85,3 +85,6 @@ body.az-pc-image-modal-open{overflow:hidden!important}
 .az-pc-checkout-summary{background:#102337;border:1px solid #2b435f;border-radius:13px;padding:16px}
 .az-pc-checkout-summary ul{padding-left:18px;overflow-wrap:anywhere}
 @media(max-width:700px){.az-pc-checkout-layout{grid-template-columns:1fr}.az-pc-checkout-summary{grid-row:1}}
+
+.az-checkout-payment{margin:12px 0;padding:12px 14px;background:rgba(0,187,165,.08);border:1px solid rgba(0,187,165,.32);border-radius:10px}
+.az-checkout-payment p{margin:5px 0 0;font-size:.9rem}
