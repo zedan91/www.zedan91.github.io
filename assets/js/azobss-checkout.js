@@ -12,6 +12,31 @@ const price=value=>Number(String(value??'').replace(/[^0-9.]/g,''))||0;
 const owner=()=>String(window.azobssGetCurrentFirebaseUid?.()||'');
 let currentOrderOwner=null,authReady=false;
 let checkedOnlineReturn=false;
+let openingTech=false;
+async function openTechCheckout(){
+ if(openingTech||!window.azobssPcRequestQuote)return;
+ openingTech=true;
+ try{await window.azobssPcRequestQuote();}finally{openingTech=false;}
+}
+async function verifyOnlineReturn(id,uid){
+ const status=document.createElement('p');
+ status.setAttribute('role','status');
+ status.textContent='Sedang mengesahkan bayaran dengan CHIP…';
+ stage.replaceChildren(status);
+ for(let attempt=0;attempt<4&&uid===owner();attempt++){
+  try{
+   const result=await window.AZOBSSBusinessCheckout.request('/api/verify-payment?orderId='+encodeURIComponent(id));
+   if(uid!==owner())return;
+   if(result.paid){
+    window.azobssOpenPcRequests(order,'receipt');
+    return;
+   }
+   if(['cancelled','failed','refunded','expired'].includes(result.status))break;
+  }catch(_){}
+  if(attempt<3)await new Promise(resolve=>setTimeout(resolve,2000));
+ }
+ if(uid===owner())window.azobssOpenPcRequests(order,documentKind);
+}
 function showOrders(){
  if(!owner()){
   currentOrderOwner='';
@@ -22,9 +47,7 @@ function showOrders(){
  const onlineReturnId=params.get('orderId');
  if (!checkedOnlineReturn && params.get('payment') === 'return' && onlineReturnId && window.AZOBSSBusinessCheckout) {
   checkedOnlineReturn=true;
-  window.AZOBSSBusinessCheckout.request('/api/verify-payment?orderId='+encodeURIComponent(onlineReturnId))
-   .then(result=>window.azobssOpenPcRequests(order,result.paid?'receipt':documentKind))
-   .catch(()=>window.azobssOpenPcRequests(order,documentKind));
+  verifyOnlineReturn(onlineReturnId,currentOrderOwner);
   return;
  }
  window.azobssOpenPcRequests(order,documentKind);
@@ -43,12 +66,17 @@ function drawCart(){
   return '<li><span>'+(link?'<a href="'+esc(link)+'">'+title+'</a>':title)+' × '+qty+'</span><strong>'+money(price(item.unitPrice??item.price)*qty)+'</strong></li>';
  }).join('')+'</ul>';
  stage.innerHTML=(tech.length?'<section class="az-checkout-section"><h2>Tech Products</h2>'+list(tech,true)+
-  '<p>Request a quote first. After AZOBSS confirms the items, you can enter your delivery details or choose pickup. Available payment methods appear when your invoice is ready.</p><button type="button" class="az-pc-shop-btn primary" data-checkout-quote>Request Quote</button> <button type="button" class="az-pc-shop-btn" data-checkout-orders>My Requests &amp; Orders</button></section>':'')+
+  '<p>Pilih penghantaran atau ambil sendiri. AZOBSS akan sahkan stok dan jumlah akhir sebelum anda bayar melalui CHIP.</p><button type="button" class="az-pc-shop-btn primary" data-checkout-quote>Teruskan ke Checkout</button> <button type="button" class="az-pc-shop-btn" data-checkout-orders>My Requests &amp; Orders</button></section>':'')+
   (digital.length?'<section class="az-checkout-section"><h2>Software &amp; CAD Tools</h2>'+list(digital,false)+'<div class="az-checkout-digital">'+digital.map((item,index)=>'<button type="button" class="az-pc-shop-btn" data-checkout-digital="'+index+'">Checkout '+esc(item.name||item.productName||'item')+'</button>').join('')+'</div></section>':'')+
   (!tech.length&&!digital.length?'<div><p>Your cart is empty. Open My Requests &amp; Orders for a quote or invoice.</p><button type="button" class="az-pc-shop-btn" data-checkout-orders>My Requests &amp; Orders</button></div>':'');
- stage.querySelector('[data-checkout-quote]')?.addEventListener('click',()=>window.azobssPcRequestQuote());
+ stage.querySelector('[data-checkout-quote]')?.addEventListener('click',openTechCheckout);
  stage.querySelector('[data-checkout-orders]')?.addEventListener('click',()=>window.azobssOpenPcRequests(''));
  stage.querySelectorAll('[data-checkout-digital]').forEach(button=>button.onclick=()=>hub.checkoutDigital(digital[Number(button.dataset.checkoutDigital)]));
+ if(tech.length&&owner()&&params.get('tech')==='1'){
+  params.delete('tech');
+  history.replaceState(null,'',location.pathname+(params.size?'?'+params:''));
+  openTechCheckout();
+ }
 }
 window.addEventListener('azobss:auth-state-ready',()=>{authReady=true;drawCart();});
 for(const name of ['azobss-pc-list-updated','azobss-shop-cart-updated','azobss:checkout-account-change','storage'])window.addEventListener(name,drawCart);

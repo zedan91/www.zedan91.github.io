@@ -57,6 +57,7 @@ function goCart(){
 function productLink(p,isTech){
  const id=isTech?techId(p):String(p.productId||p.id||p.sku||'');
  if(!id)return '';
+ if(isTech&&id.startsWith('ITPART-'))return '/Tempah-Servis-IT/#laptopParts';
  if(isTech)return window.AZOBSSPcModel?.productUrl(p)||'/PC-Build/?section=all&model='+encodeURIComponent(id);
  const route=/cad/i.test(p.source||p.category||'')?'/CAD-Tools-&-Resources/':'/Software-Tools/';
  return route+'?p='+encodeURIComponent(id);
@@ -142,7 +143,7 @@ function renderCart(digital,tech){
  const techSubtotal=tech.reduce((sum,p)=>sum+techPrice(p)*quantity(p),0);
  el.innerHTML=(tech.length?'<section class="az-cart-section"><h2>Tech Products</h2><ul class="az-cart-rows">'+
    tech.map(p=>cartRow(p,true)).join('')+'</ul><div class="az-cart-summary"><p>Reference subtotal <strong>'+money(techSubtotal)+'</strong></p>'+
-   '<small>Stock, final price and delivery are confirmed in your quote.</small><button type="button" class="az-cart-checkout" data-tech-request>Request Quote</button></div></section>':'')+
+   '<small>Pilih cara penerimaan dan semak jumlah akhir sebelum bayar melalui CHIP.</small><button type="button" class="az-cart-checkout" data-tech-request>Checkout</button></div></section>':'')+
   (digital.length?'<section class="az-cart-section"><h2>Software &amp; CAD Tools</h2><ul class="az-cart-rows">'+
    digital.map(p=>cartRow(p,false)).join('')+'</ul><div class="az-cart-summary"><p>Digital subtotal <strong>'+money(digitalTotal)+'</strong></p>'+
    '<small>Checkout is available for each digital item.</small></div></section>':'')+
@@ -162,7 +163,7 @@ function update(){
  renderCart(digital,tech);renderPreview(digital,tech);
 }
 function goRequests(id='',kind=''){close();if(id&&kind==='invoice'&&!/^\/checkout\/?$/i.test(location.pathname)){location.href='/checkout/?order='+encodeURIComponent(id)+'&document=invoice';return;}const menu=document.querySelector('#userMenu');if(menu){menu.classList.remove('is-open');menu.setAttribute('aria-expanded','false');}if(/^\/(PC-Build|Upgrade-Parts|cart|checkout)\//i.test(location.pathname)&&window.azobssOpenPcRequests)window.azobssOpenPcRequests(id,kind);else location.href='/PC-Build/?requests=1'+(id?'&order='+encodeURIComponent(id)+(kind?'&document='+encodeURIComponent(kind):''):'');}
-function techCheckout(){close();if(window.azobssPcRequestQuote)window.azobssPcRequestQuote();else location.href='/cart/?quote=1';}
+function techCheckout(){close();if(location.pathname==='/checkout/'&&window.azobssPcRequestQuote)window.azobssPcRequestQuote();else location.href='/checkout/?tech=1';}
 async function checkoutDigital(key){const item=readDigital().find(p=>itemKey(p)===key);if(!item)return;if(typeof window.azobssOpenPremiumPay==='function'){close();window.azobssOpenPremiumPay({...item,id:item.productId||item.id||item.sku||'',productId:item.productId||item.id||item.sku||'',sku:item.sku||item.productId||item.id||'',name:item.name||item.productName||'Cart item',productName:item.productName||item.name||'Cart item',qty:1,downloadLink:item.downloadLink||item.secureDownloadLink||item.premiumDownloadFileLink||'',secureDownloadLink:item.secureDownloadLink||item.downloadLink||item.premiumDownloadFileLink||'',premiumDownloadFileLink:item.premiumDownloadFileLink||item.secureDownloadLink||item.downloadLink||'',cartItems:[item],isCartCheckout:true});return;}const target=/cad/i.test(item.source||'')?'/CAD-Tools-&-Resources/':'/Software-Tools/';location.href=target+'?cartItem='+encodeURIComponent(key);}
 async function openNotice(id){const n=notices.find(p=>p.id===id);if(!n)return;const token=generation;try{const r=await fetch(API+'/api/pc-shop/notifications/read',{method:'POST',headers:{...await headers(),'Content-Type':'application/json'},body:JSON.stringify({items:[{id:n.id,version:n.version}]}),signal:AbortSignal.timeout(8000)}),d=await r.json();if(token!==generation)return;if(r.ok&&d.acknowledged?.includes(n.id)){if(!n.readAtMs)unread=Math.max(0,unread-1);n.readAtMs=Date.now();update();}}catch{}if(token===generation)goRequests(n.orderId,n.kind==='tracking'?'order':n.kind);}
 function handlePanel(e){const b=e.target.closest('button');if(!b)return;if(b.matches('[data-hub-close]'))return close();if(b.matches('[data-hub-requests]'))return goRequests();if(b.matches('[data-tech-request]'))return techCheckout();if(b.dataset.digitalCheckout)return checkoutDigital(b.dataset.digitalCheckout);if(b.dataset.digitalRemove)return saveDigital(readDigital().filter(p=>itemKey(p)!==b.dataset.digitalRemove));if(b.dataset.techRemove)return saveTech(readTech().filter(p=>String(p.productId||p.id)!==b.dataset.techRemove));if(b.dataset.techQty){const items=readTech(),p=items.find(p=>String(p.productId||p.id)===b.dataset.techQty);if(p)p.qty=Math.max(1,Math.min(20,(Number(p.qty)||1)+Number(b.dataset.delta)));saveTech(items);

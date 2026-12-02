@@ -17508,6 +17508,7 @@ async function azStartInvoiceToyyibPayment(order, req, returnUrl) {
 
 async function azCreatePcInvoiceCheckout(data, req, identity, pcOrderId) {
   const { validOrderId, documentState } = require('./lib/azobss-pc-documents-v1541');
+  const { isChipCheckout } = require('./lib/azobss-pc-requests-v1530');
   const provider = String(data.provider || '');
   const db = getAzobssBackendDb();
   if (!db) throw azBusinessPaymentError('Invoice storage unavailable.', 503);
@@ -17519,19 +17520,30 @@ async function azCreatePcInvoiceCheckout(data, req, identity, pcOrderId) {
   try {
     const row = (await db.collection('pcShopOrders').doc(pcOrderId).get()).data();
     if (!row || row.uid !== identity.uid) throw azBusinessPaymentError('Invoice not found.', 404);
-    if (!documentState(row).canPay) throw azBusinessPaymentError('This invoice cannot be paid online.', 409);
+    const chipOnly = isChipCheckout(row);
+    if (chipOnly && provider !== 'chip') throw azBusinessPaymentError('Pesanan ini dibayar melalui CHIP.', 409);
+    const invoice = documentState(row);
+    if (!invoice.canPay) throw azBusinessPaymentError('This invoice cannot be paid online.', 409);
     const amountSen = Math.round(Number(row.confirmedTotal) * 100);
     if (!Number.isSafeInteger(amountSen) || amountSen <= 0) throw azBusinessPaymentError('Invalid invoice amount.', 409);
     const version = Number(row.invoiceVersion || 1);
-    const reusable = (await azLoadRecentAutomaticOrdersForFingerprint(250)).find(order =>
+    let previousAttempts;
+    if (chipOnly) {
+      const attempts = await db.collection('premiumOrders').where('pcOrderId','==',pcOrderId).limit(50).get();
+      previousAttempts = attempts.docs.map(snapshot => snapshot.data());
+    } else {
+      previousAttempts = await azLoadRecentAutomaticOrdersForFingerprint(250);
+    }
+    const reusable = previousAttempts.find(order =>
       order.pcOrderId === pcOrderId && order.pcInvoiceVersion === version && order.paymentMethod === provider
       && order.amountSen === amountSen && order.status === 'pending' && order.paymentUrl
-      && Date.now() - azAutomaticCheckoutCreatedMs(order) < 30 * 60 * 1000);
+      && (chipOnly || Date.now() - azAutomaticCheckoutCreatedMs(order) < 30 * 60 * 1000));
     if (reusable) return { provider, paymentUrl: reusable.paymentUrl };
     const orderId = makeId('pcpay');
     const draft = upsertPremiumOrder({
       orderId, amountSen, amount: azAdjustedMoneyText(amountSen / 100), status:'creating', paymentMethod:provider,
       pcOrderId, pcInvoiceNo:row.invoiceNo, pcInvoiceVersion:version, source:'pc-invoice-payment',
+      ...(chipOnly?{chipDue:Math.floor(invoice.invoiceExpiresAtMs/1000)}:{}),
       productId:'pc-invoice-payment', productName:'AZOBSS Invoice ' + row.invoiceNo,
       buyerEmail: cleanPremiumText(row.customerEmail || identity.authEmail || identity.email || '', 180),
       user:{ uid: identity.uid, username: cleanPremiumText(row.customerName || identity.username, 120), phone: row.customerPhone || '' },

@@ -220,12 +220,13 @@
     if(!d)return '';
     if(d.pickupLocation){
       const state=order.status==='completed'?'Selesai':['cancelled','refunded'].includes(order.status)?'Dibatalkan':order.fulfillmentStatus==='ready-for-pickup'?'Sedia diambil':order.paymentStatus==='paid'?'Sedang disediakan':'Menunggu pengesahan';
-      return '<div class="az-pc-shop-note"><strong>Ambil Sendiri · PERCUMA</strong><p>'+state+'</p>'+
+      return '<div class="az-pc-shop-note"><strong>Ambil Sendiri · PERCUMA</strong><p>'+esc(order.fulfillmentMessage||state)+'</p>'+
         (d.pickupConfirmedSlot?'<p>Waktu disahkan: '+esc(d.pickupConfirmedSlot.replace('T',' '))+' (MYT)</p>':d.pickupRequestedSlot?'<p>Waktu dicadangkan: '+esc(d.pickupRequestedSlot.replace('T',' '))+' (MYT) · Menunggu pengesahan</p>':'')+locationCard(d.pickupLocation)+'</div>';
     }
     return '<div class="az-pc-shop-note"><strong>Penghantaran ke Alamat</strong><p>'+esc(d.address)+'</p>'+
       (d.state==='confirmed'?'<p>Caj penghantaran '+(d.charge===0?'PERCUMA':money(d.charge))+
         (d.subsidy>0?' · Penjimatan '+money(d.subsidy):'')+(d.km!=null?' · '+esc(Math.round(d.km*10)/10)+' km perjalanan':'')+'</p>':'<p>Caj penghantaran sedang disemak.</p>')+
+      (order.fulfillmentMessage?'<p>'+esc(order.fulfillmentMessage)+'</p>':'')+
       (d.carrierStatus?'<p>Status Lalamove '+esc(d.carrierStatus)+'</p>':'')+
       (d.trackingUrl?'<a class="az-pc-shop-btn" href="'+esc(d.trackingUrl)+'" target="_blank" rel="noopener noreferrer">Jejak penghantaran</a>':'')+'</div>';
   }

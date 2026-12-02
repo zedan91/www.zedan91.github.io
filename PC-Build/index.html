@@ -165,7 +165,7 @@ a{color:inherit}.wrap{width:min(1220px,calc(100% - 28px));margin:auto}
 <link rel="stylesheet" href="/assets/css/azobss-pc-hub-v1526.css?v=1578">
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1575"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1655"></script>
 <style>
 .az-tech-whatsapp-fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#168447;border:1px solid #67e4a0;box-shadow:0 7px 24px #0006;z-index:2147481100}
 .az-tech-whatsapp-fab{color:#fff}
@@ -520,20 +520,20 @@ window.addEventListener('azobss:source-prices-change',()=>schedulePcRender(false
 try{let lastAdmin=isAdminViewer();syncRetailerStoreAccess();new MutationObserver(()=>{const now=isAdminViewer();syncRetailerStoreAccess();if(now!==lastAdmin){lastAdmin=now;window.dispatchEvent(new Event('azobss:pc-admin-view-change'));schedulePcRender(false);renderCustomBuilder()}}).observe(document.body,{attributes:true,attributeFilter:['class','data-role']});window.addEventListener('storage',()=>{syncRetailerStoreAccess();schedulePcRender(false)});setTimeout(syncRetailerStoreAccess,250);setTimeout(syncRetailerStoreAccess,1200)}catch(_e){}
 
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1654" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1655" type="module"></script>
 <script defer src="/assets/js/azobss-pc-image-editor-v1508.js?v=1509"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-storefront-v1512.css?v=1599">
 <link rel="stylesheet" href="/assets/css/azobss-source-prices-v1520.css?v=1546">
 <script defer src="/assets/js/azobss-source-prices-v1520.js?v=1564"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-share.css?v=1599">
 <script src="/assets/js/azobss-pc-share.js?v=1599"></script>
-<script defer src="/assets/js/azobss-pc-storefront-v1512.js?v=1653"></script>
+<script defer src="/assets/js/azobss-pc-storefront-v1512.js?v=1655"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-documents-v1541.css?v=1562">
-<script defer src="/assets/js/azobss-business-checkout.js?v=1615"></script>
-<script defer src="/assets/js/azobss-pc-documents-v1541.js?v=1609"></script>
+<script defer src="/assets/js/azobss-business-checkout.js?v=1655"></script>
+<script defer src="/assets/js/azobss-pc-documents-v1541.js?v=1655"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
-<script defer src="/assets/js/azobss-tech-delivery.js?v=1563"></script>
-<script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1653"></script>
+<script defer src="/assets/js/azobss-tech-delivery.js?v=1655"></script>
+<script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1655"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
 <a class="az-tech-whatsapp-fab" href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer" aria-label="Hubungi AZOBSS di WhatsApp"><img src="/assets/images/whatsapp-bootstrap.svg" alt="" width="26" height="26"></a>

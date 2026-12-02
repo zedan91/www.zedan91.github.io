@@ -143,6 +143,14 @@
     }));
   }
 
+  async function payInvoice(order, getAuth, method = 'chip') {
+    const response = await request('/api/pc-shop/orders/' + encodeURIComponent(order.orderId) + '/online-payment', {
+      method:'POST', headers:{ ...await getAuth(), 'Content-Type':'application/json' },
+      body:JSON.stringify({ provider:method === 'bank' ? 'toyyibpay' : method })
+    });
+    redirect(response.paymentUrl, method);
+  }
+
   async function mountInvoice(container, order, getAuth) {
     if (!container) return;
     const status = make('p', 'Loading payment methods…');
@@ -151,8 +159,8 @@
     try {
       const settings = await options();
       if (!container.isConnected) return;
-      const methods = available(settings);
-      status.textContent = methods.length ? '' : 'No payment methods are currently available.';
+      const methods = order.chipOnly ? (settings.chip ? ['chip'] : []) : available(settings);
+      status.textContent = methods.length ? '' : (order.chipOnly ? 'CHIP belum tersedia. Cuba semula sebentar lagi.' : 'No payment methods are currently available.');
       for (const method of methods) {
         if (method === 'bank-transfer') {
           const panel = make('details');
@@ -163,18 +171,14 @@
           container.append(panel);
           continue;
         }
-        const button = make('button', method === 'chip' ? providers[method] : 'Pay with ' + providers[method]);
+        const button = make('button', method === 'chip' ? (order.chipOnly?'Bayar dengan CHIP':providers[method]) : 'Pay with ' + providers[method]);
         button.type = 'button';
         button.className = 'az-pc-shop-btn' + (method === 'chip' ? ' primary' : '');
         button.addEventListener('click', async () => {
           button.disabled = true;
           status.textContent = 'Preparing payment…';
           try {
-            const response = await request('/api/pc-shop/orders/' + encodeURIComponent(order.orderId) + '/online-payment', {
-              method:'POST', headers:{ ...await getAuth(), 'Content-Type':'application/json' },
-              body:JSON.stringify({ provider:method === 'bank' ? 'toyyibpay' : method })
-            });
-            redirect(response.paymentUrl, method);
+            await payInvoice(order, getAuth, method);
           } catch (error) {
             status.textContent = error.message;
             button.disabled = false;
@@ -230,7 +234,7 @@
     dialog.showModal();
   }
 
-  global.AZOBSSBusinessCheckout = { API, request, options, available, providers, redirect, showBank, digitalBankRequest, mountInvoice, choose, cancelReturn };
+  global.AZOBSSBusinessCheckout = { API, request, options, available, providers, redirect, showBank, digitalBankRequest, payInvoice, mountInvoice, choose, cancelReturn };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cancelReturn, {once:true});
   else cancelReturn();
 })(window);

@@ -9,17 +9,24 @@ function fixture(){
  write('PC-Build/pc-shop-products-v1487.json',{products:[{id:'fixture-hardware',type:'hardware',name:'Trusted Fixture RAM',category:'RAM',snapshotPrice:100,snapshotPriceClear:true,snapshotCheckedAt:new Date().toISOString(),sourceVerified:true,specVerified:true,mediaVerified:true,specs:['DDR5 16GB'],sourceName:'Fixture Supplier'}]});
  write('PC-Build/pc-build-data.json',{builds:[]});write('PC-Build/catalog/v1496/sources.json',{sources:[]});
  write('Upgrade-Parts/catalog-v1518.json',{date:new Date().toISOString().slice(0,10),products:[]});
+ write('Tempah-Servis-IT/laptop-parts.json',{products:[{id:'known-adapter',name:'Trusted fixture adapter',category:'Adapter',price:120}]});
  const clone=x=>x===undefined?undefined:structuredClone(x);
  const collection=name=>({filters:[],doc(id){return {key:name+'/'+id,async get(){const x=saved.get(this.key);return {exists:x!==undefined,data:()=>clone(x)};},async set(v,o={}){saved.set(this.key,o.merge?{...saved.get(this.key),...clone(v)}:clone(v));},async delete(){saved.delete(this.key);}};},where(k,_op,v){this.filters.push([k,v]);return this;},orderBy(){return this;},limit(){return this;},async get(){return {forEach:fn=>{for(const [key,value] of saved)if(key.startsWith(name+'/')&&this.filters.every(([k,v])=>value[k]===v))fn({id:key.split('/')[1],data:()=>clone(value)});}};}});
  const db={collection,runTransaction(fn){const work=chain.then(async()=>{const writes=[];const value=await fn({get:r=>r.get(),set:(r,v,o)=>writes.push([r,v,o])});for(const [r,v,o] of writes)await r.set(v,o);return value;});chain=work.catch(()=>{});return work;}};
  const runtime=createPcShopRuntime({rootDir:dir,deliveryProvider,getDb:()=>db,getUserIdentity:async req=>Object.hasOwn(req,'identity')?req.identity:{uid:'customer-1',username:'Fixture Customer',email:'fixture@example.invalid'},getAdminIdentity:async req=>req.admin?{isAdmin:true}:null,readBody:async req=>req.body,send:(res,status,body)=>Object.assign(res,{status,body:JSON.parse(body)}),pcBuildFetch:async url=>{fetches.push(url);throw Error('Supplier network not permitted in fixture');}});
  const call=async(method,pathname,body={},extra={})=>{const res={};await runtime.handle({method,body,...extra},res,{pathname});return res;};
- const create=(extra={})=>call('POST','/api/pc-shop/orders',{items:[{productId:'fixture-hardware',qty:2}],shippingMethod:'Pickup at AZOBSS',customerName:'Fixture Customer',customerPhone:'0100000000',...extra});
+ const createCurrent=(extra={})=>call('POST','/api/pc-shop/orders',{items:[{productId:'fixture-hardware',qty:2}],shippingMethod:'Pickup at AZOBSS',customerName:'Fixture Customer',customerPhone:'0100000000',...extra});
+ const create=async(extra={})=>{
+  const response=await createCurrent(extra);
+  // The v1530 and v1541 regression cases exercise orders saved under the previous workflow.
+  if(response.status===201)saved.get('pcShopOrders/'+response.body.order.orderId).workflowVersion=1530;
+  return response;
+ };
  const patch=(id,body)=>call('PATCH','/api/admin/pc-shop/orders/'+id,body,{admin:true});
  const decision=(id,body,extra={})=>call('POST','/api/pc-shop/orders/'+id+'/decision',body,extra);
  const row=id=>clone(saved.get('pcShopOrders/'+id));
  const publish=id=>patch(id,{publishQuote:true,stockConfirmed:true,shippingConfirmed:true,confirmedItemTotal:300,shippingCharge:0});
- return {saved,fetches,call,create,patch,decision,row,publish,close(){assert.ok(path.resolve(dir).startsWith(path.resolve(os.tmpdir())+path.sep));assert.ok(path.basename(dir).startsWith('azobss-requests-1530-'));fs.rmSync(dir,{recursive:true,force:true});}};
+ return {saved,fetches,call,create,createCurrent,patch,decision,row,publish,recordPayment:runtime.recordOnlineInvoicePayment,close(){assert.ok(path.resolve(dir).startsWith(path.resolve(os.tmpdir())+path.sep));assert.ok(path.basename(dir).startsWith('azobss-requests-1530-'));fs.rmSync(dir,{recursive:true,force:true});}};
 }
 test('even a forged checkout is saved as an unpaid request with trusted models, quantities and no supplier network call',async()=>{
  const f=fixture();try{const r=await f.create({intent:'checkout',stockConfirmed:true,priceConfirmed:true,customerApproval:'accepted',paymentStatus:'paid',invoiceNo:'FAKE',items:[{productId:'fixture-hardware',qty:2,name:'FORGED',unitPrice:1,unitCost:1}]});assert.equal(r.status,201);const o=r.body.order;assert.equal(o.intent,'quote');assert.equal(o.requestOnly,true);assert.equal(o.status,'quote-requested');assert.equal(o.invoiceNo,'');assert.equal(o.paymentStatus,'not-ready');assert.equal(o.stockConfirmed,false);assert.equal(o.priceConfirmed,false);assert.equal(o.items[0].name,'Trusted Fixture RAM');assert.equal(o.items[0].qty,2);assert.ok(o.referenceSubtotal>2);assert.equal(o.items[0].unitCost,undefined);assert.deepEqual(o.items[0].specs,['DDR5 16GB']);assert.equal([...f.saved.keys()].filter(k=>k.startsWith('purchaseLogs/')).length,0);assert.deepEqual(f.fetches,[]);}finally{f.close();}
@@ -235,5 +242,75 @@ test('fixed rates use server settings and block a motor when a known parcel need
   const pickup=(await f.decision(id,{action:'delivery-details',quoteVersion:motor.quoteVersion,shippingMethod:'Pickup at AZOBSS',customerPhone:'0123456789',pickupRequestedSlot:'2026-12-12T14:30'})).body.order;
   assert.equal(pickup.confirmedTotal,300);
   assert.equal(pickup.delivery.charge,0);
+ }finally{f.close();}
+});
+test('CHIP checkout issues one invoice after one stock review and sends pickup notice only when ready',async()=>{
+ const f=fixture();
+ try{
+  const creation=await f.createCurrent({checkoutContact:{firstName:'Nur',email:'buyer@example.invalid'}});
+  assert.equal(creation.status,201,JSON.stringify(creation.body));
+  const id=creation.body.order.orderId;
+  assert.equal(creation.body.order.chipOnly,true);
+  assert.equal(creation.body.order.canPay,false);
+  const published=(await f.publish(id)).body.order;
+  const pay={action:'accept-pay',quoteVersion:published.quoteVersion,acceptedTotal:300};
+  assert.equal((await f.decision(id,pay,{identity:{uid:'other'}})).status,404);
+  assert.equal((await f.decision(id,{...pay,acceptedTotal:1})).body.error,'checkout_total_changed');
+  assert.equal(f.row(id).invoiceNo,'');
+  const [first,retry]=await Promise.all([f.decision(id,pay),f.decision(id,pay)]);
+  assert.equal(first.status,200,JSON.stringify(first.body));
+  const invoice=first.body.order;
+  assert.equal(retry.body.order.invoiceNo,invoice.invoiceNo);
+  assert.equal(invoice.invoiceExpiresAtMs,published.quoteExpiresAtMs);
+  assert.equal(invoice.stockCheckedAtMs,published.stockCheckedAtMs);
+  assert.equal(invoice.paymentMethod,'chip');
+  assert.equal(invoice.canPay,true);
+  assert.equal((await f.patch(id,{paymentStatus:'paid'})).body.error,'chip_verification_required');
+  assert.equal((await f.call('POST','/api/pc-shop/orders/'+id+'/payment-report',{reference:'FAKE'})).body.error,'chip_only');
+  assert.equal((await f.patch(id,{fulfillmentStatus:'ready-for-pickup'})).body.error,'payment_required');
+  const payment={pcOrderId:id,pcInvoiceNo:invoice.invoiceNo,pcInvoiceVersion:invoice.invoiceVersion,
+    user:{uid:'customer-1'},amountSen:30000,orderId:'fixture-payment'};
+  assert.ok((await f.recordPayment({...payment,amountSen:1},'chip','CHIP-REF')).issue);
+  assert.equal(f.row(id).receiptNo,'');
+  const paid=await f.recordPayment(payment,'chip','CHIP-REF');
+  const repeated=await f.recordPayment(payment,'chip','CHIP-REF');
+  assert.equal(repeated.row.receiptNo,paid.row.receiptNo);
+  assert.match((await f.call('GET','/api/pc-shop/notifications')).body.items[0].body,/Kami akan maklumkan/);
+  await f.patch(id,{fulfillmentStatus:'ready-for-pickup'});
+  const notice=(await f.call('GET','/api/pc-shop/notifications')).body.items[0];
+  assert.equal(notice.kind,'tracking');
+  assert.equal(notice.title,'Pesanan sedia diambil');
+  assert.match(notice.body,/telah tiba dan kini sedia diambil di kedai AZOBSS/);
+ }finally{f.close();}
+});
+
+test('parts use trusted variant pricing and the courier estimate stays separate from dispatch time',async()=>{
+ const f=fixture();
+ try{
+  const create=await f.createCurrent({shippingMethod:'Courier',customerAddress:'16 Jalan Fixtur',
+    checkoutContact:{firstName:'Nur',email:'buyer@example.invalid',city:'Gombak',state:'Selangor',postcode:'68100'},
+    items:[{productId:'ITPART-known-adapter',qty:2,name:'forged name',unitPrice:1}]});
+  assert.equal(create.status,201,JSON.stringify(create.body));
+  const id=create.body.order.orderId;
+  assert.equal(create.body.order.items[0].name,'Trusted fixture adapter');
+  assert.equal(create.body.order.referenceSubtotal,240);
+  const input={publishQuote:true,stockConfirmed:true,confirmedItemTotal:240,deliveryVehicle:'car',
+    dispatchBusinessDays:'2-4',courierBusinessDays:'1–3'};
+  assert.equal((await f.patch(id,{...input,courierBusinessDays:'9–2'})).body.error,'invalid_delivery_estimate');
+  const quote=(await f.patch(id,input)).body.order;
+  assert.equal(quote.confirmedTotal,265);
+  const pay={action:'accept-pay',quoteVersion:quote.quoteVersion,acceptedTotal:265};
+  assert.equal((await f.decision(id,{...pay,quoteVersion:quote.quoteVersion-1})).body.error,'quote_changed');
+  const invoice=(await f.decision(id,pay)).body.order;
+  assert.ok(invoice.invoiceNo);
+  await f.recordPayment({pcOrderId:id,pcInvoiceNo:invoice.invoiceNo,pcInvoiceVersion:invoice.invoiceVersion,
+    user:{uid:'customer-1'},amountSen:26500,orderId:'courier-payment'},'chip','CHIP-REF');
+  const paid=(await f.call('GET','/api/pc-shop/orders/'+id)).body.order;
+  assert.match(paid.fulfillmentMessage,/2–4 hari bekerja selepas bayaran disahkan/);
+  assert.match(paid.fulfillmentMessage,/1–3 hari bekerja selepas diserahkan kepada kurier/);
+  await f.patch(id,{fulfillmentStatus:'shipped',courier:'Fixture Courier',trackingNumber:'TRACK-123'});
+  const shipment=(await f.call('GET','/api/pc-shop/notifications')).body.items[0];
+  assert.match(shipment.body,/diserahkan kepada Fixture Courier/);
+  assert.match(shipment.body,/1–3 hari bekerja/);
  }finally{f.close();}
 });
