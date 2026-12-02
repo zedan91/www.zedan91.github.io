@@ -1,66 +1,332 @@
-(()=>{'use strict';
-const root=document.getElementById('laptopParts');if(!root)return;
-const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>'RM'+Number(n).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
-let rows=[],page=1,list=[];const size=12,storage='azobss-service-parts-list-v1';
-const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,''),priced=p=>Number.isFinite(p.price)&&p.price>0;
-const brands=p=>['ACER','ASUS','DELL','HP','LENOVO','MSI','APPLE','HUAWEI','SAMSUNG','TOSHIBA','SONY','MICROSOFT','FUJITSU','AVITA','LG','RAZER','HONOR','MEDION','SCHENKER','TONGFANG','PACKARD BELL','GATEWAY','DYNABOOK'].filter(b=>new RegExp('\\b'+b+'\\b','i').test(p.name+' '+p.laptopModels.join(' ')+' '+(/Alienware/i.test(p.laptopModels.join(' '))?'DELL':'')));
-function detail(p){
- const heading=p.deviceScope==='accessory'?'Peranti rujukan':'Model laptop rujukan';
- const empty=p.deviceScope==='accessory'?'Ini aksesori peranti, bukan padanan laptop tertentu.':'Model khusus belum dapat disahkan. Hantar gambar label laptop serta nombor panel / part number asal kepada AZOBSS untuk semakan.';
- const fit=p.category==='Skrin'?'Sahkan nombor panel, pin/connector, kedudukan kabel, resolusi, refresh rate, touch dan mounting.':p.category==='Bateri'?'Sahkan kod bateri, voltan, bentuk dan connector.':p.category==='Adapter'?'Sahkan voltan, watt, connector dan polariti.':'Sahkan model penuh, part number, layout, mounting dan connector.';
- return '<div class="part-spec-content">'+(p.specs.length?'<dl>'+p.specs.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>':'')+'<h4>'+heading+'</h4>'+(p.laptopModels.length?'<ul>'+p.laptopModels.map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul>':'<p>'+empty+'</p>')+'<p class="parts-note">'+fit+(p.category==='Skrin'?' Model di atas ialah rujukan katalog pembekal bagi panel atau alternatif yang sepadan. Model laptop yang sama boleh mempunyai beberapa pilihan skrin; connector, Hz dan pemasangan mesti disahkan.':'')+(p.specReview?' '+esc(p.specReview):'')+'</p></div>';
-}
-function draw(){
- const q=key($('partsSearch').value),cat=$('partsCategory').value,brand=$('partsBrand').value,scoped=rows.filter(p=>!cat||p.category===cat),available=[...new Set(scoped.flatMap(brands))].sort();if(scoped.some(p=>!brands(p).length))available.push('Perlu semak model');
- $('partsBrand').innerHTML='<option value="">Semua jenama laptop</option>'+available.map(b=>'<option>'+b+'</option>').join('');$('partsBrand').value=available.includes(brand)?brand:'';
- const matches=scoped.filter(p=>(!q||key(p.name+' '+p.laptopModels.join(' ')+' '+(/Alienware/i.test(p.laptopModels.join(' '))?'DELL':'')+' '+p.specs.flat().join(' ')).includes(q))&&(!$('partsBrand').value||($('partsBrand').value==='Perlu semak model'?!brands(p).length:brands(p).includes($('partsBrand').value))));const pages=Math.max(1,Math.ceil(matches.length/size));page=Math.min(page,pages);
- $('partsCount').textContent=matches.length+' pilihan · '+rows.length+' varian katalog';
- $('partsGrid').innerHTML=matches.slice((page-1)*size,page*size).map(p=>`<article class="part-card"><div class="part-photo"><img loading="lazy" src="${esc(p.image)}" alt="${esc(p.name)}"></div><div class="part-copy"><small>${esc(p.category)}</small><h3>${esc(p.name.replace(/^REPLACEMENT\s*(?:LAPTOP\/?NOTEBOOK)?\s*/i,''))}</h3><strong class="part-price">${priced(p)?money(p.price):'Harga perlu disahkan'}</strong><small>Alat ganti sahaja · pemasangan berasingan</small><button class="btn secondary" type="button" data-spec-part="${esc(p.id)}">Spesifikasi & laptop yang sesuai</button><button class="btn primary" type="button" data-add-part="${esc(p.id)}">＋ Add to Cart</button></div></article>`).join('')||'<div class="parts-empty"><h3>Belum ada padanan</h3><p>Berikan model laptop atau gambar part number supaya kami boleh semak.</p><a class="btn secondary" target="_blank" rel="noopener noreferrer" href="https://wa.me/601135600723?text='+encodeURIComponent('Salam AZOBSS, saya ingin semak '+(cat||'alat ganti laptop')+'. Saya akan berikan model laptop dan gambar part number.')+'">Tanya '+esc(cat||'alat ganti laptop')+' ↗</a></div>';
- const start=Math.floor((page-1)/10)*10+1,end=Math.min(start+9,pages);
- $('partsPage').innerHTML=Array.from({length:end-start+1},(_,i)=>{const n=start+i;return '<button type="button" class="btn secondary" data-parts-page="'+n+'" aria-label="Halaman '+n+'"'+(n===page?' aria-current="page"':'')+'>'+n+'</button>';}).join('');
- $('partsFirst').disabled=$('partsPrev').disabled=page===1;$('partsLast').disabled=$('partsNext').disabled=page===pages;$('partsLast').dataset.partsPage=pages;
- $('partsPageStatus').textContent='Halaman '+page+' daripada '+pages;
-}
- function save(updateRows=true){try{localStorage.setItem(storage,JSON.stringify(list));}catch{}renderList(updateRows);}
-function renderList(updateRows=true){
- const chosen=list.map(l=>({p:rows.find(p=>p.id===l.id),qty:l.qty})).filter(l=>l.p);let total=0,unknown=false;$('partsList').dataset.hasItems=String(chosen.length>0);
- $('partsListCount').textContent=chosen.reduce((n,l)=>n+l.qty,0);const markup=chosen.map(({p,qty})=>{if(priced(p))total+=p.price*qty;else unknown=true;return `<div class="part-list-row"><img src="${esc(p.image)}" alt=""><div><strong>${esc(p.name)}</strong><small>${priced(p)?money(p.price)+' / unit':'Harga belum disahkan'}</small></div><label>Kuantiti<input type="number" min="1" max="99" value="${qty}" data-part-qty="${esc(p.id)}" aria-label="Kuantiti ${esc(p.name)}"></label><b data-line-total="${esc(p.id)}">${priced(p)?money(p.price*qty):'Semak harga'}</b><button type="button" class="btn secondary" data-remove-part="${esc(p.id)}" aria-label="Buang ${esc(p.name)}">×</button></div>`;}).join('')||'<p>Belum ada barang dipilih. Tekan Add to Cart pada barang yang anda mahu.</p>';
- if(updateRows)$('partsListRows').innerHTML=markup;else document.querySelectorAll('[data-line-total]').forEach(el=>{const l=chosen.find(l=>l.p.id===el.dataset.lineTotal);if(l)el.textContent=priced(l.p)?money(l.p.price*l.qty):'Semak harga';});
- $('partsListTotal').textContent=money(total)+(unknown?' + item belum berharga':'');$('partsListContact').hidden=!chosen.length;
- $('partsListCheckout').hidden=!chosen.length;
- const text=['Salam AZOBSS, saya ingin semak senarai alat ganti ini:',...chosen.map(({p,qty})=>`${p.name} × ${qty} — ${priced(p)?money(p.price*qty):'semak harga'}`),'Jumlah alat ganti: '+money(total)+(unknown?' + item belum berharga':''),'Model laptop / part number: '+($('partsLaptop').value.trim()||'Saya akan berikan gambar label'),'Keperluan: '+$('partsNeed').value,'Mohon sahkan stok, keserasian dan kos pemasangan/penghantaran sebelum bayaran.'].join('\n');$('partsListContact').href='https://wa.me/601135600723?text='+encodeURIComponent(text);
-}
- $('partsListCheckout').onclick=()=>{
-  const hub=window.AZOBSSCustomerHub1538;
-  const chosen=list.flatMap(line=>{const part=rows.find(row=>row.id===line.id);return part?[{part,qty:line.qty}]:[];});
-  const status=$('partsListStatus');
-  if(!hub||!chosen.length)return;
-  if(chosen.some(({qty})=>qty>20)){status.textContent='Kuantiti maksimum ialah 20 unit bagi setiap model.';return;}
-  const cart=new Map(hub.readTech().map(item=>[String(item.productId),item]));
-  const requestNote='Alat ganti · '+$('partsNeed').value+($('partsLaptop').value.trim()?' · Model / part number: '+$('partsLaptop').value.trim():'');
-  for(const {part,qty} of chosen){
-   const productId='ITPART-'+part.id;
-   cart.set(productId,{productId,name:part.name,qty,unitPrice:priced(part)?part.price:0,image:part.image,
-    category:part.category,itemType:'service-part',priceStatus:'snapshot',requiresConfirmation:true,requestNote});
+(() => {
+  'use strict';
+
+  const get = id => document.getElementById(id);
+  const store = get('laptopParts');
+  const hub = window.AZOBSSCustomerHub1538;
+  if (!store || !hub) return;
+
+  const cartDialog = get('partsList');
+  const specDialog = get('partsSpecDialog');
+  const legacyKey = 'azobss-service-parts-list-v1';
+  const perPage = 12;
+  const maxQuantity = 20;
+  const maxOrderItems = 24;
+  const currency = new Intl.NumberFormat('en-MY', {style:'currency', currency:'MYR'});
+  const money = value => currency.format(value).replace(/^RM\s+/, 'RM');
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[char]);
+  const searchKey = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const priced = part => Number.isFinite(part.price) && part.price > 0;
+  const unitPrice = item => Number(item.unitPrice) || 0;
+  const isPart = item => item.productId.startsWith('ITPART-');
+  const quantity = item => Math.max(1, Number(item.qty) || 1);
+  const title = part => part.name.replace(/^REPLACEMENT\s*(?:LAPTOP\/?NOTEBOOK)?\s*/i, '');
+  const allBrands = ['ACER','ASUS','DELL','HP','LENOVO','MSI','APPLE','HUAWEI','SAMSUNG','TOSHIBA','SONY','MICROSOFT','FUJITSU','AVITA','LG','RAZER','HONOR','MEDION','SCHENKER','TONGFANG','PACKARD BELL','GATEWAY','DYNABOOK'];
+  let catalog = [];
+  let parts = new Map();
+  let page = 1;
+  let selectedPart = null;
+  let cartOwner = '';
+
+  function itemForCart(part, qty) {
+    return {
+      productId:'ITPART-' + part.id, name:part.name, qty,
+      category:part.category, itemType:'service-part', image:part.image,
+      unitPrice:priced(part) ? part.price : 0, priceStatus:'snapshot',
+      requiresConfirmation:true
+    };
   }
-  if(cart.size>24){status.textContent='Maksimum 24 model setiap permintaan. Semak troli anda dahulu.';return;}
-  hub.saveTech([...cart.values()]);
-  location.assign('/checkout/?tech=1');
- };
-root.addEventListener('click',e=>{const spec=e.target.closest('[data-spec-part]');if(spec){const p=rows.find(p=>p.id===spec.dataset.specPart);if(p){$('partsSpecTitle').textContent=p.name;$('partsSpecBody').innerHTML='<img class="part-spec-image" src="'+esc(p.image)+'" alt="'+esc(p.name)+'"><strong class="part-price">'+(priced(p)?money(p.price):'Harga perlu disahkan')+'</strong>'+detail(p)+'<button type="button" class="btn primary" id="partsSpecAdd">＋ Add to Cart</button>';$('partsSpecAdd').onclick=()=>{const b=root.querySelector('[data-add-part="'+CSS.escape(p.id)+'"]');b?.click();$('partsSpecDialog').close();};$('partsSpecDialog').showModal();}return;}const b=e.target.closest('[data-add-part]');if(!b)return;const p=rows.find(p=>p.id===b.dataset.addPart);if(!p)return;const existing=list.find(l=>l.id===p.id);if(existing)existing.qty=Math.min(99,existing.qty+1);else if(list.length<100)list.push({id:p.id,qty:1});save();$('partsListStatus').textContent='Ditambah: '+p.name;b.textContent='✓ Ditambah · tambah lagi';});
- $('partsList').addEventListener('click',e=>{const b=e.target.closest('[data-remove-part]');if(b){list=list.filter(l=>l.id!==b.dataset.removePart);save();}});
- $('partsList').addEventListener('input',e=>{if(e.target.dataset.partQty){const l=list.find(l=>l.id===e.target.dataset.partQty);if(l){l.qty=Math.max(1,Math.min(99,Math.floor(Number(e.target.value)||1)));save(false);}}});
- for(const id of ['partsSearch','partsCategory','partsBrand'])$(id).addEventListener(id==='partsSearch'?'input':'change',()=>{page=1;draw();});
- root.querySelector('[data-parts-clear]').onclick=()=>{$('partsSearch').value='';page=1;draw();$('partsSearch').focus();};
- root.querySelector('.parts-pager').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const next=b.id==='partsPrev'?page-1:b.id==='partsNext'?page+1:Number(b.dataset.partsPage);if(!Number.isInteger(next)||next<1)return;page=next;draw();root.scrollIntoView({block:'start'});});
- document.querySelector('[href="#partsList"]').addEventListener('click',e=>{
-  if (list.length) return;
-  e.preventDefault();
-  $('partsListStatus').textContent='Belum ada barang dipilih. Tekan Add to Cart dahulu.';
- });
- $('partsSpecClose').onclick=()=>$('partsSpecDialog').close();$('partsSpecDialog').addEventListener('click',e=>{if(e.target===$('partsSpecDialog'))$('partsSpecDialog').close();});
- for(const id of ['partsLaptop','partsNeed'])$(id).addEventListener('input',renderList);
- document.querySelectorAll('[data-open-service]').forEach(b=>b.addEventListener('click',()=>{$('serviceBooking').open=true;$('serviceBooking').scrollIntoView({block:'start',behavior:'smooth'});}));
- async function load(){try{const r=await fetch('/Tempah-Servis-IT/laptop-parts.json?v=1606');if(!r.ok)throw Error();const d=await r.json();rows=(d.products||[]).map(p=>({...p,specs:p.specs||[],laptopModels:p.laptopModels||[]}));try{const stored=JSON.parse(localStorage.getItem(storage)||'[]');if(Array.isArray(stored))list=stored.filter(l=>rows.some(p=>p.id===l.id)&&Number.isInteger(l.qty)&&l.qty>0&&l.qty<=99).slice(0,100);}catch{}$('partsCategory').innerHTML='<option value="">Semua alat ganti</option>'+d.categories.map(c=>'<option>'+esc(c)+'</option>').join('');draw();renderList();}catch{ $('partsCount').textContent='Katalog belum dapat dimuatkan';$('partsGrid').innerHTML='<button class="btn secondary" id="partsRetry">Cuba lagi</button>';$('partsRetry').onclick=load;}}
- load();
+
+  function cartItems() {
+    return hub.readTech().flatMap(item => {
+      const productId = String(item.productId || item.id || '');
+      return productId ? [{...item, productId}] : [];
+    });
+  }
+
+  function legacyItems() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(legacyKey) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function restoreLegacy() {
+    const previous = legacyItems();
+    if (!previous.length) return;
+    const current = new Map(cartItems().map(item => [item.productId, item]));
+    const remaining = [];
+    let moved = false;
+    for (const line of previous) {
+      const part = parts.get(line?.id);
+      if (!part || !Number.isInteger(line.qty) || line.qty < 1 || line.qty > 99) {
+        remaining.push(line);
+        continue;
+      }
+      const item = itemForCart(part, line.qty);
+      if (current.has(item.productId)) {
+        const existing = current.get(item.productId);
+        existing.qty = Math.max(quantity(existing), line.qty);
+      } else if (current.size < 40) {
+        current.set(item.productId, item);
+      } else {
+        remaining.push(line);
+        continue;
+      }
+      moved = true;
+    }
+    if (moved) {
+      hub.saveTech([...current.values()]);
+      if (remaining.length) localStorage.setItem(legacyKey, JSON.stringify(remaining));
+      else localStorage.removeItem(legacyKey);
+    }
+  }
+
+  function renderCatalog() {
+    const query = searchKey(get('partsSearch').value);
+    const category = get('partsCategory').value;
+    const brandFilter = get('partsBrand');
+    const chosenBrand = brandFilter.value;
+    const filters = catalog.filter(part => !category || part.category === category);
+    const brands = [...new Set(filters.flatMap(part => part.brands))].sort();
+
+    if (filters.some(part => !part.brands.length)) brands.push('Perlu semak model');
+    brandFilter.replaceChildren(new Option('Semua jenama laptop',''), ...brands.map(brand => new Option(brand, brand)));
+    brandFilter.value = brands.includes(chosenBrand) ? chosenBrand : '';
+
+    const matches = filters.filter(part => (!query || part.search.includes(query)) && (!brandFilter.value ||
+      (brandFilter.value === 'Perlu semak model' ? !part.brands.length : part.brands.includes(brandFilter.value))));
+
+    const order = get('partsSort').value;
+    if (order !== 'featured') {
+      const direction = order === 'price-asc' ? 1 : -1;
+      matches.sort((left, right) => Number(priced(right)) - Number(priced(left)) ||
+        (priced(left) && priced(right) ? direction * (left.price - right.price) : 0));
+    }
+
+    const pages = Math.max(1, Math.ceil(matches.length / perPage));
+    page = Math.min(page, pages);
+    get('partsCount').textContent = matches.length + ' alat ganti';
+    get('partsGrid').innerHTML = matches.slice((page - 1) * perPage, page * perPage).map(part => {
+      const id = esc(part.id);
+      const name = esc(title(part));
+      const detailButton = ' data-spec-part="' + id + '"';
+      return '<article class="part-card">' +
+        '<button class="part-photo" type="button"' + detailButton + ' aria-label="Lihat ' + name + '">' +
+          '<img loading="lazy" src="' + esc(part.image) + '" alt=""></button>' +
+        '<div class="part-copy"><small>' + esc(part.category) + '</small>' +
+          '<h3><button class="part-name" type="button"' + detailButton + '>' + name + '</button></h3>' +
+          '<strong class="part-price">' + (priced(part) ? money(part.price) : 'Harga perlu disahkan') + '</strong>' +
+          '<small class="part-availability">' + (priced(part) ? 'Stok perlu disahkan' : 'Semakan harga dan stok') + '</small>' +
+          '<div class="part-actions"><button class="btn primary" type="button" data-add-part="' + id + '">＋ Add to Cart</button>' +
+          '<button class="btn secondary" type="button"' + detailButton + '>Lihat spesifikasi</button></div></div></article>';
+    }).join('') || '<div class="parts-empty"><h3>Tiada padanan</h3><p>Cuba nombor alat ganti, atau tempah pemeriksaan jika anda kurang pasti.</p>' +
+      '<button class="btn secondary" type="button" data-open-service>Tempah pemeriksaan</button></div>';
+
+    const first = Math.floor((page - 1) / 10) * 10 + 1;
+    const last = Math.min(first + 9, pages);
+    get('partsPage').innerHTML = Array.from({length:last - first + 1}, (_, index) => {
+      const n = first + index;
+      return '<button type="button" class="btn secondary" data-parts-page="' + n + '" aria-label="Halaman ' + n + '"' +
+        (n === page ? ' aria-current="page"' : '') + '>' + n + '</button>';
+    }).join('');
+    get('partsFirst').disabled = get('partsPrev').disabled = page === 1;
+    get('partsLast').disabled = get('partsNext').disabled = page === pages;
+    get('partsLast').dataset.partsPage = pages;
+    get('partsPageStatus').textContent = 'Halaman ' + page + ' daripada ' + pages;
+    store.querySelector('.parts-pager').hidden = pages === 1;
+  }
+
+  function renderCart() {
+    const cart = cartItems();
+    const hasParts = cart.some(isPart);
+    get('partsListCount').textContent = cart.reduce((total, item) => total + quantity(item), 0);
+    get('partsListCheckout').hidden = !cart.length;
+    get('partsFit').hidden = !hasParts;
+    get('partsRestore').hidden = !legacyItems().some(line => parts.has(line?.id));
+    get('partsListTotal').textContent = money(cart.reduce((total, item) => total + unitPrice(item) * quantity(item), 0));
+    document.querySelector('.parts-cart-total').classList.toggle('has-unpriced', cart.some(item => !unitPrice(item)));
+
+    if (!cartDialog.open) return;
+    get('partsListRows').innerHTML = cart.map(item => {
+      const id = esc(item.productId);
+      const name = esc(item.name || item.productName || 'Barang');
+      const count = quantity(item);
+      const image = /^(?:https:\/\/|\/(?!\/))/.test(item.image || '') ? '<img loading="lazy" src="' + esc(item.image) + '" alt="">' : '<span class="parts-cart-image"></span>';
+      return '<article class="part-list-row">' + image +
+        '<div class="parts-line-details"><strong>' + name + '</strong>' +
+        '<div class="parts-line-controls" role="group" aria-label="Kuantiti ' + name + '">' +
+          '<button type="button" data-cart-id="' + id + '" data-cart-action="minus" aria-label="Kurangkan kuantiti"' + (count <= 1 ? ' disabled' : '') + '>−</button>' +
+          '<output>' + count + '</output>' +
+          '<button type="button" data-cart-id="' + id + '" data-cart-action="plus" aria-label="Tambah kuantiti"' + (count >= maxQuantity ? ' disabled' : '') + '>+</button>' +
+        '</div></div><div class="parts-line-end"><b>' + (unitPrice(item) ? money(unitPrice(item) * count) : 'Semak harga') + '</b>' +
+        '<button type="button" data-cart-id="' + id + '" data-cart-action="remove" aria-label="Buang ' + name + '">Buang</button></div></article>';
+    }).join('') || '<p class="parts-note">Troli masih kosong.</p>';
+  }
+
+  function openCart(message = '') {
+    const pending = cartItems().find(item => isPart(item) && item.requestNote);
+    cartOwner = hub.techKey();
+    const fit = /^Alat ganti · (.*?)(?: · Model \/ part number: (.*))?$/.exec(pending?.requestNote || '');
+    get('partsNeed').value = fit?.[1] || 'Alat ganti sahaja';
+    get('partsLaptop').value = fit?.[2] || '';
+    get('partsFit').open = false;
+    get('partsCartStatus').textContent = message;
+    if (!cartDialog.open) cartDialog.showModal();
+    renderCart();
+  }
+
+  function addToCart(part) {
+    if (!part) return;
+    const cart = cartItems();
+    const item = itemForCart(part, 1);
+    const existing = cart.find(row => row.productId === item.productId);
+    if (existing && quantity(existing) >= maxQuantity) {
+      openCart('Kuantiti maksimum untuk model ini ialah 20 unit.');
+      return;
+    }
+    if (!existing && cart.length >= maxOrderItems) {
+      openCart('Troli ini sudah mengandungi 24 model. Semak troli untuk teruskan.');
+      return;
+    }
+    if (existing) existing.qty = quantity(existing) + 1;
+    else cart.push(item);
+    hub.saveTech(cart);
+    openCart('Ditambah ke troli · ' + title(part));
+  }
+
+  function showDetails(part) {
+    if (!part) return;
+    selectedPart = part;
+    get('partsSpecTitle').textContent = title(part);
+    const details = part.specs.length ? '<dl>' + part.specs.map(([key, val]) => '<dt>' + esc(key) + '</dt><dd>' + esc(val) + '</dd>').join('') + '</dl>' : '';
+    const models = part.laptopModels.length ? '<ul>' + part.laptopModels.map(model => '<li>' + esc(model) + '</li>').join('') + '</ul>' : '<p class="parts-note">Padanan model perlu disahkan oleh AZOBSS.</p>';
+    const fit = {
+      Skrin:'Semak nombor panel, bilangan pin dan kedudukan connector, resolusi, refresh rate, fungsi touch dan mounting.',
+      Bateri:'Semak kod bateri, voltan, bentuk dan connector.',
+      Adapter:'Semak voltan, watt, connector dan polariti.'
+    }[part.category] || 'Semak model penuh, nombor alat ganti, jenis pemasangan dan connector.';
+    get('partsSpecBody').innerHTML = '<div class="part-detail"><img class="part-spec-image" src="' +
+      esc(part.image) + '" alt="' + esc(title(part)) + '"><div><strong class="part-price">' +
+      (priced(part) ? money(part.price) : 'Harga perlu disahkan') + '</strong><p class="parts-note">Harga alat ganti sahaja. Pilih penghantaran atau ambil sendiri semasa checkout.</p>' +
+      '<button type="button" class="btn primary" id="partsSpecAdd">＋ Add to Cart</button>' +
+      '<a href="https://wa.me/601135600723?text=' + encodeURIComponent('Salam AZOBSS, saya ingin semak keserasian dan stok ' + part.name) +
+      '" target="_blank" rel="noopener noreferrer" class="part-help">Tanya melalui WhatsApp ↗</a></div></div>' +
+      '<div class="part-spec-content">' + details + '<h4>' + (part.deviceScope === 'accessory' ? 'Peranti rujukan' : 'Model laptop rujukan') + '</h4>' +
+      models + '<p class="parts-note">' + esc(fit) + (part.specReview ? ' ' + esc(part.specReview) : '') + '</p></div>';
+    specDialog.showModal();
+  }
+
+  function updateFit() {
+    const model = get('partsLaptop').value.trim();
+    const note = 'Alat ganti · ' + get('partsNeed').value + (model ? ' · Model / part number: ' + model : '');
+    hub.saveTech(cartItems().map(item => isPart(item) ? {...item, requestNote:note} : item));
+  }
+
+  store.addEventListener('click', event => {
+    const details = event.target.closest('[data-spec-part]');
+    const add = event.target.closest('[data-add-part]');
+    if (details) showDetails(parts.get(details.dataset.specPart));
+    if (add) addToCart(parts.get(add.dataset.addPart));
+  });
+  specDialog.addEventListener('click', event => {
+    if (event.target.id === 'partsSpecAdd') {
+      specDialog.close();
+      addToCart(selectedPart);
+    }
+    if (event.target === specDialog || event.target.id === 'partsSpecClose') specDialog.close();
+  });
+  cartDialog.addEventListener('click', event => {
+    if (event.target === cartDialog) return cartDialog.close();
+    const button = event.target.closest('[data-cart-action]');
+    if (!button) return;
+    const {cartId, cartAction} = button.dataset;
+    const cart = cartItems();
+    const index = cart.findIndex(item => item.productId === cartId);
+    if (index < 0) return;
+    if (cartAction === 'remove') cart.splice(index, 1);
+    else cart[index].qty = Math.max(1, Math.min(maxQuantity, quantity(cart[index]) + (cartAction === 'plus' ? 1 : -1)));
+    hub.saveTech(cart);
+    const controls = [...cartDialog.querySelectorAll('[data-cart-id]:not(:disabled)')];
+    (controls.find(control => control.dataset.cartId === cartId && control.dataset.cartAction === cartAction) ||
+      controls.find(control => control.dataset.cartId === cartId) || get('partsCartClose')).focus({preventScroll:true});
+  });
+  get('partsListCheckout').addEventListener('click', event => {
+    const cart = cartItems();
+    if (cart.length > maxOrderItems || cart.some(item => quantity(item) > maxQuantity)) {
+      event.preventDefault();
+      get('partsCartStatus').textContent = 'Semak kuantiti. Setiap pesanan menerima sehingga 24 model dan 20 unit bagi setiap model.';
+      return;
+    }
+    if (cart.some(isPart) && (get('partsLaptop').value.trim() || get('partsNeed').value !== 'Alat ganti sahaja')) updateFit();
+  });
+  get('partsRestore').onclick = () => {restoreLegacy(); renderCart();};
+  get('partsOpenCart').onclick = () => openCart();
+  get('partsCartClose').onclick = get('partsContinue').onclick = () => cartDialog.close();
+  get('partsLaptop').addEventListener('change', updateFit);
+  get('partsNeed').addEventListener('change', updateFit);
+
+  for (const id of ['partsSearch','partsCategory','partsBrand','partsSort']) {
+    get(id).addEventListener(id === 'partsSearch' ? 'input' : 'change', () => {page = 1; renderCatalog();});
+  }
+  store.querySelector('[data-parts-clear]').onclick = () => {
+    get('partsSearch').value = '';
+    page = 1;
+    renderCatalog();
+    get('partsSearch').focus();
+  };
+  store.querySelector('.parts-pager').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const next = button.id === 'partsPrev' ? page - 1 : button.id === 'partsNext' ? page + 1 : Number(button.dataset.partsPage);
+    if (!Number.isInteger(next) || next < 1) return;
+    page = next;
+    renderCatalog();
+    store.scrollIntoView({block:'start'});
+  });
+  document.addEventListener('click', event => {
+    if (!event.target.closest('[data-open-service]')) return;
+    const booking = get('serviceBooking');
+    booking.open = true;
+    booking.scrollIntoView({block:'start', behavior:'smooth'});
+  });
+  for (const event of ['azobss-pc-list-updated','azobss:auth-state-ready','storage']) {
+    window.addEventListener(event, () => {
+      renderCart();
+      if (cartDialog.open && cartOwner !== hub.techKey()) cartDialog.close();
+    });
+  }
+
+  async function load() {
+    try {
+      const response = await fetch('/Tempah-Servis-IT/laptop-parts.json?v=1606');
+      if (!response.ok) throw Error('Katalog belum tersedia');
+      const data = await response.json();
+      catalog = data.products.map(part => {
+        const specs = part.specs || [];
+        const laptopModels = part.laptopModels || [];
+        const aliases = /Alienware/i.test(laptopModels.join(' ')) ? ' DELL' : '';
+        const modelText = part.name + ' ' + laptopModels.join(' ') + aliases;
+        return {...part, specs, laptopModels, search:searchKey(modelText + ' ' + specs.flat().join(' ')),
+          brands:allBrands.filter(brand => new RegExp('\\b' + brand + '\\b','i').test(modelText))};
+      });
+      parts = new Map(catalog.map(part => [part.id, part]));
+      get('partsCategory').replaceChildren(new Option('Semua alat ganti',''), ...data.categories.map(category => new Option(category, category)));
+      restoreLegacy();
+      renderCatalog();
+      renderCart();
+      const linked = parts.get(new URL(location.href).searchParams.get('part'));
+      if (linked) showDetails(linked);
+      else if (location.hash === '#partsList') openCart();
+    } catch (_) {
+      get('partsCount').textContent = 'Katalog belum dapat dimuatkan.';
+      get('partsGrid').innerHTML = '<button class="btn secondary" id="partsRetry" type="button">Cuba lagi</button>';
+      get('partsRetry').onclick = load;
+    }
+  }
+  load();
 })();

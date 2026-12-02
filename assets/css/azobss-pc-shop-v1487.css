@@ -68,9 +68,17 @@ body.az-pc-image-modal-open{overflow:hidden!important}
 
 /* Status toasts must never intercept document or payment controls. */
 .az-pc-shop-toast{pointer-events:none!important}
+.az-pc-shop-toast.has-action{pointer-events:auto!important}
+.az-pc-shop-toast>a{display:inline-flex;margin-inline-start:12px;color:#b4fff0;font-weight:800;text-decoration:underline}
 
 .az-pc-checkout-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
 .az-pc-checkout-layout h4{margin:0 0 12px;font-size:17px}
+.az-checkout-company{grid-column:1/-1;margin-bottom:10px}
+.az-checkout-company summary{color:#a8c8dd;cursor:pointer}
+.az-checkout-company label{margin-top:8px}
+.az-pc-summary-items summary{font-weight:800;cursor:pointer;padding-block:4px}
+.az-pc-summary-items[open] summary{margin-bottom:8px}
+#azCheckoutStage>h2[tabindex="-1"]:focus{outline:none}
 .az-pc-checkout-layout label{display:grid;gap:5px}
 .az-pc-checkout-layout textarea,.az-pc-checkout-layout input[type=tel]{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid #35516f;border-radius:9px;background:#0a192a;color:#fff;font:inherit}
 .az-pc-checkout-layout [role=status]{font-size:13px;color:#bad3e6}

@@ -5,7 +5,7 @@ const hub=window.AZOBSSCustomerHub1538;
 if(!stage||!hub)return;
 const params=new URL(location.href).searchParams;
 const order=params.get('order')||'';
-const documentKind=params.get('document')==='invoice'?'invoice':'quote';
+const documentKind=['invoice','receipt','order'].includes(params.get('document'))?params.get('document'):'quote';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR'}).format(value);
 const price=value=>Number(String(value??'').replace(/[^0-9.]/g,''))||0;
@@ -65,14 +65,14 @@ function drawCart(){
   const title=esc(item.name||item.productName||'Product');
   return '<li><span>'+(link?'<a href="'+esc(link)+'">'+title+'</a>':title)+' × '+qty+'</span><strong>'+money(price(item.unitPrice??item.price)*qty)+'</strong></li>';
  }).join('')+'</ul>';
- stage.innerHTML=(tech.length?'<section class="az-checkout-section"><h2>Tech Products</h2>'+list(tech,true)+
+ stage.innerHTML=(tech.length?'<section class="az-checkout-section"><h2>Barang dalam troli</h2>'+list(tech,true)+
   '<p>Pilih penghantaran atau ambil sendiri. AZOBSS akan sahkan stok dan jumlah akhir sebelum anda bayar melalui CHIP.</p><button type="button" class="az-pc-shop-btn primary" data-checkout-quote>Teruskan ke Checkout</button> <button type="button" class="az-pc-shop-btn" data-checkout-orders>My Requests &amp; Orders</button></section>':'')+
   (digital.length?'<section class="az-checkout-section"><h2>Software &amp; CAD Tools</h2>'+list(digital,false)+'<div class="az-checkout-digital">'+digital.map((item,index)=>'<button type="button" class="az-pc-shop-btn" data-checkout-digital="'+index+'">Checkout '+esc(item.name||item.productName||'item')+'</button>').join('')+'</div></section>':'')+
   (!tech.length&&!digital.length?'<div><p>Your cart is empty. Open My Requests &amp; Orders for a quote or invoice.</p><button type="button" class="az-pc-shop-btn" data-checkout-orders>My Requests &amp; Orders</button></div>':'');
  stage.querySelector('[data-checkout-quote]')?.addEventListener('click',openTechCheckout);
  stage.querySelector('[data-checkout-orders]')?.addEventListener('click',()=>window.azobssOpenPcRequests(''));
  stage.querySelectorAll('[data-checkout-digital]').forEach(button=>button.onclick=()=>hub.checkoutDigital(digital[Number(button.dataset.checkoutDigital)]));
- if(tech.length&&owner()&&params.get('tech')==='1'){
+ if(tech.length&&owner()&&(params.get('tech')==='1'||!digital.length)){
   params.delete('tech');
   history.replaceState(null,'',location.pathname+(params.size?'?'+params:''));
   openTechCheckout();
