@@ -1099,7 +1099,17 @@ function addItemRow(item={}){
   const box=el('salesReceiptItems');if(!box)return;
   const row=document.createElement('div');row.className='az-sr-item-row';
   row.innerHTML=`<label>Category<select data-sr-item-category>${categoryOptions(item.category||'other')}</select></label><label class="az-sr-item-name">Product / Service<input data-sr-item-name value="${esc(item.name||'')}" placeholder="Product name"></label><label>Quantity<input data-sr-item-qty type="number" min="0.01" step="0.01" value="${num(item.qty)||1}"></label><label>Unit price (RM)<input data-sr-item-price type="number" min="0" step="0.01" value="${num(item.unitPrice)||0}"></label><label>Unit cost (RM)<input data-sr-item-cost type="number" min="0" step="0.01" value="${num(item.unitCost)||0}"></label><label class="az-sr-item-serial">Serial No.<input data-sr-item-serial value="${esc(item.serialNumber||'')}" placeholder="Optional serial"></label><label class="az-sr-item-warranty">Warranty Until<input data-sr-item-warranty type="date" value="${esc(String(item.warrantyUntil||'').slice(0,10))}"></label><button class="az-sr-remove-item" type="button" title="Remove item">×</button>`;
-  box.appendChild(row);row.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',recalcForm));row.querySelector('.az-sr-remove-item').addEventListener('click',()=>{if(box.children.length<=1)return notify('At least one item is required.',true);row.remove();recalcForm()});recalcForm();
+  box.appendChild(row);
+  row.querySelectorAll('input,select').forEach(field=>field.addEventListener('input',recalcForm));
+  const remove=row.querySelector('.az-sr-remove-item');
+  remove.setAttribute('aria-label','Remove item');
+  remove.addEventListener('click',()=>{
+    const neighbor=row.nextElementSibling||row.previousElementSibling;
+    row.remove();
+    recalcForm();
+    (neighbor?.querySelector('.az-sr-remove-item')||el('salesReceiptAddItem'))?.focus();
+  });
+  recalcForm();
 }
 function collectFormItems(){return [...document.querySelectorAll('#salesReceiptItems .az-sr-item-row')].map(row=>({category:row.querySelector('[data-sr-item-category]')?.value||'other',name:String(row.querySelector('[data-sr-item-name]')?.value||'').trim(),qty:num(row.querySelector('[data-sr-item-qty]')?.value)||1,unitPrice:num(row.querySelector('[data-sr-item-price]')?.value),unitCost:num(row.querySelector('[data-sr-item-cost]')?.value),serialNumber:String(row.querySelector('[data-sr-item-serial]')?.value||'').trim(),warrantyUntil:String(row.querySelector('[data-sr-item-warranty]')?.value||'').slice(0,10)}))}
 function formExtras(){return {discount:num(el('salesReceiptDiscount')?.value),shippingCharge:num(el('salesReceiptShippingCharge')?.value),shippingCost:num(el('salesReceiptShippingCost')?.value),paymentFee:num(el('salesReceiptPaymentFee')?.value),commission:num(el('salesReceiptCommission')?.value),otherCost:num(el('salesReceiptOtherCost')?.value)}}
@@ -1274,7 +1284,9 @@ function openForm(row=null){
   paymentSelect.value=option.value;
   const accountSelect=el('salesReceiptMaybankAccount');
   if(accountSelect)accountSelect.value=MAYBANK_PAYMENT_ACCOUNTS.has(row?.salesFilterMaybankAccount)?row.salesFilterMaybankAccount:'';
-  el('salesReceiptSaleDate').value=localDateTimeInput(row?currentDocumentDateMs(row):Date.now());el('salesReceiptFormStatus').value=row?.status||'pending';el('salesReceiptCustomerName').value=row?.customerName||'';el('salesReceiptCustomerPhone').value=row?.customerPhone||'';el('salesReceiptCustomerEmail').value=row?.customerEmail||'';el('salesReceiptCustomerAddress').value=row?.customerAddress||'';el('salesReceiptDiscount').value=num(row?.discount)||0;el('salesReceiptShippingCharge').value=num(row?.shippingCharge)||0;el('salesReceiptShippingCost').value=num(row?.shippingCost)||0;
+  const documentDateMs=row?currentDocumentDateMs(row):0;
+  el('salesReceiptSaleDate').value=localDateTimeInput(documentDateMs||Date.now());
+  el('salesReceiptFormStatus').value=row?.status||'pending';el('salesReceiptCustomerName').value=row?.customerName||'';el('salesReceiptCustomerPhone').value=row?.customerPhone||'';el('salesReceiptCustomerEmail').value=row?.customerEmail||'';el('salesReceiptCustomerAddress').value=row?.customerAddress||'';el('salesReceiptDiscount').value=num(row?.discount)||0;el('salesReceiptShippingCharge').value=num(row?.shippingCharge)||0;el('salesReceiptShippingCost').value=num(row?.shippingCost)||0;
   if(el('salesReceiptCustomerType'))el('salesReceiptCustomerType').value=row?.customerType||'individual';if(el('salesReceiptCustomerTin'))el('salesReceiptCustomerTin').value=row?.customerTin||'';if(el('salesReceiptCustomerIdType'))el('salesReceiptCustomerIdType').value=row?.customerIdType||'';if(el('salesReceiptCustomerIdNo'))el('salesReceiptCustomerIdNo').value=row?.customerIdNo||row?.customerBrn||'';if(el('salesReceiptDueDate'))el('salesReceiptDueDate').value=String(row?.dueDate||'').slice(0,10);if(el('salesReceiptPaymentTerms'))el('salesReceiptPaymentTerms').value=row?.paymentTerms||'';
   if(el('salesReceiptAmountReceived'))el('salesReceiptAmountReceived').value=row?receivedAmount(row):0;
   if(el('salesReceiptPaymentReference'))el('salesReceiptPaymentReference').value=row?.paymentReference||'';
