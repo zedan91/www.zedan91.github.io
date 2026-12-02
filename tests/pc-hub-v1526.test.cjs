@@ -1,9 +1,20 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {loadViewnetProducts,publicViewnetProducts}=require('../lib/azobss-viewnet-catalog-v1526');
+const {viewnetComponentPrice}=require('../lib/azobss-viewnet-component-pricing');
 const {createPcShopRuntime}=require('../lib/azobss-pc-shop-runtime');
 const {deriveKey}=require('../lib/azobss-source-price-audit');
 const root=path.resolve(__dirname,'..');
+
+test('Viewnet component prices reserve payment fees and preserve prices pending approval for increases',()=>{
+ const date='2026-12-01';
+ assert.equal(viewnetComponentPrice(49,'Fan',date,80),70);
+ assert.equal(viewnetComponentPrice(499,'CPU Intel',date,570),570);
+ assert.equal(viewnetComponentPrice(509,'CPU Intel',date,600),585);
+ assert.equal(viewnetComponentPrice(4499,'GPU',date,5175),5000);
+ assert.equal(viewnetComponentPrice(4499,'GPU','2026-11-20',5175),5175);
+ assert.equal(viewnetComponentPrice(4499,'Mini PC',date,5175),5175);
+});
 function fixture(){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'azobss-hub-1526-')),saved=new Map();let result;const calls=[];
  const write=(n,x)=>{const p=path.join(dir,n);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,typeof x==='string'?x:JSON.stringify(x));};

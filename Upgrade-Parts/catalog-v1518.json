@@ -14,7 +14,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 530
+          "price": 525
         }
       ],
       "specs": [
@@ -75,7 +75,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 600
+          "price": 585
         }
       ],
       "imageModel": "Intel I5 12400F",
@@ -103,7 +103,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 820
+          "price": 815
         }
       ],
       "specs": [
@@ -133,7 +133,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "imageModel": "Intel I5 14400F",
@@ -161,7 +161,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 820
+          "price": 815
         }
       ],
       "imageModel": "Intel I5 14400",
@@ -190,7 +190,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1195
+          "price": 1190
         }
       ],
       "imageModel": "Intel I7 12700F",
@@ -218,7 +218,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1245
+          "price": 1230
         }
       ],
       "imageModel": "Intel I7 12700",
@@ -247,7 +247,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1380
+          "price": 1365
         }
       ],
       "specs": [
@@ -276,7 +276,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1655
+          "price": 1630
         }
       ],
       "specs": [
@@ -306,7 +306,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -335,7 +335,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1795
+          "price": 1760
         }
       ],
       "specs": [
@@ -451,7 +451,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1035
+          "price": 1030
         }
       ],
       "specs": [
@@ -479,7 +479,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1095
+          "price": 1085
         }
       ],
       "displayName": "Intel ULTRA 5 250KF Plus",
@@ -507,7 +507,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1150
+          "price": 1145
         }
       ],
       "displayName": "Intel ULTRA 5 250K Plus",
@@ -536,7 +536,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1380
+          "price": 1365
         }
       ],
       "specs": [
@@ -563,7 +563,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1510
+          "price": 1485
         }
       ],
       "specs": [
@@ -593,7 +593,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1370
+          "price": 1355
         }
       ],
       "specs": [
@@ -622,7 +622,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1450
+          "price": 1430
         }
       ],
       "specs": [
@@ -652,7 +652,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1555
+          "price": 1530
         }
       ],
       "specs": [
@@ -680,7 +680,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2645
+          "price": 2575
         }
       ],
       "specs": [
@@ -708,7 +708,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3165
+          "price": 3075
         }
       ],
       "specs": [
@@ -738,7 +738,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 250
+          "price": 205
         }
       ],
       "specs": [
@@ -766,7 +766,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 295
+          "price": 260
         }
       ],
       "specs": [
@@ -794,7 +794,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 440
+          "price": 425
         }
       ],
       "specs": [
@@ -852,7 +852,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 610
+          "price": 595
         }
       ],
       "specs": [
@@ -912,7 +912,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 660
+          "price": 655
         }
       ],
       "specs": [
@@ -970,7 +970,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 980
+          "price": 975
         }
       ],
       "displayName": "AMD Ryzen 7 5700G",
@@ -1001,7 +1001,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 640
+          "price": 630
         }
       ],
       "specs": [
@@ -1029,7 +1029,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 980
+          "price": 975
         }
       ],
       "specs": [
@@ -1057,7 +1057,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1150
+          "price": 1145
         }
       ],
       "specs": [
@@ -1085,7 +1085,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1450
+          "price": 1430
         }
       ],
       "specs": [
@@ -1113,7 +1113,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1540
+          "price": 1520
         }
       ],
       "specs": [
@@ -1141,7 +1141,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1485
+          "price": 1465
         }
       ],
       "specs": [
@@ -1169,7 +1169,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1485
+          "price": 1465
         }
       ],
       "specs": [
@@ -1197,7 +1197,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2300
+          "price": 2245
         }
       ],
       "specs": [
@@ -1225,7 +1225,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2370
+          "price": 2310
         }
       ],
       "specs": [
@@ -1253,7 +1253,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1785
+          "price": 1750
         }
       ],
       "specs": [
@@ -1281,7 +1281,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2530
+          "price": 2465
         }
       ],
       "specs": [
@@ -1311,7 +1311,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2520
+          "price": 2455
         }
       ],
       "specs": [
@@ -1341,7 +1341,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2085
+          "price": 2035
         }
       ],
       "specs": [
@@ -1369,7 +1369,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2610
+          "price": 2545
         }
       ],
       "specs": [
@@ -1399,7 +1399,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2935
+          "price": 2850
         }
       ],
       "specs": [
@@ -1429,7 +1429,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3265
+          "price": 3170
         }
       ],
       "specs": [
@@ -1459,7 +1459,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4485
+          "price": 4340
         }
       ],
       "displayName": "AMD Ryzen 9 9950X3D2 Dual Edition",
@@ -3327,15 +3327,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 340
+          "price": 310
         },
         {
           "label": "16GB",
-          "price": 650
+          "price": 640
         },
         {
           "label": "32GB",
-          "price": 1115
+          "price": 1110
         }
       ],
       "specs": [
@@ -3355,15 +3355,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 350
+          "price": 320
         },
         {
           "label": "16GB",
-          "price": 660
+          "price": 655
         },
         {
           "label": "32GB",
-          "price": 1130
+          "price": 1120
         }
       ],
       "specs": [
@@ -3383,11 +3383,11 @@
       "options": [
         {
           "label": "8GB",
-          "price": 370
+          "price": 345
         },
         {
           "label": "16GB",
-          "price": 650
+          "price": 640
         }
       ],
       "specs": [
@@ -3410,15 +3410,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 370
+          "price": 345
         },
         {
           "label": "16GB",
-          "price": 670
+          "price": 665
         },
         {
           "label": "32GB",
-          "price": 1425
+          "price": 1410
         }
       ],
       "specs": [
@@ -3441,11 +3441,11 @@
       "options": [
         {
           "label": "8GB",
-          "price": 380
+          "price": 355
         },
         {
           "label": "16GB",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -3468,15 +3468,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 480
+          "price": 470
         },
         {
           "label": "16GB",
-          "price": 840
+          "price": 835
         },
         {
           "label": "32GB",
-          "price": 2185
+          "price": 2135
         }
       ],
       "specs": [
@@ -3496,11 +3496,11 @@
       "options": [
         {
           "label": "8GB",
-          "price": 470
+          "price": 460
         },
         {
           "label": "16GB",
-          "price": 885
+          "price": 880
         }
       ],
       "specs": [
@@ -3523,11 +3523,11 @@
       "options": [
         {
           "label": "8GB",
-          "price": 500
+          "price": 495
         },
         {
           "label": "16GB",
-          "price": 920
+          "price": 915
         }
       ],
       "specs": [
@@ -3550,7 +3550,7 @@
       "options": [
         {
           "label": "16GB",
-          "price": 650
+          "price": 640
         }
       ],
       "specs": [
@@ -3570,15 +3570,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 650
+          "price": 640
         },
         {
           "label": "16GB",
-          "price": 1230
+          "price": 1220
         },
         {
           "label": "32GB",
-          "price": 2325
+          "price": 2270
         }
       ],
       "specs": [
@@ -3601,7 +3601,7 @@
       "options": [
         {
           "label": "16GB",
-          "price": 1140
+          "price": 1135
         }
       ],
       "specs": [
@@ -3624,15 +3624,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 610
+          "price": 595
         },
         {
           "label": "16GB",
-          "price": 1140
+          "price": 1135
         },
         {
           "label": "32GB",
-          "price": 2210
+          "price": 2160
         }
       ],
       "specs": [
@@ -3659,11 +3659,11 @@
         },
         {
           "label": "16GB",
-          "price": 1555
+          "price": 1530
         },
         {
           "label": "32GB",
-          "price": 2820
+          "price": 2740
         }
       ],
       "specs": [
@@ -3690,11 +3690,11 @@
         },
         {
           "label": "16GB",
-          "price": 1440
+          "price": 1420
         },
         {
           "label": "32GB",
-          "price": 2990
+          "price": 2910
         }
       ],
       "specs": [
@@ -3717,15 +3717,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 825
+          "price": 820
         },
         {
           "label": "16GB",
-          "price": 1495
+          "price": 1475
         },
         {
           "label": "32GB",
-          "price": 3025
+          "price": 2940
         }
       ],
       "specs": [
@@ -3748,11 +3748,11 @@
       "options": [
         {
           "label": "16GB",
-          "price": 1575
+          "price": 1550
         },
         {
           "label": "32GB",
-          "price": 3220
+          "price": 3130
         }
       ],
       "specs": [
@@ -3775,11 +3775,11 @@
       "options": [
         {
           "label": "16GB",
-          "price": 1610
+          "price": 1585
         },
         {
           "label": "32GB",
-          "price": 3280
+          "price": 3185
         }
       ],
       "specs": [
@@ -3802,7 +3802,7 @@
       "options": [
         {
           "label": "32GB",
-          "price": 2255
+          "price": 2200
         }
       ],
       "specs": [
@@ -3825,15 +3825,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 330
+          "price": 300
         },
         {
           "label": "16GB",
-          "price": 640
+          "price": 630
         },
         {
           "label": "32GB",
-          "price": 1105
+          "price": 1100
         }
       ],
       "specs": [
@@ -3853,15 +3853,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 380
+          "price": 355
         },
         {
           "label": "16GB",
-          "price": 650
+          "price": 640
         },
         {
           "label": "32GB",
-          "price": 1510
+          "price": 1485
         }
       ],
       "specs": [
@@ -3883,15 +3883,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 380
+          "price": 355
         },
         {
           "label": "16GB",
-          "price": 670
+          "price": 665
         },
         {
           "label": "32GB",
-          "price": 1425
+          "price": 1410
         }
       ],
       "specs": [
@@ -3913,15 +3913,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 480
+          "price": 470
         },
         {
           "label": "16GB",
-          "price": 840
+          "price": 835
         },
         {
           "label": "32GB",
-          "price": 2185
+          "price": 2135
         }
       ],
       "specs": [
@@ -3947,7 +3947,7 @@
         },
         {
           "label": "32GB",
-          "price": 1440
+          "price": 1420
         }
       ],
       "specs": [
@@ -3969,15 +3969,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 640
+          "price": 630
         },
         {
           "label": "16GB",
-          "price": 1230
+          "price": 1220
         },
         {
           "label": "32GB",
-          "price": 2325
+          "price": 2270
         }
       ],
       "specs": [
@@ -3999,7 +3999,7 @@
       "options": [
         {
           "label": "16GB",
-          "price": 1230
+          "price": 1220
         }
       ],
       "specs": [
@@ -4021,15 +4021,15 @@
       "options": [
         {
           "label": "8GB",
-          "price": 610
+          "price": 595
         },
         {
           "label": "16GB",
-          "price": 1230
+          "price": 1220
         },
         {
           "label": "32GB",
-          "price": 2210
+          "price": 2160
         }
       ],
       "specs": [
@@ -4055,11 +4055,11 @@
         },
         {
           "label": "16GB",
-          "price": 1555
+          "price": 1530
         },
         {
           "label": "32GB",
-          "price": 2820
+          "price": 2740
         }
       ],
       "specs": [
@@ -4081,7 +4081,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 250
+          "price": 205
         }
       ],
       "specs": [],
@@ -4099,7 +4099,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 420
+          "price": 400
         }
       ],
       "specs": [],
@@ -4117,7 +4117,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [],
@@ -4135,7 +4135,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [],
@@ -4153,7 +4153,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 130
+          "price": 100
         }
       ],
       "specs": [],
@@ -4168,7 +4168,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 200
+          "price": 175
         }
       ],
       "specs": [],
@@ -4183,7 +4183,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 130
+          "price": 100
         }
       ],
       "specs": [],
@@ -4200,7 +4200,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 150
+          "price": 120
         }
       ],
       "specs": [
@@ -4221,7 +4221,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 190
+          "price": 160
         }
       ],
       "specs": [
@@ -4242,7 +4242,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 320
+          "price": 285
         }
       ],
       "specs": [],
@@ -4261,7 +4261,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "imageModel": "Cooler Master V8 Ace 3DHP Black CPU Cooler — AMD AM4 / AM5",
@@ -4281,7 +4281,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -4299,7 +4299,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 120
+          "price": 90
         }
       ],
       "specs": [
@@ -4320,7 +4320,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 260
+          "price": 220
         }
       ],
       "specs": [
@@ -4338,7 +4338,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 190
+          "price": 160
         }
       ],
       "specs": [
@@ -4359,7 +4359,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 270
+          "price": 230
         }
       ],
       "specs": [],
@@ -4377,7 +4377,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 300
+          "price": 265
         }
       ],
       "specs": [
@@ -4397,7 +4397,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 430
+          "price": 415
         }
       ],
       "specs": [
@@ -4418,7 +4418,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 430
+          "price": 415
         }
       ],
       "specs": [
@@ -4439,7 +4439,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -4461,7 +4461,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -4483,7 +4483,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 670
+          "price": 665
         }
       ],
       "specs": [
@@ -4505,7 +4505,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -4526,7 +4526,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -4545,7 +4545,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 520
+          "price": 515
         }
       ],
       "specs": [
@@ -4586,7 +4586,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -4606,7 +4606,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -4626,7 +4626,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [],
@@ -4644,7 +4644,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [],
@@ -4662,7 +4662,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -4680,7 +4680,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 420
+          "price": 400
         }
       ],
       "specs": [
@@ -4720,7 +4720,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 980
+          "price": 975
         }
       ],
       "specs": [
@@ -4741,7 +4741,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -4760,7 +4760,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 190
+          "price": 160
         }
       ],
       "specs": [],
@@ -4777,7 +4777,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 250
+          "price": 205
         }
       ],
       "specs": [],
@@ -4794,7 +4794,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 120
+          "price": 90
         }
       ],
       "specs": [],
@@ -4811,7 +4811,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 150
+          "price": 120
         }
       ],
       "specs": [],
@@ -4831,7 +4831,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 180
+          "price": 150
         }
       ],
       "specs": [],
@@ -4849,11 +4849,11 @@
       "options": [
         {
           "label": "Pilihan 1",
-          "price": 320
+          "price": 285
         },
         {
           "label": "Pilihan 2",
-          "price": 330
+          "price": 300
         }
       ],
       "specs": [],
@@ -4871,7 +4871,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -4891,7 +4891,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 430
+          "price": 415
         }
       ],
       "specs": [],
@@ -4928,7 +4928,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 660
+          "price": 655
         }
       ],
       "imageModel": "ASUS GT302 ARGB BLK / WHT",
@@ -4982,7 +4982,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "imageModel": "ASUS PA602 PROART WOOD BLK",
@@ -5001,7 +5001,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1610
+          "price": 1585
         }
       ],
       "specs": [],
@@ -5019,7 +5019,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2070
+          "price": 2025
         }
       ],
       "specs": [],
@@ -5037,7 +5037,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2300
+          "price": 2245
         }
       ],
       "specs": [
@@ -5055,7 +5055,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2415
+          "price": 2355
         }
       ],
       "specs": [
@@ -5075,7 +5075,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 70
+          "price": 60
         }
       ],
       "specs": [
@@ -5095,7 +5095,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 80
+          "price": 70
         }
       ],
       "specs": [
@@ -5115,7 +5115,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 110
+          "price": 80
         }
       ],
       "specs": [
@@ -5135,7 +5135,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 120
+          "price": 90
         }
       ],
       "specs": [
@@ -5155,7 +5155,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 270
+          "price": 230
         }
       ],
       "specs": [
@@ -5177,7 +5177,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 80
+          "price": 70
         }
       ],
       "specs": [
@@ -5198,7 +5198,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 240
+          "price": 195
         }
       ],
       "specs": [
@@ -5220,7 +5220,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 80
+          "price": 70
         }
       ],
       "specs": [],
@@ -5238,7 +5238,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 160
+          "price": 130
         }
       ],
       "specs": [
@@ -5258,7 +5258,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 320
+          "price": 285
         }
       ],
       "specs": [
@@ -5279,7 +5279,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 190
+          "price": 160
         }
       ],
       "specs": [
@@ -5299,7 +5299,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 270
+          "price": 230
         }
       ],
       "specs": [
@@ -5318,7 +5318,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 320
+          "price": 285
         }
       ],
       "specs": [
@@ -5337,7 +5337,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 340
+          "price": 310
         }
       ],
       "specs": [
@@ -5356,7 +5356,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 120
+          "price": 85
         }
       ],
       "specs": [],
@@ -5373,7 +5373,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 420
+          "price": 400
         }
       ],
       "specs": [
@@ -5391,7 +5391,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -5413,7 +5413,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 150
+          "price": 120
         }
       ],
       "specs": [
@@ -5430,7 +5430,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 200
+          "price": 175
         }
       ],
       "specs": [
@@ -5448,7 +5448,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 200
+          "price": 175
         }
       ],
       "specs": [],
@@ -5466,7 +5466,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 240
+          "price": 195
         }
       ],
       "specs": [
@@ -5487,7 +5487,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 150
+          "price": 120
         }
       ],
       "specs": [
@@ -5507,7 +5507,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 180
+          "price": 150
         }
       ],
       "specs": [
@@ -5525,7 +5525,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 230
+          "price": 185
         }
       ],
       "specs": [
@@ -5543,7 +5543,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 310
+          "price": 275
         }
       ],
       "specs": [
@@ -5560,7 +5560,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 290
+          "price": 255
         }
       ],
       "specs": [],
@@ -5576,7 +5576,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 320
+          "price": 285
         }
       ],
       "specs": [
@@ -5594,7 +5594,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 320
+          "price": 285
         }
       ],
       "specs": [
@@ -5611,7 +5611,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [],
@@ -5648,7 +5648,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -5665,7 +5665,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1610
+          "price": 1585
         }
       ],
       "specs": [
@@ -5685,7 +5685,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1670
+          "price": 1640
         }
       ],
       "specs": [
@@ -5707,7 +5707,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2130
+          "price": 2080
         }
       ],
       "specs": [
@@ -5724,7 +5724,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2185
+          "price": 2135
         }
       ],
       "specs": [
@@ -5741,7 +5741,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1035
+          "price": 1030
         }
       ],
       "specs": [
@@ -5762,7 +5762,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1380
+          "price": 1365
         }
       ],
       "specs": [
@@ -5783,7 +5783,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1955
+          "price": 1915
         }
       ],
       "specs": [
@@ -5804,7 +5804,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 920
+          "price": 915
         }
       ],
       "specs": [
@@ -5822,7 +5822,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 420
+          "price": 400
         }
       ],
       "specs": [
@@ -5843,7 +5843,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 380
+          "price": 355
         }
       ],
       "specs": [
@@ -5863,11 +5863,11 @@
       "options": [
         {
           "label": "Pilihan 1",
-          "price": 320
+          "price": 285
         },
         {
           "label": "Pilihan 2",
-          "price": 270
+          "price": 230
         }
       ],
       "specs": [
@@ -5885,11 +5885,11 @@
       "options": [
         {
           "label": "Pilihan 1",
-          "price": 320
+          "price": 285
         },
         {
           "label": "Pilihan 2",
-          "price": 240
+          "price": 195
         }
       ],
       "specs": [
@@ -5906,7 +5906,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -5927,7 +5927,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 430
+          "price": 415
         }
       ],
       "specs": [
@@ -5962,7 +5962,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1105
+          "price": 1100
         }
       ],
       "specs": [
@@ -5979,7 +5979,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -6000,7 +6000,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [],
@@ -6015,7 +6015,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 270
+          "price": 230
         }
       ],
       "specs": [],
@@ -6033,7 +6033,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [],
@@ -6051,7 +6051,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 330
+          "price": 300
         }
       ],
       "specs": [],
@@ -6087,7 +6087,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 920
+          "price": 915
         }
       ],
       "imageModel": "Cooler Master MasterFrame 600 ATX Full Tower Chassis — Silver",
@@ -6119,7 +6119,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 320
+          "price": 285
         }
       ],
       "specs": [
@@ -6139,7 +6139,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [],
@@ -6155,7 +6155,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 520
+          "price": 515
         }
       ],
       "specs": [],
@@ -6173,7 +6173,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [],
@@ -6188,7 +6188,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [],
@@ -6206,7 +6206,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1210
+          "price": 1200
         }
       ],
       "specs": [],
@@ -6222,7 +6222,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 80
+          "price": 70
         }
       ],
       "specs": [
@@ -6244,7 +6244,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 270
+          "price": 230
         }
       ],
       "specs": [
@@ -6267,7 +6267,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 190
+          "price": 160
         }
       ],
       "specs": [],
@@ -6282,7 +6282,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 490
+          "price": 480
         }
       ],
       "specs": [
@@ -6302,7 +6302,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 280
+          "price": 240
         }
       ],
       "specs": [
@@ -6340,7 +6340,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 230
+          "price": 185
         }
       ],
       "specs": [
@@ -6360,7 +6360,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 270
+          "price": 230
         }
       ],
       "specs": [
@@ -6380,7 +6380,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 320
+          "price": 285
         }
       ],
       "specs": [
@@ -6400,7 +6400,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 140
+          "price": 110
         }
       ],
       "specs": [],
@@ -6418,7 +6418,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 310
+          "price": 275
         }
       ],
       "specs": [
@@ -6439,7 +6439,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 200
+          "price": 175
         }
       ],
       "specs": [
@@ -6462,7 +6462,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -6485,19 +6485,19 @@
       "options": [
         {
           "label": "256GB",
-          "price": 290
+          "price": 255
         },
         {
           "label": "480GB",
-          "price": 390
+          "price": 365
         },
         {
           "label": "512GB",
-          "price": 400
+          "price": 380
         },
         {
           "label": "Varian 1TB/2TB - sahkan kapasiti",
-          "price": 670
+          "price": 665
         }
       ],
       "specs": [
@@ -6517,19 +6517,19 @@
       "options": [
         {
           "label": "256GB",
-          "price": 270
+          "price": 230
         },
         {
           "label": "512GB",
-          "price": 390
+          "price": 365
         },
         {
           "label": "1TB",
-          "price": 640
+          "price": 630
         },
         {
           "label": "2TB",
-          "price": 1255
+          "price": 1245
         }
       ],
       "specs": [
@@ -6549,11 +6549,11 @@
       "options": [
         {
           "label": "240GB",
-          "price": 350
+          "price": 320
         },
         {
           "label": "480GB",
-          "price": 470
+          "price": 460
         },
         {
           "label": "1TB",
@@ -6576,7 +6576,7 @@
       "options": [
         {
           "label": "256GB",
-          "price": 470
+          "price": 460
         },
         {
           "label": "512GB",
@@ -6584,11 +6584,11 @@
         },
         {
           "label": "1TB",
-          "price": 1345
+          "price": 1330
         },
         {
           "label": "2TB",
-          "price": 2430
+          "price": 2370
         }
       ],
       "specs": [
@@ -6608,11 +6608,11 @@
       "options": [
         {
           "label": "480GB",
-          "price": 360
+          "price": 335
         },
         {
           "label": "960GB",
-          "price": 600
+          "price": 585
         }
       ],
       "specs": [
@@ -6632,19 +6632,19 @@
       "options": [
         {
           "label": "500GB",
-          "price": 1360
+          "price": 1345
         },
         {
           "label": "1TB",
-          "price": 1875
+          "price": 1840
         },
         {
           "label": "2TB",
-          "price": 4140
+          "price": 4010
         },
         {
           "label": "4TB",
-          "price": 7535
+          "price": 7260
         }
       ],
       "specs": [
@@ -6664,7 +6664,7 @@
       "options": [
         {
           "label": "512GB",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -6684,11 +6684,11 @@
       "options": [
         {
           "label": "512GB",
-          "price": 480
+          "price": 470
         },
         {
           "label": "1TB",
-          "price": 910
+          "price": 905
         }
       ],
       "specs": [
@@ -6709,15 +6709,15 @@
       "options": [
         {
           "label": "500GB",
-          "price": 510
+          "price": 505
         },
         {
           "label": "1TB",
-          "price": 965
+          "price": 960
         },
         {
           "label": "2TB",
-          "price": 1655
+          "price": 1630
         }
       ],
       "specs": [
@@ -6736,15 +6736,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 900
+          "price": 895
         },
         {
           "label": "2TB",
-          "price": 1715
+          "price": 1685
         },
         {
           "label": "4TB",
-          "price": 4015
+          "price": 3890
         }
       ],
       "specs": [
@@ -6766,15 +6766,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1265
+          "price": 1255
         },
         {
           "label": "2TB",
-          "price": 2415
+          "price": 2355
         },
         {
           "label": "4TB",
-          "price": 3990
+          "price": 3865
         }
       ],
       "specs": [
@@ -6800,11 +6800,11 @@
         },
         {
           "label": "2TB",
-          "price": 1555
+          "price": 1530
         },
         {
           "label": "4TB",
-          "price": 3085
+          "price": 2995
         }
       ],
       "imageModel": "Kingston M.2 2280 PCIe 4.0 NVME NV3 SSD (500GB /1TB / 2TB / 4TB)",
@@ -6824,19 +6824,19 @@
       "options": [
         {
           "label": "512GB",
-          "price": 670
+          "price": 665
         },
         {
           "label": "1TB",
-          "price": 1080
+          "price": 1075
         },
         {
           "label": "2TB",
-          "price": 1750
+          "price": 1715
         },
         {
           "label": "4TB",
-          "price": 3255
+          "price": 3160
         }
       ],
       "specs": [
@@ -6857,11 +6857,11 @@
       "options": [
         {
           "label": "256GB",
-          "price": 350
+          "price": 320
         },
         {
           "label": "500GB",
-          "price": 460
+          "price": 445
         },
         {
           "label": "1TB",
@@ -6885,7 +6885,7 @@
       "options": [
         {
           "label": "500GB",
-          "price": 470
+          "price": 460
         },
         {
           "label": "1TB",
@@ -6893,7 +6893,7 @@
         },
         {
           "label": "2TB",
-          "price": 1645
+          "price": 1620
         }
       ],
       "specs": [
@@ -6914,15 +6914,15 @@
       "options": [
         {
           "label": "256GB",
-          "price": 330
+          "price": 300
         },
         {
           "label": "512GB",
-          "price": 465
+          "price": 455
         },
         {
           "label": "1TB",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -6943,15 +6943,15 @@
       "options": [
         {
           "label": "512GB",
-          "price": 500
+          "price": 495
         },
         {
           "label": "1TB",
-          "price": 830
+          "price": 825
         },
         {
           "label": "2TB",
-          "price": 1450
+          "price": 1430
         }
       ],
       "imageModel": "Apacer AS2280Q4X M.2 2280 NVMe PCIe Gen4x4 Solid State Drive — 512GB",
@@ -6971,11 +6971,11 @@
       "options": [
         {
           "label": "500GB",
-          "price": 610
+          "price": 595
         },
         {
           "label": "1TB",
-          "price": 900
+          "price": 895
         }
       ],
       "specs": [
@@ -6996,11 +6996,11 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1175
+          "price": 1165
         },
         {
           "label": "2TB",
-          "price": 2325
+          "price": 2270
         }
       ],
       "specs": [
@@ -7019,11 +7019,11 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1625
+          "price": 1595
         },
         {
           "label": "2TB",
-          "price": 3220
+          "price": 3130
         }
       ],
       "specs": [
@@ -7045,11 +7045,11 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1715
+          "price": 1685
         },
         {
           "label": "2TB",
-          "price": 3315
+          "price": 3215
         }
       ],
       "specs": [
@@ -7072,7 +7072,7 @@
       "options": [
         {
           "label": "500GB",
-          "price": 440
+          "price": 425
         },
         {
           "label": "1TB",
@@ -7080,7 +7080,7 @@
         },
         {
           "label": "2TB",
-          "price": 1415
+          "price": 1400
         }
       ],
       "specs": [
@@ -7101,11 +7101,11 @@
       "options": [
         {
           "label": "256GB",
-          "price": 340
+          "price": 310
         },
         {
           "label": "500GB",
-          "price": 460
+          "price": 445
         }
       ],
       "specs": [
@@ -7146,11 +7146,11 @@
       "options": [
         {
           "label": "1TB",
-          "price": 885
+          "price": 880
         },
         {
           "label": "2TB",
-          "price": 1690
+          "price": 1660
         }
       ],
       "specs": [
@@ -7171,11 +7171,11 @@
       "options": [
         {
           "label": "1TB",
-          "price": 910
+          "price": 905
         },
         {
           "label": "2TB",
-          "price": 1725
+          "price": 1695
         }
       ],
       "specs": [
@@ -7197,7 +7197,7 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1280
+          "price": 1265
         }
       ],
       "specs": [
@@ -7218,7 +7218,7 @@
       "options": [
         {
           "label": "4TB",
-          "price": 4990
+          "price": 4825
         }
       ],
       "specs": [
@@ -7237,15 +7237,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1575
+          "price": 1550
         },
         {
           "label": "2TB",
-          "price": 3025
+          "price": 2940
         },
         {
           "label": "4TB",
-          "price": 5165
+          "price": 4990
         }
       ],
       "specs": [
@@ -7267,15 +7267,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1610
+          "price": 1585
         },
         {
           "label": "2TB",
-          "price": 3105
+          "price": 3020
         },
         {
           "label": "4TB",
-          "price": 5935
+          "price": 5730
         }
       ],
       "specs": [
@@ -7296,7 +7296,7 @@
       "options": [
         {
           "label": "4TB",
-          "price": 6110
+          "price": 5895
         }
       ],
       "specs": [
@@ -7322,7 +7322,7 @@
         },
         {
           "label": "2TB",
-          "price": 1300
+          "price": 1290
         }
       ],
       "specs": [
@@ -7346,7 +7346,7 @@
         },
         {
           "label": "2TB",
-          "price": 1310
+          "price": 1300
         }
       ],
       "specs": [
@@ -7366,7 +7366,7 @@
       "options": [
         {
           "label": "500GB",
-          "price": 510
+          "price": 505
         },
         {
           "label": "1TB",
@@ -7374,7 +7374,7 @@
         },
         {
           "label": "2TB",
-          "price": 1510
+          "price": 1485
         }
       ],
       "specs": [
@@ -7394,15 +7394,15 @@
       "options": [
         {
           "label": "500GB",
-          "price": 510
+          "price": 505
         },
         {
           "label": "1TB",
-          "price": 850
+          "price": 845
         },
         {
           "label": "2TB",
-          "price": 1530
+          "price": 1510
         }
       ],
       "specs": [
@@ -7430,7 +7430,7 @@
         },
         {
           "label": "2TB",
-          "price": 1325
+          "price": 1310
         }
       ],
       "specs": [
@@ -7451,7 +7451,7 @@
         },
         {
           "label": "2TB",
-          "price": 1325
+          "price": 1310
         }
       ],
       "specs": [
@@ -7471,15 +7471,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 885
+          "price": 880
         },
         {
           "label": "2TB",
-          "price": 1460
+          "price": 1440
         },
         {
           "label": "4TB",
-          "price": 2520
+          "price": 2455
         }
       ],
       "specs": [
@@ -7499,19 +7499,19 @@
       "options": [
         {
           "label": "256GB",
-          "price": 380
+          "price": 355
         },
         {
           "label": "512GB",
-          "price": 660
+          "price": 655
         },
         {
           "label": "1TB",
-          "price": 1105
+          "price": 1100
         },
         {
           "label": "2TB",
-          "price": 2115
+          "price": 2070
         }
       ],
       "specs": [
@@ -7535,11 +7535,11 @@
         },
         {
           "label": "2TB",
-          "price": 2185
+          "price": 2135
         },
         {
           "label": "4TB",
-          "price": 3565
+          "price": 3460
         }
       ],
       "specs": [
@@ -7559,15 +7559,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 945
+          "price": 940
         },
         {
           "label": "2TB",
-          "price": 1495
+          "price": 1475
         },
         {
           "label": "4TB",
-          "price": 2875
+          "price": 2795
         }
       ],
       "specs": [
@@ -7587,15 +7587,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1310
+          "price": 1300
         },
         {
           "label": "2TB",
-          "price": 2475
+          "price": 2410
         },
         {
           "label": "4TB",
-          "price": 4945
+          "price": 4780
         }
       ],
       "imageModel": "SAMSUNG T9 Portable SSD Black USB 3.2 Gen 2x2 / 1TB / 2TB / 4TB / Up to 2000 MB/s Read — 1TB",
@@ -7618,7 +7618,7 @@
         },
         {
           "label": "2TB",
-          "price": 1370
+          "price": 1355
         }
       ],
       "specs": [
@@ -7639,15 +7639,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1255
+          "price": 1245
         },
         {
           "label": "2TB",
-          "price": 2105
+          "price": 2060
         },
         {
           "label": "4TB",
-          "price": 4200
+          "price": 4065
         }
       ],
       "specs": [
@@ -7672,7 +7672,7 @@
         },
         {
           "label": "2TB",
-          "price": 910
+          "price": 905
         }
       ],
       "specs": [
@@ -7692,7 +7692,7 @@
       "options": [
         {
           "label": "2TB",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -7712,11 +7712,11 @@
       "options": [
         {
           "label": "500GB",
-          "price": 400
+          "price": 380
         },
         {
           "label": "1TB",
-          "price": 660
+          "price": 655
         }
       ],
       "specs": [
@@ -7734,7 +7734,7 @@
       "options": [
         {
           "label": "2TB",
-          "price": 1705
+          "price": 1675
         }
       ],
       "specs": [
@@ -7752,7 +7752,7 @@
       "options": [
         {
           "label": "1TB",
-          "price": 830
+          "price": 825
         }
       ],
       "specs": [
@@ -7770,15 +7770,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 1565
+          "price": 1540
         },
         {
           "label": "2TB",
-          "price": 2715
+          "price": 2645
         },
         {
           "label": "4TB",
-          "price": 5405
+          "price": 5220
         }
       ],
       "specs": [
@@ -7796,11 +7796,11 @@
       "options": [
         {
           "label": "1TB",
-          "price": 440
+          "price": 425
         },
         {
           "label": "2TB",
-          "price": 530
+          "price": 525
         },
         {
           "label": "4TB",
@@ -7824,7 +7824,7 @@
       "options": [
         {
           "label": "1TB",
-          "price": 450
+          "price": 435
         },
         {
           "label": "2TB",
@@ -7852,7 +7852,7 @@
       "options": [
         {
           "label": "1TB",
-          "price": 440
+          "price": 425
         },
         {
           "label": "2TB",
@@ -7864,7 +7864,7 @@
         },
         {
           "label": "5TB",
-          "price": 885
+          "price": 880
         }
       ],
       "specs": [
@@ -7884,15 +7884,15 @@
       "options": [
         {
           "label": "1TB",
-          "price": 490
+          "price": 480
         },
         {
           "label": "2TB",
-          "price": 620
+          "price": 605
         },
         {
           "label": "4TB",
-          "price": 935
+          "price": 925
         }
       ],
       "specs": [
@@ -7912,7 +7912,7 @@
       "options": [
         {
           "label": "1TB",
-          "price": 610
+          "price": 595
         },
         {
           "label": "2TB",
@@ -7920,7 +7920,7 @@
         },
         {
           "label": "4TB",
-          "price": 1080
+          "price": 1075
         }
       ],
       "specs": [
@@ -7944,15 +7944,15 @@
         },
         {
           "label": "6TB",
-          "price": 1025
+          "price": 1020
         },
         {
           "label": "8TB",
-          "price": 1380
+          "price": 1365
         },
         {
           "label": "10TB",
-          "price": 1690
+          "price": 1660
         }
       ],
       "specs": [
@@ -7972,7 +7972,7 @@
       "options": [
         {
           "label": "4TB",
-          "price": 830
+          "price": 825
         }
       ],
       "specs": [
@@ -7989,23 +7989,23 @@
       "options": [
         {
           "label": "4TB",
-          "price": 910
+          "price": 905
         },
         {
           "label": "6TB",
-          "price": 1485
+          "price": 1465
         },
         {
           "label": "8TB",
-          "price": 1635
+          "price": 1605
         },
         {
           "label": "12TB",
-          "price": 2610
+          "price": 2545
         },
         {
           "label": "14TB",
-          "price": 3185
+          "price": 3095
         }
       ],
       "specs": [
@@ -8931,7 +8931,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 440
+          "price": 425
         }
       ],
       "imageModel": "ASUS H610 PRIME H610M-K D4 CSM",
@@ -8952,7 +8952,7 @@
       "options": [
         {
           "label": "Pilihan 1",
-          "price": 470
+          "price": 460
         },
         {
           "label": "Pilihan 2",
@@ -8978,7 +8978,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 640
+          "price": 630
         }
       ],
       "imageModel": "ASUS B760 PRIME B760M-K D4",
@@ -9019,7 +9019,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -9037,7 +9037,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 430
+          "price": 415
         }
       ],
       "specs": [
@@ -9058,7 +9058,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -9079,7 +9079,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 420
+          "price": 400
         }
       ],
       "specs": [
@@ -9097,7 +9097,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -9118,7 +9118,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -9137,7 +9137,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 520
+          "price": 515
         }
       ],
       "specs": [
@@ -9159,7 +9159,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -9203,7 +9203,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 340
+          "price": 310
         }
       ],
       "specs": [
@@ -9223,7 +9223,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 340
+          "price": 310
         }
       ],
       "specs": [
@@ -9243,7 +9243,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -9263,7 +9263,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -9284,7 +9284,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 340
+          "price": 310
         }
       ],
       "specs": [
@@ -9304,7 +9304,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -9345,7 +9345,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -9386,7 +9386,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 865
+          "price": 860
         }
       ],
       "specs": [
@@ -9407,7 +9407,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 920
+          "price": 915
         }
       ],
       "imageModel": "ASUS B860 PRIME B860M-A WIFI CSM",
@@ -9427,7 +9427,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1150
+          "price": 1145
         }
       ],
       "specs": [
@@ -9448,7 +9448,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -9469,7 +9469,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -9490,7 +9490,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1380
+          "price": 1365
         }
       ],
       "specs": [
@@ -9511,7 +9511,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1380
+          "price": 1365
         }
       ],
       "specs": [
@@ -9532,7 +9532,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1610
+          "price": 1585
         }
       ],
       "specs": [
@@ -9553,7 +9553,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "imageModel": "ASUS PRIME Z890M-PLUS WIFI-CSM mATX Intel Motherboard / LGA 1851",
@@ -9573,7 +9573,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1725
+          "price": 1695
         }
       ],
       "imageModel": "ASUS Z890 PRIME Z890-P WIFI CSM",
@@ -9593,7 +9593,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1955
+          "price": 1915
         }
       ],
       "specs": [
@@ -9614,7 +9614,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2300
+          "price": 2245
         }
       ],
       "specs": [
@@ -9635,7 +9635,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2300
+          "price": 2245
         }
       ],
       "specs": [
@@ -9656,7 +9656,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3450
+          "price": 3350
         }
       ],
       "specs": [
@@ -9677,7 +9677,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4025
+          "price": 3900
         }
       ],
       "specs": [
@@ -9695,7 +9695,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4025
+          "price": 3900
         }
       ],
       "specs": [
@@ -9713,7 +9713,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5980
+          "price": 5775
         }
       ],
       "specs": [
@@ -9731,7 +9731,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "imageModel": "GIGABYTE H810M K Gen5 LGA1851 MATX Motherboard",
@@ -9748,7 +9748,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 520
+          "price": 515
         }
       ],
       "specs": [
@@ -9786,7 +9786,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -9807,7 +9807,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1150
+          "price": 1145
         }
       ],
       "specs": [
@@ -9828,7 +9828,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1380
+          "price": 1365
         }
       ],
       "specs": [
@@ -9849,7 +9849,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1380
+          "price": 1365
         }
       ],
       "specs": [
@@ -9870,7 +9870,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -9891,7 +9891,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1610
+          "price": 1585
         }
       ],
       "specs": [
@@ -9910,7 +9910,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1670
+          "price": 1640
         }
       ],
       "specs": [
@@ -9931,7 +9931,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1955
+          "price": 1915
         }
       ],
       "specs": [
@@ -9951,7 +9951,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2530
+          "price": 2465
         }
       ],
       "specs": [
@@ -9971,7 +9971,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [],
@@ -10005,7 +10005,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 640
+          "price": 630
         }
       ],
       "specs": [
@@ -10025,7 +10025,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 520
+          "price": 515
         }
       ],
       "specs": [],
@@ -10063,7 +10063,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1150
+          "price": 1145
         }
       ],
       "specs": [
@@ -10084,7 +10084,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -10105,7 +10105,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -10126,7 +10126,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 420
+          "price": 400
         }
       ],
       "specs": [],
@@ -10144,7 +10144,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 920
+          "price": 915
         }
       ],
       "specs": [
@@ -10164,7 +10164,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 980
+          "price": 975
         }
       ],
       "specs": [
@@ -10184,7 +10184,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 980
+          "price": 975
         }
       ],
       "specs": [
@@ -10205,7 +10205,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1035
+          "price": 1030
         }
       ],
       "specs": [
@@ -10226,7 +10226,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -10247,7 +10247,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1150
+          "price": 1145
         }
       ],
       "specs": [
@@ -10265,7 +10265,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -10287,7 +10287,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1610
+          "price": 1585
         }
       ],
       "specs": [
@@ -10308,7 +10308,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "specs": [
@@ -10348,7 +10348,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 370
+          "price": 345
         }
       ],
       "imageModel": "ASUS A520 PRIME A520M-K CSM",
@@ -10367,7 +10367,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 480
+          "price": 470
         }
       ],
       "imageModel": "ASUS B550 PRIME B550M-K ARGB",
@@ -10386,7 +10386,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "imageModel": "ASUS B550 PRIME B550M-A WIFI II",
@@ -10426,7 +10426,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 330
+          "price": 300
         }
       ],
       "specs": [],
@@ -10442,7 +10442,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 640
+          "price": 630
         }
       ],
       "specs": [],
@@ -10460,7 +10460,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 330
+          "price": 300
         }
       ],
       "specs": [],
@@ -10478,7 +10478,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "specs": [
@@ -10518,7 +10518,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 470
+          "price": 460
         }
       ],
       "imageModel": "ASUS A620 PRIME A620M-K CSM",
@@ -10537,7 +10537,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -10595,7 +10595,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "imageModel": "ASUS TUF GAMING B850M-PLUS WIFI7 mATX AMD Motherboard / Socket AM5 & DDR5",
@@ -10615,7 +10615,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1380
+          "price": 1365
         }
       ],
       "specs": [
@@ -10636,7 +10636,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1610
+          "price": 1585
         }
       ],
       "specs": [
@@ -10657,7 +10657,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -10676,7 +10676,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2300
+          "price": 2245
         }
       ],
       "specs": [
@@ -10697,7 +10697,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2530
+          "price": 2465
         }
       ],
       "specs": [
@@ -10718,7 +10718,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3105
+          "price": 3020
         }
       ],
       "specs": [
@@ -10739,7 +10739,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3105
+          "price": 3020
         }
       ],
       "imageModel": "ASUS X870 PROART X870E CREATOR WIFI",
@@ -10759,7 +10759,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4025
+          "price": 3900
         }
       ],
       "specs": [
@@ -10779,7 +10779,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4370
+          "price": 4230
         }
       ],
       "imageModel": "ASUS ROG CROSSHAIR X870E DARK HERO ATX AMD Motherboard / AMD AM5",
@@ -10798,7 +10798,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 430
+          "price": 415
         }
       ],
       "imageModel": "Gigabyte A620M H Micro ATX (mATX) AMD Gaming Motherboard | AMD AM5 Socket — MOBO ONLY",
@@ -10815,7 +10815,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 865
+          "price": 860
         }
       ],
       "specs": [],
@@ -10833,7 +10833,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 690
+          "price": 685
         }
       ],
       "specs": [
@@ -10873,7 +10873,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1150
+          "price": 1145
         }
       ],
       "specs": [
@@ -10894,7 +10894,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -10915,7 +10915,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1725
+          "price": 1695
         }
       ],
       "specs": [
@@ -10936,7 +10936,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1725
+          "price": 1695
         }
       ],
       "specs": [
@@ -10956,7 +10956,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2245
+          "price": 2190
         }
       ],
       "specs": [
@@ -10976,7 +10976,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 430
+          "price": 415
         }
       ],
       "specs": [
@@ -10996,7 +10996,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 920
+          "price": 915
         }
       ],
       "specs": [
@@ -11014,7 +11014,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 865
+          "price": 860
         }
       ],
       "specs": [
@@ -11034,7 +11034,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1265
+          "price": 1255
         }
       ],
       "specs": [
@@ -11054,7 +11054,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -11073,7 +11073,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1840
+          "price": 1805
         }
       ],
       "specs": [
@@ -11094,7 +11094,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2070
+          "price": 2025
         }
       ],
       "specs": [
@@ -11115,7 +11115,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2530
+          "price": 2465
         }
       ],
       "specs": [
@@ -11608,7 +11608,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4600
+          "price": 4450
         }
       ],
       "specs": [
@@ -11628,7 +11628,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2875
+          "price": 2795
         }
       ],
       "specs": [
@@ -11649,7 +11649,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3105
+          "price": 3020
         }
       ],
       "specs": [
@@ -11670,7 +11670,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3220
+          "price": 3130
         }
       ],
       "specs": [
@@ -11693,7 +11693,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4370
+          "price": 4230
         }
       ],
       "specs": [
@@ -11715,7 +11715,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4485
+          "price": 4340
         }
       ],
       "specs": [
@@ -11737,7 +11737,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4600
+          "price": 4450
         }
       ],
       "specs": [
@@ -11759,7 +11759,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2645
+          "price": 2575
         }
       ],
       "specs": [
@@ -11781,7 +11781,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2760
+          "price": 2685
         }
       ],
       "specs": [
@@ -11802,7 +11802,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2990
+          "price": 2910
         }
       ],
       "specs": [
@@ -11823,7 +11823,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4350
+          "price": 4210
         }
       ],
       "specs": [
@@ -11843,7 +11843,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4660
+          "price": 4505
         }
       ],
       "specs": [
@@ -11864,7 +11864,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4945
+          "price": 4780
         }
       ],
       "specs": [
@@ -11885,7 +11885,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 7810
+          "price": 7525
         }
       ],
       "specs": [
@@ -11906,7 +11906,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 9315
+          "price": 8970
         }
       ],
       "specs": [
@@ -11929,7 +11929,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 9430
+          "price": 9080
         }
       ],
       "specs": [
@@ -11951,7 +11951,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4600
+          "price": 4450
         }
       ],
       "specs": [
@@ -11972,7 +11972,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -11995,7 +11995,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2530
+          "price": 2465
         }
       ],
       "specs": [
@@ -12018,7 +12018,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2645
+          "price": 2575
         }
       ],
       "specs": [
@@ -12039,7 +12039,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5175
+          "price": 5000
         }
       ],
       "specs": [
@@ -12059,7 +12059,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5290
+          "price": 5110
         }
       ],
       "specs": [
@@ -12080,7 +12080,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5405
+          "price": 5220
         }
       ],
       "specs": [
@@ -12101,7 +12101,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5520
+          "price": 5330
         }
       ],
       "specs": [
@@ -12124,7 +12124,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 7935
+          "price": 7645
         }
       ],
       "specs": [
@@ -12147,7 +12147,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 8280
+          "price": 7975
         }
       ],
       "specs": [
@@ -12168,7 +12168,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 8855
+          "price": 8530
         }
       ],
       "specs": [
@@ -12191,7 +12191,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 11385
+          "price": 10950
         }
       ],
       "specs": [
@@ -12214,7 +12214,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 12075
+          "price": 11615
         }
       ],
       "specs": [
@@ -12237,7 +12237,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 12420
+          "price": 11945
         }
       ],
       "specs": [
@@ -12258,7 +12258,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 12650
+          "price": 12165
         }
       ],
       "specs": [
@@ -12280,7 +12280,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 12650
+          "price": 12165
         }
       ],
       "specs": [
@@ -12302,7 +12302,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 400
+          "price": 380
         }
       ],
       "specs": [
@@ -12343,7 +12343,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1670
+          "price": 1640
         }
       ],
       "specs": [
@@ -12366,7 +12366,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2865
+          "price": 2785
         }
       ],
       "specs": [
@@ -12389,7 +12389,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3105
+          "price": 3020
         }
       ],
       "specs": [
@@ -12412,7 +12412,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3220
+          "price": 3130
         }
       ],
       "specs": [
@@ -12435,7 +12435,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5175
+          "price": 5000
         }
       ],
       "imageModel": "ASUS Dual RTX 5060 Ti 8GB/16GB OC GDDR7 Graphics Card | DUAL-RTX5060TI-O8G // DUAL-RTX5060TI-O16G — 16GB VRAM OC",
@@ -12457,7 +12457,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5290
+          "price": 5110
         }
       ],
       "specs": [
@@ -12481,7 +12481,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5405
+          "price": 5220
         }
       ],
       "specs": [
@@ -12504,7 +12504,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5405
+          "price": 5220
         }
       ],
       "specs": [
@@ -12527,7 +12527,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 5635
+          "price": 5440
         }
       ],
       "specs": [
@@ -12550,7 +12550,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 6555
+          "price": 6325
         }
       ],
       "specs": [
@@ -12573,7 +12573,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 8510
+          "price": 8195
         }
       ],
       "specs": [
@@ -12636,7 +12636,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 12190
+          "price": 11725
         }
       ],
       "specs": [
@@ -12659,7 +12659,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 12650
+          "price": 12165
         }
       ],
       "specs": [
@@ -12682,7 +12682,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 12995
+          "price": 12495
         }
       ],
       "specs": [
@@ -12705,7 +12705,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 13340
+          "price": 12825
         }
       ],
       "specs": [
@@ -12728,7 +12728,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 14950
+          "price": 14370
         }
       ],
       "specs": [
@@ -12751,7 +12751,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 15065
+          "price": 14480
         }
       ],
       "specs": [
@@ -12775,7 +12775,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1955
+          "price": 1915
         }
       ],
       "specs": [
@@ -12795,7 +12795,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3220
+          "price": 3130
         }
       ],
       "specs": [
@@ -12815,7 +12815,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4140
+          "price": 4010
         }
       ],
       "specs": [
@@ -12836,7 +12836,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 4315
+          "price": 4175
         }
       ],
       "specs": [
@@ -12859,7 +12859,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3980
+          "price": 3855
         }
       ],
       "specs": [
@@ -12880,7 +12880,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 6095
+          "price": 5885
         }
       ],
       "specs": [
@@ -12903,7 +12903,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 7015
+          "price": 6765
         }
       ],
       "specs": [
@@ -12926,7 +12926,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1495
+          "price": 1475
         }
       ],
       "specs": [
@@ -12949,7 +12949,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2415
+          "price": 2355
         }
       ],
       "specs": [
@@ -12970,7 +12970,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 7245
+          "price": 6985
         }
       ],
       "specs": [
@@ -12993,7 +12993,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 7360
+          "price": 7095
         }
       ],
       "specs": [
@@ -13016,7 +13016,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 10005
+          "price": 9630
         }
       ],
       "specs": [
@@ -13039,7 +13039,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 1725
+          "price": 1695
         }
       ],
       "specs": [
@@ -13060,7 +13060,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 3335
+          "price": 3240
         }
       ],
       "specs": [
@@ -13081,7 +13081,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 2530
+          "price": 2465
         }
       ],
       "specs": [
@@ -13102,7 +13102,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 10695
+          "price": 10290
         }
       ],
       "specs": [
@@ -13123,7 +13123,7 @@
       "options": [
         {
           "label": "Harga",
-          "price": 19550
+          "price": 18775
         }
       ],
       "specs": [
