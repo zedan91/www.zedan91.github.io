@@ -133,7 +133,7 @@ async function loadStorefrontSnapshot(){
  const files=['pc-shop-storefront-v1512.json','viewnet-storefront-v1526.json'];
  const loaded=new Map();
  await Promise.allSettled(files.map(async file=>{
-  const response=await fetch('/PC-Build/'+file+'?v=1652',{signal:AbortSignal.timeout(8000)});
+  const response=await fetch('/PC-Build/'+file+'?v=1653',{signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw Error('Storefront snapshot unavailable');
   const data=await response.json();
   if(!Array.isArray(data.products))throw Error('Invalid storefront snapshot');

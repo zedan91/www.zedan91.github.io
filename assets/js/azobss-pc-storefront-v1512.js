@@ -2,6 +2,8 @@
 'use strict';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR'}).format(Number(n)||0);
+const wholeRinggit=new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR',minimumFractionDigits:0,maximumFractionDigits:0});
+const productPrice=p=>/^VNP-/.test(String(p.id))&&Number.isInteger(Number(p.price))?wholeRinggit.format(Number(p.price)):money(p.price);
 const useGroups={office:'Office',drone:'Drones',nas:'NAS & Servers',workstation:'Workstation','gaming-entry':'Gaming · Entry level','gaming-mid':'Gaming · Mid range','gaming-high':'Gaming · High end','gaming-other':'Gaming · Accessories / other'};
 const storeName=p=>window.AZOBSSPcModel?.stores?.[p.storeId]||p.storeName||p.storeId||'Other';
 let sharedFocused='';
@@ -80,7 +82,7 @@ function card(p){
  const share='<button class="az-store-share" type="button" '+(shareNotice?'disabled ':'')+'title="'+esc(shareNotice||'Share product')+'" aria-label="Share '+esc(title(p))+'" data-store-share="'+esc(p.id)+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 12l8-5m-8 5 8 5"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>';
  const compare=actions.isAdmin?.()===true?'<button type="button" class="az-store-details" data-store-compare="'+esc(p.id)+'">Compare suppliers</button>':'';
 
- return `<article class="az-store-product" data-store-product="${esc(p.id)}">${p.photoUnavailable?'<div class="az-store-photo is-unavailable">':`<button class="az-store-photo" type="button" data-store-image="${esc(p.id)}" aria-label="Enlarge photo of ${esc(title(p))}">`}<img src="${esc(p.image)}" alt="${p.photoUnavailable?'Model photo pending':esc(title(p))}" width="640" height="640" loading="lazy" decoding="async">${p.photoUnavailable?'<span class="az-store-photo-note">Photo pending</span></div>':(p.imageKind==='series'?'<span class="az-store-photo-note">Series photo</span></button>':'</button>')}<div class="az-store-product-copy"><div class="az-store-category">${esc(displayCategory(p))} <span>${esc(brand(p))}</span></div><div class="az-store-name"><h3>${esc(title(p))}</h3>${share}</div>${actions.isAdmin?.()===true?`<small class="az-store-supplier">${esc(storeName(p))}</small>`:''}<ul>${specs.slice(0,4).map(s=>`<li>${esc(s)}</li>`).join('')}</ul><button type="button" class="az-store-details" data-store-details="${esc(p.id)}">Specifications &amp; details ↗</button>${compare}<div class="az-store-price">${money(p.price)}</div><div class="az-store-stock">${esc(status)}</div>${adminSourceMetadata(p)}<div class="az-store-actions"><button type="button" data-store-add="${esc(p.id)}">＋ Add to List</button><button type="button" class="primary" data-store-buy="${esc(p.id)}">Request Quote</button></div></div></article>`;
+ return `<article class="az-store-product" data-store-product="${esc(p.id)}">${p.photoUnavailable?'<div class="az-store-photo is-unavailable">':`<button class="az-store-photo" type="button" data-store-image="${esc(p.id)}" aria-label="Enlarge photo of ${esc(title(p))}">`}<img src="${esc(p.image)}" alt="${p.photoUnavailable?'Model photo pending':esc(title(p))}" width="640" height="640" loading="lazy" decoding="async">${p.photoUnavailable?'<span class="az-store-photo-note">Photo pending</span></div>':(p.imageKind==='series'?'<span class="az-store-photo-note">Series photo</span></button>':'</button>')}<div class="az-store-product-copy"><div class="az-store-category">${esc(displayCategory(p))} <span>${esc(brand(p))}</span></div><div class="az-store-name"><h3>${esc(title(p))}</h3>${share}</div>${actions.isAdmin?.()===true?`<small class="az-store-supplier">${esc(storeName(p))}</small>`:''}<ul>${specs.slice(0,4).map(s=>`<li>${esc(s)}</li>`).join('')}</ul><button type="button" class="az-store-details" data-store-details="${esc(p.id)}">Specifications &amp; details ↗</button>${compare}<div class="az-store-price">${productPrice(p)}</div><div class="az-store-stock">${esc(status)}</div>${adminSourceMetadata(p)}<div class="az-store-actions"><button type="button" data-store-add="${esc(p.id)}">＋ Add to List</button><button type="button" class="primary" data-store-buy="${esc(p.id)}">Request Quote</button></div></div></article>`;
 }
 function listRow(p){
  const id=esc(p.id),name=esc(title(p));
@@ -90,14 +92,14 @@ function listRow(p){
   : '<button class="az-store-list-photo" type="button" data-store-image="'+id+'" aria-label="Enlarge photo of '+name+'">'+img+'</button>';
  return '<article class="az-store-product az-store-list-row" data-store-product="'+id+'">'+photo+
   '<div class="az-store-list-identity"><span class="az-store-category">'+esc(displayCategory(p))+'</span><h3>'+name+'</h3></div>'+
-  '<div class="az-store-price">'+money(p.price)+'</div><button type="button" class="az-store-details" data-store-details="'+id+'">Specifications &amp; details ↗</button></article>';
+  '<div class="az-store-price">'+productPrice(p)+'</div><button type="button" class="az-store-details" data-store-details="'+id+'">Specifications &amp; details ↗</button></article>';
 }
 function shareProduct(p,button){
  const notice=productShareNotice(p);
  if(notice){actions.modal?.('Perkongsian produk belum tersedia','<p role="status">'+esc(notice)+'</p>');return;}
 
  const url=new URL(window.AZOBSSPcModel.productUrl(p),location.origin).href;
- window.AZOBSSPcShare.open({title:title(p),text:title(p)+' - '+money(p.price),url},button);
+ window.AZOBSSPcShare.open({title:title(p),text:title(p)+' - '+productPrice(p),url},button);
 }
 function compareProduct(p){
  if(actions.isAdmin?.()!==true)return;
@@ -109,7 +111,7 @@ function compareProduct(p){
    if(actions.isAdmin?.()!==true){list.replaceChildren();return;}
    const quote=row=>window.AZOBSSSourcePrices?.quote?.(row.id,row.optionLabel);
    const ordered=matches.slice().sort((a,b)=>{const x=quote(a)?.cost,y=quote(b)?.cost;return x==null?(y==null?0:1):y==null?-1:(x-y)*(select.value==='low'?1:-1);});
-   list.innerHTML=(new Set(matches.map(storeName)).size<2?'<p>No matching model or part number found at another supplier.</p>':'')+ordered.map(row=>'<div class="az-store-compare-row"><a href="'+esc(model.productUrl(row))+'">'+esc(storeName(row))+' · '+esc(title(row))+'</a><b>'+(quote(row)?money(quote(row).cost)+' · '+esc(String(quote(row).date||'').slice(0,10)):'Supplier price unavailable')+'</b><small>AZOBSS: '+money(row.price)+'</small>'+adminSourceMetadata(row)+'</div>').join('');
+   list.innerHTML=(new Set(matches.map(storeName)).size<2?'<p>No matching model or part number found at another supplier.</p>':'')+ordered.map(row=>'<div class="az-store-compare-row"><a href="'+esc(model.productUrl(row))+'">'+esc(storeName(row))+' · '+esc(title(row))+'</a><b>'+(quote(row)?money(quote(row).cost)+' · '+esc(String(quote(row).date||'').slice(0,10)):'Supplier price unavailable')+'</b><small>AZOBSS: '+productPrice(row)+'</small>'+adminSourceMetadata(row)+'</div>').join('');
  };
  select.onchange=drawPrices;drawPrices();
  const refresh=()=>{if(list.isConnected)drawPrices();else window.removeEventListener('azobss:source-prices-change',refresh);};
@@ -121,7 +123,7 @@ function details(p){
  const specRows=verified.map(spec=>'<li>'+esc(spec)+'</li>').join('');
  const description=String(p.description||'').trim();
 
- const root=actions.modal(title(p),`<div class="az-store-detail"><img src="${esc(p.image)}" alt="${esc(title(p))}"><div><span class="az-store-category">${esc(p.category)}</span><h3>${esc(title(p))}</h3><div class="az-store-price">${money(p.price)}</div>${adminSourceMetadata(p)}${description?'<p>'+esc(description)+'</p>':''}<h4>Specifications</h4><dl class="az-store-facts">${modelFacts.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')}</dl>${manufacturerLink(p)}${specRows?'<ul>'+specRows+'</ul>':'<p>Detailed specifications are awaiting confirmation for this model.</p>'}<div class="az-store-actions"><button type="button" data-detail-add>＋ Add to List</button><button type="button" class="primary" data-detail-buy>Request Quote</button></div></div></div>`);
+ const root=actions.modal(title(p),`<div class="az-store-detail"><img src="${esc(p.image)}" alt="${esc(title(p))}"><div><span class="az-store-category">${esc(p.category)}</span><h3>${esc(title(p))}</h3><div class="az-store-price">${productPrice(p)}</div>${adminSourceMetadata(p)}${description?'<p>'+esc(description)+'</p>':''}<h4>Specifications</h4><dl class="az-store-facts">${modelFacts.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')}</dl>${manufacturerLink(p)}${specRows?'<ul>'+specRows+'</ul>':'<p>Detailed specifications are awaiting confirmation for this model.</p>'}<div class="az-store-actions"><button type="button" data-detail-add>＋ Add to List</button><button type="button" class="primary" data-detail-buy>Request Quote</button></div></div></div>`);
  const buttons=root.querySelector('.az-store-actions');
  const extra=document.createElement('div');
  extra.className='az-store-detail-actions';
