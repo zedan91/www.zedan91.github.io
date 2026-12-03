@@ -1,8 +1,26 @@
 (function(){
 'use strict';
 const stage=document.getElementById('azCheckoutStage');
+if(!stage)return;
+const policyDialog=document.getElementById('azCheckoutPolicies');
+const policySelect=policyDialog.querySelector('select');
+const policyContent=policyDialog.querySelector('.az-checkout-policy-content');
+function showPolicy(){
+ for(const section of policyContent.querySelectorAll('[data-checkout-policy]')){
+  section.hidden=section.dataset.checkoutPolicy!==policySelect.value;
+ }
+ policyContent.scrollTop=0;
+}
+policySelect.addEventListener('change',showPolicy);
+document.querySelector('.az-checkout-main').addEventListener('click',event=>{
+ const trigger=event.target.closest('[data-checkout-policy-open]');
+ if(!trigger||policyDialog.open)return;
+ policySelect.value='terms';
+ showPolicy();
+ policyDialog.showModal();
+});
 const hub=window.AZOBSSCustomerHub1538;
-if(!stage||!hub)return;
+if(!hub)return;
 const params=new URL(location.href).searchParams;
 const order=params.get('order')||'';
 const techRequested=params.get('tech')==='1';

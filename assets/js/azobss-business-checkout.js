@@ -220,6 +220,14 @@
           marks.className = 'az-checkout-methods';
           marks.setAttribute('aria-label', 'Kaedah bayaran CHIP');
           row.append(button, marks);
+          if (container.closest('#azCheckoutStage')) {
+            const policies = make('button', 'Terms and policies');
+            policies.type = 'button';
+            policies.className = 'az-checkout-policy-link';
+            policies.setAttribute('data-checkout-policy-open', '');
+            policies.setAttribute('aria-haspopup', 'dialog');
+            row.append(policies);
+          }
           container.append(row);
           showChipMethods(marks, Math.round(Number(order.confirmedTotal) * 100), getAuth);
         } else {

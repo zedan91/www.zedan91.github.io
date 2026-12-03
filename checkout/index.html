@@ -13,17 +13,17 @@
 <script defer src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script defer src="/assets/js/azobss-customer-hub-v1538.js?v=1674"></script>
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1675"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1676"></script>
 <script type="module" src="/assets/js/home-deferred/cart-firestore-sync-v705.js?v=1560"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-shop-v1487.css?v=1673">
 <link rel="stylesheet" href="/assets/css/azobss-pc-documents-v1541.css?v=1562">
-<script defer src="/assets/js/azobss-business-checkout.js?v=1661"></script>
+<script defer src="/assets/js/azobss-business-checkout.js?v=1676"></script>
 <script defer src="/assets/js/azobss-pc-documents-v1541.js?v=1655"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-tech-delivery.js?v=1665"></script>
-<script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1675"></script>
-<script defer src="/assets/js/azobss-checkout.js?v=1670"></script>
-<link rel="stylesheet" href="/assets/css/azobss-checkout.css?v=1675">
+<script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1676"></script>
+<script defer src="/assets/js/azobss-checkout.js?v=1676"></script>
+<link rel="stylesheet" href="/assets/css/azobss-checkout.css?v=1676">
 </head>
 <body class="az-cart-page">
 <header aria-label="Carousell style navigation" class="market-sticky-bar">
@@ -61,7 +61,68 @@
 <main class="az-cart-main az-checkout-main">
  <div class="az-cart-heading"><h1>Checkout</h1><a href="/cart/">← View Cart</a></div>
  <div id="azCheckoutStage"><p role="status">Loading checkout…</p></div>
+ <footer class="az-checkout-policy-footer">
+  <button type="button" class="az-checkout-policy-link" data-checkout-policy-open aria-haspopup="dialog">Terms and policies</button>
+ </footer>
  <noscript>Enable JavaScript to continue checkout.</noscript>
 </main>
+<dialog class="az-checkout-policies" id="azCheckoutPolicies" aria-labelledby="azCheckoutPoliciesTitle">
+ <div class="az-checkout-policies-head">
+  <h2 id="azCheckoutPoliciesTitle">Terms and policies</h2>
+  <form method="dialog"><button type="submit" class="az-checkout-policies-close" aria-label="Tutup">×</button></form>
+ </div>
+ <div class="az-checkout-policy-picker" lang="ms">
+  <label for="azCheckoutPolicySelect">Pilih polisi</label>
+  <select id="azCheckoutPolicySelect" autofocus>
+   <option value="terms">Terma pembelian</option>
+   <option value="shipping">Penghantaran dan pengambilan</option>
+   <option value="returns">Pemulangan dan jaminan</option>
+   <option value="privacy">Privasi / Privacy</option>
+   <option value="contact">Hubungi AZOBSS</option>
+  </select>
+ </div>
+ <div class="az-checkout-policy-content" tabindex="0" role="region" aria-label="Kandungan polisi">
+  <section data-checkout-policy="terms" lang="ms">
+   <h3>Terma pembelian Tech Products</h3>
+   <p>AZOBSS ENTERPRISE mengendalikan jualan Tech Products di azobss.com. Sebelum membayar, semak model, pilihan produk, kuantiti, cara penerimaan dan jumlah akhir dalam ringkasan pesanan. Harga dipaparkan dalam Ringgit Malaysia, bersama caj penghantaran dan caj tambahan yang dikenakan.</p>
+   <p>Apabila anda memilih Pay Now, anda akan dibawa ke CHIP untuk melengkapkan bayaran. Invois disediakan semasa checkout dan resit tersedia selepas bayaran disahkan. Rujuk My Requests &amp; Orders untuk menyemak status pesanan.</p>
+   <p>Jika ada kesilapan pada pesanan atau barang yang dibayar tidak dapat dibekalkan, hubungi AZOBSS dengan nombor pesanan supaya kami dapat menyemak pembetulan, penggantian yang dipersetujui atau bayaran balik yang berkenaan.</p>
+  </section>
+  <section data-checkout-policy="shipping" lang="ms" hidden>
+   <h3>Penghantaran dan pengambilan</h3>
+   <p>Penghantaran tersedia di Semenanjung Malaysia sahaja. Anggaran penghantaran biasa ialah 3–6 hari bekerja. Caj bergantung pada barang dalam pesanan dan dipaparkan sebelum bayaran. Semak alamat dan nombor telefon anda supaya kurier boleh menghubungi anda apabila perlu.</p>
+   <p>Butiran penjejakan dikongsi selepas pesanan dihantar. Jika bungkusan lewat, rosak atau barang tidak lengkap, hubungi kami dengan nombor pesanan dan butiran berkaitan. Sertakan gambar bungkusan dan barang jika ada kerosakan.</p>
+   <p>Pengambilan sendiri di AZOBSS adalah percuma. Tunggu makluman pesanan sedia diambil dan bawa nombor pesanan semasa datang. Alamat kedai tersedia dalam bahagian Hubungi AZOBSS.</p>
+  </section>
+  <section data-checkout-policy="returns" lang="ms" hidden>
+   <h3>Pemulangan dan jaminan</h3>
+   <p>Untuk melaporkan barang yang salah, rosak atau bermasalah, hubungi AZOBSS dengan nombor pesanan atau invois, penerangan masalah dan gambar jika berkaitan. Kami akan semak pesanan dan maklumkan langkah seterusnya, termasuk pemeriksaan, pembaikan, penggantian atau bayaran balik yang berkenaan.</p>
+   <p>Jika produk disertakan jaminan, rujuk tempoh dan skop yang dinyatakan pada butiran produk, invois atau dokumen jaminannya. Untuk peranti yang menyimpan data, sandarkan fail dan keluarkan maklumat peribadi sebelum menyerahkan peranti, jika boleh.</p>
+   <p>Hak pengguna di bawah undang-undang yang terpakai kekal terpelihara.</p>
+  </section>
+  <section data-checkout-policy="privacy" lang="ms" hidden>
+   <h3>Privasi checkout</h3>
+   <p>AZOBSS ENTERPRISE menggunakan maklumat daripada akaun, borang checkout dan rekod transaksi, termasuk nama, e-mel, nombor telefon, butiran penghantaran, pesanan dan status bayaran. Kami menggunakannya untuk memproses pesanan dan bayaran, mengatur penghantaran atau pengambilan, menyediakan invois dan resit, serta memberi sokongan pelanggan.</p>
+   <p>Butiran yang diperlukan boleh dikongsi dengan CHIP untuk bayaran, kurier untuk penghantaran, penyedia sistem yang membantu kami mengendalikan pesanan, atau pihak berkuasa apabila diperlukan. Catatan dan butiran syarikat adalah pilihan. Maklumat yang diperlukan untuk cara penerimaan pilihan anda mesti dilengkapkan supaya pesanan boleh diproses.</p>
+   <p>Rekod disimpan selama diperlukan bagi tujuan tersebut dan bagi memenuhi kewajipan penyimpanan rekod yang terpakai. Untuk membuat pertanyaan, meminta akses atau pembetulan data, atau bertanya tentang pilihan untuk mengehadkan pemprosesan, e-mel <a href="mailto:zedan9107@gmail.com">zedan9107@gmail.com</a> atau telefon <a href="tel:+601135600723">+60 11-3560 0723</a>.</p>
+   <div lang="en">
+    <h3>Checkout privacy</h3>
+    <p>AZOBSS ENTERPRISE uses information from your account, checkout form and transaction records. This includes your name, email, phone number, delivery details, order and payment status. We use it to process orders and payments, arrange delivery or collection, provide invoices and receipts, and support customers.</p>
+    <p>Relevant details may be shared with CHIP for payment, couriers for delivery, system providers that help us handle orders, or authorities when required. Notes and company details are optional. The information required for your selected fulfilment method is needed to process the order.</p>
+    <p>Records are kept as long as needed for these purposes and applicable record-keeping duties. To ask a question, request access or correction, or ask about options to limit processing, email <a href="mailto:zedan9107@gmail.com">zedan9107@gmail.com</a> or call <a href="tel:+601135600723">+60 11-3560 0723</a>.</p>
+   </div>
+  </section>
+  <section data-checkout-policy="contact" lang="ms" hidden>
+   <h3>Hubungi AZOBSS</h3>
+   <dl>
+    <dt>Nama perniagaan</dt><dd>AZOBSS ENTERPRISE</dd>
+    <dt>Pendaftaran SSM</dt><dd>202603287983 (CT0171167-W)</dd>
+    <dt>E-mel</dt><dd><a href="mailto:zedan9107@gmail.com">zedan9107@gmail.com</a></dd>
+    <dt>Telefon</dt><dd><a href="tel:+601135600723">+60 11-3560 0723</a></dd>
+    <dt>Alamat kedai</dt><dd>Tingkat 1, 30-1B, Jalan Pinggiran 2/2, Pinggiran Batu Caves, 68100 Batu Caves, Selangor, Malaysia</dd>
+   </dl>
+  </section>
+ </div>
+</dialog>
 </body>
 </html>
