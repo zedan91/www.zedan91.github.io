@@ -4,6 +4,7 @@ const API='https://azobss-backend.onrender.com',LEGACY='azobss_pc_hardware_cart_
 const CART_URL='/cart/';
 const CART_TOGGLE='header [data-az-shop-cart-toggle],header [aria-label="Cart"],header [data-action="cart"],header #cartBtn,header #cartBtnGlobal,header #btnCartGlobal';
 let cartPreview=null,previewTrigger=null,previewKey='',renderedCart='',previewCloseTimer;
+let checkoutRefresh=null;
 let uid=null,authSettled=false,generation=0,notices=[],unread=0,partial=false,error='',loading=false,backfilled=false,abort=null,lastFetch=0,bypass=false,lastFocus=null,generalAllowed=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'RM'+Number(v||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -18,7 +19,70 @@ function syncIdentity(){let next=null;try{const actual=window.azobssGetCurrentFi
  update();if(uid)refreshNotices();
 }
 function readTech(){syncIdentity();return read(techKey());}
-function saveTech(items){syncIdentity();write(techKey(),items.slice(0,40));window.dispatchEvent(new Event('azobss-pc-list-updated'));update();}
+function saveTech(items){
+ syncIdentity();
+ const old=new Map(read(techKey()).map(item=>[techId(item),item.techPayments]));
+ write(techKey(),items.slice(0,40).map(item=>old.get(techId(item))&&item.techPayments===undefined?
+   {...item,techPayments:old.get(techId(item))}:item));
+ techUpdated();
+}
+function techUpdated(){window.dispatchEvent(new Event('azobss-pc-list-updated'));update();}
+const pendingKey=()=>techKey()+':chip-checkouts';
+const basketKey=items=>JSON.stringify(items.map(item=>[techId(item),quantity(item)]).sort(([a],[b])=>a.localeCompare(b)));
+function activeTechCheckout(items){
+ if(!uid||!items.length)return null;
+ const basket=basketKey(items);
+ return read(pendingKey()).find(entry=>entry.end>Date.now()&&entry.basket===basket)||null;
+}
+function trackTechCheckout(order){
+ syncIdentity();
+ if(!uid||order.directCheckout!==true||!order.canPay)return;
+ const current=read(pendingKey());
+ if(current.some(entry=>entry.id===order.orderId))return;
+ const quantities=new Map(order.items.map(item=>[techId(item),quantity(item)]));
+ const items=read(techKey()).map(item=>quantities.has(techId(item))?
+   {...item,techPayments:{...item.techPayments,[order.orderId]:Math.min(quantity(item),quantities.get(techId(item)))}}:item);
+ write(techKey(),items);
+ write(pendingKey(),[{id:order.orderId,basket:basketKey(order.items),end:order.invoiceExpiresAtMs},...current].slice(0,24));
+ techUpdated();
+}
+function settleTechCheckout(order){
+ if(!uid||order?.directCheckout!==true)return;
+ const id=order.orderId, current=read(pendingKey());
+ if(!current.some(entry=>entry.id===id))return;
+ const paid=order.paymentStatus==='paid'&&order.receiptAvailable===true;
+ if(!paid&&!['cancelled','expired','refunded'].includes(order.invoiceStatus))return;
+ const items=read(techKey()).map(item=>{
+  if(!item.techPayments?.[id])return item;
+  const techPayments={...item.techPayments},qty=quantity(item)-(paid?techPayments[id]:0);
+  delete techPayments[id];
+  return {...item,techPayments,qty};
+ }).filter(item=>item.qty>0);
+ write(techKey(),items);
+ write(pendingKey(),current.filter(entry=>entry.id!==id));
+ techUpdated();
+}
+async function refreshTechCheckouts(){
+ syncIdentity();
+ if(!uid)return;
+ const entries=read(pendingKey()),owner=uid;
+ if(!entries.length)return;
+ if(checkoutRefresh?.owner===owner)return checkoutRefresh.promise;
+ const promise=(async()=>{
+  try{
+   const auth=await headers();
+   await Promise.all(entries.map(async entry=>{
+    try{
+     const response=await fetch(API+'/api/pc-shop/orders/'+encodeURIComponent(entry.id),{headers:auth,cache:'no-store',signal:AbortSignal.timeout(8000)});
+     const data=await response.json();
+     if(uid===owner&&response.ok&&data.ok&&data.order?.orderId===entry.id)settleTechCheckout(data.order);
+    }catch(_){}
+   }));
+  }catch(_){}
+ })();
+ checkoutRefresh={owner,promise};
+ try{await promise;}finally{if(checkoutRefresh?.promise===promise)checkoutRefresh=null;}
+}
 function readDigital(){syncIdentity();const now=Date.now();return read(digitalKey()).filter(p=>!p.addedAt||now-Number(p.addedAt)<60*86400000).map(p=>({...p,qty:1}));}
 function saveDigital(items){write(digitalKey(),items);window.dispatchEvent(new Event('azobss-shop-cart-updated'));update();}
 function picture(url){const s=String(url||'');return /^(?:https:\/\/|\/(?!\/))/.test(s)?s:'';}
@@ -136,18 +200,19 @@ function cartRow(p,isTech){
 function renderCart(digital,tech){
  const el=document.getElementById('azCartContents');
  if(!el)return;
- const key=JSON.stringify([digital,tech]);
+ const active=activeTechCheckout(tech);
+ const key=JSON.stringify([digital,tech,active?.id]);
  if(renderedCart===key)return;
  renderedCart=key;
  const digitalTotal=digital.reduce((sum,p)=>sum+amount(p.price),0);
  const techSubtotal=tech.reduce((sum,p)=>sum+techPrice(p)*quantity(p),0);
  el.innerHTML=(tech.length?'<section class="az-cart-section"><h2>Tech Products</h2><ul class="az-cart-rows">'+
    tech.map(p=>cartRow(p,true)).join('')+'</ul><div class="az-cart-summary"><p>Reference subtotal <strong>'+money(techSubtotal)+'</strong></p>'+
-   '<small>Pilih cara penerimaan dan semak jumlah akhir sebelum bayar melalui CHIP.</small><button type="button" class="az-cart-checkout" data-tech-request>Checkout</button></div></section>':'')+
+    '<small>'+(active?'Barang kekal dalam troli sementara menunggu pengesahan bayaran.':'Pilih cara penerimaan dan semak jumlah akhir sebelum bayar melalui CHIP.')+'</small><button type="button" class="az-cart-checkout" data-tech-request>'+(active?'Sambung bayaran CHIP':'Checkout')+'</button></div></section>':'')+
   (digital.length?'<section class="az-cart-section"><h2>Software &amp; CAD Tools</h2><ul class="az-cart-rows">'+
    digital.map(p=>cartRow(p,false)).join('')+'</ul><div class="az-cart-summary"><p>Digital subtotal <strong>'+money(digitalTotal)+'</strong></p>'+
    '<small>Checkout is available for each digital item.</small></div></section>':'')+
-  (!digital.length&&!tech.length?'<div class="az-cart-empty"><h2>Your cart is empty</h2><a href="/PC-Build/">Browse Tech Products</a><a href="/Software-Tools/">Browse Software</a><a href="/CAD-Tools-&amp;-Resources/">Browse CAD Tools</a></div>':'');
+  (!digital.length&&!tech.length?'<div class="az-cart-empty"><h2>Your cart is empty</h2><a href="/PC-Build/?requests=1">My Requests &amp; Orders</a><a href="/PC-Build/">Browse Tech Products</a><a href="/Software-Tools/">Browse Software</a><a href="/CAD-Tools-&amp;-Resources/">Browse CAD Tools</a></div>':'');
 }
 function generalUnread(){return Math.max(0,...[...document.querySelectorAll('header #azBellUnreadBadge,header .az-bell-badge')].filter(b=>b.style.display!=='none').map(b=>Number(b.textContent)||0));}
 function renderBell(){const el=document.getElementById('azCustomerBell1538');if(!el)return;let content;if(uid===null)content='<p class="az-hub-empty1538">Checking your account…</p>';else if(!uid)content='<p class="az-hub-empty1538">Sign in to see your quote and order updates.</p><a class="az-hub-primary1538" href="/?next='+encodeURIComponent('/PC-Build/?requests=1')+'#login">Sign in</a>';else content=(error?'<p role="status" class="az-hub-error1538">'+esc(error)+'</p>':'')+(loading&&!notices.length?'<p>Loading your updates…</p>':notices.length?notices.map(n=>'<button type="button" class="az-hub-notice1538 '+(!n.readAtMs?'is-unread':'')+'" data-hub-notice="'+esc(n.id)+'"><strong>'+esc(n.kind==='quote'&&n.expiresAtMs<=Date.now()?'Quote expired':n.title)+'</strong><span>'+esc(n.body)+'</span><small>'+esc(new Date(n.atMs).toLocaleString('en-MY'))+' · '+(n.readAtMs?'Notification read':'Unread')+'</small><span class="az-hub-notice-action1541">'+esc(n.actionLabel||({quote:'View Quote',invoice:'View Invoice',receipt:'View Receipt',tracking:'Track Order'})[n.kind]||'View Order')+' →</span></button>').join(''):error?'':'<p class="az-hub-empty1538">No quote or order updates yet.</p>')+'<button type="button" class="az-hub-action1538" data-hub-refresh>Refresh updates</button>';el.querySelector('[data-hub-body]').innerHTML='<h3 class="az-hub-section-title1538">Quotes & Orders</h3>'+content+'<button type="button" class="az-hub-quotes1538" data-hub-requests>My Requests & Orders ↗</button><button type="button" class="az-hub-general1538" data-hub-general>General announcements'+(generalUnread()?' · '+generalUnread()+' unread':'')+' ↗</button>';}
@@ -178,6 +243,11 @@ window.addEventListener('click',e=>{if(bypass||!e.target?.closest)return;const o
  }if(document.querySelector('.az-customer-panel1538:not([hidden])')&&!e.target.closest('.az-customer-panel1538')&&!document.querySelector('.az-customer-panel1538:not([hidden]) [data-hub-notice]:disabled'))close();},{capture:true});
 window.addEventListener('keydown',e=>{const el=document.querySelector('.az-customer-panel1538:not([hidden])');if(!el){if(e.key==='Escape'&&previewTrigger){const trigger=previewTrigger;hidePreview();trigger.focus();}return;}if(e.key==='Escape'){e.preventDefault();close();}if(e.key==='Tab'){const links=[...el.querySelectorAll('button:not(:disabled),a[href]')];if(e.shiftKey&&document.activeElement===links[0]){e.preventDefault();links.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===links.at(-1)){e.preventDefault();links[0]?.focus();}}});
 window.addEventListener('azobss:auth-state-ready',()=>{authSettled=true;syncIdentity();renderBell();update();});for(const event of ['azobss-shop-cart-updated','azobss-pc-list-updated','storage'])window.addEventListener(event,()=>{syncIdentity();update();});window.addEventListener('focus',()=>{syncIdentity();refreshNotices();update();});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncIdentity();refreshNotices();update();}});window.addEventListener('resize',()=>{hidePreview();document.querySelectorAll('.az-customer-panel1538:not([hidden])').forEach(position);});window.addEventListener('scroll',hidePreview,{passive:true});
+if(/^\/(?:cart|checkout)\/?$/i.test(location.pathname)){
+ window.addEventListener('pageshow',refreshTechCheckouts);
+ window.addEventListener('focus',refreshTechCheckouts);
+ window.addEventListener('azobss:auth-state-ready',refreshTechCheckouts);
+}
 let checkoutStarted=false;function boot(){syncIdentity();update();const cart=document.getElementById('azCartContents');
  if(cart&&!cart.dataset.cartBound){
   cart.dataset.cartBound='true';cart.addEventListener('click',handlePanel);cart.addEventListener('error',recoverProductImage,true);
@@ -199,5 +269,5 @@ let checkoutStarted=false;function boot(){syncIdentity();update();const cart=doc
 // Only the explicit General announcements action owns the legacy inbox.
 function watchLegacyPanels(){new MutationObserver(records=>{for(const record of records){const el=record.target;if(!(el instanceof Element))continue;if(el.matches('.az-bell-panel.is-open,.az-bell-panel.open,#azBellModal.is-open,#azBellModal.open')&&!generalAllowed){el.classList.remove('is-open','open');}if(el.classList.contains('az-shop-cart-panel')&&el.classList.contains('is-open')){el.classList.remove('is-open');}}if(generalAllowed&&!document.querySelector('.az-bell-panel.is-open,#azBellModal.is-open'))generalAllowed=false;}).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});}
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',watchLegacyPanels,{once:true}):watchLegacyPanels();
-window.AZOBSSCustomerHub1538={openCart:goCart,openNotifications:showBell,readTech,readDigital,saveTech,techKey,productLink,checkoutDigital: item=>checkoutDigital(itemKey(item)),refreshNotifications:refreshNotices,close};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',boot,{once:true}):boot();setInterval(()=>{if(!document.hidden)boot();},1500);setInterval(()=>{if(!document.hidden)refreshNotices();},20000);
+window.AZOBSSCustomerHub1538={openCart:goCart,openNotifications:showBell,activeTechCheckout,trackTechCheckout,settleTechCheckout,refreshTechCheckouts,readTech,readDigital,saveTech,techKey,productLink,checkoutDigital: item=>checkoutDigital(itemKey(item)),refreshNotifications:refreshNotices,close};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',boot,{once:true}):boot();setInterval(()=>{if(!document.hidden)boot();},1500);setInterval(()=>{if(!document.hidden)refreshNotices();},20000);
 })();

@@ -21921,6 +21921,15 @@ async function handler(req, res) {
 
     if (pathname === '/api/site/checkout-options' && req.method === 'GET') {
       try {
+        if (parsed.query.section === 'pc-build' && parsed.query.amountSen !== undefined) {
+          const amountSen = Number(parsed.query.amountSen);
+          if (!Number.isSafeInteger(amountSen) || amountSen <= 0 || amountSen > 1_000_000_000)
+            return send(res, 400, JSON.stringify({ok:false,error:'Invalid checkout amount.'}), 'application/json');
+          const customer = await azCommissionIdentityFromRequest(req);
+          if (!customer?.uid) return send(res, 401, JSON.stringify({ok:false,error:'Login required.'}), 'application/json');
+          const chipMethods = await azBusinessPayments.chipMethodsPreview(amountSen);
+          return send(res, 200, JSON.stringify({ok:true,chipMethods}), 'application/json', {'Cache-Control':'no-store'});
+        }
         return send(res, 200, JSON.stringify({ ok: true, ...await azBusinessPayments.options(parsed.query.section) }), 'application/json', { 'Cache-Control': 'no-store' });
       } catch (_) {
         return send(res, 503, JSON.stringify({ ok: false, error: 'Payment options unavailable.' }), 'application/json', { 'Cache-Control': 'no-store' });

@@ -180,3 +180,20 @@ test('a verified CHIP payment for an edited invoice is flagged without changing 
   assert.equal(fixture.values.invoice.status,'deposit-paid');
   assert.equal(fixture.values.booking.paymentStatus,undefined);
 });
+
+test('checkout method marks are limited to supported codes from the current CHIP amount', async () => {
+  const amounts = [];
+  const fetchImpl = async url => {
+    const request = new URL(url);
+    if (request.pathname.endsWith('/public_key/')) return Response.json(pem);
+    const amount = request.searchParams.get('amount');
+    amounts.push(amount);
+    const methods = amount === '32500' ? ['visa','mastercard','dnqr','unknown','crypto_coin'] : ['fpx','dnqr'];
+    return Response.json({ available_payment_methods: methods });
+  };
+  const payments = createBusinessPayments({ root, getDb: () => null, env, fetchImpl });
+  assert.deepEqual(await payments.chipMethodsPreview(32500), ['visa','mastercard','dnqr']);
+  assert.deepEqual(await payments.chipMethodsPreview(32500), ['visa','mastercard','dnqr']);
+  assert.deepEqual(await payments.chipMethodsPreview(230000), ['fpx','dnqr']);
+  assert.deepEqual(amounts, ['1000','32500','230000']);
+});
