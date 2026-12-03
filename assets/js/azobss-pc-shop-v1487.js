@@ -497,9 +497,10 @@ async function openCheckout(intent='quote',itemsOverride=null){
  const pending=hub?.activeTechCheckout?.(items);
  if(pending){
    const page='/checkout/?order='+encodeURIComponent(pending.id)+'&document=invoice';
-   location.replace(page);return;
+   location.replace(page);return true;
  }
  const state=await checkBackend(false);
+ if(owner!==currentCustomerUid())return;
  if(state.ready&&state.capabilities.chipOrderCheckout&&window.AZOBSSTechDelivery){
    const notes=[...new Set(items.map(item=>item.requestNote).filter(Boolean))].join('\n').slice(0,800);
    return openDeliveryCheckout({newRequest:true,directCheckout:state.capabilities.directChipCheckout===true,items,notes,confirmedItemTotal:cartTotals(items)});
