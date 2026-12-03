@@ -66,7 +66,7 @@ function drawCart(){
   return '<li><span>'+(link?'<a href="'+esc(link)+'">'+title+'</a>':title)+' × '+qty+'</span><strong>'+money(price(item.unitPrice??item.price)*qty)+'</strong></li>';
  }).join('')+'</ul>';
  stage.innerHTML=(tech.length?'<section class="az-checkout-section"><h2>Barang dalam troli</h2>'+list(tech,true)+
-  '<p>Pilih penghantaran atau ambil sendiri. AZOBSS akan sahkan stok dan jumlah akhir sebelum anda bayar melalui CHIP.</p><button type="button" class="az-pc-shop-btn primary" data-checkout-quote>Teruskan ke Checkout</button> <button type="button" class="az-pc-shop-btn" data-checkout-orders>My Requests &amp; Orders</button></section>':'')+
+  '<p>Pilih penghantaran atau ambil sendiri. Semak jumlah akhir dan teruskan bayaran melalui CHIP.</p><button type="button" class="az-pc-shop-btn primary" data-checkout-quote>Teruskan ke Checkout</button> <button type="button" class="az-pc-shop-btn" data-checkout-orders>My Requests &amp; Orders</button></section>':'')+
   (digital.length?'<section class="az-checkout-section"><h2>Software &amp; CAD Tools</h2>'+list(digital,false)+'<div class="az-checkout-digital">'+digital.map((item,index)=>'<button type="button" class="az-pc-shop-btn" data-checkout-digital="'+index+'">Checkout '+esc(item.name||item.productName||'item')+'</button>').join('')+'</div></section>':'')+
   (!tech.length&&!digital.length?'<div><p>Your cart is empty. Open My Requests &amp; Orders for a quote or invoice.</p><button type="button" class="az-pc-shop-btn" data-checkout-orders>My Requests &amp; Orders</button></div>':'');
  stage.querySelector('[data-checkout-quote]')?.addEventListener('click',openTechCheckout);

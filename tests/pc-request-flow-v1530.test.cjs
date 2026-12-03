@@ -3,17 +3,17 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {createPcShopRuntime}=require('../lib/azobss-pc-shop-runtime');
 const {adminRequestPatch,customerDecisionPatch}=require('../lib/azobss-pc-requests-v1530');
 function fixture(){
- const deliveryProvider=arguments[0];
+ const deliveryProvider=arguments[0], fixtureVisibility=arguments[1];
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'azobss-requests-1530-')),saved=new Map(),fetches=[];let chain=Promise.resolve();
  const write=(n,v)=>{const p=path.join(dir,n);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(v));};
- write('PC-Build/pc-shop-products-v1487.json',{products:[{id:'fixture-hardware',type:'hardware',name:'Trusted Fixture RAM',category:'RAM',snapshotPrice:100,snapshotPriceClear:true,snapshotCheckedAt:new Date().toISOString(),sourceVerified:true,specVerified:true,mediaVerified:true,specs:['DDR5 16GB'],sourceName:'Fixture Supplier'}]});
+ write('PC-Build/pc-shop-products-v1487.json',{products:[{id:'fixture-hardware',type:'hardware',name:fixtureVisibility?'Trusted Fixture RAM 1530':'Trusted Fixture RAM',category:'RAM',brand:'Acer',snapshotPrice:100,snapshotPriceClear:true,snapshotCheckedAt:new Date().toISOString(),sourceVerified:true,specVerified:true,mediaVerified:true,specs:['DDR5 16GB'],sourceName:'Fixture Supplier'},...(fixtureVisibility?[{id:'fixture-alt',type:'hardware',name:'Trusted Fixture RAM 1530',brand:'Acer',category:'RAM',snapshotPrice:100,snapshotPriceClear:true}]:[])]});
  write('PC-Build/pc-build-data.json',{builds:[]});write('PC-Build/catalog/v1496/sources.json',{sources:[]});
  write('Upgrade-Parts/catalog-v1518.json',{date:new Date().toISOString().slice(0,10),products:[]});
  write('Tempah-Servis-IT/laptop-parts.json',{products:[{id:'known-adapter',name:'Trusted fixture adapter',category:'Adapter',price:120}]});
  const clone=x=>x===undefined?undefined:structuredClone(x);
  const collection=name=>({filters:[],doc(id){return {key:name+'/'+id,async get(){const x=saved.get(this.key);return {exists:x!==undefined,data:()=>clone(x)};},async set(v,o={}){saved.set(this.key,o.merge?{...saved.get(this.key),...clone(v)}:clone(v));},async delete(){saved.delete(this.key);}};},where(k,_op,v){this.filters.push([k,v]);return this;},orderBy(){return this;},limit(){return this;},async get(){return {forEach:fn=>{for(const [key,value] of saved)if(key.startsWith(name+'/')&&this.filters.every(([k,v])=>value[k]===v))fn({id:key.split('/')[1],data:()=>clone(value)});}};}});
  const db={collection,runTransaction(fn){const work=chain.then(async()=>{const writes=[];const value=await fn({get:r=>r.get(),set:(r,v,o)=>writes.push([r,v,o])});for(const [r,v,o] of writes)await r.set(v,o);return value;});chain=work.catch(()=>{});return work;}};
- const runtime=createPcShopRuntime({rootDir:dir,deliveryProvider,getDb:()=>db,getUserIdentity:async req=>Object.hasOwn(req,'identity')?req.identity:{uid:'customer-1',username:'Fixture Customer',email:'fixture@example.invalid'},getAdminIdentity:async req=>req.admin?{isAdmin:true}:null,readBody:async req=>req.body,send:(res,status,body)=>Object.assign(res,{status,body:JSON.parse(body)}),pcBuildFetch:async url=>{fetches.push(url);throw Error('Supplier network not permitted in fixture');}});
+ const runtime=createPcShopRuntime({visibility:fixtureVisibility,rootDir:dir,deliveryProvider,getDb:()=>db,getUserIdentity:async req=>Object.hasOwn(req,'identity')?req.identity:{uid:'customer-1',username:'Fixture Customer',email:'fixture@example.invalid'},getAdminIdentity:async req=>req.admin?{isAdmin:true}:null,readBody:async req=>req.body,send:(res,status,body)=>Object.assign(res,{status,body:JSON.parse(body)}),pcBuildFetch:async url=>{fetches.push(url);throw Error('Supplier network not permitted in fixture');}});
  const call=async(method,pathname,body={},extra={})=>{const res={};await runtime.handle({method,body,...extra},res,{pathname});return res;};
  const createCurrent=(extra={})=>call('POST','/api/pc-shop/orders',{items:[{productId:'fixture-hardware',qty:2}],shippingMethod:'Pickup at AZOBSS',customerName:'Fixture Customer',customerPhone:'0100000000',...extra});
  const create=async(extra={})=>{
@@ -363,5 +363,29 @@ test('direct CHIP checkout keeps pickup free and rejects an invalid delivery add
   assert.equal(result.body.order.shippingCharge,0);
   assert.equal(result.body.order.confirmedTotal,120);
   assert.ok(result.body.order.delivery.pickupLocation);
+ }finally{f.close();}
+});
+
+test('checkout identifies all excluded lines and never issues an invoice for a hidden item',async()=>{
+ const {publicProductId}=require('../assets/js/azobss-pc-model-v1537');
+ const hidden=new Set(['fixture-hardware','ITPART-known-adapter']);
+ const visibility={read:async()=>hidden,hidden:(item,state)=>state.has(item.productId||item.id)};
+ const f=fixture(undefined,visibility);try{
+  const items=[{productId:'fixture-hardware'},{productId:'ITPART-known-adapter'},{productId:'old-invalid-id'},{productId:'fixture-alt'}];
+  const expected=[
+   {productId:'fixture-hardware',reason:'hidden',alternativeModel:publicProductId('fixture-alt')},
+   {productId:'ITPART-known-adapter',reason:'hidden',alternativeModel:''},
+   {productId:'old-invalid-id',reason:'not-found',alternativeModel:''}
+  ];
+  for(const action of ['price-checkout','pay-now']){
+   const request=await f.createCurrent({action,items});
+   assert.equal(request.status,409);
+   assert.equal(request.body.error,'checkout_items_unavailable');
+   assert.deepEqual(request.body.unavailableItems,expected);
+  }
+  assert.equal([...f.saved.keys()].filter(k=>k.startsWith('pcShopOrders/')).length,0);
+  const estimate=await f.createCurrent({action:'price-checkout',items:[items[3]]});
+  assert.equal(estimate.status,200);
+  assert.ok(estimate.body.subtotal>0);
  }finally{f.close();}
 });
