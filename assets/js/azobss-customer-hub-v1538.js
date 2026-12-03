@@ -4,7 +4,8 @@ const API='https://azobss-backend.onrender.com',LEGACY='azobss_pc_hardware_cart_
 const CART_URL='/cart/';
 const CART_TOGGLE='header [data-az-shop-cart-toggle],header [aria-label="Cart"],header [data-action="cart"],header #cartBtn,header #cartBtnGlobal,header #btnCartGlobal';
 let cartPreview=null,previewTrigger=null,previewKey='',renderedCart='',previewCloseTimer;
-let checkoutRefresh=null;
+let checkoutRefresh=null,cartSpecObserver;
+const expandedCartSpecs=new Set();
 let uid=null,authSettled=false,generation=0,notices=[],unread=0,partial=false,error='',loading=false,backfilled=false,abort=null,lastFetch=0,bypass=false,lastFocus=null,generalAllowed=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'RM'+Number(v||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -14,7 +15,7 @@ function write(key,items){localStorage.setItem(key,JSON.stringify(items));}
 const techKey=()=>uid?'azobss_pc_list_user_'+uid+'_v1538':GUEST,digitalKey=()=>uid?'azobss_shop_cart_user_'+uid+'_v1':'azobss_shop_cart_guest_v1';
 const itemKey=p=>String(p.source||'')+'::'+String(p.productId||p.id||p.name||'');
 function mergeTech(a,b){const result=new Map();for(const p of [...a,...b]){const id=String(p.productId||p.id||'');if(id&&!result.has(id))result.set(id,p);}return [...result.values()].slice(0,40);}
-function syncIdentity(){let next=null;try{const actual=window.azobssGetCurrentFirebaseUid?.();if(actual)next=String(actual);else if(authSettled)next='';}catch{}if(next===null||next===uid)return;const previous=uid;uid=next;generation++;abort?.abort();notices=[];unread=0;partial=false;error='';loading=false;backfilled=false;lastFetch=0;window.__azobssCurrentCartKey=digitalKey();document.querySelectorAll('header #azBellUnreadBadge,header .az-bell-badge').forEach(b=>b.style.display='none');
+function syncIdentity(){let next=null;try{const actual=window.azobssGetCurrentFirebaseUid?.();if(actual)next=String(actual);else if(authSettled)next='';}catch{}if(next===null||next===uid)return;const previous=uid;uid=next;expandedCartSpecs.clear();generation++;abort?.abort();notices=[];unread=0;partial=false;error='';loading=false;backfilled=false;lastFetch=0;window.__azobssCurrentCartKey=digitalKey();document.querySelectorAll('header #azBellUnreadBadge,header .az-bell-badge').forEach(b=>b.style.display='none');
  try{const owner=localStorage.getItem('azobss_pc_legacy_owner_v1538');if(owner===null){const original=read(LEGACY);write(techKey(),mergeTech(read(techKey()),original));localStorage.setItem('azobss_pc_legacy_owner_v1538',uid||'guest');localStorage.removeItem(LEGACY);}if(uid&&(previous===null||previous==='')){const guest=read(GUEST);if(guest.length){write(techKey(),mergeTech(read(techKey()),guest));write(GUEST,[]);}}}catch{}
  update();if(uid)refreshNotices();
 }
@@ -179,11 +180,21 @@ function bindCartToggle(el){
   event.preventDefault();showPreview(el);cartPreview?.querySelector('a')?.focus();
  });
 }
-function cartRow(p,isTech){
+function syncCartSpecPreview(preview){
+ const first=preview.firstElementChild,toggle=preview.lastElementChild,full=preview.nextElementSibling;
+ toggle.hidden=full.hidden&&full.childElementCount===1&&first.scrollWidth<=preview.clientWidth;
+}
+function cartRow(p,isTech,index){
  const id=esc(isTech?techId(p):itemKey(p)),name=esc(itemName(p)),qty=isTech?quantity(p):1;
  const price=isTech?techPrice(p):amount(p.price),linePrice=isTech&&!price?'Request quote':money(price*qty);
  const link=productLink(p,isTech);
  const specs=isTech&&Array.isArray(p.specs)?p.specs.filter(spec=>typeof spec==='string'&&spec.trim()):[];
+ const open=isTech&&expandedCartSpecs.has(techId(p));
+ const specsId='azCartSpecs-'+index;
+ const descriptions=specs.length?'<div class="az-cart-spec-preview"><span'+(open?' hidden':'')+'>'+esc(specs[0])+'</span>'+
+   '<button type="button" class="az-cart-spec-toggle" data-cart-spec-toggle="'+id+'" aria-expanded="'+open+'" aria-controls="'+specsId+'"'+
+   (!open&&specs.length===1?' hidden':'')+'>'+(open?'View less':'View more')+'</button></div>'+
+   '<ul class="az-cart-specs" id="'+specsId+'"'+(open?'':' hidden')+'>'+specs.map(spec=>'<li>'+esc(spec)+'</li>').join('')+'</ul>':'';
  const category=esc(isTech?p.category||'Tech Products':p.category||p.source||'Digital product');
  const controls=isTech?'<div class="az-cart-qty" role="group" aria-label="Quantity for '+name+'">'+
    '<button type="button" data-tech-qty="'+id+'" data-delta="-1" '+(qty<=1?'disabled':'')+' aria-label="Decrease quantity">−</button>'+
@@ -193,7 +204,7 @@ function cartRow(p,isTech){
  return '<li class="az-cart-row"><div class="az-cart-product">'+productImage(p,'az-cart-image')+
    '<div><div class="az-cart-category">'+category+'</div><h3>'+(link?'<a href="'+esc(link)+'">'+name+'</a>':name)+'</h3>'+
    (isTech&&price?'<p class="az-cart-unit">'+money(price)+' per unit</p>':'')+
-   (specs.length?'<ul class="az-cart-specs">'+specs.map(spec=>'<li>'+esc(spec)+'</li>').join('')+'</ul>':'')+
+   descriptions+
    '</div></div><div class="az-cart-controls">'+controls+'<button type="button" class="az-cart-remove" '+(isTech?'data-tech-remove':'data-digital-remove')+
    '="'+id+'" aria-label="Remove '+name+'">Remove</button></div><strong class="az-cart-price">'+linePrice+'</strong></li>';
 }
@@ -204,10 +215,11 @@ function renderCart(digital,tech){
  const key=JSON.stringify([digital,tech,active?.id]);
  if(renderedCart===key)return;
  renderedCart=key;
+ for(const id of expandedCartSpecs)if(!tech.some(item=>techId(item)===id))expandedCartSpecs.delete(id);
  const digitalTotal=digital.reduce((sum,p)=>sum+amount(p.price),0);
  const techSubtotal=tech.reduce((sum,p)=>sum+techPrice(p)*quantity(p),0);
  el.innerHTML=(tech.length?'<section class="az-cart-section"><h2>Tech Products</h2><ul class="az-cart-rows">'+
-   tech.map(p=>cartRow(p,true)).join('')+'</ul><div class="az-cart-summary az-cart-tech-summary"><p>Subtotal barang <strong>'+money(techSubtotal)+'</strong></p>'+
+   tech.map((p,index)=>cartRow(p,true,index)).join('')+'</ul><div class="az-cart-summary az-cart-tech-summary"><p>Subtotal barang <strong>'+money(techSubtotal)+'</strong></p>'+
    '<small>'+(active?'Barang kekal dalam troli sementara menunggu pengesahan bayaran.':'Kos penghantaran atau pilihan ambil sendiri akan dipaparkan semasa checkout.')+'</small>'+
    '<button type="button" class="az-cart-checkout" data-tech-request>'+(active?'Sambung bayaran CHIP':'Proceed to Checkout')+'</button>'+
    '<div class="az-cart-payment-methods" aria-label="Kaedah bayaran melalui CHIP"><img src="/assets/images/checkout-fpx.svg" alt="FPX"><img src="/assets/images/checkout-duitnow-qr.svg" alt="DuitNow QR"></div>'+
@@ -216,6 +228,13 @@ function renderCart(digital,tech){
    digital.map(p=>cartRow(p,false)).join('')+'</ul><div class="az-cart-summary"><p>Digital subtotal <strong>'+money(digitalTotal)+'</strong></p>'+
    '<small>Checkout is available for each digital item.</small></div></section>':'')+
   (!digital.length&&!tech.length?'<div class="az-cart-empty"><h2>Your cart is empty</h2><a href="/PC-Build/?requests=1">My Requests &amp; Orders</a><a href="/PC-Build/">Browse Tech Products</a><a href="/Software-Tools/">Browse Software</a><a href="/CAD-Tools-&amp;-Resources/">Browse CAD Tools</a></div>':'');
+ cartSpecObserver?.disconnect();
+ const previews=el.querySelectorAll('.az-cart-spec-preview');
+ previews.forEach(syncCartSpecPreview);
+ if(typeof ResizeObserver==='function'){
+  cartSpecObserver??=new ResizeObserver(entries=>entries.forEach(entry=>syncCartSpecPreview(entry.target)));
+  previews.forEach(preview=>cartSpecObserver.observe(preview));
+ }
 }
 function generalUnread(){return Math.max(0,...[...document.querySelectorAll('header #azBellUnreadBadge,header .az-bell-badge')].filter(b=>b.style.display!=='none').map(b=>Number(b.textContent)||0));}
 function renderBell(){const el=document.getElementById('azCustomerBell1538');if(!el)return;let content;if(uid===null)content='<p class="az-hub-empty1538">Checking your account…</p>';else if(!uid)content='<p class="az-hub-empty1538">Sign in to see your quote and order updates.</p><a class="az-hub-primary1538" href="/?next='+encodeURIComponent('/PC-Build/?requests=1')+'#login">Sign in</a>';else content=(error?'<p role="status" class="az-hub-error1538">'+esc(error)+'</p>':'')+(loading&&!notices.length?'<p>Loading your updates…</p>':notices.length?notices.map(n=>'<button type="button" class="az-hub-notice1538 '+(!n.readAtMs?'is-unread':'')+'" data-hub-notice="'+esc(n.id)+'"><strong>'+esc(n.kind==='quote'&&n.expiresAtMs<=Date.now()?'Quote expired':n.title)+'</strong><span>'+esc(n.body)+'</span><small>'+esc(new Date(n.atMs).toLocaleString('en-MY'))+' · '+(n.readAtMs?'Notification read':'Unread')+'</small><span class="az-hub-notice-action1541">'+esc(n.actionLabel||({quote:'View Quote',invoice:'View Invoice',receipt:'View Receipt',tracking:'Track Order'})[n.kind]||'View Order')+' →</span></button>').join(''):error?'':'<p class="az-hub-empty1538">No quote or order updates yet.</p>')+'<button type="button" class="az-hub-action1538" data-hub-refresh>Refresh updates</button>';el.querySelector('[data-hub-body]').innerHTML='<h3 class="az-hub-section-title1538">Quotes & Orders</h3>'+content+'<button type="button" class="az-hub-quotes1538" data-hub-requests>My Requests & Orders ↗</button><button type="button" class="az-hub-general1538" data-hub-general>General announcements'+(generalUnread()?' · '+generalUnread()+' unread':'')+' ↗</button>';}
@@ -234,7 +253,18 @@ function goRequests(id='',kind=''){close();if(id&&['quote','invoice','receipt','
 function techCheckout(){close();if(location.pathname==='/checkout/'&&window.azobssPcRequestQuote)window.azobssPcRequestQuote();else location.href='/checkout/?tech=1';}
 async function checkoutDigital(key){const item=readDigital().find(p=>itemKey(p)===key);if(!item)return;if(typeof window.azobssOpenPremiumPay==='function'){close();window.azobssOpenPremiumPay({...item,id:item.productId||item.id||item.sku||'',productId:item.productId||item.id||item.sku||'',sku:item.sku||item.productId||item.id||'',name:item.name||item.productName||'Cart item',productName:item.productName||item.name||'Cart item',qty:1,downloadLink:item.downloadLink||item.secureDownloadLink||item.premiumDownloadFileLink||'',secureDownloadLink:item.secureDownloadLink||item.downloadLink||item.premiumDownloadFileLink||'',premiumDownloadFileLink:item.premiumDownloadFileLink||item.secureDownloadLink||item.downloadLink||'',cartItems:[item],isCartCheckout:true});return;}const target=/cad/i.test(item.source||'')?'/CAD-Tools-&-Resources/':'/Software-Tools/';location.href=target+'?cartItem='+encodeURIComponent(key);}
 async function openNotice(id){const n=notices.find(p=>p.id===id);if(!n)return;const token=generation;try{const r=await fetch(API+'/api/pc-shop/notifications/read',{method:'POST',headers:{...await headers(),'Content-Type':'application/json'},body:JSON.stringify({items:[{id:n.id,version:n.version}]}),signal:AbortSignal.timeout(8000)}),d=await r.json();if(token!==generation)return;if(r.ok&&d.acknowledged?.includes(n.id)){if(!n.readAtMs)unread=Math.max(0,unread-1);n.readAtMs=Date.now();update();}}catch{}if(token===generation)goRequests(n.orderId,n.kind==='tracking'?'order':n.kind);}
-function handlePanel(e){const b=e.target.closest('button');if(!b)return;if(b.matches('[data-hub-close]'))return close();if(b.matches('[data-hub-requests]'))return goRequests();if(b.matches('[data-tech-request]'))return techCheckout();if(b.dataset.digitalCheckout)return checkoutDigital(b.dataset.digitalCheckout);if(b.dataset.digitalRemove)return saveDigital(readDigital().filter(p=>itemKey(p)!==b.dataset.digitalRemove));if(b.dataset.techRemove)return saveTech(readTech().filter(p=>String(p.productId||p.id)!==b.dataset.techRemove));if(b.dataset.techQty){const items=readTech(),p=items.find(p=>String(p.productId||p.id)===b.dataset.techQty);if(p)p.qty=Math.max(1,Math.min(20,(Number(p.qty)||1)+Number(b.dataset.delta)));saveTech(items);
+function handlePanel(e){const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-cart-spec-toggle')){
+  const preview=b.parentElement,full=preview.nextElementSibling,id=b.dataset.cartSpecToggle;
+  const open=full.hidden;
+  if(open)expandedCartSpecs.add(id);else expandedCartSpecs.delete(id);
+  full.hidden=!open;
+  preview.firstElementChild.hidden=open;
+  b.setAttribute('aria-expanded',String(open));
+  b.textContent=open?'View less':'View more';
+  syncCartSpecPreview(preview);
+  return;
+ }if(b.matches('[data-hub-close]'))return close();if(b.matches('[data-hub-requests]'))return goRequests();if(b.matches('[data-tech-request]'))return techCheckout();if(b.dataset.digitalCheckout)return checkoutDigital(b.dataset.digitalCheckout);if(b.dataset.digitalRemove)return saveDigital(readDigital().filter(p=>itemKey(p)!==b.dataset.digitalRemove));if(b.dataset.techRemove)return saveTech(readTech().filter(p=>String(p.productId||p.id)!==b.dataset.techRemove));if(b.dataset.techQty){const items=readTech(),p=items.find(p=>String(p.productId||p.id)===b.dataset.techQty);if(p)p.qty=Math.max(1,Math.min(20,(Number(p.qty)||1)+Number(b.dataset.delta)));saveTech(items);
  const replacement=[...document.querySelectorAll('[data-tech-qty]')].find(el=>el.dataset.techQty===b.dataset.techQty&&el.dataset.delta===b.dataset.delta&&!el.disabled)
    ||[...document.querySelectorAll('[data-tech-qty]')].find(el=>el.dataset.techQty===b.dataset.techQty&&!el.disabled);
  replacement?.focus({preventScroll:true});
