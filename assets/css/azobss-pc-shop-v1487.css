@@ -106,8 +106,9 @@ body.az-pc-image-modal-open{overflow:hidden!important}
 .az-checkout-breakdown .az-pc-cart-summary-row:not(:last-child){border-bottom:1px solid #2b435f}
 .az-checkout-methods{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:8px}
 .az-checkout-methods[hidden]{display:none}
-.az-checkout-methods span{display:grid;place-items:center;height:28px;min-width:48px;padding:4px 6px;border-radius:5px;background:#fff}
+.az-checkout-methods span{display:grid;place-items:center;height:36px;min-width:48px;padding:4px 6px;border-radius:5px;background:#fff}
 .az-checkout-methods img{display:block;max-width:50px;max-height:20px}
+.az-checkout-methods img[alt="DuitNow QR"]{height:28px;max-height:none}
 @media(min-width:701px) and (min-height:620px){.az-checkout-breakdown{position:sticky;top:90px}}
 
 .az-checkout-actions{align-items:flex-start}
@@ -117,4 +118,4 @@ body.az-pc-image-modal-open{overflow:hidden!important}
   .az-checkout-pay-controls,.az-checkout-invoice-pay{flex-direction:column;align-items:flex-start}
   .az-checkout-pay-controls{align-items:flex-end}
 }
-.az-pc-payment1541 .az-checkout-invoice-pay img{width:auto;max-width:50px;height:auto;max-height:20px;border-radius:0}
+.az-pc-payment1541 .az-checkout-invoice-pay img{width:auto;border-radius:0}
