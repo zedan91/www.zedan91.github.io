@@ -207,8 +207,11 @@ function renderCart(digital,tech){
  const digitalTotal=digital.reduce((sum,p)=>sum+amount(p.price),0);
  const techSubtotal=tech.reduce((sum,p)=>sum+techPrice(p)*quantity(p),0);
  el.innerHTML=(tech.length?'<section class="az-cart-section"><h2>Tech Products</h2><ul class="az-cart-rows">'+
-   tech.map(p=>cartRow(p,true)).join('')+'</ul><div class="az-cart-summary"><p>Reference subtotal <strong>'+money(techSubtotal)+'</strong></p>'+
-    '<small>'+(active?'Barang kekal dalam troli sementara menunggu pengesahan bayaran.':'Pilih cara penerimaan dan semak jumlah akhir sebelum bayar melalui CHIP.')+'</small><button type="button" class="az-cart-checkout" data-tech-request>'+(active?'Sambung bayaran CHIP':'Checkout')+'</button></div></section>':'')+
+   tech.map(p=>cartRow(p,true)).join('')+'</ul><div class="az-cart-summary az-cart-tech-summary"><p>Subtotal barang <strong>'+money(techSubtotal)+'</strong></p>'+
+   '<small>'+(active?'Barang kekal dalam troli sementara menunggu pengesahan bayaran.':'Kos penghantaran atau pilihan ambil sendiri akan dipaparkan semasa checkout.')+'</small>'+
+   '<button type="button" class="az-cart-checkout" data-tech-request>'+(active?'Sambung bayaran CHIP':'Proceed to Checkout')+'</button>'+
+   '<div class="az-cart-payment-methods" aria-label="Kaedah bayaran melalui CHIP"><img src="/assets/images/checkout-fpx.svg" alt="FPX"><img src="/assets/images/checkout-duitnow-qr.svg" alt="DuitNow QR"></div>'+
+   '</div></section>':'')+
   (digital.length?'<section class="az-cart-section"><h2>Software &amp; CAD Tools</h2><ul class="az-cart-rows">'+
    digital.map(p=>cartRow(p,false)).join('')+'</ul><div class="az-cart-summary"><p>Digital subtotal <strong>'+money(digitalTotal)+'</strong></p>'+
    '<small>Checkout is available for each digital item.</small></div></section>':'')+
@@ -249,13 +252,17 @@ if(/^\/(?:cart|checkout)\/?$/i.test(location.pathname)){
  window.addEventListener('azobss:auth-state-ready',refreshTechCheckouts);
 }
 let checkoutStarted=false;function boot(){syncIdentity();update();const cart=document.getElementById('azCartContents');
+ if((cart||document.getElementById('azCheckoutStage'))&&!document.body.dataset.cartHeaderMeasured){
+  const header=document.querySelector('header');
+  if(header){
+   document.body.dataset.cartHeaderMeasured='true';
+   const measure=()=>document.body.style.setProperty('--az-cart-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');
+   if(typeof ResizeObserver==='function')new ResizeObserver(measure).observe(header);
+   measure();
+  }
+ }
  if(cart&&!cart.dataset.cartBound){
   cart.dataset.cartBound='true';cart.addEventListener('click',handlePanel);cart.addEventListener('error',recoverProductImage,true);
-  const header=document.querySelector('header');
-  if(header&&typeof ResizeObserver==='function'){
-   const measure=()=>document.body.style.setProperty('--az-cart-header-height',Math.ceil(header.getBoundingClientRect().height)+'px');
-   new ResizeObserver(measure).observe(header);measure();
-  }
   try{
    const from=new URL(document.referrer);
    if(from.origin===location.origin&&/^\/(?:PC-Build|Tempah-Servis-IT|Upgrade-Parts|Software-Tools|CAD-Tools-&-Resources)(?:\/|$)/i.test(from.pathname)){
