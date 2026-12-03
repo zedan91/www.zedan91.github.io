@@ -283,8 +283,7 @@ function deliveryCheckoutHtml(order){
    '<div class="span-2 az-pc-choice-section"><div class="az-pc-choice-title">Kaedah penerimaan</div>'+shipping+'</div>'+
    '<label id="azPcAddressField" class="span-2"><span id="azPcAddressLabel">Alamat penghantaran</span><textarea id="azPcCustomerAddress" autocomplete="street-address" rows="3" maxlength="500">'+esc(profile.address)+'</textarea></label>'+
    (dedicated?'<div class="span-2 az-checkout-address" data-checkout-address><label>Bandar *<input name="city" autocomplete="address-level2" maxlength="80" value="'+esc(profile.city)+'"></label><label>Negeri *<select name="state" autocomplete="address-level1"><option value="">Pilih negeri</option>'+['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Sabah','Sarawak','Selangor','Terengganu','Kuala Lumpur','Labuan','Putrajaya'].map(state=>'<option'+(state===profile.state?' selected':'')+'>'+state+'</option>').join('')+'</select></label><label>Poskod *<input name="postcode" autocomplete="postal-code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" value="'+esc(profile.postcode)+'"></label><div>Negara<br><strong>Malaysia</strong></div></div>':'')+
-   (order.directCheckout?(window.AZOBSSTechDelivery?.checkout||'')
-     .replace('Semakan caj penghantaran dibuat sebelum invois dikeluarkan.','Anggaran penghantaran dan nombor penjejakan akan dikongsi selepas pesanan dipos.')
+   (order.directCheckout?(window.AZOBSSTechDelivery?.pickupCheckout||'')
      .replace('AZOBSS akan mengesahkan waktu pengambilan selepas menyemak pesanan.','Kami akan maklumkan apabila pesanan sedia diambil di kedai.')
      :(window.AZOBSSTechDelivery?.checkout||''))+'</div>'+
    (order.directCheckout?'<section class="az-checkout-payment"><strong>Bayaran selamat melalui CHIP</strong><p>Anda akan dibawa ke halaman CHIP untuk melengkapkan bayaran. Invois disediakan semasa checkout dan resit tersedia selepas bayaran disahkan.</p></section>':'')+
@@ -459,7 +458,7 @@ function openDeliveryCheckout(order){
        if(form.elements.city)Object.assign(payload.checkoutContact,{city:form.elements.city.value,state:form.elements.state.value,postcode:form.elements.postcode.value});
        if(order.fixedDeliveryOffer)payload.acceptedTotal=Math.round((Number(order.confirmedItemTotal)+Number(order.fixedDeliveryOffer.charge))*100)/100;
        payload.customerAddress=root.querySelector('#azPcCustomerAddress').value.trim();
-       payload.deliveryPin=module.pin(root);
+       if(!direct)payload.deliveryPin=module.pin(root);
      }else payload.pickupRequestedSlot=root.querySelector('#azTechPickupSlot').value;
      const path=order.newRequest?'/api/pc-shop/orders':'/api/pc-shop/orders/'+encodeURIComponent(order.orderId)+'/decision';
      const body=order.newRequest?{...payload,intent:'quote',items:requested(),
