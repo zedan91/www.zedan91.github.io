@@ -81,6 +81,13 @@ body.az-pc-image-modal-open{overflow:hidden!important}
 #azCheckoutStage>h2[tabindex="-1"]:focus{outline:none}
 .az-pc-checkout-layout label{display:grid;gap:5px}
 .az-pc-checkout-layout textarea,.az-pc-checkout-layout input[type=tel]{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid #35516f;border-radius:9px;background:#0a192a;color:#fff;font:inherit}
+.az-pc-checkout-layout [data-delivery-checkout] :is(input:not([type=radio],[type=checkbox],[type=hidden]),select,textarea){
+  font-size:16px;
+  font-weight:500;
+  line-height:1.4;
+  letter-spacing:normal;
+  text-transform:none;
+}
 .az-pc-checkout-layout [role=status]{font-size:13px;color:#bad3e6}
 .az-pc-checkout-summary{background:#102337;border:1px solid #2b435f;border-radius:13px;padding:16px}
 .az-pc-checkout-summary ul{padding-left:18px;overflow-wrap:anywhere}
