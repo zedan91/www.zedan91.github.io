@@ -99,7 +99,7 @@ body.az-pc-image-modal-open{overflow:hidden!important}
 .az-pc-checkout-layout .az-checkout-field-label{
   position:absolute;
   inset:8px 11px auto;
-  color:#b8cde1;
+  color:rgba(184,205,225,.72);
   font-size:12px;
   font-weight:650;
   line-height:16px;
@@ -118,6 +118,18 @@ body.az-pc-image-modal-open{overflow:hidden!important}
   padding-block:24px 8px;
 }
 .az-pc-checkout-layout .az-checkout-field select{padding-inline-end:28px}
+.az-pc-checkout-layout .az-checkout-field :is(input,select,textarea):focus{
+  border-color:#38bdf8;
+  outline:2px solid rgba(56,189,248,.45);
+  outline-offset:2px;
+}
+.az-pc-checkout-layout .az-checkout-notes summary{
+  width:fit-content;
+  padding-block:5px;
+  color:#a8c8dd;
+  cursor:pointer;
+}
+.az-pc-checkout-layout .az-checkout-notes[open] summary{margin-bottom:8px}
 .az-pc-checkout-layout .az-checkout-country{
   box-sizing:border-box;
   padding-inline:11px;
