@@ -316,30 +316,11 @@ function openDeliveryCheckout(order){
  const unavailable=root.querySelector('[data-checkout-unavailable]');
  let estimate=null,shippingReady=false,busy=false,submitTotal=null,methodsAmount;
  const methods=root.querySelector('[data-checkout-methods]');
- async function updateMethods(total){
+ function updateMethods(total){
    const amount=total==null?null:Math.round(total*100);
    if(amount===methodsAmount)return;
    methodsAmount=amount;
-   methods.hidden=true;methods.replaceChildren();
-   if(!amount)return;
-   try{
-     const headers=await requireLogin();
-     const url=BACKEND+'/api/site/checkout-options?section=pc-build&amountSen='+amount;
-     const response=await fetchWithTimeout(url,{headers,cache:'no-store'},10000,'Kaedah bayaran CHIP');
-     const data=await response.json();
-     if(amount!==methodsAmount||!methods.isConnected||!response.ok||!Array.isArray(data.chipMethods))return;
-     const logos=[
-       [['fpx'],'FPX','fpx'],[['dnqr','duitnow_qr'],'DuitNow QR','duitnow-qr'],
-       [['visa'],'Visa','visa'],[['mastercard'],'Mastercard','mastercard']
-     ];
-     for(const [codes,label,file] of logos){
-       if(!codes.some(code=>data.chipMethods.includes(code)))continue;
-       const badge=document.createElement('span'),img=document.createElement('img');
-       img.src='/assets/images/checkout-'+file+'.svg';img.alt=label;
-       badge.append(img);methods.append(badge);
-     }
-     methods.hidden=!methods.childElementCount;
-   }catch(_){}
+   window.AZOBSSBusinessCheckout?.showChipMethods?.(methods,amount,requireLogin);
  }
  async function send(path,body){
    const headers={...await requireLogin(),'Content-Type':'application/json'};

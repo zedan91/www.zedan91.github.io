@@ -109,3 +109,7 @@ body.az-pc-image-modal-open{overflow:hidden!important}
 .az-checkout-methods span{display:grid;place-items:center;height:28px;min-width:48px;padding:4px 6px;border-radius:5px;background:#fff}
 .az-checkout-methods img{display:block;max-width:50px;max-height:20px}
 @media(min-width:701px) and (min-height:620px){.az-checkout-breakdown{position:sticky;top:90px}}
+
+.az-checkout-invoice-pay{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.az-checkout-invoice-pay .az-checkout-methods{justify-content:flex-start;margin-top:0}
+.az-pc-payment1541 .az-checkout-invoice-pay img{width:auto;max-width:50px;height:auto;max-height:20px;border-radius:0}
