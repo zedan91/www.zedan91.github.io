@@ -277,12 +277,12 @@ function checkoutFields(profile,order){
 function deliveryCheckoutHtml(order){
  const profile=profileDefaults();
  const dedicated=order.newRequest||!!document.getElementById('azCheckoutStage');
- const shipping=choiceCards('azPcShipping',[{value:'Courier',label:'Shipping (3–6 Business Days)',sub:order.fixedDeliveryOffer?money(order.fixedDeliveryOffer.charge)+' · kadar tetap':order.directCheckout?'Kadar dikira untuk troli ini':'Caj disahkan dalam sebut harga'},{value:'Pickup at AZOBSS',label:'Pickup – Collection',sub:'Percuma · Tiada minimum'}],'Courier');
+ const shipping=choiceCards('azPcShipping',[{value:'Courier',label:'Shipping (3–6 Business Days)',sub:order.fixedDeliveryOffer?money(order.fixedDeliveryOffer.charge)+' · Semenanjung sahaja':'Semenanjung Malaysia sahaja'},{value:'Pickup at AZOBSS',label:'Pickup – Collection',sub:'Percuma · Tiada minimum'}],'Courier');
  return '<div class="az-pc-checkout-layout"><form data-delivery-checkout><h4>Maklumat untuk dihubungi</h4>'+(dedicated?checkoutFields(profile,order):'')+
    '<div class="az-pc-checkout-grid"><label class="span-2">No. telefon *<input id="azPcCustomerPhone" type="tel" autocomplete="tel" required maxlength="60" value="'+esc(order.customerPhone||profile.phone)+'"></label>'+
    '<div class="span-2 az-pc-choice-section"><div class="az-pc-choice-title">Kaedah penerimaan</div>'+shipping+'</div>'+
    '<label id="azPcAddressField" class="span-2"><span id="azPcAddressLabel">Alamat penghantaran</span><textarea id="azPcCustomerAddress" autocomplete="street-address" rows="3" maxlength="500">'+esc(profile.address)+'</textarea></label>'+
-   (dedicated?'<div class="span-2 az-checkout-address" data-checkout-address><label>Bandar *<input name="city" autocomplete="address-level2" maxlength="80" value="'+esc(profile.city)+'"></label><label>Negeri *<select name="state" autocomplete="address-level1"><option value="">Pilih negeri</option>'+['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Sabah','Sarawak','Selangor','Terengganu','Kuala Lumpur','Labuan','Putrajaya'].map(state=>'<option'+(state===profile.state?' selected':'')+'>'+state+'</option>').join('')+'</select></label><label>Poskod *<input name="postcode" autocomplete="postal-code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" value="'+esc(profile.postcode)+'"></label><div>Negara<br><strong>Malaysia</strong></div></div>':'')+
+   (dedicated?'<div class="span-2 az-checkout-address" data-checkout-address><label>Bandar *<input name="city" autocomplete="address-level2" maxlength="80" value="'+esc(profile.city)+'"></label><label>Negeri *<select name="state" autocomplete="address-level1"><option value="">Pilih negeri</option>'+['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Selangor','Terengganu','Kuala Lumpur','Putrajaya'].map(state=>'<option'+(state===profile.state?' selected':'')+'>'+state+'</option>').join('')+'</select></label><label>Poskod *<input name="postcode" autocomplete="postal-code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" value="'+esc(profile.postcode)+'"></label><div>Negara<br><strong>Malaysia</strong></div></div>':'')+
    (order.directCheckout?(window.AZOBSSTechDelivery?.pickupCheckout||'')
      .replace('AZOBSS akan mengesahkan waktu pengambilan selepas menyemak pesanan.','Kami akan maklumkan apabila pesanan sedia diambil di kedai.')
      :(window.AZOBSSTechDelivery?.checkout||''))+'</div>'+
@@ -317,6 +317,15 @@ function openDeliveryCheckout(order){
  const unavailable=root.querySelector('[data-checkout-unavailable]');
  let estimate=null,shippingReady=false,busy=false,submitTotal=null,methodsAmount;
  const methods=root.querySelector('[data-checkout-methods]');
+ const courierHint=root.querySelector('input[name="azPcShipping"][value="Courier"]')?.closest('label')?.querySelector('small');
+ const defaultCourierHint=courierHint?.textContent;
+ const postcode=form.elements.postcode;
+ if(postcode){
+   const validatePostcode=()=>postcode.setCustomValidity(/^\d{5}$/.test(postcode.value)&&!/^(?:0[1-9]|[1-7]\d|8[0-6])\d{3}$/.test(postcode.value)
+     ?'Penghantaran tersedia di Semenanjung Malaysia sahaja. Semak poskod atau pilih ambil sendiri.':'');
+   postcode.addEventListener('input',validatePostcode);
+   validatePostcode();
+ }
  function updateMethods(total){
    const amount=total==null?null:Math.round(total*100);
    if(amount===methodsAmount)return;
@@ -403,6 +412,7 @@ function openDeliveryCheckout(order){
    const slot=root.querySelector('#azTechPickupSlot');
    if(slot){slot.required=pickup&&!order.newRequest&&!order.chipOnly;slot.disabled=!pickup;}
    if(direct){
+     if(courierHint)courierHint.textContent=estimate?.delivery.shippingService==='parcel'?'Kurier parcel · Semenanjung Malaysia':defaultCourierHint;
      const fee=pickup?0:estimate?.delivery.shippingCharge;
      submitTotal=estimate&&selected&&fee!=null?Math.round((estimate.subtotal+fee)*100)/100:null;
      const subtotal=root.querySelector('.az-pc-checkout-summary .az-pc-cart-summary-row.total b');

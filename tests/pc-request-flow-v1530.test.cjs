@@ -3,10 +3,10 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {createPcShopRuntime}=require('../lib/azobss-pc-shop-runtime');
 const {adminRequestPatch,customerDecisionPatch}=require('../lib/azobss-pc-requests-v1530');
 function fixture(){
- const deliveryProvider=arguments[0], fixtureVisibility=arguments[1];
+ const deliveryProvider=arguments[0], fixtureVisibility=arguments[1], extraProducts=arguments[2]||[];
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'azobss-requests-1530-')),saved=new Map(),fetches=[];let chain=Promise.resolve();
  const write=(n,v)=>{const p=path.join(dir,n);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(v));};
- write('PC-Build/pc-shop-products-v1487.json',{products:[{id:'fixture-hardware',type:'hardware',name:fixtureVisibility?'Trusted Fixture RAM 1530':'Trusted Fixture RAM',category:'RAM',brand:'Acer',snapshotPrice:100,snapshotPriceClear:true,snapshotCheckedAt:new Date().toISOString(),sourceVerified:true,specVerified:true,mediaVerified:true,specs:['DDR5 16GB'],sourceName:'Fixture Supplier'},...(fixtureVisibility?[{id:'fixture-alt',type:'hardware',name:'Trusted Fixture RAM 1530',brand:'Acer',category:'RAM',snapshotPrice:100,snapshotPriceClear:true}]:[])]});
+ write('PC-Build/pc-shop-products-v1487.json',{products:[{id:'fixture-hardware',type:'hardware',name:fixtureVisibility?'Trusted Fixture RAM 1530':'Trusted Fixture RAM',category:'RAM',brand:'Acer',snapshotPrice:100,snapshotPriceClear:true,snapshotCheckedAt:new Date().toISOString(),sourceVerified:true,specVerified:true,mediaVerified:true,specs:['DDR5 16GB'],sourceName:'Fixture Supplier'},...extraProducts,...(fixtureVisibility?[{id:'fixture-alt',type:'hardware',name:'Trusted Fixture RAM 1530',brand:'Acer',category:'RAM',snapshotPrice:100,snapshotPriceClear:true}]:[])]});
  write('PC-Build/pc-build-data.json',{builds:[]});write('PC-Build/catalog/v1496/sources.json',{sources:[]});
  write('Upgrade-Parts/catalog-v1518.json',{date:new Date().toISOString().slice(0,10),products:[]});
  write('Tempah-Servis-IT/laptop-parts.json',{products:[{id:'known-adapter',name:'Trusted fixture adapter',category:'Adapter',price:120}]});
@@ -350,6 +350,44 @@ test('direct CHIP checkout invoices snapshot items at the server total and handl
   assert.equal((await f.call('GET','/api/pc-shop/orders/'+id+'/documents/receipt')).body.document.total,total);
   assert.equal(f.saved.get('purchaseLogs/pcshop-'+id).status,'paid');
   assert.deepEqual(f.fetches,[]);
+ }finally{f.close();}
+});
+
+test('small parcels use one RM9 courier charge and new deliveries are limited to Peninsular Malaysia',async()=>{
+ const thumbDrive={id:'fixture-usb',type:'hardware',name:'Fixture USB',category:'USB Flash Drives',brand:'Apacer',snapshotPrice:50,snapshotPriceClear:true};
+ const f=fixture(undefined,undefined,[thumbDrive]);try{
+  const items=[{productId:thumbDrive.id,qty:1}],price=items=>f.createCurrent({action:'price-checkout',items});
+  const first=await price(items);
+  assert.equal(first.status,200);
+  assert.deepEqual(first.body.delivery,{pickup:true,shippingCharge:9,shippingService:'parcel'});
+  assert.equal((await price([{...items[0],qty:3}])).body.delivery.shippingCharge,9);
+  assert.equal((await price([{...items[0],qty:4}])).body.delivery.shippingCharge,60);
+  assert.equal((await price([...items,{productId:'fixture-hardware'}])).body.delivery.shippingCharge,25);
+  f.saved.set('pcShopPackages/fixture-usb',{kg:0.6,length:14,width:9,height:3});
+  assert.notEqual((await price(items)).body.delivery.shippingCharge,9);
+  f.saved.delete('pcShopPackages/fixture-usb');
+  const cfg=(await f.call('GET','/api/pc-shop/shipping-settings')).body;
+  assert.equal(cfg.shippingRegion,'peninsular-malaysia');
+  assert.equal(cfg.parcelShippingCharge,9);
+  const checkoutContact={firstName:'Fixture',email:'fixture@example.invalid',city:'Batu Caves',state:'Selangor',postcode:'68100'};
+  const checkout={action:'pay-now',items,shippingMethod:'Courier',checkoutKey:'cc3c7d30-2b37-4d60-b170-4cf985a1a1a3',
+    acceptedTotal:first.body.subtotal+9,customerAddress:'1 Fixture Street',checkoutContact};
+  for(const [state,postcode] of [['Sabah','88450'],['Sarawak','93000'],['Labuan','87000'],['Selangor','88450'],['Selangor','93000'],['Selangor','87000']]){
+   const declined=await f.createCurrent({...checkout,checkoutContact:{...checkoutContact,state,postcode}});
+   assert.equal(declined.body.error,'checkout_delivery_region');
+  }
+  assert.equal([...f.saved.keys()].filter(key=>key.startsWith('pcShopOrders/')).length,0);
+  assert.equal((await f.createCurrent({...checkout,acceptedTotal:first.body.subtotal+25})).body.error,'checkout_total_changed');
+  const issued=await f.createCurrent(checkout);
+  assert.equal(issued.status,201);
+  const order=issued.body.order;
+  assert.equal(order.confirmedTotal,checkout.acceptedTotal);
+  assert.equal(order.shippingCharge,9);
+  assert.equal(order.delivery.service,'parcel');
+  assert.equal(order.delivery.vehicle,'');
+  const payment={pcOrderId:order.orderId,pcInvoiceNo:order.invoiceNo,pcInvoiceVersion:1,amountSen:Math.round(checkout.acceptedTotal*100),user:{uid:'customer-1'},orderId:'mock-chip-parcel'};
+  assert.equal((await f.recordPayment(payment,'chip','fixture')).row.paymentStatus,'paid');
+  assert.equal((await f.call('GET','/api/pc-shop/orders/'+order.orderId+'/documents/receipt')).body.document.total,checkout.acceptedTotal);
  }finally{f.close();}
 });
 
