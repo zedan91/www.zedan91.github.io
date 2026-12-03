@@ -61,7 +61,21 @@
 .az-cart-tech-summary{width:min(100%,340px);margin-inline-start:auto;justify-items:stretch;gap:12px;padding-top:20px}
 .az-cart-tech-summary p{justify-content:space-between;text-align:start}
 .az-cart-tech-summary .az-cart-checkout{width:100%;min-height:50px;margin-top:2px}
-.az-cart-payment-methods{display:flex;align-items:center;justify-content:center;gap:8px}
-.az-cart-payment-methods img{display:block;box-sizing:content-box;width:auto;height:17px;padding:8.5px 6px;border-radius:4px;background:#fff}
-.az-cart-payment-methods img[alt="DuitNow QR"]{height:28px;padding-block:3px}
+.az-cart-payment{display:grid;gap:6px}
+.az-cart-payment-methods{display:flex;align-items:center;justify-content:center;gap:6px}
+.az-cart-payment-methods>span,
+#azCheckoutStage .az-checkout-methods>span{
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  height:27px;
+  min-width:0;
+  padding:2px 6px;
+  border-radius:5px;
+  background:#fff;
+}
+.az-cart-payment-methods img,
+#azCheckoutStage .az-checkout-methods img{display:block;max-width:42px;max-height:14px}
+.az-cart-payment-methods img[alt="DuitNow QR"],
+#azCheckoutStage .az-checkout-methods img[alt="DuitNow QR"]{width:auto;height:22px;max-height:none}
 @media(max-width:700px){.az-cart-tech-summary{width:100%}}

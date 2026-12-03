@@ -43,9 +43,6 @@ body.az-cart-page{overflow-x:clip!important}
 #azCheckoutStage :is(.az-checkout-pay-controls,.az-checkout-invoice-pay){flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;min-width:0}
 #azCheckoutStage :is(.az-checkout-pay-controls,.az-checkout-invoice-pay)>button:first-child{min-height:50px;padding:10px 14px;font-size:17px;font-weight:800}
 #azCheckoutStage :is(.az-checkout-pay-controls,.az-checkout-invoice-pay) .az-checkout-methods{justify-content:center;margin:0}
-#azCheckoutStage .az-checkout-methods span{height:27px;min-width:0;padding:2px 6px}
-#azCheckoutStage .az-checkout-methods img{max-width:42px;max-height:14px}
-#azCheckoutStage .az-checkout-methods img[alt="DuitNow QR"]{width:auto;height:22px;max-height:none}
 
 .az-checkout-policy-footer{margin-top:14px}
 .az-checkout-main:has(#azCheckoutStage [data-checkout-policy-open]) .az-checkout-policy-footer{display:none}

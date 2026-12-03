@@ -221,8 +221,10 @@ function renderCart(digital,tech){
  el.innerHTML=(tech.length?'<section class="az-cart-section"><h2>Tech Products</h2><ul class="az-cart-rows">'+
    tech.map((p,index)=>cartRow(p,true,index)).join('')+'</ul><div class="az-cart-summary az-cart-tech-summary"><p>Subtotal barang <strong>'+money(techSubtotal)+'</strong></p>'+
    '<small>'+(active?'Barang kekal dalam troli sementara menunggu pengesahan bayaran.':'Kos penghantaran atau pilihan ambil sendiri akan dipaparkan semasa checkout.')+'</small>'+
-   '<button type="button" class="az-cart-checkout" data-tech-request>'+(active?'Sambung bayaran CHIP':'Proceed to Checkout')+'</button>'+
-   '<div class="az-cart-payment-methods" aria-label="Kaedah bayaran melalui CHIP"><img src="/assets/images/checkout-fpx.svg" alt="FPX"><img src="/assets/images/checkout-duitnow-qr.svg" alt="DuitNow QR"></div>'+
+   '<div class="az-cart-payment"><button type="button" class="az-cart-checkout" data-tech-request>'+(active?'Sambung bayaran CHIP':'Proceed to Checkout')+'</button>'+
+   '<div class="az-cart-payment-methods" aria-label="Kaedah bayaran melalui CHIP">'+
+   '<span><img src="/assets/images/checkout-fpx.svg" alt="FPX"></span>'+
+   '<span><img src="/assets/images/checkout-duitnow-qr.svg" alt="DuitNow QR"></span></div></div>'+
    '</div></section>':'')+
   (digital.length?'<section class="az-cart-section"><h2>Software &amp; CAD Tools</h2><ul class="az-cart-rows">'+
    digital.map(p=>cartRow(p,false)).join('')+'</ul><div class="az-cart-summary"><p>Digital subtotal <strong>'+money(digitalTotal)+'</strong></p>'+
