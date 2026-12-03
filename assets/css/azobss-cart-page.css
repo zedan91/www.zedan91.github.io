@@ -47,6 +47,7 @@
 .az-cart-tech-summary{width:min(100%,340px);margin-inline-start:auto;justify-items:stretch;gap:12px;padding-top:20px}
 .az-cart-tech-summary p{justify-content:space-between;text-align:start}
 .az-cart-tech-summary .az-cart-checkout{width:100%;min-height:50px;margin-top:2px}
-.az-cart-payment-methods{display:flex;align-items:center;justify-content:center;gap:22px;min-height:48px;padding:9px 14px;border:1px solid #c6dce5;border-radius:9px;background:#eaf5f8}
-.az-cart-payment-methods img{display:block;width:auto;height:22px;max-width:82px}
+.az-cart-payment-methods{display:flex;align-items:center;justify-content:center;gap:16px}
+.az-cart-payment-methods img{display:block;width:auto;height:17px;max-width:66px;filter:brightness(0) invert(.92)}
+.az-cart-payment-methods img+img{height:20px}
 @media(max-width:700px){.az-cart-tech-summary{width:100%}}
