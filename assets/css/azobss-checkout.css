@@ -49,7 +49,7 @@ body.az-cart-page{overflow-x:clip!important}
 
 .az-checkout-policy-footer{margin-top:14px}
 .az-checkout-main:has(#azCheckoutStage [data-checkout-policy-open]) .az-checkout-policy-footer{display:none}
-.az-checkout-policy-link{align-self:center;min-height:26px;padding:0 4px;border:0;background:transparent;color:#7ce5ee;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.az-checkout-main .az-checkout-policy-link{align-self:center;min-height:26px;padding:0 4px;border:0;background:transparent;color:#60a5fa;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .az-checkout-policies{box-sizing:border-box;width:min(550px,calc(100% - 28px));max-height:calc(100dvh - 28px);padding:0;border:1px solid #345568;border-top:3px solid #72e3ea;border-radius:15px;background:#101f31;color:#edf5ff;color-scheme:dark}
 .az-checkout-policies[open]{display:flex;flex-direction:column}
 .az-checkout-policies::backdrop{background:rgba(3,9,17,.77)}
