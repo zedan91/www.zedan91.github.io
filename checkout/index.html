@@ -13,19 +13,19 @@
 <script defer src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script defer src="/assets/js/azobss-customer-hub-v1538.js?v=1682-089d58d48faf"></script>
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1682"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1683"></script>
 <script type="module" src="/assets/js/home-deferred/cart-firestore-sync-v705.js?v=1560"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-shop-v1487.css?v=1673">
 <link rel="stylesheet" href="/assets/css/azobss-pc-documents-v1541.css?v=1562">
-<script defer src="/assets/js/azobss-business-checkout.js?v=1676"></script>
+<script defer src="/assets/js/azobss-business-checkout.js?v=1683-5c4fe1b902cc"></script>
 <script defer src="/assets/js/azobss-pc-documents-v1541.js?v=1655"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-tech-delivery.js?v=1665"></script>
-<script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1678"></script>
+<script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1683-9c746d16e16d"></script>
 <script defer src="/assets/js/azobss-checkout.js?v=1676"></script>
-<link rel="stylesheet" href="/assets/css/azobss-checkout.css?v=1681">
+<link rel="stylesheet" href="/assets/css/azobss-checkout.css?v=1683-73b762b1d684">
 </head>
-<body class="az-cart-page">
+<body class="az-cart-page az-checkout-page">
 <header aria-label="Carousell style navigation" class="market-sticky-bar">
 <div class="market-bar-inner">
 <div class="market-main-row">
@@ -59,11 +59,14 @@
 </div>
 </header>
 <main class="az-cart-main az-checkout-main">
- <div class="az-cart-heading"><h1>Checkout</h1><a href="/cart/">← View Cart</a></div>
+ <div class="az-cart-heading">
+  <h1>Checkout</h1>
+  <div class="az-checkout-header-actions">
+   <button type="button" class="az-checkout-policy-link" data-checkout-policy-open aria-haspopup="dialog">Terms and policies</button>
+   <a href="/cart/">← View Cart</a>
+  </div>
+ </div>
  <div id="azCheckoutStage"><p role="status">Loading checkout…</p></div>
- <footer class="az-checkout-policy-footer">
-  <button type="button" class="az-checkout-policy-link" data-checkout-policy-open aria-haspopup="dialog">Terms and policies</button>
- </footer>
  <noscript>Enable JavaScript to continue checkout.</noscript>
 </main>
 <dialog class="az-checkout-policies" id="azCheckoutPolicies" aria-labelledby="azCheckoutPoliciesTitle">

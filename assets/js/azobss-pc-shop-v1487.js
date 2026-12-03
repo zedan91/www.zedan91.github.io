@@ -250,7 +250,7 @@ function checkoutLine(item){
    '<small data-checkout-unit>Kuantiti: '+qty+'</small></div><b data-checkout-line-total>—</b></li>';
 }
 function quoteSummary(items,total,label,disclosure=false,detailed=false){
- const rows=detailed?'<ul class="az-checkout-lines">'+items.map(checkoutLine).join('')+'</ul>':'<ul>'+items.map(item=>
+ const rows=detailed?'<ul class="az-checkout-lines" tabindex="0" aria-label="Item dalam pesanan">'+items.map(checkoutLine).join('')+'</ul>':'<ul>'+items.map(item=>
    '<li><strong>'+esc(item.name)+'</strong> × '+Number(item.qty||1)+(item.optionLabel?' · '+esc(item.optionLabel):'')+agreedLinePrice(item)+'</li>'
  ).join('')+'</ul>';
  const open=window.matchMedia('(min-width: 701px)').matches?' open':'';
@@ -288,7 +288,6 @@ function deliveryCheckoutHtml(order){
    (order.directCheckout?'<div class="az-checkout-pay-controls">':'')+
    '<button class="az-pc-shop-btn primary" type="submit"'+(paymentRail?' form="azPcDeliveryCheckout"':'')+(order.newRequest?' data-submit-order':'')+' disabled>'+(order.directCheckout?'Pay Now':'Teruskan')+'</button>'+
    (order.directCheckout?'<div class="az-checkout-methods" data-checkout-methods aria-label="Kaedah bayaran CHIP" hidden></div>'+
-   (paymentRail?'<button type="button" class="az-checkout-policy-link" data-checkout-policy-open aria-haspopup="dialog">Terms and policies</button>':'')+
    '</div><button class="az-pc-shop-btn" type="button" data-checkout-retry hidden>Cuba lagi</button>':'')+'</div>';
  const summary=quoteSummary(order.items||[],order.confirmedItemTotal,order.newRequest&&!order.directCheckout?'Subtotal rujukan':'Subtotal barang',true,order.directCheckout).replace('</aside>','<div class="az-pc-cart-summary-row"><span>Penghantaran</span><b id="azPcShippingSummary"></b></div>'+(order.directCheckout?'<div class="az-pc-cart-summary-row"><span>Caj tambahan</span><b id="azCheckoutExtra">—</b></div>':'')+'<div class="az-pc-cart-summary-row total az-checkout-grand-total"><span>Jumlah'+(order.directCheckout?' (MYR)':'')+'</span><b id="azPcCheckoutTotal" aria-live="polite"></b></div>'+(order.directCheckout?'<div class="az-checkout-unavailable" data-checkout-unavailable hidden></div>':'')+'</aside>');
  return '<div class="az-pc-checkout-layout"><form data-delivery-checkout'+(paymentRail?' id="azPcDeliveryCheckout"':'')+'><h4>Maklumat untuk dihubungi</h4>'+(dedicated?checkoutFields(profile,order):'')+
