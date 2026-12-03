@@ -277,7 +277,7 @@ function checkoutFields(profile,order){
 function deliveryCheckoutHtml(order){
  const profile=profileDefaults();
  const dedicated=order.newRequest||!!document.getElementById('azCheckoutStage');
- const shipping=choiceCards('azPcShipping',[{value:'Courier',label:'Penghantaran ke Alamat',sub:order.fixedDeliveryOffer?money(order.fixedDeliveryOffer.charge)+' · kadar tetap':order.directCheckout?'Kadar dikira untuk troli ini':'Caj disahkan dalam sebut harga'},{value:'Pickup at AZOBSS',label:'Ambil Sendiri',sub:'Percuma · Tiada minimum'}],'Courier');
+ const shipping=choiceCards('azPcShipping',[{value:'Courier',label:'Shipping (3–6 Business Days)',sub:order.fixedDeliveryOffer?money(order.fixedDeliveryOffer.charge)+' · kadar tetap':order.directCheckout?'Kadar dikira untuk troli ini':'Caj disahkan dalam sebut harga'},{value:'Pickup at AZOBSS',label:'Pickup – Collection',sub:'Percuma · Tiada minimum'}],'Courier');
  return '<div class="az-pc-checkout-layout"><form data-delivery-checkout><h4>Maklumat untuk dihubungi</h4>'+(dedicated?checkoutFields(profile,order):'')+
    '<div class="az-pc-checkout-grid"><label class="span-2">No. telefon *<input id="azPcCustomerPhone" type="tel" autocomplete="tel" required maxlength="60" value="'+esc(order.customerPhone||profile.phone)+'"></label>'+
    '<div class="span-2 az-pc-choice-section"><div class="az-pc-choice-title">Kaedah penerimaan</div>'+shipping+'</div>'+
