@@ -171,13 +171,15 @@ a{color:inherit}.wrap{width:min(1220px,calc(100% - 28px));margin:auto}
 .az-pc-shop-tabs:has(.az-pc-pricelist-link){align-items:center;column-gap:10px}
  .az-pc-pricelist-link{
    display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;
-   min-height:34px;padding:4px 10px;border:1px solid #83e9db;border-radius:8px;
+   min-height:34px;padding:3px 10px;border:1px solid #83e9db;border-radius:8px;
    background:linear-gradient(135deg,#87f2df,#50cfc5);color:#092823;
-   font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap;text-decoration:none;
+   font-size:12px;font-weight:800;line-height:1.15;white-space:nowrap;text-decoration:none;
  }
  .az-pc-pricelist-link:hover{background:#a3f7e6;border-color:#ccfff1;color:#092823}
  .az-pc-pricelist-link:focus-visible{outline:2px solid #80f3e5;outline-offset:2px}
  .az-pc-pricelist-icon{width:11px;padding-bottom:1px;border-bottom:1px solid currentColor;font-size:15px;line-height:.8;text-align:center}
+ .az-pc-pricelist-label{text-align:start}
+ .az-pc-pricelist-label small{display:block;margin-top:1px;color:#174943;font-size:10px;font-weight:600;line-height:1.1}
  @media(max-width:360px){
    .az-pc-shop-tabs:has(.az-pc-pricelist-link){column-gap:6px}
    .az-pc-pricelist-link{gap:4px;padding-inline:5px;font-size:11px}
@@ -227,7 +229,7 @@ a{color:inherit}.wrap{width:min(1220px,calc(100% - 28px));margin:auto}
 </header>
 <main class="wrap">
 <h1 class="az-pc-sr-only">Tech Products</h1>
-<template id="azPcPricelistDownload"><a class="az-pc-pricelist-link" href="https://drive.google.com/uc?export=download&amp;id=1oA-qog57BWQD8lPIYxo52YC_Yra7qVgd" lang="ms" aria-label="Muat turun PDF senarai harga PC dan komponen" title="Senarai harga PC dan komponen · PDF landskap"><span class="az-pc-pricelist-icon" aria-hidden="true">↓</span>Muat turun PDF</a></template>
+<template id="azPcPricelistDownload"><a class="az-pc-pricelist-link" href="https://drive.google.com/uc?export=download&amp;id=1oA-qog57BWQD8lPIYxo52YC_Yra7qVgd" lang="ms" aria-label="Muat turun PDF senarai harga PC dan komponen" title="Senarai harga PC dan komponen · PDF landskap"><span class="az-pc-pricelist-icon" aria-hidden="true">↓</span><span class="az-pc-pricelist-label">Muat turun PDF<small>Pricelist penuh</small></span></a></template>
 <nav class="az-pc-hub-nav" aria-label="Tech Products">
 <a href="/PC-Build/?section=all" data-pc-hub-group="all">All</a>
 <a href="/PC-Build/?section=prebuilt" data-pc-hub-group="prebuilt">Prebuilt PCs &amp; Laptops</a>
@@ -540,7 +542,7 @@ window.addEventListener('azobss:source-prices-change',()=>schedulePcRender(false
 try{let lastAdmin=isAdminViewer();syncRetailerStoreAccess();new MutationObserver(()=>{const now=isAdminViewer();syncRetailerStoreAccess();if(now!==lastAdmin){lastAdmin=now;window.dispatchEvent(new Event('azobss:pc-admin-view-change'));schedulePcRender(false);renderCustomBuilder()}}).observe(document.body,{attributes:true,attributeFilter:['class','data-role']});window.addEventListener('storage',()=>{syncRetailerStoreAccess();schedulePcRender(false)});setTimeout(syncRetailerStoreAccess,250);setTimeout(syncRetailerStoreAccess,1200)}catch(_e){}
 
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1686" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1687" type="module"></script>
 <script defer src="/assets/js/azobss-pc-image-editor-v1508.js?v=1509"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-storefront-v1512.css?v=1681">
 <link rel="stylesheet" href="/assets/css/azobss-source-prices-v1520.css?v=1546">
