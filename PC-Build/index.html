@@ -167,6 +167,18 @@ a{color:inherit}.wrap{width:min(1220px,calc(100% - 28px));margin:auto}
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1682-089d58d48faf"></script>
 <style>
+
+.az-pc-pricelist{display:flex;justify-content:flex-start;margin:4px 0 2px}
+.az-pc-pricelist-link{
+  display:flex;align-items:center;gap:12px;box-sizing:border-box;max-width:100%;
+  padding:5px 5px 5px 12px;border:1px solid #35566b;border-radius:10px;
+  background:#102637;color:#99e8f3;text-decoration:none;
+}
+.az-pc-pricelist-link strong{display:block;font-size:14px;line-height:1.35;text-decoration:underline;text-underline-offset:3px}
+.az-pc-pricelist-link small{display:block;margin-top:4px;color:#b8cfe2;font-size:12px;line-height:1.35}
+.az-pc-pricelist-link img{display:block;flex:none;width:90px;height:90px}
+.az-pc-pricelist-link:hover{border-color:#57e1d6}
+.az-pc-pricelist-link:focus-visible{outline:2px solid #80f3e5;outline-offset:2px}
 .az-tech-whatsapp-fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#168447;border:1px solid #67e4a0;box-shadow:0 7px 24px #0006;z-index:2147481100}
 .az-tech-whatsapp-fab{color:#fff}
 .az-tech-whatsapp-fab:focus-visible{outline:3px solid #a5f3fc;outline-offset:3px}
@@ -208,6 +220,12 @@ a{color:inherit}.wrap{width:min(1220px,calc(100% - 28px));margin:auto}
 </header>
 <main class="wrap">
 <h1 class="az-pc-sr-only">Tech Products</h1>
+<div class="az-pc-pricelist">
+  <a class="az-pc-pricelist-link" href="https://drive.google.com/uc?export=download&amp;id=1oA-qog57BWQD8lPIYxo52YC_Yra7qVgd" lang="ms">
+    <span><strong>Muat turun senarai harga (PDF)</strong><small>PC &amp; komponen · Format landskap</small></span>
+    <img src="/assets/images/pricelist-landscape-qr-v1684.png" width="90" height="90" alt="" decoding="async">
+  </a>
+</div>
 <nav class="az-pc-hub-nav" aria-label="Tech Products">
 <a href="/PC-Build/?section=all" data-pc-hub-group="all">All</a>
 <a href="/PC-Build/?section=prebuilt" data-pc-hub-group="prebuilt">Prebuilt PCs &amp; Laptops</a>
@@ -520,7 +538,7 @@ window.addEventListener('azobss:source-prices-change',()=>schedulePcRender(false
 try{let lastAdmin=isAdminViewer();syncRetailerStoreAccess();new MutationObserver(()=>{const now=isAdminViewer();syncRetailerStoreAccess();if(now!==lastAdmin){lastAdmin=now;window.dispatchEvent(new Event('azobss:pc-admin-view-change'));schedulePcRender(false);renderCustomBuilder()}}).observe(document.body,{attributes:true,attributeFilter:['class','data-role']});window.addEventListener('storage',()=>{syncRetailerStoreAccess();schedulePcRender(false)});setTimeout(syncRetailerStoreAccess,250);setTimeout(syncRetailerStoreAccess,1200)}catch(_e){}
 
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1683" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1684" type="module"></script>
 <script defer src="/assets/js/azobss-pc-image-editor-v1508.js?v=1509"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-storefront-v1512.css?v=1681">
 <link rel="stylesheet" href="/assets/css/azobss-source-prices-v1520.css?v=1546">
