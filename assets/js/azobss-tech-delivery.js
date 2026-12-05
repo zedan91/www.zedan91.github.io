@@ -31,10 +31,11 @@
       Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180
       ?{latitude:Number(p.latitude),longitude:Number(p.longitude)}:null;
   }
-  const pickupCheckout='<div id="azTechPickup" class="span-2" hidden><div data-az-pickup-location>'+locationCard()+'</div>'+
+  const pickupLocation='<div id="azTechPickup" class="span-2" hidden><div data-az-pickup-location>'+locationCard()+'</div>';
+  const pickupCheckout=pickupLocation+'<small>Kami akan maklumkan apabila pesanan sedia diambil di kedai.</small></div>';
+  const checkout=pickupLocation+
     '<label class="az-tech-pickup-slot">Cadangan waktu pengambilan (waktu Malaysia)<input id="azTechPickupSlot" type="datetime-local"></label>'+
-    '<small>AZOBSS akan mengesahkan waktu pengambilan selepas menyemak pesanan.</small></div>';
-  const checkout=pickupCheckout+
+    '<small>AZOBSS akan mengesahkan waktu pengambilan selepas menyemak pesanan.</small></div>'+
     '<div id="azTechDelivery" class="span-2 az-tech-location" hidden>'+
     '<p>Semakan caj penghantaran dibuat sebelum invois dikeluarkan.</p>'+
     '<div class="az-tech-pin-heading"><strong>Lokasi penghantaran</strong><small>Pilihan</small></div>'+
@@ -71,10 +72,10 @@
       const match=radios.find(r=>r.value===draft.method);
       if(match)match.checked=true;
       if(typeof draft.address==='string')address.value=draft.address;
-      if(typeof draft.pickupSlot==='string')pickupSlot.value=draft.pickupSlot;
+      if(pickupSlot&&typeof draft.pickupSlot==='string')pickupSlot.value=draft.pickupSlot;
       if(delivery)savedPins.set(root,validPin(draft));
     }
-    const save=()=>{if(!key)return;try{localStorage.setItem(key,JSON.stringify({method:radios.find(r=>r.checked)?.value,address:address.value,pickupSlot:pickupSlot.value,...savedPins.get(root)}));}catch{}};
+    const save=()=>{if(!key)return;try{localStorage.setItem(key,JSON.stringify({method:radios.find(r=>r.checked)?.value,address:address.value,pickupSlot:pickupSlot?.value??read()?.pickupSlot,...savedPins.get(root)}));}catch{}};
     function loadOptions(){
       config=null;
       getConfig().then(value=>{
@@ -92,7 +93,6 @@
     }
     if(!delivery){
       address.addEventListener('input',save);
-      pickupSlot.addEventListener('input',save);
       radios.forEach(radio=>radio.addEventListener('change',()=>{update();save();}));
       loadOptions();
       return;
@@ -181,7 +181,7 @@
       action++;stopLocating();results.replaceChildren();link.value='';setPin(null,'');
       locationNotice.textContent='Lokasi dibuang.';useLocation.focus();
     };
-    pickupSlot.addEventListener('input',save);
+    pickupSlot?.addEventListener('input',save);
     radios.forEach(r=>r.addEventListener('change',()=>{action++;stopLocating();update();save();}));
     loadOptions();
     search.onclick=async()=>{

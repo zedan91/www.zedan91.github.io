@@ -299,9 +299,7 @@ function deliveryCheckoutHtml(order){
      checkoutField('Negeri','<select name="state" autocomplete="address-level1"><option value="">Pilih negeri</option>'+['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Selangor','Terengganu','Kuala Lumpur','Putrajaya'].map(state=>'<option'+(state===profile.state?' selected':'')+'>'+state+'</option>').join('')+'</select>')+
      checkoutField('Poskod','<input name="postcode" autocomplete="postal-code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder=" " value="'+esc(profile.postcode)+'">')+
      '<div class="az-checkout-field az-checkout-country"><span class="az-checkout-field-label">Negara</span><strong>Malaysia</strong></div></div>':'')+
-   (order.directCheckout?(window.AZOBSSTechDelivery?.pickupCheckout||'')
-     .replace('AZOBSS akan mengesahkan waktu pengambilan selepas menyemak pesanan.','Kami akan maklumkan apabila pesanan sedia diambil di kedai.')
-     :(window.AZOBSSTechDelivery?.checkout||''))+'</div>'+
+   ((order.directCheckout?window.AZOBSSTechDelivery?.pickupCheckout:window.AZOBSSTechDelivery?.checkout)||'')+'</div>'+
    (order.directCheckout?'<section class="az-checkout-payment"><strong>Bayaran selamat melalui CHIP</strong><p>Anda akan dibawa ke halaman CHIP untuk melengkapkan bayaran. Invois disediakan semasa checkout dan resit tersedia selepas bayaran disahkan.</p></section>':'')+
    (order.newRequest?'<details class="az-checkout-notes"'+(String(order.notes||'').trim()?' open':'')+'><summary>Catatan (pilihan)</summary>'+
      checkoutField('Catatan pesanan','<textarea name="notes" rows="3" maxlength="800" placeholder=" ">'+esc(order.notes||'')+'</textarea>')+'</details>':'')+
@@ -324,6 +322,7 @@ function openDeliveryCheckout(order){
  const root=modal('Maklumat pesanan',deliveryCheckoutHtml(order));
  root.dataset.pcCustomerOwner=currentCustomerUid();
  const form=root.querySelector('form'),button=root.querySelector('[type=submit]'),message=form.querySelector('[data-delivery-message]');
+ const pickupSlot=form.querySelector('#azTechPickupSlot');
  const email=form.elements.email;
  if(email){
    const uid=root.dataset.pcCustomerOwner;
@@ -438,8 +437,7 @@ function openDeliveryCheckout(order){
      addressFields.hidden=pickup;
      for(const field of addressFields.querySelectorAll('input,select')){field.disabled=pickup;field.required=!pickup;}
    }
-   const slot=root.querySelector('#azTechPickupSlot');
-   if(slot){slot.required=pickup&&!order.newRequest&&!order.chipOnly;slot.disabled=!pickup;}
+   if(pickupSlot){pickupSlot.required=pickup&&!order.newRequest&&!order.chipOnly;pickupSlot.disabled=!pickup;}
    if(direct){
      if(courierHint)courierHint.textContent=estimate?.delivery.shippingService==='parcel'?'Kurier parcel · Semenanjung Malaysia':defaultCourierHint;
      const fee=pickup?0:estimate?.delivery.shippingCharge;
@@ -498,7 +496,7 @@ function openDeliveryCheckout(order){
        if(order.fixedDeliveryOffer)payload.acceptedTotal=Math.round((Number(order.confirmedItemTotal)+Number(order.fixedDeliveryOffer.charge))*100)/100;
        payload.customerAddress=root.querySelector('#azPcCustomerAddress').value.trim();
        if(!direct)payload.deliveryPin=module.pin(root);
-     }else payload.pickupRequestedSlot=root.querySelector('#azTechPickupSlot').value;
+     }else if(pickupSlot)payload.pickupRequestedSlot=pickupSlot.value;
      const path=order.newRequest?'/api/pc-shop/orders':'/api/pc-shop/orders/'+encodeURIComponent(order.orderId)+'/decision';
      const body=order.newRequest?{...payload,intent:'quote',items:requested(),
        customerName:payload.checkoutContact.firstName.trim(),customerEmail:payload.checkoutContact.email,
