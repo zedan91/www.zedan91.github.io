@@ -22,7 +22,7 @@ function toast(message, showCart=false){
  notice.classList.toggle('has-action',showCart);
  if(showCart){
   const link=document.createElement('a');
-  link.href='/cart/';link.textContent='Lihat Troli';
+  link.href='/cart/';link.textContent='View Cart';
   notice.append(link);
  }
  notice.hidden=false;
@@ -64,7 +64,7 @@ function addCart(raw,buyNow=false){
  if(!found&&c.length>=24){toast('Maksimum24 model bagi satu permintaan. Hantar senarai ini dahulu.');return}
  if(found){const qty=Math.min(20,Number(found.qty||1)+item.qty);Object.assign(found,item,{qty})}else c.push(item);
  saveCart(c);if(buyNow){openCheckout('quote',[item]);return}
- toast('Ditambah ke troli.',true);
+ toast('Added to cart.',true);
 }
 function syncCartPrices(strict=false){const by=new Map(catalog.map(x=>[String(x.id),x]));for(const [id,b] of externalBuilds)by.set(id,b);const before=readCart(),next=before.map(x=>{const p=by.get(String(x.productId));return p&&Number(p.price)>0?{...normalizedItem({...p,qty:x.qty,itemType:p.itemType||p.type||x.itemType}),requiresConfirmation:true}:{...x,requiresConfirmation:true}});if(JSON.stringify(next)!==JSON.stringify(before))saveCart(next);return 0}
 window.azobssPcShopAddExternalItem=(raw,buyNow=false)=>addCart(raw,buyNow);
