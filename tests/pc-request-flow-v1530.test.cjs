@@ -496,3 +496,58 @@ test('direct courier rates consolidate accessories, enforce the bulky minimum an
  }finally{f.close();}
 });
 
+
+
+test('sensitive gaming PCs and large monitors receive fixed checkout rates and can be paid without a quote',async()=>{
+ const products=[
+  {id:'sensitive-pc',name:'Fixture Gaming Desktop RTX 5070',category:'Desktops',snapshotPrice:3000},
+  {id:'sensitive-monitor',name:'Fixture panel Monitor X32Q',category:'Monitor',specs:['Screen size: 31.5'],snapshotPrice:1000},
+  {id:'regular-monitor',name:'Fixture 27-inch Monitor',category:'Monitor',snapshotPrice:600},
+  {id:'sensitive-usb',name:'Fixture Pendrive',category:'USB Flash Drives',snapshotPrice:50},
+  {id:'sensitive-keyboard',name:'Fixture Keyboard',category:'Keyboards',snapshotPrice:80},
+ ].map(item=>({...item,type:'hardware',brand:'Fixture',snapshotPriceClear:true}));
+ const f=fixture(undefined,undefined,products);
+ try{
+  const [pc,monitor,regular,usb,keyboard]=products.map(p=>({productId:p.id,qty:1}));
+  const price=async items=>{
+   const res=await f.createCurrent({action:'price-checkout',items});
+   assert.equal(res.status,200);
+   return res.body;
+  };
+  for(const item of [pc,monitor]){
+   const {delivery}=await price([item]);
+   assert.equal(delivery.shippingCharge,85);
+   assert.equal(delivery.shippingParcels[0].tier,'sensitive');
+  }
+  assert.equal((await price([regular])).delivery.shippingCharge,60);
+  assert.equal((await price([usb])).delivery.shippingCharge,9);
+  const items=[pc,usb,keyboard];
+  const combined=await price(items);
+  assert.equal(combined.delivery.shippingCharge,85);
+  assert.equal(combined.delivery.shippingParcels.length,1);
+  assert.equal(combined.delivery.shippingParcels[0].itemCount,3);
+  assert.equal((await price([pc,monitor])).delivery.shippingCharge,170);
+
+  f.saved.set('pcShopPackages/'+pc.productId,{kg:21.2,length:52,width:44,height:30});
+  const heavy=await price(items);
+  const parcel=heavy.delivery.shippingParcels[0];
+  assert.equal(parcel.billableKg,23);
+  assert.equal(parcel.extraCharge,15);
+  assert.equal(heavy.delivery.shippingCharge,100);
+  const checkout={action:'pay-now',items,shippingMethod:'Courier',checkoutKey:'ebb6857d-aa61-43ad-9be2-e0a58443bbb2',
+    customerAddress:'12 Jalan Contoh',checkoutContact:{firstName:'Fixture',email:'test@example.invalid',city:'Batu Caves',state:'Selangor',postcode:'68100'}};
+  assert.equal((await f.createCurrent({...checkout,acceptedTotal:heavy.subtotal+85})).body.error,'checkout_total_changed');
+  const result=await f.createCurrent({...checkout,acceptedTotal:heavy.subtotal+100});
+  assert.equal(result.status,201);
+  assert.equal(result.body.order.confirmedTotal,heavy.subtotal+100);
+  assert.equal(result.body.order.shippingCharge,100);
+  assert.equal(result.body.order.quoteNo,'');
+  assert.equal(result.body.order.canPay,true);
+
+  f.saved.set('pcShopPackages/'+pc.productId,{kg:31,length:52,width:44,height:30});
+  const oversize=await price([pc]);
+  assert.equal(oversize.delivery.shippingCharge,null);
+  assert.equal(oversize.delivery.pickup,true);
+ }finally{f.close();}
+});
+

@@ -281,7 +281,7 @@ function checkoutFields(profile,order){
 function checkoutShippingDetails(estimate){
  const parcels=estimate?.delivery.shippingParcels;
  if(!Array.isArray(parcels)||!parcels.length)return '';
- const names={small:'Bungkusan kecil',standard:'Bungkusan biasa',large:'Bungkusan besar'};
+ const names={small:'Bungkusan kecil',standard:'Bungkusan biasa',large:'Bungkusan besar',sensitive:'Bungkusan sensitif'};
  const single=parcels[0];
  const heading=parcels.length===1?names[single.tier]+' · '+single.billableKg+' kg dicaj':parcels.length+' bungkusan kurier';
  const lines=parcels.map((parcel,index)=>{
@@ -460,7 +460,9 @@ function openDeliveryCheckout(order){
    if(direct){
      if(courierHint)courierHint.textContent=estimate?.delivery.shippingService==='parcel'?'Kurier parcel · Semenanjung Malaysia':defaultCourierHint;
      const parcelLimit=estimate?.delivery.shippingReason==='parcel-limit';
-     if(parcelLimit&&courierHint)courierHint.textContent='Melebihi had berat atau saiz kurier. Hubungi AZOBSS untuk kadar khas.';
+     if(parcelLimit&&courierHint)courierHint.textContent=estimate.delivery.pickup
+       ?'Melebihi had berat atau saiz kurier. Ambil sendiri tersedia.'
+       :'Melebihi had berat atau saiz kurier.';
      const details=pickup?'':checkoutShippingDetails(estimate);
      if(shippingDetails.innerHTML!==details)shippingDetails.innerHTML=details;
      shippingDetails.hidden=!details;
@@ -475,7 +477,7 @@ function openDeliveryCheckout(order){
      button.disabled=busy||!shippingReady||submitTotal==null;
      button.textContent=busy?'Membuka CHIP…':submitTotal!=null?'Pay Now · '+money(submitTotal):'Pay Now';
      if(shippingReady&&estimate&&!selected)message.textContent=parcelLimit
-       ?'Barang melebihi had kurier. Hubungi AZOBSS untuk kadar khas.'
+       ?'Barang melebihi had kurier untuk checkout ini.'
        :'Pilihan penghantaran atau ambil sendiri tiada untuk troli ini.';
    }else if(order.newRequest){
      if(totalSummary)totalSummary.textContent='Menunggu pengesahan';
