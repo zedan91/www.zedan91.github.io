@@ -41,8 +41,18 @@ body.az-cart-page{overflow-x:clip!important}
 .az-checkout-shipping-details p{margin:6px 0 2px}
 #azCheckoutStage .az-checkout-lines:focus-visible{outline:2px solid #7ce5ee;outline-offset:-2px;border-radius:4px}
 @media(min-width:701px){
-  #azCheckoutStage .az-checkout-rail{display:flex;flex-direction:column;gap:10px;min-width:0;overflow:visible}
+  #azCheckoutStage .az-checkout-rail{
+    display:flex;flex-direction:column;gap:8px;min-width:0;margin-block-start:-16px;overflow:visible;
+    /* Leave room for the checkout heading above the rail on the first screen. */
+    max-height:max(140px,calc(100dvh - var(--az-cart-header-height,64px) - 118px));
+  }
   #azCheckoutStage .az-checkout-rail .az-checkout-breakdown{position:static;min-height:0;max-height:none}
+  #azCheckoutStage .az-checkout-rail .az-checkout-lines{
+    max-height:clamp(120px,calc(100dvh - var(--az-cart-header-height,64px) - 500px),420px);
+  }
+  #azCheckoutStage .az-checkout-rail:has(.az-checkout-shipping-details[open]) .az-checkout-lines{
+    max-height:clamp(96px,calc(100dvh - var(--az-cart-header-height,64px) - 620px),300px);
+  }
   #azCheckoutStage .az-checkout-rail .az-checkout-actions{flex:none;margin:0}
 }
 @media(max-width:700px){
