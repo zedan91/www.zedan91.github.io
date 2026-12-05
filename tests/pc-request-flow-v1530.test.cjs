@@ -370,6 +370,10 @@ test('small parcels use one RM9 courier charge and new deliveries are limited to
   assert.equal((await price([...items,{productId:'fixture-hardware'}])).body.delivery.shippingCharge,25);
   f.saved.set('pcShopPackages/fixture-usb',{kg:0.6,length:14,width:9,height:3});
   assert.notEqual((await price(items)).body.delivery.shippingCharge,9);
+  f.saved.set('pcShopPackages/fixture-usb',{kg:0.45,length:25,width:18,height:6});
+  const oversizedSmall=(await price(items)).body.delivery;
+  assert.equal(oversizedSmall.shippingCharge,25);
+  assert.equal(oversizedSmall.shippingParcels[0].tier,'standard');
   f.saved.delete('pcShopPackages/fixture-usb');
   const cfg=(await f.call('GET','/api/pc-shop/shipping-settings')).body;
   assert.equal(cfg.shippingRegion,'peninsular-malaysia');
