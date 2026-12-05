@@ -64,9 +64,8 @@ body.az-cart-page{overflow-x:clip!important}
   #azCheckoutStage .az-checkout-breakdown .az-checkout-lines{max-height:26dvh}
 }
 
-#azCheckoutStage .az-checkout-actions{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:6px 8px}
-#azCheckoutStage .az-checkout-actions>[data-back-to-quote]{align-self:start;min-height:50px}
-#azCheckoutStage .az-checkout-actions>[data-checkout-retry]{grid-column:2;justify-self:end}
+#azCheckoutStage .az-checkout-actions{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:6px}
+#azCheckoutStage .az-checkout-actions>[data-checkout-retry]{justify-self:end}
 #azCheckoutStage :is(.az-checkout-pay-controls,.az-checkout-invoice-pay){flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;min-width:0}
 #azCheckoutStage :is(.az-checkout-pay-controls,.az-checkout-invoice-pay)>button:first-child{min-height:50px;padding:10px 14px;font-size:17px;font-weight:800}
 #azCheckoutStage :is(.az-checkout-pay-controls,.az-checkout-invoice-pay) .az-checkout-methods{justify-content:center;margin:0}

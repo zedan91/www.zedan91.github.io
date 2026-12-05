@@ -302,7 +302,8 @@ function deliveryCheckoutHtml(order){
  const dedicated=order.newRequest||checkoutPage;
  const paymentRail=order.directCheckout&&checkoutPage;
  const shipping=choiceCards('azPcShipping',[{value:'Courier',label:'Shipping (3–6 Business Days)',sub:order.fixedDeliveryOffer?money(order.fixedDeliveryOffer.charge)+' · Semenanjung sahaja':'Semenanjung Malaysia sahaja'},{value:'Pickup at AZOBSS',label:'Pickup – Collection',sub:'Percuma · Tiada minimum'}],'Courier');
- const actions='<div class="az-pc-cart-actions'+(order.directCheckout?' az-checkout-actions':'')+'"><button class="az-pc-shop-btn" type="button" data-back-to-quote>Kembali</button>'+
+ const actions='<div class="az-pc-cart-actions'+(order.directCheckout?' az-checkout-actions':'')+'">'+
+   (paymentRail?'':'<button class="az-pc-shop-btn" type="button" data-back-to-quote>Kembali</button>')+
    (order.directCheckout?'<div class="az-checkout-pay-controls">':'')+
    '<button class="az-pc-shop-btn primary" type="submit"'+(paymentRail?' form="azPcDeliveryCheckout"':'')+(order.newRequest?' data-submit-order':'')+' disabled>'+(order.directCheckout?'Pay Now':'Teruskan')+'</button>'+
    (order.directCheckout?'<div class="az-checkout-methods" data-checkout-methods aria-label="Kaedah bayaran CHIP" hidden></div>'+
@@ -534,7 +535,7 @@ function openDeliveryCheckout(order){
  });
  else message.textContent='Delivery options could not load. Reload the page and try again.';
  if(direct){retry.onclick=loadEstimate;loadEstimate();}
- root.querySelector('[data-back-to-quote]').onclick=()=>order.newRequest?location.assign('/cart/'):openOrders(order.orderId,'quote');
+ root.querySelector('[data-back-to-quote]')?.addEventListener('click',()=>order.newRequest?location.assign('/cart/'):openOrders(order.orderId,'quote'));
  form.onsubmit=async event=>{
    event.preventDefault();
    if(button.disabled)return;
