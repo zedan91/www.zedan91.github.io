@@ -400,6 +400,35 @@ test('small parcels use one RM9 courier charge and new deliveries are limited to
  }finally{f.close();}
 });
 
+test('direct checkout saves only an opted-in courier address to the authenticated account',async()=>{
+ const f=fixture();try{
+  const savedAddressUrl='/api/pc-shop/saved-address';
+  const items=[{productId:'ITPART-known-adapter',qty:1}];
+  const {body:estimate}=await f.createCurrent({action:'price-checkout',items});
+  const base={action:'pay-now',items,shippingMethod:'Courier',acceptedTotal:estimate.subtotal+estimate.delivery.shippingCharge,
+    checkoutContact:{firstName:'Fixture',email:'fixture@example.invalid',city:'Batu Caves',state:'Selangor',postcode:'68100'}};
+  const shipping={...base,customerAddress:'1 Fixture Street',checkoutKey:'188bcca1-2621-458b-a85a-1a71d4a0cb5c',saveShippingAddress:true};
+  const get=(identity={uid:'customer-1'})=>f.call('GET',savedAddressUrl,{}, {identity});
+  assert.equal((await get(null)).status,401);
+  assert.equal((await get()).body.address,null);
+  assert.equal((await f.createCurrent({...shipping,acceptedTotal:1})).status,409);
+  assert.equal((await get()).body.address,null);
+  assert.equal((await f.createCurrent({...shipping,checkoutContact:{...base.checkoutContact,postcode:'88000'}})).status,400);
+  assert.equal((await get()).body.address,null);
+  assert.equal((await f.createCurrent({...shipping,uid:'another-customer'})).status,201);
+  const first={street:'1 Fixture Street',city:'Batu Caves',state:'Selangor',postcode:'68100'};
+  assert.deepEqual((await get()).body.address,first);
+  assert.equal((await get({uid:'another-customer'})).body.address,null);
+  const second={...shipping,customerAddress:'2 Fixture Street',checkoutKey:'126621f2-d5c9-4cc7-82bc-06694f432efe'};
+  assert.equal((await f.createCurrent({...second,saveShippingAddress:false})).status,201);
+  assert.equal((await f.createCurrent({...second,shippingMethod:'Pickup at AZOBSS',acceptedTotal:estimate.subtotal,checkoutKey:'f8c1a651-67b8-40bc-a3d3-c638152719c5'})).status,201);
+  assert.deepEqual((await get()).body.address,first);
+  assert.equal((await f.createCurrent({...second,checkoutKey:'376aa538-0901-4abe-93ff-9cf7994c7249'})).status,201);
+  assert.equal((await f.createCurrent(shipping)).status,200);
+  assert.deepEqual((await get()).body.address,{...first,street:'2 Fixture Street'});
+ }finally{f.close();}
+});
+
 test('direct CHIP checkout keeps pickup free and rejects an invalid delivery address',async()=>{
  const f=fixture();try{
   const items=[{productId:'ITPART-known-adapter'}],checkoutContact={firstName:'Fixture',email:'fixture@example.invalid'};
