@@ -359,9 +359,14 @@ test('small parcels use one RM9 courier charge and new deliveries are limited to
   const items=[{productId:thumbDrive.id,qty:1}],price=items=>f.createCurrent({action:'price-checkout',items});
   const first=await price(items);
   assert.equal(first.status,200);
-  assert.deepEqual(first.body.delivery,{pickup:true,shippingCharge:9,shippingService:'parcel'});
+  assert.equal(first.body.delivery.pickup,true);
+  assert.equal(first.body.delivery.shippingService,'parcel');
+  assert.equal(first.body.delivery.shippingCharge,9);
+  assert.equal(first.body.delivery.shippingParcels[0].tier,'small');
   assert.equal((await price([{...items[0],qty:3}])).body.delivery.shippingCharge,9);
-  assert.equal((await price([{...items[0],qty:4}])).body.delivery.shippingCharge,60);
+  const larger=await price([{...items[0],qty:4}]);
+  assert.equal(larger.body.delivery.shippingCharge,18);
+  assert.equal(larger.body.delivery.shippingParcels.length,2);
   assert.equal((await price([...items,{productId:'fixture-hardware'}])).body.delivery.shippingCharge,25);
   f.saved.set('pcShopPackages/fixture-usb',{kg:0.6,length:14,width:9,height:3});
   assert.notEqual((await price(items)).body.delivery.shippingCharge,9);
@@ -427,3 +432,63 @@ test('checkout identifies all excluded lines and never issues an invoice for a h
   assert.ok(estimate.body.subtotal>0);
  }finally{f.close();}
 });
+
+
+test('direct courier rates consolidate accessories, enforce the bulky minimum and use higher actual or volumetric weight',async()=>{
+ const products=[['pc','Office PCs'],['usb','USB Flash Drives'],['kb','Keyboards'],['mouse','Mice']]
+   .map(([id,category])=>({id:'parcel-'+id,type:'hardware',name:'Fixture '+category,category,brand:'Fixture',snapshotPrice:80,snapshotPriceClear:true}));
+ const f=fixture(undefined,undefined,products);
+ try{
+  const items=products.map(({id})=>({productId:id,qty:1}));
+  const [pc]=items;
+  const price=async items=>{
+   const result=await f.createCurrent({action:'price-checkout',items});
+   assert.equal(result.status,200);
+   return result.body;
+  };
+  const measure=(kg,length,width,height)=>f.saved.set('pcShopPackages/'+pc.productId,{kg,length,width,height});
+  measure(2,25,20,20);
+  const compact=(await price([pc])).delivery;
+  assert.equal(compact.shippingCharge,60);
+  assert.equal(compact.shippingParcels[0].tier,'large');
+  f.saved.delete('pcShopPackages/'+pc.productId);
+  const combined=(await price(items)).delivery;
+  assert.equal(combined.shippingCharge,60);
+  assert.equal(combined.shippingParcels.length,1);
+  assert.equal(combined.shippingParcels[0].itemCount,4);
+  assert.equal(combined.shippingParcels[0].billableKg,19);
+  assert.equal(combined.shippingParcels[0].estimated,true);
+
+  measure(21.2,52,44,30);
+  const heavy=await price(items);
+  assert.equal(heavy.delivery.shippingCharge,75);
+  assert.equal(heavy.delivery.shippingParcels[0].extraCharge,15);
+  assert.equal(heavy.delivery.shippingParcels[0].billableKg,23);
+  measure(9,55,48,38);
+  const bulky=await price(items);
+  assert.equal(bulky.delivery.shippingCharge,90);
+  assert.equal(bulky.delivery.shippingParcels[0].billableKg,26);
+
+  const input={action:'pay-now',items,shippingMethod:'Courier',checkoutKey:'9ac9c6e6-ecda-4c2f-bcb0-f47aac16782c',
+    customerAddress:'12 Jalan Contoh',checkoutContact:{firstName:'Fixture',email:'test@example.invalid',city:'Batu Caves',state:'Selangor',postcode:'68100'}};
+  assert.equal((await f.createCurrent({...input,acceptedTotal:bulky.subtotal+60})).body.error,'checkout_total_changed');
+  const paidAmount=bulky.subtotal+bulky.delivery.shippingCharge;
+  const result=await f.createCurrent({...input,acceptedTotal:paidAmount});
+  assert.equal(result.status,201);
+  assert.equal(result.body.order.confirmedTotal,paidAmount);
+  assert.deepEqual(f.row(result.body.order.orderId).delivery.parcels,bulky.delivery.shippingParcels);
+
+  f.saved.delete('pcShopPackages/'+pc.productId);
+  const split=(await price([{...pc,qty:2},...items.slice(1)])).delivery;
+  assert.equal(split.shippingCharge,120);
+  assert.deepEqual(split.shippingParcels.map(parcel=>parcel.tier),['large','large']);
+  for(const sizes of [[31,52,44,30],[10,101,30,30]]){
+   measure(...sizes);
+   const {delivery}=await price([pc]);
+   assert.equal(delivery.shippingCharge,null);
+   assert.equal(delivery.shippingReason,'parcel-limit');
+   assert.equal(delivery.pickup,true);
+  }
+ }finally{f.close();}
+});
+

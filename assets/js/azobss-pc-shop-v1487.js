@@ -278,6 +278,24 @@ function checkoutFields(profile,order){
   '<details class="span-2 az-checkout-company"><summary>Butiran syarikat (pilihan)</summary>'+input('company','Nama syarikat','organization',profile.company)+'</details>'+
   '</div>';
 }
+function checkoutShippingDetails(estimate){
+ const parcels=estimate?.delivery.shippingParcels;
+ if(!Array.isArray(parcels)||!parcels.length)return '';
+ const names={small:'Bungkusan kecil',standard:'Bungkusan biasa',large:'Bungkusan besar'};
+ const single=parcels[0];
+ const heading=parcels.length===1?names[single.tier]+' · '+single.billableKg+' kg dicaj':parcels.length+' bungkusan kurier';
+ const lines=parcels.map((parcel,index)=>{
+   const count=parcel.itemCount+' item';
+   const base='Kadar asas '+money(parcel.baseCharge)+' hingga '+parcel.includedKg+' kg';
+   const extra=parcel.extraCharge?' + '+money(parcel.extraCharge)+' kerana melebihi '+parcel.includedKg+' kg':'';
+   const label=(parcels.length===1?'':(index+1)+'. ')+names[parcel.tier]+' · '+count;
+   return '<li><strong>'+esc(label)+'</strong><span>'+esc(base+extra)+' · '+esc(money(parcel.charge))+
+     '</span><span>'+esc((parcel.estimated?'Anggaran ':'')+parcel.kg+' kg berat · '+parcel.volumetricKg+' kg ikut saiz · '+parcel.billableKg+' kg dicaj')+'</span></li>';
+ }).join('');
+ const weightNote=parcels.some(parcel=>parcel.estimated)?' Berat dan saiz dianggarkan untuk item yang belum diukur.':'';
+ return '<summary>'+esc(heading)+'</summary><ul>'+lines+'</ul>'+
+   '<p>Item yang muat dikongsi dalam satu bungkusan. Caj ikut berat sebenar atau berat mengikut saiz, yang mana lebih tinggi.'+weightNote+'</p>';
+}
 function deliveryCheckoutHtml(order){
  const profile=profileDefaults();
  const checkoutPage=!!document.getElementById('azCheckoutStage');
@@ -289,7 +307,7 @@ function deliveryCheckoutHtml(order){
    '<button class="az-pc-shop-btn primary" type="submit"'+(paymentRail?' form="azPcDeliveryCheckout"':'')+(order.newRequest?' data-submit-order':'')+' disabled>'+(order.directCheckout?'Pay Now':'Teruskan')+'</button>'+
    (order.directCheckout?'<div class="az-checkout-methods" data-checkout-methods aria-label="Kaedah bayaran CHIP" hidden></div>'+
    '</div><button class="az-pc-shop-btn" type="button" data-checkout-retry hidden>Cuba lagi</button>':'')+'</div>';
- const summary=quoteSummary(order.items||[],order.confirmedItemTotal,order.newRequest&&!order.directCheckout?'Subtotal rujukan':'Subtotal barang',true,order.directCheckout).replace('</aside>','<div class="az-pc-cart-summary-row"><span>Penghantaran</span><b id="azPcShippingSummary"></b></div>'+(order.directCheckout?'<div class="az-pc-cart-summary-row"><span>Caj tambahan</span><b id="azCheckoutExtra">—</b></div>':'')+'<div class="az-pc-cart-summary-row total az-checkout-grand-total"><span>Jumlah'+(order.directCheckout?' (MYR)':'')+'</span><b id="azPcCheckoutTotal" aria-live="polite"></b></div>'+(order.directCheckout?'<div class="az-checkout-unavailable" data-checkout-unavailable hidden></div>':'')+'</aside>');
+ const summary=quoteSummary(order.items||[],order.confirmedItemTotal,order.newRequest&&!order.directCheckout?'Subtotal rujukan':'Subtotal barang',true,order.directCheckout).replace('</aside>','<div class="az-pc-cart-summary-row az-checkout-shipping-row"><div><span>Penghantaran</span>'+(order.directCheckout?'<details class="az-checkout-shipping-details" data-shipping-details hidden></details>':'')+'</div><b id="azPcShippingSummary"></b></div>'+(order.directCheckout?'<div class="az-pc-cart-summary-row"><span>Caj tambahan</span><b id="azCheckoutExtra">—</b></div>':'')+'<div class="az-pc-cart-summary-row total az-checkout-grand-total"><span>Jumlah'+(order.directCheckout?' (MYR)':'')+'</span><b id="azPcCheckoutTotal" aria-live="polite"></b></div>'+(order.directCheckout?'<div class="az-checkout-unavailable" data-checkout-unavailable hidden></div>':'')+'</aside>');
  return '<div class="az-pc-checkout-layout"><form data-delivery-checkout'+(paymentRail?' id="azPcDeliveryCheckout"':'')+'><h4>Maklumat untuk dihubungi</h4>'+(dedicated?checkoutFields(profile,order):'')+
    '<div class="az-pc-checkout-grid">'+checkoutField('No. telefon','<input id="azPcCustomerPhone" type="tel" autocomplete="tel" required maxlength="60" placeholder=" " value="'+esc(order.customerPhone||profile.phone)+'">',true)+
    '<div class="span-2 az-pc-choice-section"><div class="az-pc-choice-title">Kaedah penerimaan</div>'+shipping+'</div>'+
@@ -419,6 +437,7 @@ function openDeliveryCheckout(order){
    }catch(error){message.textContent=error.message;retry.hidden=showUnavailable(error);}
    sync();
  }
+ const shippingDetails=root.querySelector('[data-shipping-details]');
  const sync=()=>{
    syncCheckoutShipping(root,order.items||[]);
    const shippingSummary=root.querySelector('#azPcShippingSummary'),totalSummary=root.querySelector('#azPcCheckoutTotal');
@@ -440,6 +459,11 @@ function openDeliveryCheckout(order){
    if(pickupSlot){pickupSlot.required=pickup&&!order.newRequest&&!order.chipOnly;pickupSlot.disabled=!pickup;}
    if(direct){
      if(courierHint)courierHint.textContent=estimate?.delivery.shippingService==='parcel'?'Kurier parcel · Semenanjung Malaysia':defaultCourierHint;
+     const parcelLimit=estimate?.delivery.shippingReason==='parcel-limit';
+     if(parcelLimit&&courierHint)courierHint.textContent='Melebihi had berat atau saiz kurier. Hubungi AZOBSS untuk kadar khas.';
+     const details=pickup?'':checkoutShippingDetails(estimate);
+     if(shippingDetails.innerHTML!==details)shippingDetails.innerHTML=details;
+     shippingDetails.hidden=!details;
      const fee=pickup?0:estimate?.delivery.shippingCharge;
      submitTotal=estimate&&selected&&fee!=null?Math.round((estimate.subtotal+fee)*100)/100:null;
      const subtotal=root.querySelector('.az-pc-checkout-summary .az-pc-cart-summary-row.total b');
@@ -450,7 +474,9 @@ function openDeliveryCheckout(order){
      updateMethods(submitTotal);
      button.disabled=busy||!shippingReady||submitTotal==null;
      button.textContent=busy?'Membuka CHIP…':submitTotal!=null?'Pay Now · '+money(submitTotal):'Pay Now';
-     if(shippingReady&&estimate&&!selected)message.textContent='Pilihan penghantaran atau ambil sendiri tiada untuk troli ini.';
+     if(shippingReady&&estimate&&!selected)message.textContent=parcelLimit
+       ?'Barang melebihi had kurier. Hubungi AZOBSS untuk kadar khas.'
+       :'Pilihan penghantaran atau ambil sendiri tiada untuk troli ini.';
    }else if(order.newRequest){
      if(totalSummary)totalSummary.textContent='Menunggu pengesahan';
      button.textContent='Hantar untuk Pengesahan';
