@@ -33,6 +33,7 @@ body.az-cart-page{overflow-x:clip!important}
 }
 .az-checkout-shipping-row{align-items:start;gap:12px}
 .az-checkout-shipping-row>b{white-space:nowrap}
+.az-checkout-shipping-saving{margin-top:4px;color:#82e7b1;font-size:12px;font-weight:700}
 .az-checkout-shipping-details{margin:3px 0;color:#bcd1e4;font-size:12px;line-height:1.5}
 .az-checkout-shipping-details summary{color:#83dcef;cursor:pointer}
 .az-checkout-shipping-details ul{display:grid;gap:6px;list-style:none;margin:6px 0;padding:0}

@@ -551,3 +551,74 @@ test('sensitive gaming PCs and large monitors receive fixed checkout rates and c
  }finally{f.close();}
 });
 
+
+
+test('Mini PCs tagged desktop use compact parcels, with a sensitive monitor in its own carton',()=>{
+ const {checkoutParcelRate,FIXED_DELIVERY}=require('../lib/azobss-tech-delivery');
+ const monitor={productId:'monitor',category:'Monitor',specs:['Screen size: 32'],qty:1};
+ const mini={productId:'mini',category:'Mini PCs',itemType:'desktop',name:'ASUS NUC 13 PRO',qty:1};
+ const usb={productId:'usb',category:'USB OTG Drives',qty:2};
+ for(const packages of [{},{monitor:{kg:14.2,length:82.8,width:50.9,height:14.2}}]){
+  const quote=checkoutParcelRate([monitor,mini,usb],packages,FIXED_DELIVERY);
+  assert.equal(quote.charge,110);
+  assert.deepEqual(quote.parcels.map(({tier,itemCount,charge})=>[tier,itemCount,charge]),
+   [['sensitive',1,85],['standard',3,25]]);
+  assert.equal(quote.parcels[1].kg,2.8);
+ }
+});
+
+test('checkout automatically discounts eligible Peninsular shipping up to RM85 within its verified margin budget',async()=>{
+ const products=[
+  {id:'discount-monitor',name:'Fixture monitor 32-inch',category:'Monitor',snapshotPrice:2950,snapshotSellingPrice:3348},
+  {id:'discount-mini',name:'Fixture ASUS NUC Mini PC',category:'Mini PCs',type:'desktop',snapshotPrice:2500,snapshotSellingPrice:2872},
+  {id:'discount-usb',name:'Fixture pendrive',category:'USB OTG Drives',snapshotPrice:55,snapshotSellingPrice:84},
+  {id:'discount-full',name:'Fixture 32-inch Monitor',category:'Monitor',snapshotPrice:4400,snapshotSellingPrice:5000},
+  {id:'discount-partial',name:'Fixture 32-inch Monitor',category:'Monitor',snapshotPrice:4825,snapshotSellingPrice:5000},
+  {id:'discount-no-margin',name:'Fixture 32-inch Monitor',category:'Monitor',snapshotPrice:4880,snapshotSellingPrice:5000},
+  {id:'discount-no-cost',name:'Fixture 32-inch Monitor',category:'Monitor',snapshotPrice:0,snapshotSellingPrice:5000},
+  {id:'discount-below',name:'Fixture 32-inch Monitor',category:'Monitor',snapshotPrice:4400,snapshotSellingPrice:4999.99},
+ ].map(p=>({type:'hardware',brand:'Fixture',sourceProvider:'viewnet-pdf',snapshotPriceClear:true,...p}));
+ const f=fixture(undefined,undefined,products);
+ try{
+  const line=(productId,qty=1)=>({productId,qty});
+  const price=async items=>{
+   const result=await f.createCurrent({action:'price-checkout',items});
+   assert.equal(result.status,200);
+   return result.body;
+  };
+  const items=[line('discount-monitor'),line('discount-mini'),line('discount-usb',2)];
+  const estimate=await price(items);
+  assert.equal(estimate.subtotal,6388);
+  assert.equal(estimate.delivery.shippingCharge,25);
+  assert.equal(estimate.delivery.shippingDiscount,85);
+  assert.equal(estimate.delivery.shippingParcels.reduce((sum,p)=>sum+p.charge,0),110);
+  assert.equal(estimate.items[0].unitCost,undefined);
+
+  for(const [id,charge,discount] of [['full',0,85],['partial',41.7,43.3],['no-margin',85,undefined],['no-cost',85,undefined],['below',85,undefined]]){
+   const quote=await price([line('discount-'+id)]);
+   assert.equal(quote.delivery.shippingCharge,charge,id);
+   assert.equal(quote.delivery.shippingDiscount,discount,id);
+  }
+  const checkout={action:'pay-now',items,shippingMethod:'Courier',checkoutKey:'6fb80158-c92a-4e89-9fa9-7365f3f70749',
+    customerAddress:'12 Jalan Contoh',checkoutContact:{firstName:'Fixture',email:'test@example.invalid',city:'Batu Caves',state:'Selangor',postcode:'68100'}};
+  assert.equal((await f.createCurrent({...checkout,shippingDiscount:110,acceptedTotal:6388})).body.error,'checkout_total_changed');
+  const [placed,retry]=await Promise.all([f.createCurrent({...checkout,acceptedTotal:6413}),f.createCurrent({...checkout,acceptedTotal:6413})]);
+  assert.deepEqual([placed.status,retry.status],[201,200]);
+  const order=placed.body.order;
+  assert.equal(order.orderId,retry.body.order.orderId);
+  assert.equal(order.shippingCharge,25);
+  assert.equal(order.delivery.subsidy,85);
+  assert.equal(order.confirmedTotal,6413);
+  const invoice=await f.call('GET','/api/pc-shop/orders/'+order.orderId+'/documents/invoice');
+  assert.equal(invoice.body.document.shippingCharge,25);
+  assert.equal(invoice.body.document.total,6413);
+  const payment={pcOrderId:order.orderId,pcInvoiceNo:order.invoiceNo,pcInvoiceVersion:1,amountSen:641300,user:{uid:'customer-1'},orderId:'mock-chip-discount'};
+  assert.equal((await f.recordPayment(payment,'chip','fixture')).row.paymentStatus,'paid');
+  assert.equal((await f.call('GET','/api/pc-shop/orders/'+order.orderId+'/documents/receipt')).body.document.total,6413);
+  const pickup=await f.createCurrent({...checkout,shippingMethod:'Pickup at AZOBSS',checkoutKey:'62f42b21-b0db-45b7-99c1-88791fe5b627',acceptedTotal:6388});
+  assert.equal(pickup.status,201);
+  assert.equal(pickup.body.order.shippingCharge,0);
+  assert.equal(pickup.body.order.delivery.subsidy,0);
+ }finally{f.close();}
+});
+

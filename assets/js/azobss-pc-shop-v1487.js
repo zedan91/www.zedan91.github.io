@@ -307,7 +307,7 @@ function deliveryCheckoutHtml(order){
    '<button class="az-pc-shop-btn primary" type="submit"'+(paymentRail?' form="azPcDeliveryCheckout"':'')+(order.newRequest?' data-submit-order':'')+' disabled>'+(order.directCheckout?'Pay Now':'Teruskan')+'</button>'+
    (order.directCheckout?'<div class="az-checkout-methods" data-checkout-methods aria-label="Kaedah bayaran CHIP" hidden></div>'+
    '</div><button class="az-pc-shop-btn" type="button" data-checkout-retry hidden>Cuba lagi</button>':'')+'</div>';
- const summary=quoteSummary(order.items||[],order.confirmedItemTotal,order.newRequest&&!order.directCheckout?'Subtotal rujukan':'Subtotal barang',true,order.directCheckout).replace('</aside>','<div class="az-pc-cart-summary-row az-checkout-shipping-row"><div><span>Penghantaran</span>'+(order.directCheckout?'<details class="az-checkout-shipping-details" data-shipping-details hidden></details>':'')+'</div><b id="azPcShippingSummary"></b></div>'+(order.directCheckout?'<div class="az-pc-cart-summary-row"><span>Caj tambahan</span><b id="azCheckoutExtra">—</b></div>':'')+'<div class="az-pc-cart-summary-row total az-checkout-grand-total"><span>Jumlah'+(order.directCheckout?' (MYR)':'')+'</span><b id="azPcCheckoutTotal" aria-live="polite"></b></div>'+(order.directCheckout?'<div class="az-checkout-unavailable" data-checkout-unavailable hidden></div>':'')+'</aside>');
+ const summary=quoteSummary(order.items||[],order.confirmedItemTotal,order.newRequest&&!order.directCheckout?'Subtotal rujukan':'Subtotal barang',true,order.directCheckout).replace('</aside>','<div class="az-pc-cart-summary-row az-checkout-shipping-row"><div><span>Penghantaran</span>'+(order.directCheckout?'<div class="az-checkout-shipping-saving" data-shipping-saving hidden></div><details class="az-checkout-shipping-details" data-shipping-details hidden></details>':'')+'</div><b id="azPcShippingSummary"></b></div>'+(order.directCheckout?'<div class="az-pc-cart-summary-row"><span>Caj tambahan</span><b id="azCheckoutExtra">—</b></div>':'')+'<div class="az-pc-cart-summary-row total az-checkout-grand-total"><span>Jumlah'+(order.directCheckout?' (MYR)':'')+'</span><b id="azPcCheckoutTotal" aria-live="polite"></b></div>'+(order.directCheckout?'<div class="az-checkout-unavailable" data-checkout-unavailable hidden></div>':'')+'</aside>');
  return '<div class="az-pc-checkout-layout"><form data-delivery-checkout'+(paymentRail?' id="azPcDeliveryCheckout"':'')+'><h4>Maklumat untuk dihubungi</h4>'+(dedicated?checkoutFields(profile,order):'')+
    '<div class="az-pc-checkout-grid">'+checkoutField('No. telefon','<input id="azPcCustomerPhone" type="tel" autocomplete="tel" required maxlength="60" placeholder=" " value="'+esc(order.customerPhone||profile.phone)+'">',true)+
    '<div class="span-2 az-pc-choice-section"><div class="az-pc-choice-title">Kaedah penerimaan</div>'+shipping+'</div>'+
@@ -438,6 +438,7 @@ function openDeliveryCheckout(order){
    sync();
  }
  const shippingDetails=root.querySelector('[data-shipping-details]');
+ const shippingSaving=root.querySelector('[data-shipping-saving]');
  const sync=()=>{
    syncCheckoutShipping(root,order.items||[]);
    const shippingSummary=root.querySelector('#azPcShippingSummary'),totalSummary=root.querySelector('#azPcCheckoutTotal');
@@ -470,7 +471,10 @@ function openDeliveryCheckout(order){
      submitTotal=estimate&&selected&&fee!=null?Math.round((estimate.subtotal+fee)*100)/100:null;
      const subtotal=root.querySelector('.az-pc-checkout-summary .az-pc-cart-summary-row.total b');
      if(subtotal)subtotal.textContent=estimate?money(estimate.subtotal):'—';
-     if(shippingSummary)shippingSummary.textContent=fee!=null?money(fee):'—';
+     const discount=pickup?0:estimate?.delivery.shippingDiscount||0;
+     shippingSaving.hidden=discount<=0;
+     shippingSaving.textContent=discount>0?'Diskaun penghantaran −'+money(discount):'';
+     if(shippingSummary)shippingSummary.textContent=discount>0&&fee===0?'Percuma':fee!=null?money(fee):'—';
      if(totalSummary)totalSummary.textContent=submitTotal!=null?money(submitTotal):'—';
      root.querySelector('#azCheckoutExtra').textContent=estimate?money(0):'—';
      updateMethods(submitTotal);
