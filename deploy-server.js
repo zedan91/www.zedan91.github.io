@@ -13770,21 +13770,21 @@ async function azobssEnsureJupemLotDirectReady(productCode, stateCode, jobId, op
       throw waitingError;
     }
 
-    let registration = null;
-    try {
-      registration = await azobssWithJupemCartMutationLock(
-        () => azobssRegisterJupemLotUnlocked(cleanProduct, cleanStateCode, cleanJobId, false)
-      );
-    } catch (error) {
-      if (!azobssIsTransientJupemError(error)) throw error;
-      error.code = error.code || "AZOBSS_JUPEM_LOT_REGISTRATION_PENDING";
-      error.jobStatus = jobStatus;
-      throw error;
+    // A scheduled cleanup confirms this job already has a registered cart row.
+    // Subsequent ZIP checks can reuse the row while JUPEM publishes the file.
+    if (!azobssLotCleanupTimers.has(cacheKey)) {
+      try {
+        const registration = await azobssWithJupemCartMutationLock(
+          () => azobssRegisterJupemLotUnlocked(cleanProduct, cleanStateCode, cleanJobId, false)
+        );
+        azobssScheduleRegisteredLotCleanup(registration, cacheKey);
+      } catch (error) {
+        if (!azobssIsTransientJupemError(error)) throw error;
+        error.code = error.code || "AZOBSS_JUPEM_LOT_REGISTRATION_PENDING";
+        error.jobStatus = jobStatus;
+        throw error;
+      }
     }
-
-    // Keep a newly created cart row temporarily. Removing it immediately can make the
-    // public direct URL return JUPEM's HTML Error page before the user's browser opens it.
-    azobssScheduleRegisteredLotCleanup(registration, cacheKey);
 
     let lastProbe = null;
     for (const delayMs of [0, 1200, 3000]) {
@@ -25438,6 +25438,7 @@ async function handler(req, res) {
         minimumBoundaryCrossingSpanM: AZOBSS_REFERENCE_CROSSING_MIN_SPAN_M,
         referenceInsetToleranceM: AZOBSS_REFERENCE_INSET_TOLERANCE_M,
         exactSelectedFeatureSetExport: true,
+        resumableSelectionStatus: true,
         exactSelectedLotAoi: true,
         envelopeAoiDisabled: true,
         gpFeatureRecordSetLayerInput: true,
@@ -25695,14 +25696,19 @@ async function handler(req, res) {
             retryToken = String(retryBody.selectionToken || "").trim();
             retryPayload = azobssDecodeLotSelectionToken(retryToken);
           } catch (_retryTokenError) {}
+          const retryJobStatus = error?.jobStatus || retryPayload?.jobStatus || "esriJobExecuting";
+          if (retryPayload?.jobId && /^esriJobSucceeded$/i.test(retryJobStatus) && !/^esriJobSucceeded$/i.test(retryPayload.jobStatus)) {
+            retryToken = azobssCreateLotSelectionToken({ ...retryPayload, ready: false, zipReady: false, jobStatus: retryJobStatus });
+          }
           return send(res, 202, JSON.stringify({
             ok: true,
             ready: false,
+            zipReady: false,
             preparing: true,
             transient: true,
             selectionToken: retryToken,
             jobId: retryPayload && retryPayload.jobId || "",
-            jobStatus: error && error.jobStatus || retryPayload && retryPayload.jobStatus || "esriJobExecuting",
+            jobStatus: retryJobStatus,
             productType: retryPayload && retryPayload.productType || "",
             productCode: retryPayload && retryPayload.productCode || "",
             stateCode: retryPayload && retryPayload.stateCode || "",
@@ -25718,7 +25724,7 @@ async function handler(req, res) {
           }), "application/json", { "Cache-Control": "no-store", "Retry-After": "3" });
         }
         const statusCode = /not configured/i.test(String(error && error.message || "")) ? 503 : 502;
-        return send(res, statusCode, JSON.stringify({ ok: false, error: error.message || "Status pilihan JUPEM tidak dapat disemak." }), "application/json");
+        return send(res, statusCode, JSON.stringify({ ok: false, terminal: error?.terminal === true, error: error.message || "Status pilihan JUPEM tidak dapat disemak." }), "application/json");
       }
     }
 
