@@ -403,7 +403,7 @@ function openDeliveryCheckout(order){
    window.AZOBSSBusinessCheckout?.showChipMethods?.(methods,amount,requireLogin);
  }
  async function send(path,body){
-   const headers={...await requireLogin(),'Content-Type':'application/json'};
+   const headers={...await withTimeout(requireLogin(),12000,'Pengesahan sesi checkout'),'Content-Type':'application/json'};
    if(root.dataset.pcCustomerOwner!==currentCustomerUid())throw Error('Akaun telah berubah. Buka troli semula.');
    const response=await fetchWithTimeout(BACKEND+path,{method:'POST',headers,body:JSON.stringify(body)},45000,'Checkout');
    const result=await response.json();
@@ -616,12 +616,27 @@ async function requireBackendReady(force=false){const st=await checkBackend(forc
 async function openCheckout(intent='quote',itemsOverride=null){
  const override=Array.isArray(itemsOverride)&&itemsOverride.length;
  if(!override&&!readCart().length)return;
- try{await requireLogin()}catch(_){return}
- const hub=window.AZOBSSCustomerHub1538,owner=currentCustomerUid();
+ const hub=window.AZOBSSCustomerHub1538;
  const checkoutPage=document.getElementById('azCheckoutStage');
- if(checkoutPage)await window.AZOBSSRenderWake?.wait(checkoutPage.querySelector('[role="status"]'));
+ let owner=currentCustomerUid();
+ if(checkoutPage){
+   const session=withTimeout(requireLogin(),12000,'Pengesahan sesi checkout').catch(error=>{
+     if(error.code==='AZOBSS_TIMEOUT')error.code='checkout_session_timeout';
+     throw error;
+   });
+   await Promise.all([session,window.AZOBSSRenderWake?.wait(checkoutPage.querySelector('[role="status"]'))]);
+ }else{
+   try{await requireLogin()}catch(_){return}
+   owner=currentCustomerUid();
+ }
  if(owner!==currentCustomerUid())return;
- await hub?.refreshTechCheckouts?.();
+ const pendingCheck=hub?.refreshTechCheckouts?.();
+ if(checkoutPage){
+   // The local pending invoice remains available if a background refresh stalls.
+   await withTimeout(pendingCheck,10000,'Semakan pesanan terdahulu').catch(()=>{});
+ }else{
+   await pendingCheck;
+ }
  if(owner!==currentCustomerUid())return;
  const cart=readCart();
  const items=override?itemsOverride.filter(item=>cart.some(line=>line.productId===item.productId)):cart;
