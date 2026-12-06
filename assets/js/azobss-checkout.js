@@ -49,7 +49,7 @@ async function openTechCheckout(){
  if(uid!==owner()||!hub.readTech().length){drawCart();return;}
  if(redirecting||stage.hasAttribute('data-pc-customer-owner'))return;
  checkoutErrorOwner=uid;
- stage.innerHTML='<p role="status">Checkout belum dapat dibuka. Barang anda masih dalam troli.</p><button type="button" class="az-pc-shop-btn primary" data-checkout-reopen>Cuba lagi</button>';
+ stage.innerHTML='<p role="status">Pelayan checkout belum sedia. Cuba lagi sebentar. Barang anda masih dalam troli.</p><button type="button" class="az-pc-shop-btn primary" data-checkout-reopen>Cuba lagi</button>';
  stage.querySelector('[data-checkout-reopen]').addEventListener('click',openTechCheckout);
 }
 async function verifyOnlineReturn(id,uid){

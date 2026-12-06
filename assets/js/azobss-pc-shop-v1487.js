@@ -579,7 +579,35 @@ function openDeliveryCheckout(order){
  };
 }
 function syncCheckoutShipping(root,items){const ship=root.querySelector('input[name="azPcShipping"]:checked')?.value||'Courier',needs=items.some(x=>x.requiresConfirmation||!Number(x.unitPrice)),subtotal=cartTotals(items),s=root.querySelector('#azPcShippingSummary'),t=root.querySelector('#azPcCheckoutTotal'),addr=root.querySelector('#azPcCustomerAddress'),courier=ship==='Courier';const pickup=ship==='Pickup at AZOBSS';const field=root.querySelector('#azPcAddressField'),pickupBox=root.querySelector('#azTechPickup'),deliveryBox=root.querySelector('#azTechDelivery');if(field)field.hidden=pickup;if(pickupBox)pickupBox.hidden=!pickup;if(deliveryBox)deliveryBox.hidden=!courier;if(addr){addr.required=courier;addr.setAttribute('aria-required',courier?'true':'false')}if(s)s.textContent=ship==='Pickup at AZOBSS'?'PERCUMA':(courier?'Dikira selepas alamat':'Akan diatur dengan AZOBSS');if(t)t.textContent=needs?'Semakan diperlukan':money(subtotal)}
-async function checkBackend(force=false){const now=Date.now();if(!force&&backendState.checkedAt&&now-backendState.checkedAt<60000)return backendState;try{const r=await fetchWithTimeout(HEALTH_API+'?t='+now,{cache:'no-store'},12000,'Backend PC Shop');const d=await r.json().catch(()=>({}));const caps=d&&typeof d.capabilities==='object'?d.capabilities:{};const ready=!!(r.ok&&d.ok&&String(d.apiVersion||'')==='pc-shop-v1'&&caps.catalog===true&&caps.orders===true&&caps.requestOnly===true&&caps.customerQuoteApproval===true&&caps.strictAvailability===true&&caps.staleCartReject===true);backendState={checkedAt:Date.now(),ready,release:String(d.release||d.version||''),apiVersion:String(d.apiVersion||''),capabilities:caps,message:ready?'Server PC Shop sedia.':(r.status===404||r.status===405?'Backend PC Shop API belum dipasang pada runtime Render. Deploy backend terbaru.':(d.message||d.error||`Backend PC Shop tidak serasi (HTTP ${r.status}).`))}}catch(e){backendState={checkedAt:Date.now(),ready:false,release:'',apiVersion:'',capabilities:{},message:e?.message||'Backend PC Shop tidak dapat dicapai.'}}return backendState}
+async function checkBackend(force=false,timeout=12000){
+ const now=Date.now();
+ if(!force&&backendState.ready&&now-backendState.checkedAt<60000)return backendState;
+ try{
+   const response=await fetchWithTimeout(HEALTH_API+'?t='+now,{cache:'no-store'},timeout,'Backend PC Shop');
+   const data=await response.json().catch(()=>null);
+   const caps=data?.capabilities&&typeof data.capabilities==='object'?data.capabilities:{};
+   const ready=!!(response.ok&&data?.ok&&data.apiVersion==='pc-shop-v1'&&caps.catalog===true&&caps.orders===true&&caps.requestOnly===true&&caps.customerQuoteApproval===true&&caps.strictAvailability===true&&caps.staleCartReject===true);
+   const retryable=response.status>=500||[408,425,429].includes(response.status)||(response.ok&&!data);
+   const message=ready?'Server PC Shop sedia.':data?.message||data?.error||`Backend PC Shop tidak serasi (HTTP ${response.status}).`;
+   backendState={checkedAt:Date.now(),ready,retryable,release:String(data?.release||data?.version||''),apiVersion:String(data?.apiVersion||''),capabilities:caps,message};
+ }catch(error){
+   backendState={checkedAt:Date.now(),ready:false,retryable:true,release:'',apiVersion:'',capabilities:{},message:error.message||'Backend PC Shop tidak dapat dicapai.'};
+ }
+ return backendState;
+}
+async function waitForCheckoutBackend(status,owner){
+ const deadline=Date.now()+90000;
+ const delays=[2500,5000,10000,15000,20000,25000];
+ let state=await checkBackend(false);
+ for(const delay of delays){
+   if(state.ready||!state.retryable||Date.now()+delay>=deadline||owner!==currentCustomerUid())break;
+   if(status?.isConnected)status.textContent='Pelayan checkout sedang diaktifkan. Sila tunggu sebentar…';
+   await new Promise(resolve=>setTimeout(resolve,delay));
+   if(owner!==currentCustomerUid()||Date.now()>=deadline)break;
+   state=await checkBackend(true,Math.min(12000,deadline-Date.now()));
+ }
+ return state;
+}
 async function refreshCheckoutBackendStatus(root,force=false){const el=root?.querySelector('#azPcBackendStatus'),btn=root?.querySelector('[data-submit-order]');if(btn)btn.disabled=true;if(el){el.textContent='Server request: menyemak…';el.style.color=''}const st=await checkBackend(force);if(st.ready){if(el){el.textContent=`Server request: sedia${st.release?' • v'+st.release:''}`;el.style.color='#86efac'}if(btn)btn.disabled=false;return st}if(el){el.innerHTML=`Server request: ${esc(st.message)} <button type="button" data-backend-retry style="margin-left:8px">Cuba Lagi</button>`;el.style.color='#fca5a5';el.querySelector('[data-backend-retry]')?.addEventListener('click',()=>refreshCheckoutBackendStatus(root,true),{once:true})}if(btn)btn.disabled=true;return st}
 async function requireBackendReady(force=false){const st=await checkBackend(force);if(!st.ready)throw new Error(st.message||'Backend PC Shop belum sedia.');return st}
 async function openCheckout(intent='quote',itemsOverride=null){
@@ -597,8 +625,9 @@ async function openCheckout(intent='quote',itemsOverride=null){
    const page='/checkout/?order='+encodeURIComponent(pending.id)+'&document=invoice';
    location.replace(page);return true;
  }
- const state=await checkBackend(false);
- if(owner!==currentCustomerUid())return;
+ const checkoutPage=document.getElementById('azCheckoutStage');
+ const state=checkoutPage?await waitForCheckoutBackend(checkoutPage.querySelector('[role="status"]'),owner):await checkBackend(false);
+ if(owner!==currentCustomerUid()||checkoutPage&&!state.ready)return;
  if(state.ready&&state.capabilities.chipOrderCheckout&&window.AZOBSSTechDelivery){
    const notes=[...new Set(items.map(item=>item.requestNote).filter(Boolean))].join('\n').slice(0,800);
    const directCheckout=state.capabilities.directChipCheckout===true;
@@ -706,6 +735,15 @@ window.addEventListener('azobss:auth-state-ready',()=>{const root=document.query
 window.azobssPcRequestQuote=()=>openCheckout('quote');window.addEventListener('azobss-pc-list-updated',updateCartFab);window.azobssOpenPcCart=()=>openCart(false);window.azobssOpenPcRequests=openOrders;
 
 function init(){if(document.getElementById('azCheckoutStage'))return;if(/^\/cart\/?$/i.test(location.pathname)){
+ let checkoutWarmed=false;
+ const warmCheckout=()=>{
+   if(checkoutWarmed||!readCart().length)return;
+   checkoutWarmed=true;
+   fetch(HEALTH_API,{cache:'no-store',keepalive:true}).catch(()=>{});
+ };
+ warmCheckout();
+ window.addEventListener('azobss:auth-state-ready',warmCheckout);
+ window.addEventListener('azobss-pc-list-updated',warmCheckout);
  const entry=new URL(location.href);
  if(entry.searchParams.get('quote')==='1'){
   const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(null,'',url);openCheckout();
