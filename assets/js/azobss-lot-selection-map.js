@@ -582,6 +582,7 @@
       try { window.azobssCloseLotSelectionMap(); } catch (_) {}
     }
     addStyles();
+    await window.AZOBSSRenderWake?.wait(inputOptions.wakeStatus);
     await loadMapLibraries();
     const configResponse = await fetch(`${BACKEND_BASE}/api/jupem-lot-map/config?produk=${encodeURIComponent(productCode)}&negeri=${encodeURIComponent(stateCode)}`, { cache: 'no-store' });
     const config = await configResponse.json().catch(() => ({}));

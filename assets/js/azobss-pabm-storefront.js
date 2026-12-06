@@ -990,12 +990,12 @@ async function openJupemLotMap(button) {
   }
   if (typeof window.azobssOpenLotSelectionMap === 'function') {
     button.disabled = true;
-    setPanelStatus(status, 'Menyediakan peta pilihan Lot Kadaster...', 'checking');
     try {
       await window.azobssOpenLotSelectionMap({
         productCode,
         stateCode,
         stateName,
+        wakeStatus: status,
         getAuthToken: async () => getPaBmAuthToken(false),
         onPrepared: async (prepared) => {
           const result = await window.azobssAddPreparedLotSelectionToCart(prepared, stateName);
@@ -1013,7 +1013,6 @@ async function openJupemLotMap(button) {
     return;
   }
 
-  setPanelStatus(status, 'Membuka peta pilihan...', 'checking');
   const params = new URLSearchParams({
     type: `${stateCode}lot${productCode === '2' ? 'C3' : ''}`,
     c: 'pl',
@@ -1095,18 +1094,14 @@ async function proceedToPayment() {
   const items = readCart();
   if (!items.length) return;
   const status = document.getElementById('paBmToyyibStatus');
-  const oldText = paymentButton ? paymentButton.textContent : '';
+  if (paymentButton?.disabled) return;
+  if (paymentButton) paymentButton.disabled = true;
+  if (status) status.textContent = '';
   try {
     const checkoutToken = await getFreshCheckoutAuthToken();
     if (!checkoutToken) throw new Error('Sesi log masuk pembayaran belum tersedia. Sila log masuk semula.');
-    if (paymentButton) {
-      paymentButton.disabled = true;
-      paymentButton.textContent = 'Menyediakan Pembayaran...';
-    }
-    if (status) status.textContent = 'Menyemak troli dan menyediakan bil pembayaran selamat...';
     const resumable = resumablePendingCheckout(items);
     if (resumable) {
-      if (status) status.textContent = 'Membuka semula Pending Payment yang sama...';
       if (resumable.orderId) sessionStorage.setItem('azobss_pa_bm_pending_order_id', resumable.orderId);
       if (resumable.billCode) sessionStorage.setItem('azobss_pa_bm_pending_bill_code', resumable.billCode);
       try {
@@ -1120,6 +1115,7 @@ async function proceedToPayment() {
       window.location.href = resumable.paymentUrl;
       return;
     }
+    await window.AZOBSSRenderWake?.wait(status);
     await ensureCheckoutBackend(items);
     const response = await postPaBmCheckoutWithAuthRetry(checkoutPayload(items));
     const data = await response.json().catch(() => ({}));
@@ -1150,7 +1146,6 @@ async function proceedToPayment() {
       }));
     } catch (_) {}
     savePaymentCartBackup(items, { orderId: String(data.orderId || ''), billCode: String(data.billCode || '') });
-    if (status) status.textContent = 'Sedang pergi ke ToyyibPay...';
     window.location.href = data.paymentUrl || data.url || data.redirectUrl;
   } catch (error) {
     if (status) status.textContent = error.message || 'Bil pembayaran tidak dapat dibuat.';
@@ -1158,7 +1153,6 @@ async function proceedToPayment() {
   } finally {
     if (paymentButton) {
       paymentButton.disabled = false;
-      paymentButton.textContent = oldText || 'Teruskan Pembayaran';
       renderCart();
     }
   }

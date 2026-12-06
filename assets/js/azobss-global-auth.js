@@ -6817,16 +6817,13 @@ async function azobssPayPaBmDedicatedFallback1262(event){
         savedAt:Date.now()
       }));
     }catch(_e){}
-    if(status) status.textContent = 'Membuka semula Pending Payment yang sama...';
     window.location.href = resumePaymentUrl;
     return;
   }
 
-  const oldText = btn.textContent || 'Teruskan Pembayaran';
   btn.dataset.azobssCheckoutBusy = '1';
   btn.disabled = true;
-  btn.textContent = 'Menyediakan Pembayaran...';
-  if(status) status.textContent = 'Menyemak sesi log masuk dan menyediakan bil pembayaran...';
+  if(status) status.textContent = '';
 
   try{
     // v1262: this secure fallback is owned by the already-loaded global-auth module.
@@ -6848,6 +6845,8 @@ async function azobssPayPaBmDedicatedFallback1262(event){
     try{ token = await firebaseUser.getIdToken(true); }catch(_e){}
     if(!token){ try{ token = await firebaseUser.getIdToken(false); }catch(_e){} }
     if(!token) throw new Error('Token log masuk pembayaran tidak tersedia. Sila log masuk semula.');
+    await window.AZOBSSRenderWake?.wait(status);
+    if(!btn.isConnected || auth.currentUser?.uid !== firebaseUser.uid) return;
 
     const current = getSavedUser() || {};
     const usernameKey = String(current.usernameKey || current.username || current.displayName || '').trim().toLowerCase();
@@ -6907,7 +6906,6 @@ async function azobssPayPaBmDedicatedFallback1262(event){
         savedAt:Date.now()
       }));
     }catch(_e){}
-    if(status) status.textContent = 'Sedang pergi ke ToyyibPay...';
     window.location.href = paymentUrl;
   }catch(error){
     console.error('PA/BM dedicated checkout fallback v1262 failed:', error);
@@ -6916,7 +6914,6 @@ async function azobssPayPaBmDedicatedFallback1262(event){
   }finally{
     btn.dataset.azobssCheckoutBusy = '';
     btn.disabled = false;
-    btn.textContent = oldText;
   }
 }
 
@@ -9615,7 +9612,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1700';
+  var VERSION_TEXT = 'v1701';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

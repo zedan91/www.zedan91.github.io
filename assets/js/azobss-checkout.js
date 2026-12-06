@@ -37,7 +37,7 @@ async function openTechCheckout(){
  const uid=owner();
  openingTech=true;
  checkoutErrorOwner=null;
- stage.innerHTML='<p role="status">Sedang menyediakan checkout…</p>';
+ stage.innerHTML='<p role="status"></p>';
  let redirecting=false;
  try{
   redirecting=(await window.azobssPcRequestQuote?.())===true;
@@ -55,8 +55,14 @@ async function openTechCheckout(){
 async function verifyOnlineReturn(id,uid){
  const status=document.createElement('p');
  status.setAttribute('role','status');
- status.textContent='Sedang mengesahkan bayaran dengan CHIP…';
  stage.replaceChildren(status);
+ try{
+  await window.AZOBSSRenderWake?.wait(status);
+ }catch(error){
+  if(uid===owner())window.azobssOpenPcRequests(order,documentKind);
+  return;
+ }
+ if(uid!==owner())return;
  for(let attempt=0;attempt<4&&uid===owner();attempt++){
   try{
    const result=await window.AZOBSSBusinessCheckout.request('/api/verify-payment?orderId='+encodeURIComponent(id));

@@ -182,10 +182,12 @@
 
   async function mountInvoice(container, order, getAuth) {
     if (!container) return;
-    const status = make('p', 'Loading payment methods…');
+    const status = make('p');
     status.setAttribute('role', 'status');
     container.replaceChildren(status);
     try {
+      await window.AZOBSSRenderWake?.wait(status);
+      if (!container.isConnected) return;
       const settings = await options();
       if (!container.isConnected) return;
       const methods = order.chipOnly ? (settings.chip ? ['chip'] : []) : available(settings);
@@ -206,8 +208,10 @@
         button.className = 'az-pc-shop-btn' + (method === 'chip' ? ' primary' : '');
         button.addEventListener('click', async () => {
           button.disabled = true;
-          status.textContent = 'Preparing payment…';
+          status.textContent = '';
           try {
+            await window.AZOBSSRenderWake?.wait(status);
+            if (!container.isConnected) return;
             await payInvoice(order, getAuth, method);
           } catch (error) {
             status.textContent = error.message;
@@ -253,8 +257,10 @@
       button.className = 'btn';
       button.addEventListener('click', async () => {
         for (const item of controls.querySelectorAll('button')) item.disabled = true;
-        status.textContent = 'Preparing payment…';
+        status.textContent = '';
         try {
+          await window.AZOBSSRenderWake?.wait(status);
+          if (!dialog.open) return;
           const order = await createOrder(method === 'bank' ? 'toyyibpay' : method);
           if (onOrder && await onOrder(order, method) === false) { dialog.close(); return; }
           if (method === 'bank-transfer') {
