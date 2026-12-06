@@ -598,15 +598,24 @@ async function checkBackend(force=false,timeout=12000){
 async function waitForCheckoutBackend(status,owner){
  const deadline=Date.now()+90000;
  const delays=[2500,5000,10000,15000,20000,25000];
- let state=await checkBackend(false);
- for(const delay of delays){
-   if(state.ready||!state.retryable||Date.now()+delay>=deadline||owner!==currentCustomerUid())break;
-   if(status?.isConnected)status.textContent='Pelayan checkout sedang diaktifkan. Sila tunggu sebentar…';
-   await new Promise(resolve=>setTimeout(resolve,delay));
-   if(owner!==currentCustomerUid()||Date.now()>=deadline)break;
-   state=await checkBackend(true,Math.min(12000,deadline-Date.now()));
+ const setStatus=message=>{
+   if(status?.isConnected&&owner===currentCustomerUid())status.textContent=message;
+ };
+ const estimateTimer=setTimeout(()=>setStatus('Sedang menyediakan checkout. Anggaran masa tunggu sekitar 1 minit. Checkout akan dibuka secara automatik.'),4000);
+ const extendedTimer=setTimeout(()=>setStatus('Pelayan masih belum sedia. Kami akan cuba lagi sehingga 30 saat.'),60000);
+ try{
+   let state=await checkBackend(false);
+   for(const delay of delays){
+     if(state.ready||!state.retryable||Date.now()+delay>=deadline||owner!==currentCustomerUid())break;
+     await new Promise(resolve=>setTimeout(resolve,delay));
+     if(owner!==currentCustomerUid()||Date.now()>=deadline)break;
+     state=await checkBackend(true,Math.min(12000,deadline-Date.now()));
+   }
+   return state;
+ }finally{
+   clearTimeout(estimateTimer);
+   clearTimeout(extendedTimer);
  }
- return state;
 }
 async function refreshCheckoutBackendStatus(root,force=false){const el=root?.querySelector('#azPcBackendStatus'),btn=root?.querySelector('[data-submit-order]');if(btn)btn.disabled=true;if(el){el.textContent='Server request: menyemak…';el.style.color=''}const st=await checkBackend(force);if(st.ready){if(el){el.textContent=`Server request: sedia${st.release?' • v'+st.release:''}`;el.style.color='#86efac'}if(btn)btn.disabled=false;return st}if(el){el.innerHTML=`Server request: ${esc(st.message)} <button type="button" data-backend-retry style="margin-left:8px">Cuba Lagi</button>`;el.style.color='#fca5a5';el.querySelector('[data-backend-retry]')?.addEventListener('click',()=>refreshCheckoutBackendStatus(root,true),{once:true})}if(btn)btn.disabled=true;return st}
 async function requireBackendReady(force=false){const st=await checkBackend(force);if(!st.ready)throw new Error(st.message||'Backend PC Shop belum sedia.');return st}
