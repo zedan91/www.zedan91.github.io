@@ -624,7 +624,12 @@ async function openCheckout(intent='quote',itemsOverride=null){
      if(error.code==='AZOBSS_TIMEOUT')error.code='checkout_session_timeout';
      throw error;
    });
-   await Promise.all([session,window.AZOBSSRenderWake?.wait(checkoutPage.querySelector('[role="status"]'))]);
+   const status=checkoutPage.querySelector('[role="status"]');
+   const wake=window.AZOBSSRenderWake?.wait(status,{
+     waiting:'Sila tunggu. Checkout sedang disediakan.',
+     stillWaiting:'Checkout akan dibuka secara automatik apabila pelayan sedia.'
+   });
+   await Promise.all([session,wake]);
  }else{
    try{await requireLogin()}catch(_){return}
    owner=currentCustomerUid();

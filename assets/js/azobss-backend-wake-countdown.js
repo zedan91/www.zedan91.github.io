@@ -38,7 +38,10 @@
     throw new Error('Pelayan belum sedia. Cuba lagi sebentar.');
   }
 
-  async function wait(status) {
+  async function wait(status, {
+    waiting = 'Pelayan sedang diaktifkan.',
+    stillWaiting = 'Pelayan masih diaktifkan. Proses diteruskan apabila sedia.'
+  } = {}) {
     if (!waking) {
       if (!await checkSleep()) return;
       if (!waking) {
@@ -58,7 +61,7 @@
       const label = document.createElement('span');
       const remaining = document.createElement('span');
       remaining.setAttribute('aria-hidden', 'true');
-      label.textContent = 'Pelayan sedang diaktifkan.';
+      label.textContent = waiting;
       message.append(label, remaining);
       status.append(message);
       const tick = () => {
@@ -66,7 +69,7 @@
         if (seconds) {
           remaining.textContent = ' Semakan seterusnya dalam ' + seconds + ' saat.';
         } else {
-          label.textContent = 'Pelayan masih diaktifkan. Proses diteruskan apabila sedia.';
+          label.textContent = stillWaiting;
           remaining.textContent = '';
           clearInterval(timer);
         }

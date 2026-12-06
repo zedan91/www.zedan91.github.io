@@ -35,25 +35,12 @@ const owner=()=>String(window.azobssGetCurrentFirebaseUid?.()||'');
 let currentOrderOwner=null,authReady=false;
 let checkedOnlineReturn=false;
 let openingTech=null,checkoutErrorOwner=null;
-function drawTechSummary(items){
- const total=items.reduce((sum,item)=>sum+price(item.unitPrice)*(Number(item.qty)||1),0);
- const lines=items.map(item=>{
-  const qty=Number(item.qty)||1;
-  const amount=price(item.unitPrice);
-  return '<li><span>'+esc(item.name||item.productName||item.productId)+'</span><span>× '+qty+'</span><strong>'+
-   (amount?money(amount*qty):'—')+'</strong></li>';
- }).join('');
- const subtotal=items.every(item=>price(item.unitPrice)>0)
-  ?'<div class="az-pc-cart-summary-row total"><span>Subtotal rujukan</span><b>'+money(total)+'</b></div>':'';
- stage.innerHTML='<section class="az-pc-checkout-summary"><h2>Ringkasan pesanan</h2><ul class="az-checkout-items">'+lines+
-  '</ul>'+subtotal+'<p role="status"></p><button type="button" class="az-pc-shop-btn primary" data-checkout-reopen hidden>Cuba lagi</button></section>';
-}
-async function openTechCheckout(uid,items){
+async function openTechCheckout(uid){
  if(openingTech?.uid===uid)return;
  const run={uid};
  openingTech=run;
  checkoutErrorOwner=null;
- drawTechSummary(items);
+ stage.innerHTML='<div class="az-checkout-preflight"><p role="status" hidden></p><progress aria-label="Checkout"></progress></div>';
  let redirecting=false;
  let failure;
  try{
@@ -70,12 +57,11 @@ async function openTechCheckout(uid,items){
  if(redirecting||(!failure&&stage.hasAttribute('data-pc-customer-owner')))return;
  checkoutErrorOwner=uid;
  delete stage.dataset.pcCustomerOwner;
- drawTechSummary(currentItems);
+ stage.innerHTML='<p role="status"></p><button type="button" class="az-pc-shop-btn primary" data-checkout-reopen>Cuba lagi</button>';
  const sessionError=['login_required','session_unavailable','checkout_session_timeout'].includes(failure?.code);
  stage.querySelector('[role="status"]').textContent=(sessionError
   ?'Sesi log masuk belum dapat disahkan.':'Checkout belum dapat dibuka.')+' Barang anda masih dalam troli.';
  const retry=stage.querySelector('[data-checkout-reopen]');
- retry.hidden=false;
  retry.onclick=()=>{checkoutErrorOwner=null;drawCart();};
 }
 async function verifyOnlineReturn(id,uid){
@@ -133,7 +119,7 @@ function drawCart(){
   if(!uid){
    stage.innerHTML='<p>Log masuk untuk meneruskan checkout.</p><button type="button" class="az-pc-shop-btn primary" data-auth-open="login">Log masuk</button>';
   }else if(tech.length){
-   if(checkoutErrorOwner!==uid)openTechCheckout(uid,tech);
+   if(checkoutErrorOwner!==uid)openTechCheckout(uid);
   }else{
    stage.innerHTML='<p>Tiada produk fizikal untuk dibayar dalam troli.</p><a href="/cart/">Lihat troli</a>';
   }

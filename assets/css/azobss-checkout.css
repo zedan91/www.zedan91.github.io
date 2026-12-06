@@ -12,6 +12,10 @@ body.az-cart-page{overflow-x:clip!important}
 .az-checkout-main .az-pc-checkout-grid label{min-width:0}
 .az-checkout-address{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .az-checkout-section{padding:18px 0;border-top:1px solid #34485f}
+.az-checkout-preflight{padding-block:8px}
+.az-checkout-preflight p{margin:0;color:#cfdef0;line-height:1.45}
+.az-checkout-preflight progress{display:block;width:min(100%,12rem);height:.3rem;accent-color:#78d9e5}
+.az-checkout-preflight p:not([hidden])+progress{display:none}
 .az-checkout-items{padding:0;list-style:none}
 .az-checkout-items li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #34485f}
 .az-checkout-items strong{white-space:nowrap}
