@@ -241,7 +241,6 @@
     button.dataset.azLotMapOpening1267 = '1';
     button.disabled = true;
     setLotMapStatus(button, '', '');
-    const wakeStatus = button.closest('[data-pa-bm-panel]')?.querySelector('[data-lot-status]');
     try {
       const opener = await ensureLotMapApi1267();
       if (typeof opener !== 'function') throw new Error('Komponen peta pilihan tidak dapat dimuatkan. Sila cuba semula.');
@@ -249,7 +248,7 @@
         productCode: productCode,
         stateCode: stateCode,
         stateName: stateName,
-        wakeStatus,
+        wakeAnchor: button,
         getAuthToken: getPaBmAuthTokenClassic1268,
         onPrepared: async function (prepared) {
           const result = await addPreparedLotToCart1267(prepared, stateName);

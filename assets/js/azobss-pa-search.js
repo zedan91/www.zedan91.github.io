@@ -131,6 +131,7 @@
       lotButton.setAttribute('aria-busy', 'true');
       try {
         await window.azobssOpenLotFocusMap({
+          wakeAnchor: lotButton,
           mapUrl: lotButton.dataset.lotMapUrl || '',
           lotNo: lotButton.dataset.lotNumber || '',
           paNo: lotButton.dataset.lotPaNumber || '',
@@ -330,7 +331,7 @@
     });
   }
 
-  async function fetchOfficialResults(number, stateCode, signal) {
+  async function fetchOfficialResults(number, stateCode, signal, beforeFallback) {
     const params = new URLSearchParams({ negeri: String(Number(stateCode)), noPa: number, cetak: '0' });
     try {
       const response = await fetch(`${JUPEM_SEARCH_URL}?${params}`, {
@@ -343,6 +344,8 @@
       if (signal.aborted) throw error;
     }
 
+    await beforeFallback();
+    signal.throwIfAborted();
     params.set('negeri', stateCode);
     params.delete('cetak');
     const response = await fetch(`${SEARCH_API}?${params.toString()}`, { cache: 'no-store', signal });
@@ -499,7 +502,12 @@
     setSearchBusy(true);
     setQuickStatus(`Sedang mencari PA ${number}. Tekan Batal Carian PA untuk berhenti.`, 'checking');
     try {
-      const rows = await fetchOfficialResults(number, stateCode, controller.signal);
+      const rows = await fetchOfficialResults(number, stateCode, controller.signal, async () => {
+        window.clearTimeout(task.timeout);
+        setQuickStatus('', '');
+        await window.AZOBSSRenderWake?.wait(statusEl, { signal: controller.signal });
+        task.timeout = window.setTimeout(() => controller.abort(), 30000);
+      });
       if (activeSearchTask !== task) return;
       // v1124: untuk PA 1-2 digit, utamakan padanan tepat supaya carian PA lama
       // tidak memaparkan ribuan rekod prefix moden seperti PA2200/PA22000.
@@ -551,7 +559,7 @@
     }
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 90000);
+    let timeout = window.setTimeout(() => controller.abort(), 90000);
     const oldText = quickAddButton?.querySelector('span')?.textContent || 'Tambah Terus ke Troli';
     try {
       if (quickAddButton) {
@@ -560,7 +568,12 @@
         if (label) label.textContent = 'Checking PA...';
       }
       setQuickStatus(`Sedang menyemak ketersediaan PA${number}. Sila tunggu...`, 'checking');
-      const rows = await fetchOfficialResults(number, stateCode, controller.signal);
+      const rows = await fetchOfficialResults(number, stateCode, controller.signal, async () => {
+        window.clearTimeout(timeout);
+        setQuickStatus('', '');
+        await window.AZOBSSRenderWake?.wait(statusEl, { signal: controller.signal });
+        timeout = window.setTimeout(() => controller.abort(), 30000);
+      });
       const wanted = normalize(`PA${number}`);
       const exact = rows.find((row) => normalize(row.paNo) === wanted);
       if (!exact) {

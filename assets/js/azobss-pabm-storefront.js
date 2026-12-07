@@ -995,7 +995,7 @@ async function openJupemLotMap(button) {
         productCode,
         stateCode,
         stateName,
-        wakeStatus: status,
+        wakeAnchor: button,
         getAuthToken: async () => getPaBmAuthToken(false),
         onPrepared: async (prepared) => {
           const result = await window.azobssAddPreparedLotSelectionToCart(prepared, stateName);
@@ -1115,7 +1115,7 @@ async function proceedToPayment() {
       window.location.href = resumable.paymentUrl;
       return;
     }
-    await window.AZOBSSRenderWake?.wait(status);
+    await window.AZOBSSRenderWake?.wait(status, { anchor: paymentButton });
     await ensureCheckoutBackend(items);
     const response = await postPaBmCheckoutWithAuthRetry(checkoutPayload(items));
     const data = await response.json().catch(() => ({}));

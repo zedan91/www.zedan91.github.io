@@ -6845,7 +6845,7 @@ async function azobssPayPaBmDedicatedFallback1262(event){
     try{ token = await firebaseUser.getIdToken(true); }catch(_e){}
     if(!token){ try{ token = await firebaseUser.getIdToken(false); }catch(_e){} }
     if(!token) throw new Error('Token log masuk pembayaran tidak tersedia. Sila log masuk semula.');
-    await window.AZOBSSRenderWake?.wait(status);
+    await window.AZOBSSRenderWake?.wait(status,{anchor:btn});
     if(!btn.isConnected || auth.currentUser?.uid !== firebaseUser.uid) return;
 
     const current = getSavedUser() || {};
@@ -9612,7 +9612,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1704';
+  var VERSION_TEXT = 'v1705';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

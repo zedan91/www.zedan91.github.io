@@ -674,8 +674,8 @@ function removeSubmittedItems(items){
 function orderErrorMessage(r,d){if(r.status===404||r.status===405)return'Backend PC Shop API belum deploy pada runtime Render. Deploy backend terbaru kemudian cuba semula.';if(r.status===401)return'Sesi login tidak sah. Sign out dan login semula.';if(r.status===503)return'Backend / Firestore belum tersedia. Cuba semula selepas Render aktif.';return d?.message||d?.error||`Order gagal dibuat (HTTP ${r.status})`}
 async function submitOrder(root,items){
  const btn=root.querySelector('[data-submit-order]');btn.disabled=true;btn.textContent='Sending…';
- const slow=setTimeout(()=>{if(btn?.isConnected)btn.textContent='Server sedang aktif…'},8000);
  try{
+  await window.AZOBSSRenderWake?.wait(null,{anchor:btn});
   await requireBackendReady(false);const headers=Object.assign({'Content-Type':'application/json'},await requireLogin());
   const owner=root.dataset.pcCustomerOwner;
   if(owner!==currentCustomerUid())throw Error('Your account changed. Open My Cart and try again.');
@@ -690,7 +690,7 @@ async function submitOrder(root,items){
   if(!root.isConnected)return;
   const note=d.duplicate?'Permintaan yang sama sudah disimpan. Rekod sedia ada digunakan untuk mengelakkan pendua.':'Model dan kuantiti telah disimpan dalam akaun. Admin akan semak stok pembekal, spesifikasi dan harga akhir. Tiada invois atau bayaran dibuat.';
   modal('Request Saved',`<div class="az-pc-order-card" data-customer-order="${esc(d.order.orderId)}"><div class="az-pc-order-id">${esc(d.order.quoteNo||d.order.orderId)}</div><div class="az-pc-shop-note">${esc(note)} Buka My Requests apabila sebut harga tersedia.</div><div class="az-pc-cart-actions"><button class="az-pc-shop-btn primary" data-view-orders type="button">View My Requests & Orders</button></div></div>`).querySelector('[data-view-orders]').onclick=openOrders;
- }catch(e){toast(e.message||String(e));if(root?.isConnected){btn.disabled=false;btn.textContent='Send Quote Request';refreshCheckoutBackendStatus(root,true)}}finally{clearTimeout(slow)}
+ }catch(e){toast(e.message||String(e));if(root?.isConnected){btn.disabled=false;btn.textContent='Send Quote Request';refreshCheckoutBackendStatus(root,true)}}
 }
 async function requestSingleQuote(raw){addCart(raw,true)}
 const flow=['order-received','processing','packed','shipped','in-transit','delivered','completed'];

@@ -582,7 +582,9 @@
       try { window.azobssCloseLotSelectionMap(); } catch (_) {}
     }
     addStyles();
-    await window.AZOBSSRenderWake?.wait(inputOptions.wakeStatus);
+    if (!initialResolvedFocus) {
+      await window.AZOBSSRenderWake?.wait(inputOptions.wakeStatus, { anchor: inputOptions.wakeAnchor });
+    }
     await loadMapLibraries();
     const configResponse = await fetch(`${BACKEND_BASE}/api/jupem-lot-map/config?produk=${encodeURIComponent(productCode)}&negeri=${encodeURIComponent(stateCode)}`, { cache: 'no-store' });
     const config = await configResponse.json().catch(() => ({}));
@@ -2044,10 +2046,12 @@
         selectionSource = source;
         const controller = new AbortController();
         estimateController = controller;
-        setStatus(status, 'Menyemak lot dan keluasan syit dalam kawasan pilihan...', 'loading');
+        setStatus(status, '', '');
         const payload = { productCode, stateCode: activeStateCode, geometry, selectionMode: source === 'reference' && !referenceVertices ? 'reference' : 'manual' };
         const requestEstimate = () => postJson('/api/jupem-lot-selection/estimate', payload, '', controller.signal);
         try {
+          await window.AZOBSSRenderWake?.wait(status, { signal: controller.signal });
+          setStatus(status, 'Menyemak lot dan keluasan syit dalam kawasan pilihan...', 'loading');
           let result;
           for (let attempt = 0; !controller.signal.aborted; attempt += 1) {
             try {
@@ -2531,11 +2535,12 @@
         addButton.disabled = true;
         addButton.classList.remove('is-cart-success');
         addButton.textContent = 'Mendapatkan lot pilihan...';
-        setStatus(status, 'Mendapatkan lot pilihan...', 'loading');
+        setStatus(status, '', '');
         let processingUiTimer = 0;
         try {
           operationController = new AbortController();
           const signal = operationController.signal;
+          await window.AZOBSSRenderWake?.wait(status, { signal });
           const processingStartedAt = Date.now();
           const resumed = Boolean(resumablePreparation);
           const processingLotCount = Math.max(1, Number(estimate.lotCount || 1));
@@ -2746,6 +2751,7 @@
     try {
       // Resolve and verify the exact JUPEM geometry before creating Leaflet.
       // Therefore the very first visible map position is already the chosen lot.
+      await window.AZOBSSRenderWake?.wait(null, { anchor: input.wakeAnchor, signal: prefetchController.signal });
       const resolvedFocus = await fetchExactLotFocus(focusInput, productCode, stateCode, prefetchController.signal);
       if (openSerial !== lotFocusOpenSerial) return null;
 
