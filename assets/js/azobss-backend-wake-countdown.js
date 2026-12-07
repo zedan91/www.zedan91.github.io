@@ -85,7 +85,7 @@
     let inlineStatus;
     if (anchor?.isConnected) {
       inlineStatus = document.createElement('p');
-      inlineStatus.className = 'request-status';
+      inlineStatus.className = 'pabm-direct-status';
       inlineStatus.setAttribute('role', 'status');
       anchor.after(inlineStatus);
       status = inlineStatus;

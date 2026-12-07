@@ -102,7 +102,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
   }catch(_e){}
 })();
 </script>
-<script src="/assets/js/azobss-backend-wake-countdown.js?v=1705-74f8897dacc3"></script>
+<script src="/assets/js/azobss-backend-wake-countdown.js?v=1706-c9f8a4b8e85a"></script>
 <script src="/assets/js/azobss-render-wake.js?v=1705-247ce627bbdc"></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -543,7 +543,7 @@ window.addEventListener('azobss:source-prices-change',()=>schedulePcRender(false
 try{let lastAdmin=isAdminViewer();syncRetailerStoreAccess();new MutationObserver(()=>{const now=isAdminViewer();syncRetailerStoreAccess();if(now!==lastAdmin){lastAdmin=now;window.dispatchEvent(new Event('azobss:pc-admin-view-change'));schedulePcRender(false);renderCustomBuilder()}}).observe(document.body,{attributes:true,attributeFilter:['class','data-role']});window.addEventListener('storage',()=>{syncRetailerStoreAccess();schedulePcRender(false)});setTimeout(syncRetailerStoreAccess,250);setTimeout(syncRetailerStoreAccess,1200)}catch(_e){}
 
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1705" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1706" type="module"></script>
 <script defer src="/assets/js/azobss-pc-image-editor-v1508.js?v=1509"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-storefront-v1512.css?v=1681">
 <link rel="stylesheet" href="/assets/css/azobss-source-prices-v1520.css?v=1546">
