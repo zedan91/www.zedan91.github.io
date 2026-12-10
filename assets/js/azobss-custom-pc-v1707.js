@@ -3,14 +3,14 @@
  // Explicit compatible starting configurations. Only stable, priced AZOBSS catalogue IDs are used.
  // Prices are always resolved against the active catalogue; never hardcoded in profiles.
  const profiles=[
- {id:'gaming-budget',use:'gaming',level:'Entry',title:'Gaming Ringan / eSports',desc:'Ryzen 5 dengan Radeon Vega 7 untuk eSports pada tetapan rendah.',parts:[['amd-cpu','4512115b5dc0',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
- {id:'office-basic',use:'office',level:'Entry',title:'Office Essential',desc:'Dokumen, akaun, web dan pembelajaran.',parts:[['amd-cpu','4512115b5dc0',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
- {id:'office-plus',use:'office',level:'Mid',title:'Office Productivity',desc:'Multitasking, pejabat dan kerja AutoCAD 2D asas.',parts:[['intel-cpu','ca9647a4cfea',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
- {id:'gaming-entry',use:'gaming',level:'Entry',title:'Gaming 1080p',desc:'PC gaming permulaan dengan GPU dedicated; prestasi sebenar bergantung pada game dan tetapan.',parts:[['intel-cpu','861eb6fd0955',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',0,2],['ssd','e97780995418',1],['gpu','2d039add953d',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
- {id:'gaming-mid',use:'gaming',level:'Mid',title:'Gaming 1440p',desc:'Kelas gaming pertengahan dengan AM5 dan RTX 5070.',parts:[['amd-cpu','251469bb6ae1',0],['amd-mobo','bda59ecc619f',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],['gpu','ad7efab2e9a7',0],['cooler','1e2046384577',0],['psu','23abf7dd7ba2',0],['case','9e78d2da84da',0]]},
- {id:'gaming-high',use:'gaming',level:'High',title:'Gaming Enthusiast / 4K',desc:'GPU kelas tinggi dan CPU X3D; semak prestasi mengikut permainan.',parts:[['amd-cpu','5ba28b1118e4',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
- {id:'creator-pro',use:'creator',level:'High',title:'Creator / 3D Performance',desc:'Rendering, suntingan video, CAD 3D dan kerja berat; semak keperluan perisian.',parts:[['amd-cpu','f50489a073dd',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
- {id:'workstation-pro',use:'workstation',level:'Flagship',title:'Professional Workstation / AI',desc:'GPU workstation 24GB untuk aplikasi profesional; sahkan RAM/VRAM dan pensijilan yang diperlukan.',parts:[['amd-cpu','f50489a073dd',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'gaming-budget',use:'gaming',level:'Entry',title:'Light Gaming / Esports',desc:'Ryzen 5 with Radeon Vega 7 for esports at low settings.',parts:[['amd-cpu','4512115b5dc0',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
+ {id:'office-basic',use:'office',level:'Entry',title:'Office Essential',desc:'Documents, accounting, web browsing and study.',parts:[['amd-cpu','4512115b5dc0',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
+ {id:'office-plus',use:'office',level:'Mid',title:'Office Productivity',desc:'Multitasking, office work and basic 2D AutoCAD.',parts:[['intel-cpu','ca9647a4cfea',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
+ {id:'gaming-entry',use:'gaming',level:'Entry',title:'Gaming 1080p',desc:'Entry-level gaming with a dedicated GPU. Performance varies by game and settings.',parts:[['intel-cpu','861eb6fd0955',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',0,2],['ssd','e97780995418',1],['gpu','2d039add953d',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
+ {id:'gaming-mid',use:'gaming',level:'Mid',title:'Gaming 1440p',desc:'Mid-range gaming with AM5 and an RTX 5070.',parts:[['amd-cpu','251469bb6ae1',0],['amd-mobo','bda59ecc619f',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],['gpu','ad7efab2e9a7',0],['cooler','1e2046384577',0],['psu','23abf7dd7ba2',0],['case','9e78d2da84da',0]]},
+ {id:'gaming-high',use:'gaming',level:'High',title:'Gaming Enthusiast / 4K',desc:'High-end graphics with an X3D processor. Performance varies by game.',parts:[['amd-cpu','5ba28b1118e4',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'creator-pro',use:'creator',level:'High',title:'Creator / 3D Performance',desc:'Rendering, video editing, 3D CAD and demanding workloads. Check your software requirements.',parts:[['amd-cpu','f50489a073dd',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'workstation-pro',use:'workstation',level:'Flagship',title:'Professional Workstation / AI',desc:'A 24 GB workstation GPU for professional applications. Check memory and certification requirements.',parts:[['amd-cpu','f50489a073dd',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
  {id:'office-intel-core',use:'office',level:'Entry',title:'Office Intel Core',parts:[['intel-cpu','d13ebeac2671',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
  {id:'office-multitask',use:'office',level:'Mid',title:'Office Multitask 32GB',parts:[['amd-cpu','b662db36add5',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
  {id:'gaming-radeon-entry',use:'gaming',level:'Entry',title:'Radeon Gaming 1080p',parts:[['amd-cpu','e7c08f89af76',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','e97780995418',1],['gpu','bf8687975531',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
@@ -38,7 +38,7 @@
   mouse:[['p1','8cdc8bf6bd74',0],['p2','f3bcfc640a21',0]]
  };
  const configurationGroups=['ram','ssd','connectivity','monitor','keyboard','mouse'];
- const firstGroupLabels={ram:'Naik taraf RAM',ssd:'Naik taraf SSD',connectivity:'Sambungan rangkaian',monitor:'Monitor',keyboard:'Keyboard',mouse:'Mouse'};
+ const firstGroupLabels={ram:'RAM upgrade',ssd:'SSD upgrade',connectivity:'Network connection',monitor:'Monitor',keyboard:'Keyboard',mouse:'Mouse'};
  const componentId=([,key,index])=>'VNP-'+key+'--'+index;
  function isCurrent(p,date){return p?.price>0&&String(p.priceCheckedAt||'').slice(0,10)===date&&p.sourceStatus==='verified'&&p.availability!=='unavailable';}
  function choices(profile){
@@ -56,7 +56,7 @@
   const upgrades=choices(profile);
   return configurationGroups.map(id=>{
    const current=profile.entries.find(entry=>id==='connectivity'?entry.cat.endsWith('-mobo'):entry.cat===id);
-   const defaultLabel=id==='connectivity'?(current.p.id==='VNP-5ccc9a6c4a87--0'?'LAN Ethernet':'LAN Ethernet + Wi-Fi'):(current?current.p.label+(current.qty>1?' × '+current.qty:''):'Tiada');
+   const defaultLabel=id==='connectivity'?(current.p.id==='VNP-5ccc9a6c4a87--0'?'Ethernet':'Ethernet + Wi-Fi'):(current?current.p.label+(current.qty>1?' × '+current.qty:''):'None');
    const options=upgrades[id].flatMap(([code,part])=>{
     const candidate=byId.get(componentId(part)),qty=part[3]||1;
     if(candidate?.cat!==part[0]||!isCurrent(candidate.p,date))return [];
@@ -69,10 +69,10 @@
  function configure(profile,selection,compat){
   if(!profile?.ready||!Array.isArray(selection)||!selection.length)return profile;
   const preset=bundleProfile(bundleId(profile.id)+'~'+selection.join('.'));
-  if(!preset)throw Error('Pilihan tambahan tidak sah.');
+  if(!preset)throw Error('Invalid add-on selection.');
   const available=new Map([...profile.entries,...(profile.optionGroups||[]).flatMap(group=>group.options.map(option=>({cat:option.part[0],p:option.p,qty:option.qty,lineIndex:0})))].map(entry=>[entry.p.id,entry]));
   const entries=bundleParts(preset).map(part=>available.get(part.productId));
-  if(entries.some(entry=>!entry)||compat.inspect(entries).errors.length)throw Error('Pilihan tambahan tidak tersedia untuk konfigurasi ini.');
+  if(entries.some(entry=>!entry)||compat.inspect(entries).errors.length)throw Error('One or more add-ons are unavailable for this build.');
   return {...profile,entries,configurationId:preset.configurationId,total:entries.reduce((total,entry)=>total+entry.p.price*entry.qty,0)};
  }
  const requirements=Object.freeze({
@@ -104,12 +104,12 @@
   const vram=Number(gpu?.specs.find(s=>s.startsWith('Graphics memory: '))?.match(/\b(\d+)\s*GB\b/i)?.[1])||0;
   const software=[
    {label:'Microsoft Office 2024',fit:'Word, Excel, PowerPoint',url:requirements.office},
-   {label:'AutoCAD 2026',fit:!gpu?'2D asas · semak keperluan GPU AutoCAD':ram>=32&&vram>=8?'Lukisan 2D & pemodelan 3D':'Lukisan 2D · 32 GB RAM disaran untuk projek berat',url:requirements.autocad}
+   {label:'AutoCAD 2026',fit:!gpu?'Basic 2D drafting. Check AutoCAD GPU requirements.':ram>=32&&vram>=8?'2D drafting and 3D modelling':'2D drafting. 32 GB RAM recommended for larger projects.',url:requirements.autocad}
   ];
   if(ram>=32&&vram>=8&&['creator','workstation'].includes(profile.use)){
    software.push(
-    {label:'Blender 4.5 LTS',fit:'Pemodelan & render 3D',url:requirements.blender},
-    {label:'Adobe Premiere',fit:'Suntingan video HD & 4K',url:requirements.premiere}
+    {label:'Blender 4.5 LTS',fit:'3D modelling and rendering',url:requirements.blender},
+    {label:'Adobe Premiere',fit:'HD and 4K video editing',url:requirements.premiere}
    );
   }
   const values=profile.use==='gaming'?fps1440[gpuChip+'/'+vram]:null;
@@ -138,20 +138,20 @@
   const casing=entries.find(e=>e.cat==='case');
   const photo=casing&&Object.hasOwn(casePhotos,casing.p.id)?casePhotos[casing.p.id]:null;
   const fullSpecs=componentSpecs(entries.map(e=>({cat:e.cat,name:e.p.label,qty:e.qty,specs:e.p.specs})));
-  if(profile?.ready&&!fullSpecs.some(spec=>spec.label==='GPU'))fullSpecs.splice(1,0,{label:'GPU',value:'Model GPU belum disahkan'});
+  if(profile?.ready&&!fullSpecs.some(spec=>spec.label==='GPU'))fullSpecs.splice(1,0,{label:'GPU',value:'GPU model pending confirmation'});
   return {
    use:useLabels[profile?.use]||'Custom PC',
-   level:levelLabels[profile?.level]||'Perlu semakan',
-   caseName:photo?.name||casing?.p.label||'Casing belum disahkan',
+   level:levelLabels[profile?.level]||'Pending confirmation',
+   caseName:photo?.name||casing?.p.label||'Case model pending confirmation',
    photo:photo?{...photo}:null,
    fullSpecs,
    title:displayTitle(profile,entries.map(e=>({cat:e.cat,name:e.p.label}))),
    details:componentSpecs(entries.filter(e=>!e.cat.endsWith('-cpu')&&!['gpu','ram','ssd','hdd'].includes(e.cat)).map(e=>({cat:e.cat,name:e.p.label,qty:e.qty}))),
    specs:[
-    {label:'CPU',value:part('intel-cpu','amd-cpu')||'Belum disahkan'},
-    {label:'GPU',value:fullSpecs.find(spec=>spec.label==='GPU')?.value||'Belum disahkan'},
-    {label:'RAM',value:part('ram')||'Belum disahkan'},
-    {label:'Storage',value:part('ssd','hdd')||'Belum disahkan'}
+    {label:'CPU',value:part('intel-cpu','amd-cpu')||'Pending confirmation'},
+    {label:'GPU',value:fullSpecs.find(spec=>spec.label==='GPU')?.value||'Pending confirmation'},
+    {label:'RAM',value:part('ram')||'Pending confirmation'},
+    {label:'Storage',value:part('ssd','hdd')||'Pending confirmation'}
    ]
   };
  }
@@ -258,26 +258,26 @@
   return specs.sort((a,b)=>rank(a)-rank(b));
  }
  function validateSelection(selection){
-  if(!Array.isArray(selection)||selection.length!==1)throw Error('Pilihan Custom PC tidak sah.');
+  if(!Array.isArray(selection)||selection.length!==1)throw Error('Invalid Custom PC selection.');
   const pair=selection[0];
-  if(!Array.isArray(pair)||pair.length!==2||!bundleProfile(pair[0])||!Number.isInteger(pair[1])||pair[1]<1||pair[1]>20)throw Error('Pilihan Custom PC tidak sah.');
+  if(!Array.isArray(pair)||pair.length!==2||!bundleProfile(pair[0])||!Number.isInteger(pair[1])||pair[1]<1||pair[1]>20)throw Error('Invalid Custom PC selection.');
   return [pair];
  }
  function maxBundleQty(profile){return Math.min(20,...bundleParts(profile).map(p=>Math.floor(20/p.qty)));}
  function prepareCart(profile,cart,quantity=1){
   const preset=profile&&bundleProfile(profile.configurationId||bundleId(profile.id));
-  if(!preset||!profile.ready||!Array.isArray(profile.entries)||!Array.isArray(cart))throw Error('Konfigurasi perlu disemak dahulu.');
+  if(!preset||!profile.ready||!Array.isArray(profile.entries)||!Array.isArray(cart))throw Error('Review the PC configuration before continuing.');
   const parts=bundleParts(preset);
   const entries=parts.map(part=>{
    const e=profile.entries.find(row=>row.p.id===part.productId&&row.cat===part.cat&&row.qty===part.qty);
-   if(!e||!Number.isFinite(e.p.price)||e.p.price<=0)throw Error('Harga komponen belum disahkan.');
+   if(!e||!Number.isFinite(e.p.price)||e.p.price<=0)throw Error('A component price is pending confirmation.');
    return e;
   });
-  if(entries.length!==profile.entries.length)throw Error('Konfigurasi tidak sepadan.');
-  if(!Number.isInteger(quantity)||quantity<1)throw Error('Kuantiti set Custom PC tidak sah.');
+  if(entries.length!==profile.entries.length)throw Error('The configuration does not match.');
+  if(!Number.isInteger(quantity)||quantity<1)throw Error('Enter a valid quantity.');
   const id=preset.configurationId||bundleId(preset.id),old=cart.find(p=>String(p.productId||p.id)===id),qty=Number(old?.qty??0)+quantity;
-  if(!Number.isInteger(qty)||qty<1||qty>maxBundleQty(preset))throw Error('Had kuantiti set PC telah dicapai.');
-  if(!old&&cart.length>=24)throw Error('Maksimum 24 item bagi satu permintaan. Semak troli anda.');
+  if(!Number.isInteger(qty)||qty<1||qty>maxBundleQty(preset))throw Error('This quantity exceeds the limit for this build.');
+  if(!old&&cart.length>=24)throw Error('Your cart can contain up to 24 items.');
   const unitPrice=entries.reduce((sum,e)=>sum+Math.round(e.p.price*100)*e.qty,0)/100;
   const photo=presentation(profile).photo;
   const bundleComponents=entries.map(e=>({productId:e.p.id,name:e.p.label,qty:e.qty,unitPrice:e.p.price,category:e.cat}));
@@ -288,7 +288,7 @@
  function selectCheckoutItems(cart,selection){
   const [[id,qty]]=validateSelection(selection);
   const row=cart.find(p=>String(p.productId||p.id)===id);
-  if(!row||row.bundleType!=='custom-pc'||!Number.isInteger(Number(row.qty))||Number(row.qty)<qty||qty>maxBundleQty(bundleProfile(id)))throw Error('Set Custom PC tidak lengkap dalam troli. Kembali dan semak konfigurasi.');
+  if(!row||row.bundleType!=='custom-pc'||!Number.isInteger(Number(row.qty))||Number(row.qty)<qty||qty>maxBundleQty(bundleProfile(id)))throw Error('Review the Custom PC configuration in your cart.');
   return [{...row,productId:id,qty}];
  }
  // Backend reconstruction: product prices, labels and costs are resolved on the
