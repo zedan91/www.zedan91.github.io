@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AZOBSSPcBuilder1546=api;})(typeof window!=='undefined'?window:globalThis,function(){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./azobss-pc-model-v1537'));else root.AZOBSSPcBuilder1546=factory(root.AZOBSSPcModel);})(typeof window!=='undefined'?window:globalThis,function(model){
  'use strict';
  const categoryMap={'Intel CPUs':'intel-cpu','AMD CPUs':'amd-cpu','Intel Motherboards':'intel-mobo','AMD Motherboards':'amd-mobo','Desktop Memory':'ram','CPU Coolers':'cooler','Cooling':'cooler','Casing':'case','Liquid Cooling':'cooler','Graphics Cards':'gpu','Workstation Graphics':'gpu','Power Supplies':'psu','Cases':'case','SATA SSDs':'ssd','NVMe SSDs':'ssd','Hard Drives':'hdd','Monitor':'monitor','Keyboards':'keyboard','Mice':'mouse','Keyboard & Mouse Combos':'combo','Headsets & Earphones':'headset','Speaker':'speaker','Case Fans':'fans','Routers':'wifi-router','Optical Drives':'optical','Microsoft Software':'software','Security Software':'software','Microphone':'streaming','Wireless Microphones':'streaming','Sound Cards':'streaming'};
  const clean=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
@@ -28,7 +28,7 @@
   if(type){label=label.replace(/\s+[345](?=\s+[—–-])/,'');const gen=(p.specs||[]).join(' ').match(/PCIe\s*([345])\.0/i);if(!clean(label).includes(clean(type)))label+=' · '+type;if(type==='NVMe SSD'&&gen&&!/\bGen\s*[345]\b/i.test(label))label+=' Gen '+gen[1];}
   const variant=String(p.optionLabel||'').trim();
   if(variant&&!/^(?:harga|seunit|default)$/i.test(variant)&&!clean(label).includes(clean(variant)))label+=' · '+variant;
-  return label;
+  return model.intelModelCase(label);
  }
  function categoryFor(p){
   const category=String(p.category||''),name=String(p.name||p.displayName||'');

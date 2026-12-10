@@ -186,10 +186,11 @@ function syncCartSpecPreview(preview){
  toggle.hidden=full.hidden&&full.childElementCount===1&&first.scrollWidth<=preview.clientWidth;
 }
 function cartRow(p,isTech,index){
- const id=esc(isTech?techId(p):itemKey(p)),name=esc(itemName(p)),qty=isTech?quantity(p):1;
+ const pcLabel=value=>window.AZOBSSPcModel?.intelModelCase?.(value)??value;
+ const id=esc(isTech?techId(p):itemKey(p)),name=esc(isTech?pcLabel(itemName(p)):itemName(p)),qty=isTech?quantity(p):1;
  const price=isTech?techPrice(p):amount(p.price),linePrice=isTech&&!price?'Request quote':money(price*qty);
  const link=productLink(p,isTech);
- const specs=isTech&&Array.isArray(p.specs)?p.specs.filter(spec=>typeof spec==='string'&&spec.trim()):[];
+ const specs=isTech&&Array.isArray(p.specs)?p.specs.filter(spec=>typeof spec==='string'&&spec.trim()).map(pcLabel):[];
  const bundle=isTech&&p.bundleType==='custom-pc';
  const open=isTech&&expandedCartSpecs.has(techId(p));
  const specsId='azCartSpecs-'+index;

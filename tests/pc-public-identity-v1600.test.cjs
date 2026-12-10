@@ -1,5 +1,18 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const model=require('../assets/js/azobss-pc-model-v1537');
+test('Intel CPU tiers use a lowercase i while retailer model codes retain their spelling',()=>{
+ for(const [input,expected] of [
+  ['Intel I3 14100','Intel i3 14100'],
+  ['INTEL Core I5 14400F','INTEL Core i5 14400F'],
+  ['CPU: I7-14700KF','CPU: i7-14700KF'],
+  ['Intel Core I9-14900K','Intel Core i9-14900K'],
+  ['ASUS NUC I3 13TH','ASUS NUC i3 13TH'],
+  ['Intel Core I3-N305','Intel Core i3-N305'],
+  ['Acer Predator [PHN16-I31-551G]','Acer Predator [PHN16-I31-551G]'],
+  ['SKU: I5-14400F','SKU: I5-14400F'],
+  ['Intel Core Ultra 7 265K','Intel Core Ultra 7 265K']
+ ])assert.equal(model.intelModelCase(input),expected,input);
+});
 test('unidentified brands and product model codes group under Others',()=>{
  for(const brand of ['221V8LB','24G4','360','OFFICE','LAIN-LAIN','HEADSET','unlisted-brand',''])assert.equal(model.brand({brand,name:'Unidentified device'}),'Others',brand);
  assert.equal(model.brand({brand:'221V8LB',name:'221V8LB monitor'}),'Others');

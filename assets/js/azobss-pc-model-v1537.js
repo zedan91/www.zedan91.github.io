@@ -1,5 +1,13 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AZOBSSPcModel=api;})(typeof window!=='undefined'?window:globalThis,function(){
  'use strict';
+ function intelModelCase(value){
+   const text=String(value??'');
+   if(/^(?:SKU|MPN|part number|manufacturer part number)\s*:/i.test(text))return text;
+   const lowerTier=(_match,prefix,tier)=>prefix+'i'+tier;
+   return text
+    .replace(/(^|[\s(/])I([3579])(?=(?:\s*[-–—]?\s*)(?:N?\d{3,5}[A-Z]{0,3}\b|\d{1,2}(?:ST|ND|RD|TH)\b))/gi,lowerTier)
+    .replace(/(\b(?:Intel(?:\s+Core)?|Core|CPU\s*:|Processor\s*:)\s+)I([3579])\b/gi,lowerTier);
+ }
  const stores={'all-it':'ALL IT','dotatech':'DOTATECH','brightstar':'BRIGHTSTAR','emarque':'EMARQUE','illegear':'ILLEGEAR','nb-plaza':'NB PLAZA','viewnet':'VIEWNET'};
  function storeKey(p={}){const id=String(p.id||p.productId||'').toLowerCase(),raw=String(p.storeId||p.storeName||p.sourceName||'').toLowerCase();if(/^vnp-/.test(id)||/viewnet/.test(raw))return 'viewnet';if(/^(?:allit|all-it|allithypermarket)[-]/.test(id)||/all.?it/.test(raw))return 'all-it';if(/^nb-plaza[-]/.test(id)||/nb.?plaza/.test(raw))return 'nb-plaza';for(const key of ['dotatech','brightstar','emarque','illegear'])if(id.startsWith(key+'-')||raw.includes(key))return key;return raw.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'other';}
  function category(p={}){const original=String(p.category||'Accessories'),name=String(p.name||p.displayName||'').replace(/^\[[^\]]+\]\s*/,''),processor=/^(?:AMD\s+)?(?:Ryzen|Threadripper|Athlon)\b|^Intel\s+(?:Core|Pentium|Celeron|Xeon)\b|^Core\s+i[3579]\b/i.test(name);if(/NAS enclosure|Network Attached Storage|^NAS(?: Servers?)?$/i.test(original)||/\b(?:Synology\s+(?:DiskStation\s+)?(?:DS|RS)\d|QNAP\s+(?:TS|TVS|TBS|TR)-|ASUSTOR\s+(?:AS\d|LockerStor|Drivestor)|TerraMaster\s+F\d)/i.test(name)&&!/memory|ram module|expansion card/i.test(name))return 'NAS & Servers';if(/\b(?:PowerEdge|ProLiant|ThinkSystem|PRIMERGY)\s+\w/i.test(name)&&!/rack rail|memory|spare|license/i.test(name))return 'NAS & Servers';if(/CPU|Processor/i.test(original)&&!processor&&/cooler|cooling|heatsink|water.?block|liquid|thermal|\bAIO\b/i.test(name))return 'Cooling';return original==='Case'?'Casing':original;}
@@ -104,5 +112,5 @@
    }
    return keys;
  }
- return {stores,storeKey,category,storefrontCategory,rank,brand,publicProductId,matchesProduct,productUrl,gallery,useGroup,comparisonKeys};
+ return {intelModelCase,stores,storeKey,category,storefrontCategory,rank,brand,publicProductId,matchesProduct,productUrl,gallery,useGroup,comparisonKeys};
 });

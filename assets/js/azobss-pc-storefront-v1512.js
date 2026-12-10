@@ -80,11 +80,12 @@ function adminSourceMetadata(p){
  const date=new Date(p.priceCheckedAt||p.sourceCheckedAt||'');
  return `<details class="az-store-source" data-pc-admin-source><summary>${esc(p.sourceName||p.storeName||'Sumber asal')}</summary>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Produk asal ↗</a>`:''}${Number.isFinite(date.getTime())?`<div>Harga sumber direkod: ${esc(date.toLocaleString('ms-MY'))}</div>`:''}</details>`;
 }
-function title(p){return String(p.displayName||p.name||'');}
+const intelModelCase=value=>window.AZOBSSPcModel?.intelModelCase?.(value)??String(value??'');
+function title(p){return intelModelCase(p.displayName||p.name);}
 function facts(p){
- if(p.type==='custom-pc')return p.specs||[];
+ if(p.type==='custom-pc')return (p.specs||[]).map(intelModelCase);
  const groups=new Map(),other=[];
- for(const raw of p.specs||[]){const s=String(raw).trim();if(!s||/^Model:|Spesifikasi dan konfigurasi tepat|WE APP|general specifications$/i.test(s))continue;let key='';
+ for(const raw of p.specs||[]){const s=intelModelCase(raw).trim();if(!s||/^Model:|Spesifikasi dan konfigurasi tepat|WE APP|general specifications$/i.test(s))continue;let key='';
   if(/^(?:CPU(?: \/ Processor)?|Processor)\s*:/i.test(s))key='CPU';
   else if(/^(?:RAM|Memory)\s*:/i.test(s))key='RAM';
   else if(/^(?:Storage|Storan)\s*:/i.test(s))key='Storage';
@@ -152,9 +153,9 @@ function details(p,trigger){
   return;
  }
  const verified=facts(p).filter(spec=>!/^(?:option|pilihan|purchase (?:note|option))\s*:/i.test(spec));
- const modelFacts=[['Model',p.name],['Brand',brand(p)],['Category',p.category],['Variant',p.optionLabel],...(actions.isAdmin?.()===true?[['Supplier',storeName(p)]]:[])].filter(([,v])=>v);
+ const modelFacts=[['Model',intelModelCase(p.name)],['Brand',brand(p)],['Category',p.category],['Variant',intelModelCase(p.optionLabel)],...(actions.isAdmin?.()===true?[['Supplier',storeName(p)]]:[])].filter(([,v])=>v);
  const specRows=verified.map(spec=>'<li>'+esc(spec)+'</li>').join('');
- const description=String(p.description||'').trim();
+ const description=intelModelCase(p.description).trim();
 
  const root=actions.modal(title(p),`<div class="az-store-detail"><img ${custom?'class="az-store-custom-preview" ':''}src="${esc(p.image)}" alt="${esc(p.imageAlt||title(p))}"><div><span class="az-store-category">${esc(p.category)}</span><h3>${esc(title(p))}</h3><div class="az-store-price">${productPrice(p)}</div>${adminSourceMetadata(p)}${description?'<p>'+esc(description)+'</p>':''}<h4>Specifications</h4><dl class="az-store-facts">${modelFacts.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')}</dl>${manufacturerLink(p)}${specRows?'<ul>'+specRows+'</ul>':'<p>Detailed specifications are awaiting confirmation for this model.</p>'}<div class="az-store-actions"><button type="button" data-detail-add>＋ Add to Cart</button><button type="button" class="primary" data-detail-buy>Buy Now</button></div></div></div>`);
  const buttons=root.querySelector('.az-store-actions');

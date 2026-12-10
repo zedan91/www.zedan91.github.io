@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
 <script src="/PC-Build/pc-media-v1537.js?v=1680"></script>
-<script src="/assets/js/azobss-pc-model-v1537.js?v=1600"></script>
+<script src="/assets/js/azobss-pc-model-v1537.js?v=1719"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-visibility-v1537.css?v=1576">
 <script src="/assets/js/azobss-pc-visibility-v1537.js?v=1717"></script>
 <script src="/assets/js/azobss-long-session-stability.js?v=1496"></script>
@@ -166,7 +166,7 @@ a{color:inherit}.wrap{width:min(1220px,calc(100% - 28px));margin:auto}
 <link rel="stylesheet" href="/assets/css/azobss-pc-hub-v1526.css?v=1709">
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1714"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1719"></script>
 <style>
 
 .az-pc-shop-tabs:has(.az-pc-pricelist-link){align-items:center;column-gap:10px}
@@ -364,7 +364,7 @@ function publicRetailerText(value,b,fallback=''){
   out=out.replace(/^\s*[-–—:|•/]+\s*|\s*[-–—:|•/]+\s*$/g,'').replace(/\s{2,}/g,' ').trim();
   return out||fallback;
 }
-function publicBuildName(b,admin){return isRetailerBuild(b)?publicRetailerText(b?.name,b,'PC Build'):String(b?.name||'PC Build')}
+function publicBuildName(b,admin){const name=isRetailerBuild(b)?publicRetailerText(b?.name,b,'PC Build'):String(b?.name||'PC Build');return window.AZOBSSPcModel?.intelModelCase?.(name)??name}
 function publicBuildTagline(b,admin){const value=String(b?.tagline||'');return (isRetailerBuild(b)&&!admin)||/^Harga jual AZOBSS\s*[•·]/i.test(value)?'':value}
 function publicBuildBadge(b,admin){return isRetailerBuild(b)&&!admin?'PC BUILD':String(b?.badge||'PC BUILD')}
 function publicBuildImageNote(b,admin){return isRetailerBuild(b)&&b?.mediaVerified===true?'Gambar produk sebenar':String(b?.imageNote||'')}
@@ -552,17 +552,17 @@ try{let lastAdmin=isAdminViewer();syncRetailerStoreAccess();new MutationObserver
 <script defer src="/assets/js/azobss-source-prices-v1520.js?v=1564"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-share.css?v=1599">
 <script src="/assets/js/azobss-pc-share.js?v=1599"></script>
-<script defer src="/assets/js/azobss-pc-storefront-v1512.js?v=1718"></script>
+<script defer src="/assets/js/azobss-pc-storefront-v1512.js?v=1719"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-documents-v1541.css?v=1562">
 <script defer src="/assets/js/azobss-business-checkout.js?v=1701-992b81db4cd5"></script>
 <script defer src="/assets/js/azobss-pc-documents-v1541.js?v=1655"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-tech-delivery.js?v=1688-f5acfcaa0282"></script>
-<script defer src="/assets/js/azobss-pc-builder-v1546.js?v=1716"></script>
+<script defer src="/assets/js/azobss-pc-builder-v1546.js?v=1719"></script>
 <script defer src="/assets/js/azobss-pc-compatibility.js?v=1602"></script>
-<script defer src="/assets/js/azobss-custom-pc-v1707.js?v=1718"></script>
+<script defer src="/assets/js/azobss-custom-pc-v1707.js?v=1719"></script>
 <script defer src="/assets/js/azobss-custom-pc-details-v1718.js?v=1718"></script>
-<script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1718"></script>
+<script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1719"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
 <a class="az-tech-whatsapp-fab" href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer" aria-label="Hubungi AZOBSS di WhatsApp"><img src="/assets/images/whatsapp-bootstrap.svg" alt="" width="26" height="26"></a>

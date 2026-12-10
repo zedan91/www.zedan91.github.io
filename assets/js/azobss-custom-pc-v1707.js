@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AZOBSSCustomPC1707=api;})(typeof window!=='undefined'?window:globalThis,function(){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./azobss-pc-model-v1537'));else root.AZOBSSCustomPC1707=factory(root.AZOBSSPcModel);})(typeof window!=='undefined'?window:globalThis,function(model){
  'use strict';
  // Explicit compatible starting configurations. Only stable, priced AZOBSS catalogue IDs are used.
  // Prices are always resolved against the active catalogue; never hardcoded in profiles.
@@ -74,10 +74,10 @@
  function displayTitle(profile,components){
   const cpu=components.find(p=>p.cat.endsWith('-cpu'))?.name;
   const gpu=components.find(p=>p.cat==='gpu')?.name;
-  return 'AZOBSS Custom PC'+(profile?.title?' · '+profile.title:'')+(cpu?' · '+cpu:'')+(gpu?' / '+gpu:'');
+  return model.intelModelCase('AZOBSS Custom PC'+(profile?.title?' · '+profile.title:'')+(cpu?' · '+cpu:'')+(gpu?' / '+gpu:''));
  }
  function componentSpecs(components){
-  return components.map(p=>({label:componentLabels[p.cat]||p.cat,value:p.name+(p.qty>1?' × '+p.qty:'')}))
+  return components.map(p=>({label:componentLabels[p.cat]||p.cat,value:model.intelModelCase(p.name)+(p.qty>1?' × '+p.qty:'')}))
    .sort((a,b)=>componentOrder.indexOf(a.label)-componentOrder.indexOf(b.label));
  }
  function presentation(profile){
