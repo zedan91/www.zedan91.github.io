@@ -223,8 +223,33 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 <a href="/PC-Build/Build-Sendiri/" data-pc-hub-build aria-current="page">Build PC</a>
 </nav>
 <section class="hero"><div class="crumb"><a href="/PC-Build/">PC Build</a><span>›</span><strong>Build PC</strong></div><h1>Build <span>PC</span></h1><p>Select PC components at AZOBSS reference selling prices. Stock and final quote are confirmed before payment.</p><div class="info-row"><span class="pill">29 kategori hardware & aksesori</span><span class="pill compat-lock-pill">🔒 Compatibility Lock aktif</span><span class="pill live" id="catalogStatus">Catalog: memuat…</span><span class="pill" id="updatedStatus">Rujukan: —</span><button type="button" id="builderRetry" hidden>Cuba muat semula</button></div></section>
-<link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1714">
-<section id="azCustomPc" hidden aria-label="Custom PC cadangan AZOBSS"><div class="az-custom-title"><div><h2>Custom PC — Pilih mengikut kegunaan</h2><p>Custom PC AZOBSS menggabungkan pemproses, grafik, penyejukan dan bekalan kuasa yang dipadankan untuk kerja harian, gaming atau tugasan profesional. Pilih konfigurasi mengikut kegunaan anda, dengan bantuan AZOBSS untuk pemilihan komponen dan penghantaran.</p></div><span id="azCustomDate" class="az-custom-meta">Memuatkan harga…</span></div><div class="az-custom-filters" id="azCustomFilters" aria-label="Jenis penggunaan"><button type="button" data-use="all" aria-pressed="true">Semua</button><button type="button" data-use="office" aria-pressed="false">Office Use</button><button type="button" data-use="gaming" aria-pressed="false">Gaming Use</button><button type="button" data-use="creator" aria-pressed="false">Creator / 3D</button><button type="button" data-use="workstation" aria-pressed="false">Workstation / AI</button></div><button type="button" id="azCustomRetry" hidden>Cuba muat semula</button><div id="azCustomGrid" class="az-custom-grid" aria-live="polite"><p class="az-custom-empty">Memuatkan konfigurasi Custom PC…</p></div></section>
+<link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1715">
+<section id="azCustomPc" hidden aria-label="Custom PC cadangan AZOBSS"><div class="az-custom-title"><div><h2>Custom PC — Pilih mengikut kegunaan</h2><p>Custom PC AZOBSS menggabungkan pemproses, grafik, penyejukan dan bekalan kuasa yang dipadankan untuk kerja harian, gaming atau tugasan profesional. Pilih konfigurasi mengikut kegunaan anda, dengan bantuan AZOBSS untuk pemilihan komponen dan penghantaran.</p></div><span id="azCustomDate" class="az-custom-meta">Memuatkan harga…</span></div><form id="azCustomFilters" class="az-custom-filters" aria-label="Tapisan Custom PC">
+  <fieldset class="az-custom-filter-group">
+    <legend>CPU</legend>
+    <label><input type="radio" name="cpu" value="all" checked><span>Semua</span></label>
+    <label><input type="radio" name="cpu" value="amd"><span>AMD</span></label>
+    <label><input type="radio" name="cpu" value="intel"><span>Intel</span></label>
+  </fieldset>
+  <fieldset class="az-custom-filter-group">
+    <legend>GPU</legend>
+    <label><input type="radio" name="gpu" value="all" checked><span>Semua</span></label>
+    <label><input type="radio" name="gpu" value="amd"><span>AMD</span></label>
+    <label><input type="radio" name="gpu" value="nvidia"><span>NVIDIA</span></label>
+    <label><input type="radio" name="gpu" value="integrated"><span>Terbina dalam</span></label>
+  </fieldset>
+  <div class="az-custom-filter-selects">
+    <label>Kegunaan<select name="use">
+      <option value="all">Semua</option><option value="office">Office</option><option value="gaming">Gaming</option>
+      <option value="creator">Creator / 3D</option><option value="workstation">Workstation / AI</option>
+    </select></label>
+    <label>Susun<select name="sort">
+      <option value="price-asc">Harga terendah</option><option value="price-desc">Harga tertinggi</option>
+      <option value="name">Nama A–Z</option>
+    </select></label>
+  </div>
+  <div class="az-custom-filter-summary"><output id="azCustomCount" aria-live="polite"></output><button type="reset" id="azCustomReset" hidden>Reset tapisan</button></div>
+</form><button type="button" id="azCustomRetry" hidden>Cuba muat semula</button><div id="azCustomGrid" class="az-custom-grid"><p class="az-custom-empty">Memuatkan konfigurasi Custom PC…</p></div></section>
 <details class="pc-retailers" id="pc-retailer-panel" hidden>
   <summary><span>Carian kedai PC<small>Rujukan pembekal untuk admin</small></span><span class="pc-retailer-count" data-retailer-count>0 kedai</span></summary>
   <div class="pc-retailer-body">
@@ -319,7 +344,7 @@ function mergeLive(fallback,live){const by=new Map((live?.categories||[]).map(c=
 function normTokens(text){return String(text||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(x=>x.length>=2&&!['amd','intel','nvidia','geforce','radeon','graphics','motherboard','storage','power','supply','casing','case','gb','mhz','nvme','ssd'].includes(x))}
 function bestOption(catId,text){const c=cat(catId),want=normTokens(text);if(!c||!want.length)return null;let best=null,score=0;for(const p of c.options||[]){const have=new Set(normTokens(p.label));let sc=want.reduce((n,t)=>n+(have.has(t)?1:0),0);if(String(p.label).toLowerCase().includes(String(text).toLowerCase()))sc+=4;if(sc>score){score=sc;best=p}}return score>=1?best:null}
 async function applyPresetIfRequested(){const preset=new URLSearchParams(location.search).get('preset');if(!preset)return;try{const d=await fetch('../pc-build-data.json',{cache:'no-store'}).then(r=>r.json());const b=(d.builds||[]).find(x=>x.id===preset);if(!b)return;const map={CPU:'',GPU:'gpu',Motherboard:'',RAM:'ram',Storage:'ssd',PSU:'psu',Casing:'case',Case:'case',Cooler:'cooler'};for(const [k,v] of b.parts||[]){let cid=map[k]||'';if(k==='CPU')cid=/intel/i.test(v)?'intel-cpu':'amd-cpu';if(k==='Motherboard')cid=/\b(H610|B660|B760|Z690|Z790|H810|B860|Z890|INTEL)\b/i.test(v)?'intel-mobo':'amd-mobo';if(!cid)continue;const p=bestOption(cid,v);if(p){STATE.lines[cid]=[{productId:p.id,qty:1}]}}}catch(_e){}}
-let azCustomUse='all',azCustomLatest='',azCustomStatus='',azCustomAdminRows=null,azCustomAdminVerified=false,azCustomAdminGeneration=0;
+let azCustomLatest='',azCustomStatus='',azCustomAdminRows=null,azCustomAdminVerified=false,azCustomAdminGeneration=0;
 function syncPcMode(){
  const custom=new URLSearchParams(location.search).get('mode')==='custom';
  document.documentElement.dataset.pcMode=custom?'custom':'build';
@@ -352,23 +377,46 @@ function customProfitMarkup(profile){
 window.addEventListener?.('azobss:auth-state-ready',()=>refreshCustomAdmin());
 window.addEventListener?.('popstate',()=>{syncPcMode();renderCustomProfiles();refreshCustomAdmin();});
 if(typeof location!=='undefined'&&document.documentElement)syncPcMode();
-function customPresentationMarkup(profile){
+function customPresentationMarkup(profile,eager){
  const view=window.AZOBSSCustomPC1707.presentation(profile);
  const photo=view.photo;
+ const photoLoading=eager?'loading="eager" decoding="async"':'loading="lazy" decoding="async"';
  const caption=photo?.kind==='model'?'Gambar casing':'Gambar rujukan siri casing';
- return `<div class="az-custom-level"><span>${esc(view.use)}</span><span class="az-custom-tier">${esc(view.level)}</span></div><div class="az-custom-visual"><figure class="az-custom-figure">${photo?`<img src="${esc(photo.image)}" alt="${esc(view.caseName)} — gambar rujukan casing" loading="lazy" decoding="async" width="640" height="640">`:''}<div class="az-custom-photo-empty" ${photo?'hidden':''}>Gambar casing belum tersedia</div><figcaption>${photo?esc(caption)+' · '+esc(view.caseName):esc(view.caseName)}</figcaption></figure></div>`;
+ return `<div class="az-custom-level"><span>${esc(view.use)}</span><span class="az-custom-tier">${esc(view.level)}</span></div><div class="az-custom-visual"><figure class="az-custom-figure">${photo?`<img src="${esc(photo.image)}" alt="${esc(view.caseName)} — gambar rujukan casing" ${photoLoading} width="640" height="640">`:''}<div class="az-custom-photo-empty" ${photo?'hidden':''}>Gambar casing belum tersedia</div><figcaption>${photo?esc(caption)+' · '+esc(view.caseName):esc(view.caseName)}</figcaption></figure></div>`;
 }
 function customSpecsMarkup(profile){
  const view=window.AZOBSSCustomPC1707.presentation(profile);
  return `<dl class="az-custom-specs">${view.specs.map(spec=>`<div><dt>${esc(spec.label)}</dt><dd>${esc(spec.value)}</dd></div>`).join('')}</dl>`;
 }
+const customFilters=$('#azCustomFilters');
+customFilters?.addEventListener?.('change',renderCustomProfiles);
+customFilters?.addEventListener?.('reset',()=>requestAnimationFrame(renderCustomProfiles));
+
+function customFilterProfiles(profiles){
+ const {cpu,gpu,use,sort}=Object.fromEntries(new FormData(customFilters));
+ const filtered=profiles.filter(profile=>{
+  const cpuType=profile.parts.find(([category])=>category==='amd-cpu'||category==='intel-cpu')?.[0]?.split('-')[0];
+  const graphics=profile.entries.find(entry=>entry.cat==='gpu')?.p;
+  const gpuName=graphics?graphics.brand+' '+graphics.label:'';
+  const gpuType=/\b(?:nvidia|geforce|quadro|rtx|gtx)/i.test(gpuName)?'nvidia'
+   :/\b(?:amd|radeon|rx\s*\d)/i.test(gpuName)?'amd'
+   :profile.parts.some(([category])=>category==='gpu')?'unknown':'integrated';
+  return (cpu==='all'||cpu===cpuType)&&(gpu==='all'||gpu===gpuType)&&(use==='all'||use===profile.use);
+ });
+ if(sort==='name')filtered.sort((a,b)=>a.title.localeCompare(b.title,'ms'));
+ if(sort==='price-desc')filtered.sort((a,b)=>(b.total??-Infinity)-(a.total??-Infinity)||a.title.localeCompare(b.title,'ms'));
+ $('#azCustomReset').hidden=cpu==='all'&&gpu==='all'&&use==='all'&&sort==='price-asc';
+ $('#azCustomCount').textContent=filtered.length+' konfigurasi';
+ return filtered;
+}
+
 function renderCustomProfiles(){
  const box=$('#azCustomPc');if(!box||!window.location||new URLSearchParams(location.search).get('mode')!=='custom')return;
  box.hidden=false;
  const grid=$('#azCustomGrid');if(!azCustomLatest||!window.AZOBSSCustomPC1707){grid.innerHTML='<p class="az-custom-empty">Menunggu katalog harga dan polisi paparan produk.</p>';return;}
  $('#azCustomDate').textContent='Tarikh sumber: '+azCustomLatest+(azCustomStatus==='partial'?' · Padanan terhad':'');
- const items=window.AZOBSSCustomPC1707.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility).filter(x=>azCustomUse==='all'||x.use===azCustomUse);
- grid.innerHTML=items.map(x=>`<article class="az-custom-card">${customPresentationMarkup(x)}<h3>${esc(x.title)}</h3><p>${esc(x.desc)}</p>${customSpecsMarkup(x)}<details class="az-custom-more"><summary>Spesifikasi lengkap</summary><ul class="az-custom-parts">${window.AZOBSSCustomPC1707.presentation(x).details.map(e=>`<li><b>${esc(e.label)}:</b> ${esc(e.value)}</li>`).join('')}</ul></details><div class="az-custom-total">${x.ready?fmt(x.total):'Perlu semakan'}</div>${x.ready?'':'<small class="az-custom-meta">Komponen atau harga perlu disahkan.</small>'}${customProfitMarkup(x)}<div class="az-custom-actions"><button type="button" data-custom-cart="${esc(x.id)}" ${x.ready?'':'disabled'}>Add to Cart</button><button type="button" data-custom-buy="${esc(x.id)}" ${x.ready?'':'disabled'}>Buy Now</button><button type="button" data-custom-profile="${esc(x.id)}" ${x.ready?'':'disabled'}>Customize PC</button></div><div class="az-custom-cart-status" role="status" aria-live="polite"></div></article>`).join('')||'<p class="az-custom-empty">Tiada konfigurasi untuk kategori ini.</p>';
+ const items=customFilterProfiles(window.AZOBSSCustomPC1707.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility));
+ grid.innerHTML=items.map((x,index)=>`<article class="az-custom-card">${customPresentationMarkup(x,index<4)}<h3>${esc(x.title)}</h3><div class="az-custom-total" data-custom-total="${x.ready?x.total:''}">${x.ready?fmt(x.total):'Perlu semakan'}</div>${customSpecsMarkup(x)}<details class="az-custom-more"><summary>Spesifikasi lengkap</summary><ul class="az-custom-parts">${window.AZOBSSCustomPC1707.presentation(x).details.map(e=>`<li><b>${esc(e.label)}:</b> ${esc(e.value)}</li>`).join('')}</ul></details>${x.ready?'':'<small class="az-custom-meta">Komponen atau harga perlu disahkan.</small>'}${customProfitMarkup(x)}<div class="az-custom-actions"><button type="button" data-custom-cart="${esc(x.id)}" ${x.ready?'':'disabled'}>Add to Cart</button><button type="button" data-custom-buy="${esc(x.id)}" ${x.ready?'':'disabled'}>Buy Now</button><button type="button" data-custom-profile="${esc(x.id)}" ${x.ready?'':'disabled'}>Customize PC</button></div><div class="az-custom-cart-status" role="status" aria-live="polite"></div></article>`).join('')||'<p class="az-custom-empty">Tiada konfigurasi sepadan dengan tapisan ini.</p>';
  grid.querySelectorAll('.az-custom-figure img').forEach(img=>{
   const fallback=()=>{img.hidden=true;img.closest('figure').querySelector('.az-custom-photo-empty').hidden=false;};
   img.addEventListener('error',fallback,{once:true});
@@ -393,7 +441,6 @@ function renderCustomProfiles(){
   }catch(error){status.textContent=error.message||'Troli tidak dapat dikemas kini.';buttons.forEach(b=>b.disabled=false);}
  }));
  grid.querySelectorAll('[data-custom-profile]').forEach(btn=>btn.addEventListener('click',()=>{const x=items.find(v=>v.id===btn.dataset.customProfile);if(!x?.ready)return;STATE.lines={};for(const e of x.entries)(STATE.lines[e.cat]??=[]).push({productId:e.p.id,qty:e.qty});ensureState();sanitizeLoadedState();const u=new URL(location.href);u.searchParams.delete('mode');history.pushState(null,'',u);syncPcMode();++azCustomAdminGeneration;azCustomAdminRows=null;azCustomAdminVerified=false;$('#azCustomGrid').replaceChildren();render();$('.builder-top')?.scrollIntoView({behavior:'smooth',block:'start'});}));
- $('#azCustomFilters').querySelectorAll('[data-use]').forEach(btn=>{btn.onclick=()=>{azCustomUse=btn.dataset.use;$('#azCustomFilters').querySelectorAll('[data-use]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));renderCustomProfiles();};});
 }
 let builderLoading=null,shareRestored=false,presetApplied=false;
 function load(){if(builderLoading)return builderLoading;$('#builderRetry').hidden=true;$('#azCustomRetry').hidden=true;builderLoading=loadBuilderCatalog().finally(()=>{builderLoading=null;});return builderLoading;}
