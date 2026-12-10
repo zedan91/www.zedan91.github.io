@@ -1,0 +1,5 @@
+AZOBSS JUPEM Downloader v3
+Merged modules: BM/SBM Downloader + PA Single/Range Downloader + Lot Kadaster Berdigit Downloader
+Build date: 2026-07-11
+Architecture: Windows x64 portable
+New: adjustable persistent main save folder; BM/SBM, PA and LOT separated by state; PA PDF/TIF folders and per-state log.csv
