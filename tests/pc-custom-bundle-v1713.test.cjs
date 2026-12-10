@@ -1,0 +1,78 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const custom=require('../assets/js/azobss-custom-pc-v1707');
+const {loadViewnetProducts}=require('../lib/azobss-viewnet-catalog-v1526');
+const {customerDocument}=require('../lib/azobss-pc-documents-v1541');
+const catalog=loadViewnetProducts({rootDir:path.resolve(__dirname,'..'),env:{}});
+const resolvePart=part=>{
+ const p=catalog.find(x=>x.id===part.productId);
+ if(!p||p.sourceStatus!=='verified'||p.snapshotCheckedAt.slice(0,10)!==p.sourceLatestDate)return null;
+ return {name:p.name,category:p.category,unitPrice:p.snapshotSellingPrice,unitCost:100,priceCheckedAt:p.snapshotCheckedAt};
+};
+test('backend reconstructs all seven packages using actual canonical catalogue, ignoring forged price or BOM',()=>{
+ for(const p of custom.profiles){
+  const item=custom.resolveBundle({productId:custom.bundleId(p.id),qty:2,unitPrice:1,bundleComponents:[]},resolvePart);
+  assert.ok(item,p.id);assert.equal(item.qty,2);assert.equal(item.bundleComponents.length,p.parts.length);
+  assert.equal(item.unitPrice,item.bundleComponents.reduce((s,c)=>s+c.unitPrice*c.qty,0));
+  assert.equal(item.unitCost,p.parts.reduce((s,c)=>s+(c[3]||1)*100,0));
+  assert.ok(item.bundleComponents.every(c=>!Object.hasOwn(c,'unitCost')));
+  assert.equal(item.itemType,'pc-build');
+ }
+});
+test('unknown ID, unavailable component, invalid quantity and stale component all fail closed',()=>{
+ const p=custom.profiles[0],id=custom.bundleId(p.id);
+ assert.equal(custom.resolveBundle({productId:id,qty:1},()=>null),null);
+ for(const qty of [0,1.5,21,'bad',-1])assert.equal(custom.resolveBundle({productId:id,qty},resolvePart),null);
+ assert.equal(custom.resolveBundle({productId:'CUSTOM-PC-forged',qty:1},resolvePart),null);
+ assert.equal(custom.resolveBundle({productId:id,qty:1},part=>part.productId===custom.bundleParts(p)[0].productId?null:resolvePart(part)),null);
+});
+test('component limit includes overlapping packages and standalone products',()=>{
+ const p=custom.profiles[0],item=custom.resolveBundle({productId:custom.bundleId(p.id),qty:custom.maxBundleQty(p)},resolvePart);
+ assert.ok(custom.withinComponentLimits([item]));
+ const ram=item.bundleComponents.find(c=>c.qty>1);
+ assert.equal(custom.withinComponentLimits([item,{productId:ram.productId,qty:1}]),false);
+});
+test('unknown costs do not produce a partial profit',()=>{
+ const p=custom.profiles[0],item=custom.resolveBundle({productId:custom.bundleId(p.id),qty:1},part=>({...resolvePart(part),unitCost:0}));
+ assert.equal(item.unitCost,0);assert.equal(item.unitCostVerified,false);
+});
+test('invoice and receipt price a package once, with the component list under its name',()=>{
+ const item=custom.resolveBundle({productId:custom.bundleId(custom.profiles[0].id),qty:2},resolvePart);
+ const total=item.unitPrice*item.qty;
+ const row={orderId:'AZO-2026-000001',invoiceNo:'AZI-2026-000001',receiptNo:'AZR-2026-000001',priceConfirmed:true,directCheckout:true,paymentStatus:'paid',confirmedTotal:total,confirmedItemTotal:total,items:[{...item,confirmedUnitPrice:item.unitPrice}],createdAtMs:Date.now()};
+ for(const kind of ['invoice','receipt']){
+  const doc=customerDocument(row,kind);
+  assert.equal(doc.items.length,1);assert.equal(doc.pdf.items.length,1);
+  assert.equal(doc.pdf.items[0].amount,total);assert.match(doc.pdf.items[0].name,/Custom PC/);
+  assert.ok(doc.pdf.items[0].name.includes(item.specs[0]));assert.ok(!JSON.stringify(doc).includes('unitCost'));
+ }
+});
+
+test('actual order endpoint saves one package, recalculates prices and rejects missing parts',async()=>{
+ const os=require('node:os'),{createPcShopRuntime}=require('../lib/azobss-pc-shop-runtime');
+ const source=fs.readFileSync(require.resolve('./pc-request-flow-v1530.test.cjs'),'utf8');
+ const code=source.slice(source.indexOf('function fixture(){'),source.indexOf("\ntest('"));
+ const fixture=Function('fs','path','os','assert','createPcShopRuntime','return ('+code+')')(fs,path,os,assert,createPcShopRuntime);
+ const preset=custom.profiles[0],id=custom.bundleId(preset.id);
+ const parts=custom.bundleParts(preset);
+ const products=catalog.filter(p=>parts.some(c=>c.productId===p.id));
+ const expected=custom.resolveBundle({productId:id,qty:2},resolvePart);
+ const f=fixture(undefined,undefined,products);
+ try{
+  const r=await f.createCurrent({items:[{productId:id,qty:2,unitPrice:1,bundleComponents:[]}]});
+  assert.equal(r.status,201,JSON.stringify(r.body));
+  assert.equal(r.body.order.items.length,1);
+  assert.equal(r.body.order.items[0].qty,2);
+  assert.equal(r.body.order.referenceSubtotal,expected.unitPrice*2);
+  assert.equal(r.body.order.items[0].bundleComponents.length,parts.length);
+  assert.ok(!JSON.stringify(r.body).includes('unitCost'));
+  const stored=f.row(r.body.order.orderId);assert.equal(stored.items.length,1);
+  const q=await f.call('POST','/api/pc-shop/orders',{action:'price-checkout',items:[{productId:id,qty:1}]});
+  assert.equal(q.status,200,JSON.stringify(q.body));assert.equal(q.body.items.length,1);assert.equal(q.body.subtotal,expected.unitPrice);
+ }finally{f.close();}
+ const missing=fixture(undefined,undefined,products.slice(1));
+ try{
+  const r=await missing.call('POST','/api/pc-shop/orders',{action:'price-checkout',items:[{productId:id,qty:1}]});
+  assert.equal(r.status,409);assert.equal(r.body.unavailableItems[0].productId,id);
+ }finally{missing.close();}
+});

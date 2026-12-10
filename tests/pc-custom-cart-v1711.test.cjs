@@ -6,36 +6,40 @@ const html=fs.readFileSync(path.join(__dirname,'../PC-Build/Build-Sendiri/index.
 const templates=JSON.parse(html.match(/const BUILDER_TEMPLATES=(\[.*?\]);/)[1]);
 const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latestSourceDate,compat);
 const ready=profiles.filter(p=>p.ready);
-test('each available Custom PC adds every real catalogue variant at the selected quantity and price',()=>{
- assert.ok(ready.length>0);
- for(const profile of ready){
-  const {items,selection}=custom.prepareCart(profile,[]);
-  assert.equal(items.length,profile.entries.length);
-  assert.equal(items.reduce((sum,p)=>sum+p.qty*p.unitPrice,0),profile.total);
+
+test('each available preset is a single cart line with the exact component BOM and total',()=>{
+ assert.equal(ready.length,7);
+ for(const p of ready){
+  const {items,selection}=custom.prepareCart(p,[]);
+  assert.equal(items.length,1);const row=items[0];
+  assert.equal(row.qty,1);assert.equal(row.unitPrice,p.total);assert.equal(row.bundleType,'custom-pc');
+  assert.equal(row.bundleComponents.length,p.entries.length);
+  assert.deepEqual(row.bundleComponents.map(c=>[c.productId,c.qty]),p.entries.map(e=>[e.p.id,e.qty]));
   assert.deepEqual(custom.selectCheckoutItems(items,selection),items);
-  assert.ok(items.every(p=>p.requiresConfirmation&&p.itemType==='hardware'&&!Object.hasOwn(p,'sourcePrice')));
+  assert.ok(!JSON.stringify(row).includes('sourcePrice'));
  }
 });
-test('existing cart is preserved; Buy Now selects only this build and quantities, even for overlapping models',()=>{
+test('standalone items remain separate; same preset merges by set; Buy Now selects only one set',()=>{
  const p=ready[0],id=p.entries[0].p.id;
  const original=[{productId:'unrelated',qty:3},{productId:id,qty:4,techPayments:{pending:1}}];
  const copy=JSON.stringify(original);
- const {items,selection}=custom.prepareCart(p,original);
+ const first=custom.prepareCart(p,original);
+ const second=custom.prepareCart(p,first.items);
  assert.equal(JSON.stringify(original),copy);
- assert.equal(items.find(x=>x.productId===id).qty,4+p.entries[0].qty);
- assert.deepEqual(items.find(x=>x.productId===id).techPayments,{pending:1});
- const chosen=custom.selectCheckoutItems(items,selection);
- assert.ok(!chosen.some(x=>x.productId==='unrelated'));
- assert.equal(chosen.find(x=>x.productId===id).qty,p.entries[0].qty);
+ assert.deepEqual(second.items.slice(0,2),original);
+ assert.equal(second.items.length,3);
+ assert.equal(second.items[2].qty,2);
+ assert.equal(custom.selectCheckoutItems(second.items,second.selection)[0].qty,1);
+ assert.equal(custom.selectCheckoutItems(second.items,second.selection).length,1);
 });
-test('invalid, missing or incomplete selection fails closed, never checks out entire cart',()=>{
- const p=ready[0],{items,selection}=custom.prepareCart(p,[]);
+test('invalid, missing or incomplete selection fails closed',()=>{
+ const {items,selection}=custom.prepareCart(ready[0],[]);
  for(const invalid of [[],{},null,[[selection[0][0],0]],[[selection[0][0],21]],[[selection[0][0],1.1]],[selection[0],selection[0]],[['unrelated',1]]])assert.throws(()=>custom.selectCheckoutItems(items,invalid));
- assert.throws(()=>custom.selectCheckoutItems(items.slice(1),selection));
- assert.throws(()=>custom.selectCheckoutItems(items.map((x,i)=>i===0?{...x,qty:0}:x),selection));
+ assert.throws(()=>custom.selectCheckoutItems([],selection));
+ assert.throws(()=>custom.selectCheckoutItems([{...items[0],qty:0}],selection));
 });
-test('limits reject entire addition and do not mutate cart or silently truncate quantities',()=>{
- const p=ready[0],existing=[{productId:p.entries[0].p.id,qty:20}],copy=JSON.stringify(existing);
+test('limits reject entire addition without changing existing items',()=>{
+ const p=ready[0],existing=[{productId:custom.bundleId(p.id),qty:custom.maxBundleQty(p)}],copy=JSON.stringify(existing);
  assert.throws(()=>custom.prepareCart(p,existing));assert.equal(JSON.stringify(existing),copy);
  assert.throws(()=>custom.prepareCart(p,Array.from({length:24},(_,i)=>({productId:'existing-'+i,qty:1}))));
  assert.throws(()=>custom.prepareCart({...p,ready:false},[]));

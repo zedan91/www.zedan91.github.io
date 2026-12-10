@@ -1,0 +1,40 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const custom=require('../assets/js/azobss-custom-pc-v1707'),builder=require('../assets/js/azobss-pc-builder-v1546'),compat=require('../assets/js/azobss-pc-compatibility');
+const pub=require('../PC-Build/viewnet-storefront-v1526.json');
+const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'PC-Build/Build-Sendiri/index.html'),'utf8');
+const templates=JSON.parse(html.match(/const BUILDER_TEMPLATES=(\[.*?\]);/)[1]);
+const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latestSourceDate,compat);
+test('seven presets expose casing photos with correct catalogue IDs and explicit photo kind',()=>{
+ assert.equal(profiles.length,7);
+ const products=new Map(pub.products.map(p=>[p.id,p]));
+ for(const p of profiles){
+  assert.ok(p.ready,p.title);
+  const casing=p.entries.find(e=>e.cat==='case'),v=custom.presentation(p),source=products.get(casing.p.id);
+  assert.ok(v.photo,p.title);assert.equal(v.photo.image,source.image);
+  assert.equal(v.photo.kind,source.imageKind);
+  assert.ok(fs.existsSync(path.join(root,v.photo.image.slice(1))));
+  assert.ok(v.use&&v.level);
+  assert.equal(v.specs.length,4);
+  assert.ok(v.specs.find(x=>x.label==='CPU').value.includes(p.entries.find(x=>/cpu$/.test(x.cat)).p.label));
+  assert.equal(v.specs.find(x=>x.label==='RAM').value,p.entries.filter(x=>x.cat==='ram').map(x=>x.p.label+(x.qty>1?' × '+x.qty:'')).join(' + '));
+ }
+});
+test('unknown or missing casing does not substitute a generic or arbitrary image',()=>{
+ const p=profiles[0];assert.equal(custom.presentation({...p,entries:p.entries.filter(e=>e.cat!=='case')}).photo,null);
+ assert.equal(custom.presentation({...p,entries:[{cat:'case',p:{id:'fake',label:'Unknown',image:'https://example.com/fake.jpg'},qty:1}]}).photo,null);
+});
+test('case image does not alter cart prices or expose private costs',()=>{
+ for(const p of profiles){
+  const before=JSON.stringify(custom.prepareCart(p,[]));const v=custom.presentation(p);
+  assert.equal(JSON.stringify(custom.prepareCart(p,[])),before);
+  assert.ok(!JSON.stringify(v).includes('sourcePrice'));
+ }
+});
+test('UI includes lazy images, honest captions, useful failure state and original actions',()=>{
+ assert.match(html,/Gambar rujukan siri casing/);assert.match(html,/Gambar casing/);
+ assert.match(html,/loading="lazy" decoding="async"/);assert.match(html,/addEventListener\('error',fallback/);
+ assert.match(html,/customSpecsMarkup\(x\)/);assert.match(html,/customProfitMarkup\(x\)/);
+ assert.match(html,/data-custom-cart.*Add to Cart.*data-custom-buy.*Buy Now.*data-custom-profile.*Customize PC/);
+ const css=fs.readFileSync(path.join(root,'assets/css/azobss-custom-pc-v1707.css'),'utf8');assert.match(css,/object-fit:\s*contain/);
+});

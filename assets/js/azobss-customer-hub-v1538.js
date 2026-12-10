@@ -123,6 +123,7 @@ function productLink(p,isTech){
  const id=isTech?techId(p):String(p.productId||p.id||p.sku||'');
  if(!id)return '';
  if(isTech&&id.startsWith('ITPART-'))return '/Tempah-Servis-IT/?part='+encodeURIComponent(id.slice(7))+'#laptopParts';
+ if(isTech&&p.bundleType==='custom-pc')return '/PC-Build/Build-Sendiri/?mode=custom';
  if(isTech)return window.AZOBSSPcModel?.productUrl(p)||'/PC-Build/?section=all&model='+encodeURIComponent(id);
  const route=/cad/i.test(p.source||p.category||'')?'/CAD-Tools-&-Resources/':'/Software-Tools/';
  return route+'?p='+encodeURIComponent(id);
@@ -189,21 +190,22 @@ function cartRow(p,isTech,index){
  const price=isTech?techPrice(p):amount(p.price),linePrice=isTech&&!price?'Request quote':money(price*qty);
  const link=productLink(p,isTech);
  const specs=isTech&&Array.isArray(p.specs)?p.specs.filter(spec=>typeof spec==='string'&&spec.trim()):[];
+ const bundle=isTech&&p.bundleType==='custom-pc';
  const open=isTech&&expandedCartSpecs.has(techId(p));
  const specsId='azCartSpecs-'+index;
- const descriptions=specs.length?'<div class="az-cart-spec-preview"><span'+(open?' hidden':'')+'>'+esc(specs[0])+'</span>'+
+ const descriptions=bundle&&specs.length?'<ul class="az-cart-specs">'+specs.map(spec=>'<li>'+esc(spec)+'</li>').join('')+'</ul>':specs.length?'<div class="az-cart-spec-preview"><span'+(open?' hidden':'')+'>'+esc(specs[0])+'</span>'+
    '<button type="button" class="az-cart-spec-toggle" data-cart-spec-toggle="'+id+'" aria-expanded="'+open+'" aria-controls="'+specsId+'"'+
-   (!open&&specs.length===1?' hidden':'')+'>'+(open?'View less':'View more')+'</button></div>'+
+   (!open&&specs.length===1?' hidden':'')+'>'+(open?'View less':p.bundleType==='custom-pc'?'View components':'View more')+'</button></div>'+
    '<ul class="az-cart-specs" id="'+specsId+'"'+(open?'':' hidden')+'>'+specs.map(spec=>'<li>'+esc(spec)+'</li>').join('')+'</ul>':'';
  const category=esc(isTech?p.category||'Tech Products':p.category||p.source||'Digital product');
  const controls=isTech?'<div class="az-cart-qty" role="group" aria-label="Quantity for '+name+'">'+
    '<button type="button" data-tech-qty="'+id+'" data-delta="-1" '+(qty<=1?'disabled':'')+' aria-label="Decrease quantity">−</button>'+
    '<output aria-label="Quantity">'+qty+'</output>'+
-   '<button type="button" data-tech-qty="'+id+'" data-delta="1" '+(qty>=20?'disabled':'')+' aria-label="Increase quantity">+</button></div>':
+   '<button type="button" data-tech-qty="'+id+'" data-delta="1" '+(qty>=Math.min(20,Number(p.maxQty)||20)?'disabled':'')+' aria-label="Increase quantity">+</button></div>':
    '<button type="button" class="az-cart-checkout" data-digital-checkout="'+id+'">Checkout</button>';
  return '<li class="az-cart-row"><div class="az-cart-product">'+productImage(p,'az-cart-image')+
    '<div><div class="az-cart-category">'+category+'</div><h3>'+(link?'<a href="'+esc(link)+'">'+name+'</a>':name)+'</h3>'+
-   (isTech&&price?'<p class="az-cart-unit">'+money(price)+' per unit</p>':'')+
+   (isTech&&!bundle&&price?'<p class="az-cart-unit">'+money(price)+' per unit</p>':'')+
    descriptions+
    '</div></div><div class="az-cart-controls">'+controls+'<button type="button" class="az-cart-remove" '+(isTech?'data-tech-remove':'data-digital-remove')+
    '="'+id+'" aria-label="Remove '+name+'">Remove</button></div><strong class="az-cart-price">'+linePrice+'</strong></li>';
@@ -263,10 +265,10 @@ function handlePanel(e){const b=e.target.closest('button');if(!b)return;
   full.hidden=!open;
   preview.firstElementChild.hidden=open;
   b.setAttribute('aria-expanded',String(open));
-  b.textContent=open?'View less':'View more';
+  b.textContent=open?'View less':readTech().find(p=>techId(p)===id)?.bundleType==='custom-pc'?'View components':'View more';
   syncCartSpecPreview(preview);
   return;
- }if(b.matches('[data-hub-close]'))return close();if(b.matches('[data-hub-requests]'))return goRequests();if(b.matches('[data-tech-request]'))return techCheckout();if(b.dataset.digitalCheckout)return checkoutDigital(b.dataset.digitalCheckout);if(b.dataset.digitalRemove)return saveDigital(readDigital().filter(p=>itemKey(p)!==b.dataset.digitalRemove));if(b.dataset.techRemove)return saveTech(readTech().filter(p=>String(p.productId||p.id)!==b.dataset.techRemove));if(b.dataset.techQty){const items=readTech(),p=items.find(p=>String(p.productId||p.id)===b.dataset.techQty);if(p)p.qty=Math.max(1,Math.min(20,(Number(p.qty)||1)+Number(b.dataset.delta)));saveTech(items);
+ }if(b.matches('[data-hub-close]'))return close();if(b.matches('[data-hub-requests]'))return goRequests();if(b.matches('[data-tech-request]'))return techCheckout();if(b.dataset.digitalCheckout)return checkoutDigital(b.dataset.digitalCheckout);if(b.dataset.digitalRemove)return saveDigital(readDigital().filter(p=>itemKey(p)!==b.dataset.digitalRemove));if(b.dataset.techRemove)return saveTech(readTech().filter(p=>String(p.productId||p.id)!==b.dataset.techRemove));if(b.dataset.techQty){const items=readTech(),p=items.find(p=>String(p.productId||p.id)===b.dataset.techQty);if(p)p.qty=Math.max(1,Math.min(20,Number(p.maxQty)||20,(Number(p.qty)||1)+Number(b.dataset.delta)));saveTech(items);
  const replacement=[...document.querySelectorAll('[data-tech-qty]')].find(el=>el.dataset.techQty===b.dataset.techQty&&el.dataset.delta===b.dataset.delta&&!el.disabled)
    ||[...document.querySelectorAll('[data-tech-qty]')].find(el=>el.dataset.techQty===b.dataset.techQty&&!el.disabled);
  replacement?.focus({preventScroll:true});

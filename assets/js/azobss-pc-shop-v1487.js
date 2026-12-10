@@ -246,6 +246,10 @@ function agreedLinePrice(item){
  const qty=Number(item.qty)||1;
  return ' · '+money(item.confirmedUnitPrice)+' seunit'+(qty>1?' · '+money(item.confirmedUnitPrice*qty):'');
 }
+function bundleDetails(item){
+ const specs=item.bundleType==='custom-pc'&&Array.isArray(item.specs)?item.specs:[];
+ return specs.length?'<details class="az-custom-checkout-components"><summary>View components</summary><ul>'+specs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'';
+}
 function checkoutLine(item){
  const raw=String(item.image||'');
  const image=/^(?:https:\/\/|\/(?!\/))/.test(raw)?raw:'/assets/images/pc-product-unavailable.svg';
@@ -253,11 +257,11 @@ function checkoutLine(item){
  return '<li class="az-checkout-line" data-checkout-line="'+esc(item.productId)+'">'+
    '<div class="az-checkout-thumb"><img src="'+esc(image)+'" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer"><span aria-hidden="true">'+qty+'</span></div>'+
    '<div class="az-checkout-line-info"><strong>'+esc(item.name)+'</strong>'+(item.optionLabel?'<small>'+esc(item.optionLabel)+'</small>':'')+
-   '<small data-checkout-unit>Kuantiti: '+qty+'</small></div><b data-checkout-line-total>—</b></li>';
+   '<small data-checkout-unit>Kuantiti: '+qty+'</small>'+bundleDetails(item)+'</div><b data-checkout-line-total>—</b></li>';
 }
 function quoteSummary(items,total,label,disclosure=false,detailed=false){
  const rows=detailed?'<ul class="az-checkout-lines" tabindex="0" aria-label="Item dalam pesanan">'+items.map(checkoutLine).join('')+'</ul>':'<ul>'+items.map(item=>
-   '<li><strong>'+esc(item.name)+'</strong> × '+Number(item.qty||1)+(item.optionLabel?' · '+esc(item.optionLabel):'')+agreedLinePrice(item)+'</li>'
+   '<li><strong>'+esc(item.name)+'</strong> × '+Number(item.qty||1)+(item.optionLabel?' · '+esc(item.optionLabel):'')+agreedLinePrice(item)+bundleDetails(item)+'</li>'
  ).join('')+'</ul>';
  const open=window.matchMedia('(min-width: 701px)').matches?' open':'';
  const itemsCount=items.reduce((sum,item)=>sum+(Number(item.qty)||1),0);
@@ -659,6 +663,7 @@ async function openCheckout(intent='quote',itemsOverride=null,customSelection=nu
  }
  const state=checkoutPage?await waitForCheckoutBackend(owner):await checkBackend(false);
  if(owner!==currentCustomerUid()||checkoutPage&&!state.ready)return;
+ if(items.some(item=>item.bundleType==='custom-pc')&&!state.capabilities?.customPcBundleCart)throw Error('Backend Custom PC belum dikemas kini. Sila cuba semula selepas deploy.');
  if(state.ready&&state.capabilities.chipOrderCheckout&&window.AZOBSSTechDelivery){
    const notes=[...new Set(items.map(item=>item.requestNote).filter(Boolean))].join('\n').slice(0,800);
    const directCheckout=state.capabilities.directChipCheckout===true;
@@ -708,7 +713,7 @@ function requestOrderCard(o){
  const notes={'quote-requested':'Permintaan disimpan. Admin sedang menyemak stok pembekal dan harga akhir.','quote-ready':'Semak jumlah akhir dan penghantaran sebelum bersetuju. Persetujuan ini belum mengenakan bayaran.','quote-accepted':'Anda telah setuju. Admin akan semak stok sekali lagi sebelum mengeluarkan invois.','quote-declined':'Sebutharga ditolak. Admin boleh menyemak semula pilihan atau harga.','awaiting-payment':'Invois telah dikeluarkan selepas persetujuan anda. Ikut arahan bayaran AZOBSS.'};
  const note=o.deliveryDetailsPending&&offered?'Harga item tersedia. Teruskan ke checkout untuk pilih penghantaran atau ambil sendiri.':expired&&!o.invoiceNo?'Sebut harga tamat. Minta AZOBSS semak stok dan harga semula.':o.chipOnly&&offered?'Semak jumlah akhir sebelum meneruskan bayaran melalui CHIP.':notes[o.status]||statusLabel(o.status);
  const buttons=!o.invoiceNo&&!['cancelled','refunded'].includes(o.status)?`<div class="az-pc-cart-actions">${offered?`<button type="button" class="az-pc-shop-btn primary" data-request-action="${o.deliveryDetailsPending?'delivery':o.chipOnly?'accept-pay':'accept'}" data-request-id="${esc(o.orderId)}" data-quote-version="${Number(o.quoteVersion)}" data-quote-total="${Number(o.confirmedTotal)}">${o.deliveryDetailsPending?'Teruskan ke Checkout':o.chipOnly?'Setuju &amp; Bayar dengan CHIP':'Accept Quote'}</button>${o.status==='quote-ready'?`<button type="button" class="az-pc-shop-btn" data-request-action="decline" data-request-id="${esc(o.orderId)}" data-quote-version="${Number(o.quoteVersion)}">Decline</button>`:''}`:''}<button type="button" class="az-pc-shop-btn" data-request-action="cancel" data-request-id="${esc(o.orderId)}" data-quote-version="${Number(o.quoteVersion)}">Cancel Request</button></div>`:'';
- return `<div class="az-pc-order-card" data-customer-order="${esc(o.orderId)}"><div class="az-pc-order-top"><div><div class="az-pc-order-id">${esc(o.quoteNo||o.orderId)}</div><div class="az-pc-cart-meta">${esc(o.orderId)} · ${new Date(o.createdAtMs).toLocaleString('en-MY')}</div></div><span class="az-pc-order-state">${esc(statusLabel(o.status))}</span></div><div class="az-pc-order-items">${(o.items||[]).map(x=>`${esc(x.name)}${x.optionLabel?` · ${esc(x.optionLabel)}`:''} × ${Number(x.qty)}${agreedLinePrice(x)}`).join('<br>')}</div><div class="az-pc-cart-summary"><div class="az-pc-cart-summary-row"><span>Reference subtotal</span><b>${money(o.referenceSubtotal)}</b></div>${o.priceConfirmed?`<div class="az-pc-cart-summary-row"><span>Quoted items</span><b>${money(o.confirmedItemTotal)}</b></div><div class="az-pc-cart-summary-row"><span>Delivery</span><b>${o.deliveryDetailsPending?(o.fixedDeliveryOffer?money(o.fixedDeliveryOffer.charge)+' / RM0 ambil sendiri':'To be confirmed'):money(o.shippingCharge)}</b></div><div class="az-pc-cart-summary-row total"><span>${o.deliveryDetailsPending?'Items subtotal':'Final quote'}</span><b>${money(o.confirmedTotal)}</b></div>`:''}</div><div class="az-pc-shop-note">${esc(note)}${o.quoteExpiresAtMs&&!o.invoiceNo?`<br>Quote valid until: ${new Date(o.quoteExpiresAtMs).toLocaleString('en-MY')}. Stok belum ditempah.`:''}${o.invoiceNo?`<br>Invoice: ${esc(o.invoiceNo)} · ${esc(statusLabel(o.paymentStatus))}`:''}</div>${buttons}</div>`
+ return `<div class="az-pc-order-card" data-customer-order="${esc(o.orderId)}"><div class="az-pc-order-top"><div><div class="az-pc-order-id">${esc(o.quoteNo||o.orderId)}</div><div class="az-pc-cart-meta">${esc(o.orderId)} · ${new Date(o.createdAtMs).toLocaleString('en-MY')}</div></div><span class="az-pc-order-state">${esc(statusLabel(o.status))}</span></div><div class="az-pc-order-items">${(o.items||[]).map(x=>`${esc(x.name)}${x.optionLabel?` · ${esc(x.optionLabel)}`:''} × ${Number(x.qty)}${agreedLinePrice(x)}${bundleDetails(x)}`).join('<br>')}</div><div class="az-pc-cart-summary"><div class="az-pc-cart-summary-row"><span>Reference subtotal</span><b>${money(o.referenceSubtotal)}</b></div>${o.priceConfirmed?`<div class="az-pc-cart-summary-row"><span>Quoted items</span><b>${money(o.confirmedItemTotal)}</b></div><div class="az-pc-cart-summary-row"><span>Delivery</span><b>${o.deliveryDetailsPending?(o.fixedDeliveryOffer?money(o.fixedDeliveryOffer.charge)+' / RM0 ambil sendiri':'To be confirmed'):money(o.shippingCharge)}</b></div><div class="az-pc-cart-summary-row total"><span>${o.deliveryDetailsPending?'Items subtotal':'Final quote'}</span><b>${money(o.confirmedTotal)}</b></div>`:''}</div><div class="az-pc-shop-note">${esc(note)}${o.quoteExpiresAtMs&&!o.invoiceNo?`<br>Quote valid until: ${new Date(o.quoteExpiresAtMs).toLocaleString('en-MY')}. Stok belum ditempah.`:''}${o.invoiceNo?`<br>Invoice: ${esc(o.invoiceNo)} · ${esc(statusLabel(o.paymentStatus))}`:''}</div>${buttons}</div>`
 }
 async function requestDecision(button){
  const action=button.dataset.requestAction,id=button.dataset.requestId,quoteVersion=Number(button.dataset.quoteVersion);
