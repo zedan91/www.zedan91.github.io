@@ -5,8 +5,8 @@ const pub=require('../PC-Build/viewnet-storefront-v1526.json');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'PC-Build/Build-Sendiri/index.html'),'utf8');
 const templates=JSON.parse(html.match(/const BUILDER_TEMPLATES=(\[.*?\]);/)[1]);
 const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latestSourceDate,compat);
-test('seven presets expose casing photos with correct catalogue IDs and explicit photo kind',()=>{
- assert.equal(profiles.length,7);
+test('all presets expose casing photos with correct catalogue IDs and explicit photo kind',()=>{
+ assert.equal(profiles.length,16);
  const products=new Map(pub.products.map(p=>[p.id,p]));
  for(const p of profiles){
   assert.ok(p.ready,p.title);
@@ -14,11 +14,24 @@ test('seven presets expose casing photos with correct catalogue IDs and explicit
   assert.ok(v.photo,p.title);assert.equal(v.photo.image,source.image);
   assert.equal(v.photo.kind,source.imageKind);
   assert.ok(fs.existsSync(path.join(root,v.photo.image.slice(1))));
+  assert.ok(fs.existsSync(path.join(root,v.photo.preview.slice(1))));
   assert.ok(v.use&&v.level);
   assert.equal(v.specs.length,4);
   assert.ok(v.specs.find(x=>x.label==='CPU').value.includes(p.entries.find(x=>/cpu$/.test(x.cat)).p.label));
   assert.equal(v.specs.find(x=>x.label==='RAM').value,p.entries.filter(x=>x.cat==='ram').map(x=>x.p.label+(x.qty>1?' × '+x.qty:'')).join(' + '));
  }
+});
+test('guidance follows use and only shows FPS for a matching GPU and VRAM',()=>{
+ const byId=new Map(profiles.map(p=>[p.id,p]));
+ const office=custom.guidance(byId.get('office-intel-core'));
+ assert.deepEqual(office.software.map(app=>app.label),['Microsoft Office 2024','AutoCAD 2026']);
+ assert.deepEqual(office.fps,[]);
+ const creator=custom.guidance(byId.get('creator-studio'));
+ assert.ok(creator.software.some(app=>app.label==='Adobe Premiere'&&app.fit.includes('4K')));
+ const gaming=byId.get('gaming-radeon-mid');
+ assert.deepEqual(custom.guidance(gaming).fps.map(game=>[game.label,game.value]),[['GTA V Enhanced',191],['Counter-Strike 2',314]]);
+ const wrongVram={...gaming,entries:gaming.entries.map(e=>e.cat==='gpu'?{...e,p:{...e.p,specs:e.p.specs.map(s=>s.replace('memory: 16GB','memory: 8GB'))}}:e)};
+ assert.deepEqual(custom.guidance(wrongVram).fps,[]);
 });
 test('unknown or missing casing does not substitute a generic or arbitrary image',()=>{
  const p=profiles[0];assert.equal(custom.presentation({...p,entries:p.entries.filter(e=>e.cat!=='case')}).photo,null);

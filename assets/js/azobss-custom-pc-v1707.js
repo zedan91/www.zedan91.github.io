@@ -9,19 +9,67 @@
  {id:'gaming-mid',use:'gaming',level:'Mid',title:'Gaming 1440p',desc:'Kelas gaming pertengahan dengan AM5 dan RTX 5070.',parts:[['amd-cpu','251469bb6ae1',0],['amd-mobo','bda59ecc619f',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],['gpu','ad7efab2e9a7',0],['cooler','1e2046384577',0],['psu','23abf7dd7ba2',0],['case','9e78d2da84da',0]]},
  {id:'gaming-high',use:'gaming',level:'High',title:'Gaming Enthusiast / 4K',desc:'GPU kelas tinggi dan CPU X3D; semak prestasi mengikut permainan.',parts:[['amd-cpu','5ba28b1118e4',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
  {id:'creator-pro',use:'creator',level:'High',title:'Creator / 3D Performance',desc:'Rendering, suntingan video, CAD 3D dan kerja berat; semak keperluan perisian.',parts:[['amd-cpu','f50489a073dd',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
- {id:'workstation-pro',use:'workstation',level:'Flagship',title:'Professional Workstation / AI',desc:'GPU workstation 24GB untuk aplikasi profesional; sahkan RAM/VRAM dan pensijilan yang diperlukan.',parts:[['amd-cpu','f50489a073dd',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]}
+ {id:'workstation-pro',use:'workstation',level:'Flagship',title:'Professional Workstation / AI',desc:'GPU workstation 24GB untuk aplikasi profesional; sahkan RAM/VRAM dan pensijilan yang diperlukan.',parts:[['amd-cpu','f50489a073dd',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'office-intel-core',use:'office',level:'Entry',title:'Office Intel Core',parts:[['intel-cpu','d13ebeac2671',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
+ {id:'office-multitask',use:'office',level:'Mid',title:'Office Multitask 32GB',parts:[['amd-cpu','b662db36add5',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
+ {id:'gaming-radeon-entry',use:'gaming',level:'Entry',title:'Radeon Gaming 1080p',parts:[['amd-cpu','e7c08f89af76',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','e97780995418',1],['gpu','bf8687975531',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
+ {id:'gaming-intel-plus',use:'gaming',level:'Mid',title:'Gaming Intel RTX 5060 Ti',parts:[['intel-cpu','ee13bb45120f',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['gpu','dc91fcd031ee',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
+ {id:'gaming-radeon-mid',use:'gaming',level:'Mid',title:'Radeon Gaming 1440p',parts:[['amd-cpu','251469bb6ae1',0],['amd-mobo','bda59ecc619f',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],['gpu','3fd1478c1bcc',0],['cooler','1e2046384577',0],['psu','23abf7dd7ba2',1],['case','9e78d2da84da',0]]},
+ {id:'gaming-x3d',use:'gaming',level:'High',title:'Gaming X3D / RTX 5070 Ti',parts:[['amd-cpu','dbfa34e81ea2',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],['gpu','12538618932f',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'creator-studio',use:'creator',level:'Mid',title:'Creator Studio 32GB',parts:[['amd-cpu','74c3af3cbb47',0],['amd-mobo','bda59ecc619f',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],['gpu','dc91fcd031ee',0],['cooler','1e2046384577',0],['psu','58a7c683bd9a',1],['case','9e78d2da84da',0]]},
+ {id:'creator-pro-64',use:'creator',level:'High',title:'Creator Pro 64GB',parts:[['amd-cpu','a0f2a3dd1a1a',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','12538618932f',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'workstation-render',use:'workstation',level:'High',title:'Workstation Render 24GB',parts:[['amd-cpu','0dec0e287fa0',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]}
  ];
- // Only catalogue casing photos already shipped with the website. Series images
- // are explicitly distinguished from model photographs; no assembled PC is implied.
+ // Keep the catalogue photo for cart and fallback. The card uses a cutout of its casing reference.
  const casePhotos=Object.freeze({
-  'VNP-e181218c6fbc--0':{image:'/PC-Build/images/shop/9515d2dd3eddcc5cdf1c196b.webp',kind:'model',name:'Cooler Master Elite 500'},
-  'VNP-4a73c933453d--0':{image:'/PC-Build/images/shop/d10b2a591ac3f9f4fdc0a411.webp',kind:'model',name:'Cooler Master MasterBox Lite 600'},
-  'VNP-9e78d2da84da--0':{image:'/PC-Build/images/shop/d00d83fee488ff506a3a67f0.webp',kind:'series',name:'Corsair FRAME 4000D'},
-  'VNP-06492202ca19--0':{image:'/PC-Build/images/shop/69e29c122b36697597d06cfa.webp',kind:'series',name:'Cooler Master MasterFrame 600'}
+  'VNP-e181218c6fbc--0':{image:'/PC-Build/images/shop/9515d2dd3eddcc5cdf1c196b.webp',preview:'/PC-Build/images/custom-pc/elite-500-v1716.webp',kind:'model',name:'Cooler Master Elite 500'},
+  'VNP-4a73c933453d--0':{image:'/PC-Build/images/shop/d10b2a591ac3f9f4fdc0a411.webp',preview:'/PC-Build/images/custom-pc/masterbox-lite-600-v1716.webp',kind:'model',name:'Cooler Master MasterBox Lite 600'},
+  'VNP-9e78d2da84da--0':{image:'/PC-Build/images/shop/d00d83fee488ff506a3a67f0.webp',preview:'/PC-Build/images/custom-pc/frame-4000d-v1716.webp',kind:'series',name:'Corsair FRAME 4000D'},
+  'VNP-06492202ca19--0':{image:'/PC-Build/images/shop/69e29c122b36697597d06cfa.webp',preview:'/PC-Build/images/custom-pc/masterframe-600-v1716.webp',kind:'series',name:'Cooler Master MasterFrame 600'}
  });
  const useLabels=Object.freeze({office:'Office Use',gaming:'Gaming Use',creator:'Creator / 3D',workstation:'Workstation / AI'});
  const levelLabels=Object.freeze({Entry:'Entry Level',Mid:'Mid Range',High:'High Performance',Flagship:'Flagship'});
  const componentLabels=Object.freeze({'intel-cpu':'CPU','amd-cpu':'CPU','intel-mobo':'Motherboard','amd-mobo':'Motherboard',gpu:'GPU',ram:'RAM',ssd:'SSD',hdd:'HDD',cooler:'Cooler',psu:'PSU',case:'Casing'});
+ const requirements=Object.freeze({
+  office:'https://support.microsoft.com/en-us/office/system-requirements/office-suites-for-individuals-and-families',
+  autocad:'https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-AutoCAD-2026-including-Specialized-Toolsets.html',
+  blender:'https://www.blender.org/download/requirements/',
+  premiere:'https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-pro-technical-requirements.html'
+ });
+ const games=[
+  {label:'GTA V Enhanced',url:'https://emarque.co/pages/games/gta-v'},
+  {label:'Counter-Strike 2',url:'https://emarque.co/pages/games/counter-strike-2'}
+ ];
+ // External GPU references at 1440p. Keys include VRAM to keep SKUs distinct.
+ const fps1440=Object.freeze({
+  'RTX5060/8':[121,236],
+  'RTX5060TI/16':[134,257],
+  'RX9060XT/16':[137,231],
+  'RTX5070/12':[179,297],
+  'RX9070XT/16':[191,314],
+  'RTX5070TI/16':[199,349],
+  'RTX5080/16':[234,384]
+ });
+ function guidance(profile){
+  if(!profile?.ready)return {software:[],fps:[]};
+  const entries=profile.entries;
+  const ram=entries.filter(e=>e.cat==='ram').reduce((sum,e)=>sum+(Number(e.p.label.match(/\b(\d+)\s*GB$/i)?.[1])||0)*e.qty,0);
+  const gpu=entries.find(e=>e.cat==='gpu')?.p;
+  const gpuChip=gpu?.specs.find(s=>s.startsWith('Graphics processor: '))?.slice('Graphics processor: '.length).replace(/\s/g,'').toUpperCase();
+  const vram=Number(gpu?.specs.find(s=>s.startsWith('Graphics memory: '))?.match(/\b(\d+)\s*GB\b/i)?.[1])||0;
+  const software=[
+   {label:'Microsoft Office 2024',fit:'Word, Excel, PowerPoint',url:requirements.office},
+   {label:'AutoCAD 2026',fit:!gpu?'2D asas · semak grafik terbina dalam':ram>=32&&vram>=8?'Lukisan 2D & pemodelan 3D':'Lukisan 2D · 32 GB RAM disaran untuk projek berat',url:requirements.autocad}
+  ];
+  if(ram>=32&&vram>=8&&['creator','workstation'].includes(profile.use)){
+   software.push(
+    {label:'Blender 4.5 LTS',fit:'Pemodelan & render 3D',url:requirements.blender},
+    {label:'Adobe Premiere',fit:'Suntingan video HD & 4K',url:requirements.premiere}
+   );
+  }
+  const values=profile.use==='gaming'?fps1440[gpuChip+'/'+vram]:null;
+  return {software,fps:values?games.map((game,index)=>({...game,value:values[index]})):[]};
+ }
  function displayTitle(profile,components){
   const cpu=components.find(p=>p.cat.endsWith('-cpu'))?.name;
   const gpu=components.find(p=>p.cat==='gpu')?.name;
@@ -54,7 +102,7 @@
   const by=new Map((catalog.categories||[]).flatMap(c=>(c.options||[]).map(p=>[p.id,{cat:c.id,p}])));
   return profiles.map(profile=>{
    const missing=[],entries=[];for(const [cat,key,index,qty=1] of profile.parts){const id='VNP-'+key+'--'+index,row=by.get(id);
-    if(!row||row.cat!==cat||!(row.p.price>0)||String(row.p.priceCheckedAt||'').slice(0,10)!==latestDate||row.p.sourceStatus==='previous'||row.p.sourceStatus==='not_quoted'){missing.push(id);continue;}
+    if(!row||row.cat!==cat||!(row.p.price>0)||String(row.p.priceCheckedAt||'').slice(0,10)!==latestDate||row.p.sourceStatus!=='verified'||row.p.availability==='unavailable'){missing.push(id);continue;}
     entries.push({...row,qty,lineIndex:0});
    }
    const check=compat.inspect(entries),ready=missing.length===0&&check.errors.length===0, total=ready?entries.reduce((sum,row)=>sum+row.p.price*row.qty,0):null;
@@ -137,5 +185,5 @@
   }
   return true;
  }
- return {profiles,resolve,profit,prepareCart,validateSelection,selectCheckoutItems,presentation,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
+ return {profiles,resolve,profit,prepareCart,validateSelection,selectCheckoutItems,presentation,guidance,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
 });

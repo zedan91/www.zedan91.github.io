@@ -65,23 +65,43 @@
 .az-custom-card h3 { margin: 0; font-size: 15px; line-height: 1.35; color: #fff; overflow-wrap: anywhere; }
 .az-custom-level { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: #75e5ee; text-transform: uppercase; }
 .az-custom-tier { border: 1px solid #37556e; border-radius: 999px; padding: 3px 8px; color: #cfdeef; }
-.az-custom-figure { margin: 0; overflow: hidden; border-radius: 10px; background: #edf1f5; }
+.az-custom-figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #335169;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 56%, #687e94, #30465d 58%, #152638 100%);
+}
 .az-custom-figure img {
   display: block;
   width: 100%;
   height: clamp(135px, 17vw, 184px);
-  padding: 8px;
+  padding: 4px 8px;
   box-sizing: border-box;
   object-fit: contain;
   object-position: center;
+  filter: drop-shadow(0 7px 9px #081524a6);
 }
+.az-custom-figure .az-custom-photo-original { background: #edf1f5; filter: none; }
 .az-custom-figure img[hidden], .az-custom-photo-empty[hidden] { display: none !important; }
-.az-custom-photo-empty { display: grid; place-items: center; min-height: 135px; padding: 10px; color: #24394d; text-align: center; }
-.az-custom-figure figcaption { padding: 4px 7px; color: #cadbeb; background: #182b3f; font-size: 10px; }
+.az-custom-photo-empty { display: grid; place-items: center; min-height: 135px; padding: 10px; color: #eaf5ff; text-align: center; }
+.az-custom-figure figcaption { padding: 5px 7px; color: #d5e5f1; background: #102134; font-size: 10px; }
 .az-custom-specs { margin: 0; }
 .az-custom-specs > div { display: grid; grid-template-columns: 3.2rem minmax(0,1fr); gap: 4px; padding: 4px 0; border-bottom: 1px solid #263d53; }
 .az-custom-specs dt { color: #92c4e2; font-size: 11px; font-weight: 800; }
 .az-custom-specs dd { margin: 0; color: #fff; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.az-custom-guidance { display: grid; gap: 8px; padding: 8px; border: 1px solid #29455e; border-radius: 8px; background: #0e1b2a; }
+.az-custom-guidance h4 { margin: 0 0 4px; color: #a7c9e2; font-size: 11px; }
+.az-custom-guidance ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.az-custom-guidance li { color: #d7e7f5; font-size: 11px; line-height: 1.4; }
+.az-custom-guidance a { color: #edf7ff; font-weight: 700; text-underline-offset: 2px; }
+.az-custom-guidance li span { display: block; }
+.az-custom-games { border-top: 1px solid #29455e; padding-top: 7px; }
+.az-custom-games li { display: flex; justify-content: space-between; gap: 6px; }
+.az-custom-games strong { color: #7fe8ef; white-space: nowrap; }
+.az-custom-games details { margin-top: 4px; color: #bbd0e2; font-size: 10px; }
+.az-custom-games summary { cursor: pointer; }
+.az-custom-games p { margin: 4px 0 0; line-height: 1.45; }
 .az-custom-parts { display: grid; gap: 3px; padding: 0; margin: 0; list-style: none; font-size: 12px; color: #fff; }
 .az-custom-parts li { border-bottom: 1px solid #2a4259; padding: 4px 0; overflow-wrap: anywhere; }
 .az-custom-parts b { color: #accee6; font-weight: 600; }

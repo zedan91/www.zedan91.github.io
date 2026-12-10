@@ -9,7 +9,7 @@ const resolvePart=part=>{
  if(!p||p.sourceStatus!=='verified'||p.snapshotCheckedAt.slice(0,10)!==p.sourceLatestDate)return null;
  return {name:p.name,category:p.category,unitPrice:p.snapshotSellingPrice,unitCost:100,priceCheckedAt:p.snapshotCheckedAt};
 };
-test('backend reconstructs all seven packages using actual canonical catalogue, ignoring forged price or BOM',()=>{
+test('backend reconstructs every package using actual canonical catalogue, ignoring forged price or BOM',()=>{
  for(const p of custom.profiles){
   const item=custom.resolveBundle({productId:custom.bundleId(p.id),qty:2,unitPrice:1,bundleComponents:[]},resolvePart);
   assert.ok(item,p.id);assert.equal(item.qty,2);assert.equal(item.bundleComponents.length,p.parts.length);
@@ -53,7 +53,7 @@ test('actual order endpoint saves one package, recalculates prices and rejects m
  const source=fs.readFileSync(require.resolve('./pc-request-flow-v1530.test.cjs'),'utf8');
  const code=source.slice(source.indexOf('function fixture(){'),source.indexOf("\ntest('"));
  const fixture=Function('fs','path','os','assert','createPcShopRuntime','return ('+code+')')(fs,path,os,assert,createPcShopRuntime);
- const preset=custom.profiles[0],id=custom.bundleId(preset.id);
+ const id=custom.bundleId('gaming-radeon-mid'),preset=custom.bundleProfile(id);
  const parts=custom.bundleParts(preset);
  const products=catalog.filter(p=>parts.some(c=>c.productId===p.id));
  const expected=custom.resolveBundle({productId:id,qty:2},resolvePart);
