@@ -5,6 +5,22 @@ const pub=require('../PC-Build/viewnet-storefront-v1526.json');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'PC-Build/Build-Sendiri/index.html'),'utf8');
 const templates=JSON.parse(html.match(/const BUILDER_TEMPLATES=(\[.*?\]);/)[1]);
 const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latestSourceDate,compat);
+test('all office builds identify the integrated GPU in cards, saved cart rows and new bundles',()=>{
+ const names={'office-basic':'AMD Radeon Vega 7','office-multitask':'AMD Radeon Vega 7','office-intel-core':'Intel UHD Graphics 730','office-plus':'Intel UHD Graphics 730'};
+ for(const [id,name] of Object.entries(names)){
+  const profile=profiles.find(item=>item.id===id);
+  assert.equal(custom.presentation(profile).fullSpecs[1].value,name);
+  const [row]=custom.prepareCart(profile,[]).items;
+  assert.equal(row.specs[1],'GPU: '+name);
+  assert.equal(custom.cartSpecs({...row,specs:row.specs.filter(s=>!s.startsWith('GPU:'))})[1],'GPU: '+name);
+  assert.equal(row.bundleComponents.some(part=>part.category==='gpu'),false);
+ }
+ const model=require('../assets/js/azobss-pc-model-v1537');
+ assert.equal(model.integratedGraphics('Intel Core i5-12400F'),'');
+ assert.equal(model.integratedGraphics('Intel Core i3-14100F'),'');
+ assert.deepEqual(model.productGraphicsSpecs({name:'Ryzen 5 5500GT',category:'AMD CPUs',specs:['Integrated graphics: Radeon™ Graphics']}),['Graphics: AMD Radeon Vega 7']);
+ assert.deepEqual(model.productGraphicsSpecs({name:'Ryzen 5 5500GT / 5500',optionLabel:'5500',category:'AMD CPUs',specs:['Integrated graphics: Discrete Graphics Card Required']}),['Integrated graphics: Discrete Graphics Card Required']);
+});
 test('all presets expose casing photos with correct catalogue IDs and explicit photo kind',()=>{
  assert.equal(profiles.length,16);
  const products=new Map(pub.products.map(p=>[p.id,p]));

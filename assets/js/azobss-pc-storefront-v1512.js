@@ -85,7 +85,7 @@ function title(p){return intelModelCase(p.displayName||p.name);}
 function facts(p){
  if(p.type==='custom-pc')return (p.specs||[]).map(intelModelCase);
  const groups=new Map(),other=[];
- for(const raw of p.specs||[]){const s=intelModelCase(raw).trim();if(!s||/^Model:|Spesifikasi dan konfigurasi tepat|WE APP|general specifications$/i.test(s))continue;let key='';
+ for(const raw of window.AZOBSSPcModel?.productGraphicsSpecs?.(p)||p.specs||[]){const s=intelModelCase(raw).trim();if(!s||/^Model:|Spesifikasi dan konfigurasi tepat|WE APP|general specifications$/i.test(s))continue;let key='';
   if(/^(?:CPU(?: \/ Processor)?|Processor)\s*:/i.test(s))key='CPU';
   else if(/^(?:RAM|Memory)\s*:/i.test(s))key='RAM';
   else if(/^(?:Storage|Storan)\s*:/i.test(s))key='Storage';

@@ -3,8 +3,8 @@
  // Explicit compatible starting configurations. Only stable, priced AZOBSS catalogue IDs are used.
  // Prices are always resolved against the active catalogue; never hardcoded in profiles.
  const profiles=[
- {id:'office-basic',use:'office',level:'Entry',title:'Office Essential',desc:'Dokumen, akaun, web dan pembelajaran. Grafik terbina dalam.',parts:[['amd-cpu','4512115b5dc0',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
- {id:'office-plus',use:'office',level:'Mid',title:'Office Productivity',desc:'Multitasking, pejabat dan kerja AutoCAD 2D asas. Grafik terbina dalam.',parts:[['intel-cpu','ca9647a4cfea',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
+ {id:'office-basic',use:'office',level:'Entry',title:'Office Essential',desc:'Dokumen, akaun, web dan pembelajaran.',parts:[['amd-cpu','4512115b5dc0',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
+ {id:'office-plus',use:'office',level:'Mid',title:'Office Productivity',desc:'Multitasking, pejabat dan kerja AutoCAD 2D asas.',parts:[['intel-cpu','ca9647a4cfea',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
  {id:'gaming-entry',use:'gaming',level:'Entry',title:'Gaming 1080p',desc:'PC gaming permulaan dengan GPU dedicated; prestasi sebenar bergantung pada game dan tetapan.',parts:[['intel-cpu','861eb6fd0955',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',0,2],['ssd','e97780995418',1],['gpu','2d039add953d',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
  {id:'gaming-mid',use:'gaming',level:'Mid',title:'Gaming 1440p',desc:'Kelas gaming pertengahan dengan AM5 dan RTX 5070.',parts:[['amd-cpu','251469bb6ae1',0],['amd-mobo','bda59ecc619f',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],['gpu','ad7efab2e9a7',0],['cooler','1e2046384577',0],['psu','23abf7dd7ba2',0],['case','9e78d2da84da',0]]},
  {id:'gaming-high',use:'gaming',level:'High',title:'Gaming Enthusiast / 4K',desc:'GPU kelas tinggi dan CPU X3D; semak prestasi mengikut permainan.',parts:[['amd-cpu','5ba28b1118e4',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
@@ -60,7 +60,7 @@
   const vram=Number(gpu?.specs.find(s=>s.startsWith('Graphics memory: '))?.match(/\b(\d+)\s*GB\b/i)?.[1])||0;
   const software=[
    {label:'Microsoft Office 2024',fit:'Word, Excel, PowerPoint',url:requirements.office},
-   {label:'AutoCAD 2026',fit:!gpu?'2D asas · semak grafik terbina dalam':ram>=32&&vram>=8?'Lukisan 2D & pemodelan 3D':'Lukisan 2D · 32 GB RAM disaran untuk projek berat',url:requirements.autocad}
+   {label:'AutoCAD 2026',fit:!gpu?'2D asas · semak keperluan GPU AutoCAD':ram>=32&&vram>=8?'Lukisan 2D & pemodelan 3D':'Lukisan 2D · 32 GB RAM disaran untuk projek berat',url:requirements.autocad}
   ];
   if(ram>=32&&vram>=8&&['creator','workstation'].includes(profile.use)){
    software.push(
@@ -78,16 +78,19 @@
   return model.intelModelCase(['AZOBSS Custom PC',hardware,profile?.cartLabel||profile?.title].filter(Boolean).join(' · '));
  }
  function componentSpecs(components){
-  return components.map(p=>({label:componentLabels[p.cat]||p.cat,value:model.intelModelCase(p.name)+(p.qty>1?' × '+p.qty:'')}))
-   .sort((a,b)=>componentOrder.indexOf(a.label)-componentOrder.indexOf(b.label));
+  const specs=components.map(p=>({label:componentLabels[p.cat]||p.cat,value:model.intelModelCase(p.name)+(p.qty>1?' × '+p.qty:'')}));
+  const cpu=components.find(p=>p.cat.endsWith('-cpu'));
+  const igpu=!components.some(p=>p.cat==='gpu')&&cpu&&model.integratedGraphics(cpu.name,cpu.specs);
+  if(igpu)specs.push({label:'GPU',value:igpu});
+  return specs.sort((a,b)=>componentOrder.indexOf(a.label)-componentOrder.indexOf(b.label));
  }
  function presentation(profile){
   const entries=Array.isArray(profile?.entries)?profile.entries:[];
   const part=(...cats)=>entries.filter(e=>cats.includes(e.cat)).map(e=>e.p.label+(e.qty>1?' × '+e.qty:'')).join(' + ');
   const casing=entries.find(e=>e.cat==='case');
   const photo=casing&&Object.hasOwn(casePhotos,casing.p.id)?casePhotos[casing.p.id]:null;
-  const fullSpecs=componentSpecs(entries.map(e=>({cat:e.cat,name:e.p.label,qty:e.qty})));
-  if(profile?.ready&&!entries.some(e=>e.cat==='gpu'))fullSpecs.splice(1,0,{label:'GPU',value:'Grafik terbina dalam'});
+  const fullSpecs=componentSpecs(entries.map(e=>({cat:e.cat,name:e.p.label,qty:e.qty,specs:e.p.specs})));
+  if(profile?.ready&&!fullSpecs.some(spec=>spec.label==='GPU'))fullSpecs.splice(1,0,{label:'GPU',value:'Model GPU belum disahkan'});
   return {
    use:useLabels[profile?.use]||'Custom PC',
    level:levelLabels[profile?.level]||'Perlu semakan',
@@ -98,7 +101,7 @@
    details:componentSpecs(entries.filter(e=>!e.cat.endsWith('-cpu')&&!['gpu','ram','ssd','hdd'].includes(e.cat)).map(e=>({cat:e.cat,name:e.p.label,qty:e.qty}))),
    specs:[
     {label:'CPU',value:part('intel-cpu','amd-cpu')||'Belum disahkan'},
-    {label:'GPU',value:part('gpu')||(profile?.use==='office'&&profile?.ready?'Grafik terbina dalam':'Belum disahkan')},
+    {label:'GPU',value:fullSpecs.find(spec=>spec.label==='GPU')?.value||'Belum disahkan'},
     {label:'RAM',value:part('ram')||'Belum disahkan'},
     {label:'Storage',value:part('ssd','hdd')||'Belum disahkan'}
    ]
@@ -175,6 +178,14 @@
  }
  function cartSpecs(item){
   const specs=Array.isArray(item?.specs)?item.specs.filter(value=>typeof value==='string'&&value.trim()):[];
+  const profile=bundleProfile(item?.productId||item?.id);
+  if(profile&&!profile.parts.some(([cat])=>cat==='gpu')){
+   const cpu=specs.map(value=>value.trim().match(processorSpec)?.[1]).find(Boolean);
+   const igpu=model.integratedGraphics(cpu);
+   const index=specs.findIndex(value=>graphicsSpec.test(value.trim()));
+   if(igpu&&index<0)specs.push('GPU: '+igpu);
+   else if(igpu&&/^(?:grafik terbina dalam|integrated graphics|model GPU belum disahkan)$/i.test(specs[index]?.trim().match(graphicsSpec)?.[1]||''))specs[index]='GPU: '+igpu;
+  }
   const rank=value=>processorSpec.test(value.trim())?0:graphicsSpec.test(value.trim())?1:2;
   return specs.sort((a,b)=>rank(a)-rank(b));
  }

@@ -58,7 +58,7 @@
    if(!c||!p.sourceRecordId||!/^VNP-/.test(String(p.id))||!Number.isFinite(Number(p.price))||Number(p.price)<=0||p.hidden===true)continue;
    c.options.push({id:String(p.id),label:productLabel(p),brand:String(p.brand||'').trim()||'Other',section:String(p.category),
     price:Number(p.price),priceMode:'azobss-selling',sourceRecordId:String(p.sourceRecordId),sourceOptionIndex:Number(p.sourceOptionIndex)||0,
-    priceCheckedAt:String(p.priceCheckedAt||''),sourceStatus:String(p.sourceStatus||''),availability:String(p.availability||'unknown'),specs:Array.isArray(p.specs)?p.specs:[],image:String(p.image||''),requiresConfirmation:true});
+    priceCheckedAt:String(p.priceCheckedAt||''),sourceStatus:String(p.sourceStatus||''),availability:String(p.availability||'unknown'),specs:model.productGraphicsSpecs(p),image:String(p.image||''),requiresConfirmation:true});
   }
   for(const c of categories)c.options.sort((a,b)=>a.section.localeCompare(b.section)||a.brand.localeCompare(b.brand)||a.label.localeCompare(b.label));
   return {source:'AZOBSS reference selling prices',categories};

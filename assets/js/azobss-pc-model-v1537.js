@@ -8,6 +8,44 @@
     .replace(/(^|[\s(/])I([3579])(?=(?:\s*[-–—]?\s*)(?:N?\d{3,5}[A-Z]{0,3}\b|\d{1,2}(?:ST|ND|RD|TH)\b))/gi,lowerTier)
     .replace(/(\b(?:Intel(?:\s+Core)?|Core|CPU\s*:|Processor\s*:)\s+)I([3579])\b/gi,lowerTier);
  }
+ const gpuByProcessor=[
+  [/\bRyzen\s+5\s+(?:5500GT|5600GT)\b/i,'AMD Radeon Vega 7'],
+  [/\bRyzen\s+7\s+5700G\b/i,'AMD Radeon Vega 8'],
+  [/\bRyzen\s+3\s+3200G\b/i,'AMD Radeon Vega 8'],
+  [/\bRyzen\s+5\s+3400G\b/i,'AMD Radeon Vega 11'],
+  [/\b(?:i3[\s-]*14100|i5[\s-]*(?:12400|14400))\b/i,'Intel UHD Graphics 730'],
+  [/\bi7[\s-]*(?:12700K?|14700K?)\b/i,'Intel UHD Graphics 770'],
+  [/\bCore\s+5(?:\s+processor)?\s+120U\b/i,'Intel Graphics (80 EU)'],
+  [/\b(?:Core\s+)?Ultra\s+7(?:\s+processor)?\s+(?:255U|265T)\b/i,'Intel Graphics (4 Xe cores)'],
+  [/\b(?:Core\s+)?Ultra\s+9(?:\s+processor)?\s+386H\b/i,'Intel Graphics (Core Ultra 9 386H)'],
+  [/\b(?:Core\s+)?Ultra\s+5(?:\s+processor)?\s+325\b|\bRNUC16GDKU560000\b/i,'Intel Graphics (Core Ultra 5 325)']
+ ];
+ const placeholderGpu=/^(?:(?:intel|amd)\s+)?(?:grafik terbina dalam|grafik bersepadu|integrated (?:graphics|gpu)|onboard graphics)(?:\s+and AI Acceleration)?\.?$/i;
+ function integratedGraphics(name,specs=[]){
+   const input=intelModelCase(String(name||'').replace(/[®™]/g,''));
+   const exact=gpuByProcessor.find(([matches])=>matches.test(input));
+   if(exact)return exact[1];
+   const vendorField=specs.find(value=>typeof value==='string'&&/^integrated graphics\s*:\s*(?:AMD|Radeon|Intel)/i.test(value));
+   return vendorField?.replace(/^integrated graphics\s*:\s*/i,'').replace(/[®™]/g,'').trim()||'';
+ }
+ function productGraphicsSpecs(p){
+   const specs=Array.isArray(p.specs)?p.specs:[];
+   if(/Motherboard/i.test(String(p.category)))return specs;
+   const field=/^(?:CPU(?:\s*\/\s*Processor)?|Processor(?: Model)?)\s*:\s*(.+)$/i;
+   const gpuField=/^(?:GPU|Graphics|Graphics Card|Graphic Card|Grafik|Integrated Graphics)\s*:\s*(.*)$/i;
+   const plain=value=>String(value).replace(/[®™]/g,'').trim();
+   const generic=value=>placeholderGpu.test(plain(value))||/^(?:AMD\s+)?Radeon\s+Graphics$/i.test(plain(value))||
+    /^(?:No\s*\()?Discrete Graphics Card Required\)?$/i.test(plain(value));
+   if(!specs.some(s=>typeof s==='string'&&generic(s.match(gpuField)?.[1]??s)))return specs;
+   const name=String(p.name||p.displayName||'');
+   const cpu=specs.map(s=>typeof s==='string'?s.match(field)?.[1]:'').find(Boolean);
+   const variant=String(p.optionLabel||'').trim();
+   const verified=[variant,cpu,name.split(/\s+—\s+/).at(-1)]
+    .filter(value=>value&&!/\s\/\s/.test(value)).map(value=>integratedGraphics(value)).find(Boolean);
+   if(!verified)return specs;
+   const result=specs.map(s=>typeof s==='string'&&generic(s.match(gpuField)?.[1]??s)?'Graphics: '+verified:s);
+   return [...new Set(result)];
+ }
  const stores={'all-it':'ALL IT','dotatech':'DOTATECH','brightstar':'BRIGHTSTAR','emarque':'EMARQUE','illegear':'ILLEGEAR','nb-plaza':'NB PLAZA','viewnet':'VIEWNET'};
  function storeKey(p={}){const id=String(p.id||p.productId||'').toLowerCase(),raw=String(p.storeId||p.storeName||p.sourceName||'').toLowerCase();if(/^vnp-/.test(id)||/viewnet/.test(raw))return 'viewnet';if(/^(?:allit|all-it|allithypermarket)[-]/.test(id)||/all.?it/.test(raw))return 'all-it';if(/^nb-plaza[-]/.test(id)||/nb.?plaza/.test(raw))return 'nb-plaza';for(const key of ['dotatech','brightstar','emarque','illegear'])if(id.startsWith(key+'-')||raw.includes(key))return key;return raw.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'other';}
  function category(p={}){const original=String(p.category||'Accessories'),name=String(p.name||p.displayName||'').replace(/^\[[^\]]+\]\s*/,''),processor=/^(?:AMD\s+)?(?:Ryzen|Threadripper|Athlon)\b|^Intel\s+(?:Core|Pentium|Celeron|Xeon)\b|^Core\s+i[3579]\b/i.test(name);if(/NAS enclosure|Network Attached Storage|^NAS(?: Servers?)?$/i.test(original)||/\b(?:Synology\s+(?:DiskStation\s+)?(?:DS|RS)\d|QNAP\s+(?:TS|TVS|TBS|TR)-|ASUSTOR\s+(?:AS\d|LockerStor|Drivestor)|TerraMaster\s+F\d)/i.test(name)&&!/memory|ram module|expansion card/i.test(name))return 'NAS & Servers';if(/\b(?:PowerEdge|ProLiant|ThinkSystem|PRIMERGY)\s+\w/i.test(name)&&!/rack rail|memory|spare|license/i.test(name))return 'NAS & Servers';if(/CPU|Processor/i.test(original)&&!processor&&/cooler|cooling|heatsink|water.?block|liquid|thermal|\bAIO\b/i.test(name))return 'Cooling';return original==='Case'?'Casing':original;}
@@ -112,5 +150,5 @@
    }
    return keys;
  }
- return {intelModelCase,stores,storeKey,category,storefrontCategory,rank,brand,publicProductId,matchesProduct,productUrl,gallery,useGroup,comparisonKeys};
+ return {intelModelCase,integratedGraphics,productGraphicsSpecs,stores,storeKey,category,storefrontCategory,rank,brand,publicProductId,matchesProduct,productUrl,gallery,useGroup,comparisonKeys};
 });
