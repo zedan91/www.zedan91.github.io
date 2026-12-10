@@ -32,6 +32,15 @@ test('standalone items remain separate; same preset merges by set; Buy Now selec
  assert.equal(custom.selectCheckoutItems(second.items,second.selection)[0].qty,1);
  assert.equal(custom.selectCheckoutItems(second.items,second.selection).length,1);
 });
+test('Custom PC catalogue detail quantities add and select whole sets',()=>{
+ const profile=ready.find(p=>p.id==='gaming-radeon-mid');
+ const cart=custom.prepareCart(profile,[],2);
+ assert.equal(cart.items.length,1);
+ assert.equal(cart.items[0].qty,2);
+ assert.equal(custom.selectCheckoutItems(cart.items,cart.selection)[0].qty,2);
+ assert.deepEqual(cart.selection,[[custom.bundleId(profile.id),2]]);
+ for(const value of [0,1.5,11])assert.throws(()=>custom.prepareCart(profile,[],value));
+});
 test('invalid, missing or incomplete selection fails closed',()=>{
  const {items,selection}=custom.prepareCart(ready[0],[]);
  for(const invalid of [[],{},null,[[selection[0][0],0]],[[selection[0][0],21]],[[selection[0][0],1.1]],[selection[0],selection[0]],[['unrelated',1]]])assert.throws(()=>custom.selectCheckoutItems(items,invalid));

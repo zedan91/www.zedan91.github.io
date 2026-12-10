@@ -109,6 +109,29 @@
    return {...profile,entries,missing,check,ready,total};
   }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity));
  }
+ function profileVisible(profile,policy){
+  const id=bundleId(profile.id).toLowerCase();
+  return !policy?.hiddenProductIds?.some(value=>String(value).toLowerCase()===id);
+ }
+ function storefrontRows(snapshot,live,policy,builder,compat){
+  const date=snapshot?.latestSourceDate||snapshot?.date;
+  if(!date||!policy?.ok)return [];
+  const withdrawn=new Set(snapshot.withdrawnIds||[]);
+  const rows=live.filter(p=>/^VNP-/.test(String(p.id))&&(!withdrawn.has(p.id)||String(p.sourceLatestDate||'')>date));
+  const latestDate=rows.reduce((latest,p)=>String(p.sourceLatestDate||'')>latest?String(p.sourceLatestDate):latest,date);
+  const categories=[...new Set(profiles.flatMap(profile=>profile.parts.map(([id])=>id)))].map(id=>({id}));
+  const catalog=builder.catalog(builder.mergeProducts(snapshot.products,rows,policy),categories);
+  return resolve(catalog,latestDate,compat).filter(profile=>profile.ready).map(profile=>{
+   const view=presentation(profile),photo=view.photo;
+   return {
+    id:bundleId(profile.id),type:'custom-pc',catalogGroup:'custom',category:'Custom PC',brand:'AZOBSS',storeId:'azobss',storeName:'AZOBSS',
+    name:view.title,displayName:profile.title,description:profile.desc||'',price:profile.total,priceCheckedAt:latestDate,
+    specs:[...view.specs,...view.details].map(spec=>spec.label+': '+spec.value),
+    image:photo?.preview||photo?.image||'/assets/images/pc-product-unavailable.svg',photoUnavailable:!photo,
+    imageAlt:view.caseName,imageCaption:photo?.kind==='series'?'Gambar rujukan siri casing':'Gambar casing',customProfile:profile
+   };
+  });
+ }
  // Reference net after one payment fee, excluding labour/delivery/other unrecorded costs.
  function profit(profile,adminRows,date){
   if(!profile?.ready||!date||!Array.isArray(adminRows))return null;
@@ -135,7 +158,7 @@
   return [pair];
  }
  function maxBundleQty(profile){return Math.min(20,...bundleParts(profile).map(p=>Math.floor(20/p.qty)));}
- function prepareCart(profile,cart){
+ function prepareCart(profile,cart,quantity=1){
   const preset=profile&&bundleProfile(bundleId(profile.id));
   if(!preset||!profile.ready||!Array.isArray(profile.entries)||!Array.isArray(cart))throw Error('Konfigurasi perlu disemak dahulu.');
   const parts=bundleParts(preset);
@@ -145,7 +168,8 @@
    return e;
   });
   if(entries.length!==profile.entries.length)throw Error('Konfigurasi tidak sepadan.');
-  const id=bundleId(preset.id),old=cart.find(p=>String(p.productId||p.id)===id),qty=Number(old?.qty??0)+1;
+  if(!Number.isInteger(quantity)||quantity<1)throw Error('Kuantiti set Custom PC tidak sah.');
+  const id=bundleId(preset.id),old=cart.find(p=>String(p.productId||p.id)===id),qty=Number(old?.qty??0)+quantity;
   if(!Number.isInteger(qty)||qty<1||qty>maxBundleQty(preset))throw Error('Had kuantiti set PC telah dicapai.');
   if(!old&&cart.length>=24)throw Error('Maksimum 24 item bagi satu permintaan. Semak troli anda.');
   const unitPrice=entries.reduce((sum,e)=>sum+Math.round(e.p.price*100)*e.qty,0)/100;
@@ -153,7 +177,7 @@
   const bundleComponents=entries.map(e=>({productId:e.p.id,name:e.p.label,qty:e.qty,unitPrice:e.p.price,category:e.cat}));
   const specParts=bundleComponents.map(e=>({...e,cat:e.category}));
   const row={...old,productId:id,name:displayTitle(preset,specParts),category:'Custom PC',qty,unitPrice,image:photo?.image||'',specs:componentSpecs(specParts).map(e=>e.label+': '+e.value),itemType:'pc-build',bundleType:'custom-pc',maxQty:maxBundleQty(preset),bundleComponents,priceMode:'azobss-selling',priceStatus:'snapshot',priceCheckedAt:entries[0].p.priceCheckedAt,requiresConfirmation:true};
-  return {items:old?cart.map(p=>String(p.productId||p.id)===id?row:p):[...cart,row],selection:[[id,1]]};
+  return {items:old?cart.map(p=>String(p.productId||p.id)===id?row:p):[...cart,row],selection:[[id,quantity]]};
  }
  function selectCheckoutItems(cart,selection){
   const [[id,qty]]=validateSelection(selection);
@@ -185,5 +209,5 @@
   }
   return true;
  }
- return {profiles,resolve,profit,prepareCart,validateSelection,selectCheckoutItems,presentation,guidance,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
+ return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,validateSelection,selectCheckoutItems,presentation,guidance,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
 });

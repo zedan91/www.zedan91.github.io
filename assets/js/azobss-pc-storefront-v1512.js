@@ -3,7 +3,7 @@
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR'}).format(Number(n)||0);
 const wholeRinggit=new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR',minimumFractionDigits:0,maximumFractionDigits:0});
-const productPrice=p=>/^VNP-/.test(String(p.id))&&Number.isInteger(Number(p.price))?wholeRinggit.format(Number(p.price)):money(p.price);
+const productPrice=p=>(p.type==='custom-pc'||/^VNP-/.test(String(p.id)))&&Number.isInteger(Number(p.price))?wholeRinggit.format(Number(p.price)):money(p.price);
 const useGroups={office:'Office',drone:'Drones',nas:'NAS & Servers',workstation:'Workstation','gaming-entry':'Gaming · Entry level','gaming-mid':'Gaming · Mid range','gaming-high':'Gaming · High end','gaming-other':'Gaming · Accessories / other'};
 const storeName=p=>window.AZOBSSPcModel?.stores?.[p.storeId]||p.storeName||p.storeId||'Other';
 let sharedFocused='';
@@ -15,7 +15,7 @@ function hubGroupFromUrl(href){
 }
 let hubGroup=hubGroupFromUrl(window.location?.href||'https://www.azobss.com/PC-Build/');
 const COMPONENT_CATEGORIES=new Set(['CPU','Motherboard','RAM','SSD','Hard Drive','Power Supply','Cooling','Casing','Case','GPU','Intel CPUs','AMD CPUs','Desktop Memory','Laptop Memory','Sound Cards','Optical Drives','CPU Coolers','Liquid Cooling','Cases','Case Fans','SATA SSDs','NVMe SSDs','External SSDs','Hard Drives','Portable Hard Drives','Desktop External Drives','Power Supplies','Intel Motherboards','AMD Motherboards','Graphics Cards','Workstation Graphics','NAS & Servers','NAS Enclosures']);
-function productGroup(p){if(window.AZOBSSPcModel?.category(p)==='NAS & Servers')return 'components';if(['prebuilt','components','accessories'].includes(p.catalogGroup))return p.catalogGroup;if(p.type==='laptop'||p.type==='desktop'||/WORKSTATION PC PACKAGE/i.test(p.name||''))return 'prebuilt';return COMPONENT_CATEGORIES.has(p.category)?'components':'accessories';}
+function productGroup(p){if(p.type==='custom-pc')return 'custom';if(window.AZOBSSPcModel?.category(p)==='NAS & Servers')return 'components';if(['prebuilt','components','accessories'].includes(p.catalogGroup))return p.catalogGroup;if(p.type==='laptop'||p.type==='desktop'||/WORKSTATION PC PACKAGE/i.test(p.name||''))return 'prebuilt';return COMPONENT_CATEGORIES.has(p.category)?'components':'accessories';}
 function syncHubNav(){document.querySelectorAll('[data-pc-hub-group]').forEach(a=>{if(a.dataset.pcHubGroup===hubGroup)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 function setHubGroup(group){if(!HUB_GROUPS.has(group))return;hubGroup=group;page=1;const u=new URL(location.href);u.searchParams.set('section',group);u.searchParams.delete('model');u.searchParams.delete('catalog');u.searchParams.delete('q');u.hash='';history.replaceState(null,'',u);for(const id of ['azPcShopCategory','azPcShopBrand','azPcShopStore','azPcShopUse']){const e=document.getElementById(id);if(e)e.value='all';}const q=document.getElementById('azPcShopSearch');if(q)q.value='';syncHubNav();draw();}
 function manufacturerLink(p){try{const u=new URL(p.specSourceUrl||'');if(u.protocol==='https:'&&/(?:^|\.)(?:intel\.com|amd\.com|asus\.com|gigabyte\.com|msi\.com|tp-link\.com|logitech\.com|epson\.com(?:\.(?:my|sg|br|ph|mt))?|brother\.com\.my|canon|dlink\.com|totolink\.tw|sony\.com|sony\.co\.jp|sony\.jp|audio-technica\.co\.jp|creative\.com|razer\.com|logitechg\.com|netgear\.com|dji\.com|synology\.com|synologydownload\.com|ugreen\.com|kingston\.com|samsung\.com|seagate\.com|westerndigital\.com|coolermaster\.com|deepcool\.com|arctic\.de|corsair\.com|nzxt\.com|tryxzone\.com|tcomastech\.com|invasion\.com\.my)$/.test(u.hostname))return `<a class="az-store-spec-source" href="${esc(u.href)}" target="_blank" rel="noopener">Manufacturer specifications ↗</a>`;}catch(_){}return '';}
@@ -41,6 +41,7 @@ function matchesPrebuiltUse(p,use){
  return group==='office'||p.category==='Office PCs'||/\b(?:office|business|productivity|JOI IDEA)\b/i.test(name);
 }
 function brand(p){
+ if(p.type==='custom-pc')return 'AZOBSS';
  const title=String(p.name||p.displayName||'');
  if(productGroup(p)==='prebuilt'){
   if(/\bMicrosoft\s+Surface\b/i.test(title))return 'MICROSOFT';
@@ -50,7 +51,7 @@ function brand(p){
 }
 function matchesProduct(p,query){return window.AZOBSSPcModel?.matchesProduct?window.AZOBSSPcModel.matchesProduct(p,query):p.id===query||p.sourceRecordId===query;}
 function adminSourceMetadata(p){
- if(actions.isAdmin?.()!==true)return '';
+ if(p.type==='custom-pc'||actions.isAdmin?.()!==true)return '';
  const audit=window.AZOBSSSourcePrices?.panel?.(p);if(audit)return audit;
  let url='';try{const u=new URL(String(p.sourceUrl||''));if(u.protocol==='https:')url=u.href;}catch{}
  const date=new Date(p.priceCheckedAt||p.sourceCheckedAt||'');
@@ -76,22 +77,24 @@ function productShareNotice(p){
  return '';
 }
 function card(p){
+ const custom=p.type==='custom-pc';
  const date=String(p.priceCheckedAt||'').slice(0,10);
  const status=p.sourceRecordId&&/^VNP-/.test(String(p.id))?(p.sourceStatus==='previous'?'Harga rujukan lama · '+date+' · Perlu pengesahan':('Harga rujukan '+date+' · Stok perlu disahkan')):'Reference price · Supplier stock confirmation required';
  const specs=facts(p);
  const shareNotice=productShareNotice(p);
  const share='<button class="az-store-share" type="button" '+(shareNotice?'disabled ':'')+'title="'+esc(shareNotice||'Share product')+'" aria-label="Share '+esc(title(p))+'" data-store-share="'+esc(p.id)+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 12l8-5m-8 5 8 5"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>';
- const compare=actions.isAdmin?.()===true?'<button type="button" class="az-store-details" data-store-compare="'+esc(p.id)+'">Compare suppliers</button>':'';
+ const compare=!custom&&actions.isAdmin?.()===true?'<button type="button" class="az-store-details" data-store-compare="'+esc(p.id)+'">Compare suppliers</button>':'';
+ const photoNote=p.imageCaption||(p.imageKind==='series'?'Series photo':'');
 
- return `<article class="az-store-product" data-store-product="${esc(p.id)}">${p.photoUnavailable?'<div class="az-store-photo is-unavailable">':`<button class="az-store-photo" type="button" data-store-image="${esc(p.id)}" aria-label="Enlarge photo of ${esc(title(p))}">`}<img src="${esc(p.image)}" alt="${p.photoUnavailable?'Model photo pending':esc(title(p))}" width="640" height="640" loading="lazy" decoding="async">${p.photoUnavailable?'<span class="az-store-photo-note">Photo pending</span></div>':(p.imageKind==='series'?'<span class="az-store-photo-note">Series photo</span></button>':'</button>')}<div class="az-store-product-copy"><div class="az-store-category">${esc(displayCategory(p))} <span>${esc(brand(p))}</span></div><div class="az-store-name"><h3>${esc(title(p))}</h3>${share}</div>${actions.isAdmin?.()===true?`<small class="az-store-supplier">${esc(storeName(p))}</small>`:''}<ul>${specs.slice(0,4).map(s=>`<li>${esc(s)}</li>`).join('')}</ul><button type="button" class="az-store-details" data-store-details="${esc(p.id)}">Specifications &amp; details ↗</button>${compare}<div class="az-store-price">${productPrice(p)}</div><div class="az-store-stock">${esc(status)}</div>${adminSourceMetadata(p)}<div class="az-store-actions"><button type="button" data-store-add="${esc(p.id)}">＋ Add to Cart</button><button type="button" class="primary" data-store-buy="${esc(p.id)}">Buy Now</button></div></div></article>`;
+ return `<article class="az-store-product${custom?' az-store-custom':''}" data-store-product="${esc(p.id)}">${p.photoUnavailable?'<div class="az-store-photo is-unavailable">':`<button class="az-store-photo" type="button" data-store-image="${esc(p.id)}" aria-label="Enlarge photo of ${esc(title(p))}">`}<img src="${esc(p.image)}" alt="${p.photoUnavailable?'Model photo pending':esc(p.imageAlt||title(p))}" width="640" height="640" loading="lazy" decoding="async">${p.photoUnavailable?'<span class="az-store-photo-note">Photo pending</span></div>':(photoNote?`<span class="az-store-photo-note">${esc(photoNote)}</span></button>`:'</button>')}<div class="az-store-product-copy"><div class="az-store-category">${esc(displayCategory(p))} <span>${esc(brand(p))}</span></div><div class="az-store-name"><h3>${esc(title(p))}</h3>${share}</div>${actions.isAdmin?.()===true?`<small class="az-store-supplier">${esc(storeName(p))}</small>`:''}<ul>${specs.slice(0,4).map(s=>`<li>${esc(s)}</li>`).join('')}</ul><button type="button" class="az-store-details" data-store-details="${esc(p.id)}">Specifications &amp; details ↗</button>${compare}<div class="az-store-price">${productPrice(p)}</div><div class="az-store-stock">${esc(status)}</div>${adminSourceMetadata(p)}<div class="az-store-actions"><button type="button" data-store-add="${esc(p.id)}">＋ Add to Cart</button><button type="button" class="primary" data-store-buy="${esc(p.id)}">Buy Now</button></div></div></article>`;
 }
 function listRow(p){
  const id=esc(p.id),name=esc(title(p));
- const img='<img src="'+esc(p.image)+'" alt="'+(p.photoUnavailable?'Model photo pending':name)+'" width="48" height="48" loading="lazy" decoding="async">';
+ const img='<img src="'+esc(p.image)+'" alt="'+(p.photoUnavailable?'Model photo pending':esc(p.imageAlt||title(p)))+'" width="48" height="48" loading="lazy" decoding="async">';
  const photo=p.photoUnavailable
   ? '<div class="az-store-list-photo">'+img+'</div>'
   : '<button class="az-store-list-photo" type="button" data-store-image="'+id+'" aria-label="Enlarge photo of '+name+'">'+img+'</button>';
- return '<article class="az-store-product az-store-list-row" data-store-product="'+id+'">'+photo+
+ return '<article class="az-store-product az-store-list-row'+(p.type==='custom-pc'?' az-store-custom':'')+'" data-store-product="'+id+'">'+photo+
   '<div class="az-store-list-identity"><span class="az-store-category">'+esc(displayCategory(p))+'</span><h3>'+name+'</h3></div>'+
   '<div class="az-store-price">'+productPrice(p)+'</div><button type="button" class="az-store-details" data-store-details="'+id+'">Specifications &amp; details ↗</button></article>';
 }
@@ -119,12 +122,13 @@ function compareProduct(p){
  window.addEventListener('azobss:source-prices-change',refresh);
 }
 function details(p){
+ const custom=p.type==='custom-pc';
  const verified=facts(p).filter(spec=>!/^(?:option|pilihan|purchase (?:note|option))\s*:/i.test(spec));
  const modelFacts=[['Model',p.name],['Brand',brand(p)],['Category',p.category],['Variant',p.optionLabel],...(actions.isAdmin?.()===true?[['Supplier',storeName(p)]]:[])].filter(([,v])=>v);
  const specRows=verified.map(spec=>'<li>'+esc(spec)+'</li>').join('');
  const description=String(p.description||'').trim();
 
- const root=actions.modal(title(p),`<div class="az-store-detail"><img src="${esc(p.image)}" alt="${esc(title(p))}"><div><span class="az-store-category">${esc(p.category)}</span><h3>${esc(title(p))}</h3><div class="az-store-price">${productPrice(p)}</div>${adminSourceMetadata(p)}${description?'<p>'+esc(description)+'</p>':''}<h4>Specifications</h4><dl class="az-store-facts">${modelFacts.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')}</dl>${manufacturerLink(p)}${specRows?'<ul>'+specRows+'</ul>':'<p>Detailed specifications are awaiting confirmation for this model.</p>'}<div class="az-store-actions"><button type="button" data-detail-add>＋ Add to Cart</button><button type="button" class="primary" data-detail-buy>Buy Now</button></div></div></div>`);
+ const root=actions.modal(title(p),`<div class="az-store-detail"><img ${custom?'class="az-store-custom-preview" ':''}src="${esc(p.image)}" alt="${esc(p.imageAlt||title(p))}"><div><span class="az-store-category">${esc(p.category)}</span><h3>${esc(title(p))}</h3><div class="az-store-price">${productPrice(p)}</div>${adminSourceMetadata(p)}${description?'<p>'+esc(description)+'</p>':''}<h4>Specifications</h4><dl class="az-store-facts">${modelFacts.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')}</dl>${manufacturerLink(p)}${specRows?'<ul>'+specRows+'</ul>':'<p>Detailed specifications are awaiting confirmation for this model.</p>'}<div class="az-store-actions"><button type="button" data-detail-add>＋ Add to Cart</button><button type="button" class="primary" data-detail-buy>Buy Now</button></div></div></div>`);
  const buttons=root.querySelector('.az-store-actions');
  const extra=document.createElement('div');
  extra.className='az-store-detail-actions';
@@ -132,15 +136,16 @@ function details(p){
  share.type='button';share.className='az-store-details';share.textContent='Share product';share.disabled=!!productShareNotice(p);share.title=productShareNotice(p);
  share.onclick=()=>shareProduct(p,share);
  extra.append(share);
- if(actions.isAdmin?.()===true){
+ if(!custom&&actions.isAdmin?.()===true){
   const compare=document.createElement('button');
   compare.type='button';compare.className='az-store-details';compare.textContent='Compare suppliers';
   compare.onclick=()=>compareProduct(p);
   extra.append(compare);
  }
  buttons?.after(extra);
- buttons?.insertAdjacentHTML('beforebegin','<label class="az-store-quantity">Quantity <input type="number" min="1" max="20" value="1" data-detail-qty></label>');
- const selected=()=>({...p,qty:Math.max(1,Math.min(20,Math.floor(Number(root.querySelector('[data-detail-qty]')?.value)||1)))});
+ const limit=custom?window.AZOBSSCustomPC1707.maxBundleQty(p.customProfile):20;
+ buttons?.insertAdjacentHTML('beforebegin','<label class="az-store-quantity">Quantity <input type="number" min="1" max="'+limit+'" value="1" data-detail-qty></label>');
+ const selected=()=>({...p,qty:Math.max(1,Math.min(limit,Math.floor(Number(root.querySelector('[data-detail-qty]')?.value)||1)))});
  root.querySelector('[data-detail-add]')?.addEventListener('click',()=>actions.add(selected(),false));
  root.querySelector('[data-detail-buy]')?.addEventListener('click',()=>actions.add(selected(),true));
 }
@@ -252,7 +257,7 @@ function draw(){
  const q=(document.querySelector('#azPcShopSearch')?.value||'').trim().toLowerCase();
  let cat=document.querySelector('#azPcShopCategory')?.value||'all',b=document.querySelector('#azPcShopBrand')?.value||'all';const sort=document.querySelector('#azPcShopSort')?.value||'recommended';
  const u=new URL(location.href),priceList=u.searchParams.get('catalog')==='pricelist',model=u.searchParams.get('model')||(/^#VNP-/.test(u.hash)?u.hash.slice(1):'');
- if(model){const target=rows.find(p=>matchesProduct(p,model));if(target){const group=productGroup(target);if(hubGroup!==group){hubGroup=group;page=1;syncHubNav();u.searchParams.set('section',group);history.replaceState(null,'',u);}}}
+ if(model){const target=rows.find(p=>matchesProduct(p,model));if(target){const group=target.type==='custom-pc'?'all':productGroup(target);if(hubGroup!==group){hubGroup=group;page=1;syncHubNav();u.searchParams.set('section',group);history.replaceState(null,'',u);}}}
  const isPrebuilt=hubGroup==='prebuilt';
  const groupRows=rows.filter(p=>(hubGroup==='all'||productGroup(p)===hubGroup)&&(!priceList||!!p.sourceRecordId));
  const eligible=groupRows.filter(p=>!window.AZOBSSPcVisibility||window.AZOBSSPcVisibility.visible(p,actions.isAdmin?.()));
@@ -293,9 +298,16 @@ function draw(){
  const use=populate(useSelect,uses,'All uses');
  const filter=JSON.stringify([q,cat,b,sort,hubGroup,priceList,model,store,use]);if(filter!==lastFilter){page=1;lastFilter=filter;}
  let result=eligible.filter(p=>(!model||matchesProduct(p,model))&&(model||(cat==='all'||displayCategory(p)===cat)&&(b==='all'||brand(p)===b))&&(model||(store==='all'||p.storeId===store)&&(use==='all'||(isPrebuilt?matchesPrebuiltUse(p,use):window.AZOBSSPcModel?.useGroup(p)===use)))&&(model||matchesSearch(p,q)));
- const priority={laptop:0,desktop:1,hardware:2};
+ const priority={laptop:0,desktop:1,'custom-pc':1,hardware:2};
  const categoryRank=p=>window.AZOBSSPcModel?.rank(p)??8;
  result.sort(sort==='recommended'?(a,b)=>(priority[a.type]??2)-(priority[b.type]??2)||(hubGroup==='components'?categoryRank(a)-categoryRank(b):0)||a.price-b.price:sort==='price-desc'?(a,b)=>b.price-a.price:sort==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>a.price-b.price);
+ if(hubGroup==='all'&&sort==='recommended'&&!q&&!model&&!priceList&&[cat,b,store,use].every(value=>value==='all')){
+  const featured=new Set(result.filter(p=>p.type==='custom-pc').slice(0,2));
+  if(featured.size){
+   result=result.filter(p=>!featured.has(p));
+   result.splice(2,0,...featured);
+  }
+ }
  const pages=Math.max(1,Math.ceil(result.length/PAGE_SIZE));page=Math.max(1,Math.min(page,pages));
  const start=(page-1)*PAGE_SIZE,shown=result.slice(start,start+PAGE_SIZE);
  const layout=document.getElementById('azPcShopLayout')?.value||'medium';

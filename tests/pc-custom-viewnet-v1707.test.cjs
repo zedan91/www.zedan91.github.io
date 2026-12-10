@@ -23,3 +23,20 @@ test('custom profiles use verified exact IDs and dynamic totals, ordered by pric
  const unavailable=pub.products.map(p=>p.id===id?{...p,availability:'unavailable'}:p);
  for(const products of [filtered,unavailable])assert.equal(resolve(products).find(p=>p.id===initial.id).ready,false);
 });
+test('All derives ready Custom PC cards from current visible components and lists one price per set',()=>{
+ const policy={ok:true,hiddenProductIds:[],hiddenStoreIds:[]};
+ const cards=(live=[],visibility=policy)=>custom.storefrontRows(pub,live,visibility,builder,compat);
+ const rows=cards();
+ assert.equal(rows.length,16);
+ const id='CUSTOM-PC-gaming-radeon-mid',p=rows.find(row=>row.id===id);
+ assert.equal(p.price,p.customProfile.total);
+ assert.equal(p.category,'Custom PC');
+ assert.match(p.specs.join(' '),/RX9070XT/);
+ assert.match(p.image,/frame-4000d-v1716.webp$/);
+ const component=pub.products.find(product=>product.id===p.customProfile.entries.find(e=>e.cat==='gpu').p.id);
+ assert.ok(!cards([{...component,availability:'unavailable'}]).some(row=>row.id===id));
+ assert.ok(!cards([],{...policy,hiddenProductIds:[component.sourceRecordId]}).some(row=>row.id===id));
+ assert.deepEqual(cards([],{...policy,hiddenStoreIds:['viewnet']}),[]);
+ assert.deepEqual(cards([],null),[]);
+ assert.equal(custom.profileVisible(p.customProfile,{...policy,hiddenProductIds:[id.toLowerCase()]}),false);
+});

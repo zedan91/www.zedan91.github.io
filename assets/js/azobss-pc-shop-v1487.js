@@ -59,6 +59,21 @@ function applyLocalProductImage(raw){
 }
 function normalizedItem(raw){return{productId:String(raw?.productId||raw?.id||''),name:String(raw?.name||'Item'),category:String(raw?.category||'PC / Hardware'),qty:Math.max(1,Number(raw?.qty||1)||1),unitPrice:Math.max(0,Number(raw?.unitPrice??raw?.price)||0),image:String(raw?.image||''),priceMode:String(raw?.priceMode||'azobss-selling'),priceStatus:String(raw?.priceStatus||'snapshot'),priceCheckedAt:String(raw?.priceCheckedAt||raw?.sourceCheckedAt||''),requiresConfirmation:raw?.requiresConfirmation===true||String(raw?.priceStatus||'snapshot')!=='live',itemType:String(raw?.itemType||raw?.type||'hardware'),sourceName:String(raw?.sourceName||raw?.storeName||''),sourceUrl:String(raw?.sourceUrl||''),specs:Array.isArray(raw?.specs)?raw.specs:(Array.isArray(raw?.parts)?raw.parts.map(x=>Array.isArray(x)?`${x[0]}: ${x[1]}`:String(x)):[])}}
 function addCart(raw,buyNow=false){
+ if(window.AZOBSSCustomPC1707?.isBundleId(raw?.id)){
+  const profile=customRows.get(raw.id)?.customProfile;
+  if(!profile||!window.AZOBSSCustomPC1707.profileVisible(profile,window.AZOBSSPcVisibility?.policy?.())){toast('Set ini tidak tersedia. Sila semak katalog semula.');return;}
+  try{
+   const result=window.AZOBSSCustomPC1707.prepareCart(profile,readCart(),raw.qty??1);
+   saveCart(result.items);
+   if(buyNow){
+    const url=new URL('/checkout/',location.origin);
+    url.searchParams.set('tech','1');
+    url.searchParams.set('custom',JSON.stringify(result.selection));
+    location.href=url.href;
+   }else toast('Added to cart.',true);
+  }catch(error){toast(error.message);}
+  return;
+ }
  const item=normalizedItem(raw);if(!item.productId){toast('Model tidak dijumpai.');return}
  const c=readCart(),found=c.find(x=>x.productId===item.productId);
  if(!found&&c.length>=24){toast('Maksimum24 model bagi satu permintaan. Hantar senarai ini dahulu.');return}
@@ -79,13 +94,24 @@ function shellHtml(pricelist=''){return `<section class="az-pc-shop-shell" id="a
 function ensureShell(){if(document.querySelector('#az-pc-hardware-shop'))return;const anchor=document.querySelector('.az-pc-hub-nav')||document.querySelector('.hero');if(!anchor)return;anchor.insertAdjacentHTML('afterend',shellHtml(document.querySelector('#azPcPricelistDownload')?.innerHTML));document.body.insertAdjacentHTML('beforeend','<button id="azPcShopCartFab" class="az-pc-shop-cart-fab" type="button" aria-label="Open request list">🛒 <span class="az-pc-shop-cart-count">0</span></button>');document.querySelector('#azPcShopCartFab').addEventListener('click',()=>openCart(false));document.querySelector('[data-pcshop-jump-builds]')?.addEventListener('click',()=>{window.AZOBSSPcStorefront?.setHubGroup('prebuilt');document.querySelector('#azStoreResults')?.scrollIntoView({behavior:'smooth',block:'nearest'})});document.querySelector('[data-pcshop-orders]').addEventListener('click',openOrders);const search=document.querySelector('#azPcShopSearch');search.addEventListener('input',renderHardware);document.querySelector('[data-pcshop-clear-search]')?.addEventListener('click',()=>{search.value='';const url=new URL(location.href);if(url.searchParams.has('q')){url.searchParams.delete('q');history.replaceState(history.state,'',url);}search.dispatchEvent(new Event('input',{bubbles:true}));search.focus();});document.querySelector('#azPcShopCategory').addEventListener('change',renderHardware);document.querySelector('#azPcShopSort').addEventListener('change',renderHardware);updateCartFab()}
 
 window.retryProductImage=function(img){if(!img)return;const media=img.closest('.az-pc-product-media');if(media){const repl=document.createElement('div');repl.className='az-pc-product-media az-pc-no-image';repl.textContent='Gambar produk belum tersedia';media.replaceWith(repl)}};
+let customRows=new Map();
+window.addEventListener('azobss:pc-visibility-change',()=>{
+ if(!window.AZOBSSPcStorefront||!viewnetSnapshotMeta)return;
+ refreshCustomRows();setSyncStatus();renderHardware();
+});
+function refreshCustomRows(){
+ const custom=window.AZOBSSCustomPC1707,builder=window.AZOBSSPcBuilder1546,compat=window.AZOBSSPcCompatibility;
+ const policy=window.AZOBSSPcVisibility?.policy?.();
+ if(!custom||!builder||!compat||!policy||!viewnetSnapshotMeta)return;
+ customRows=new Map(custom.storefrontRows(viewnetSnapshotMeta,latestLiveRows||[],policy,builder,compat).map(row=>[row.id,row]));
+}
 function ageLabel(v){if(!v)return'';const t=Date.parse(v);if(!Number.isFinite(t))return'';const mins=Math.max(0,Math.round((Date.now()-t)/60000));if(mins<2)return'baru dikemas kini';if(mins<60)return`${mins} min lalu`;const h=Math.round(mins/60);if(h<24)return`${h} jam lalu`;return`${Math.round(h/24)} hari lalu`}
 function pcShopIsAdmin(){try{return typeof window.isAdminViewer==='function'&&window.isAdminViewer()===true}catch(_){return false}}
 function productCard(p){const stock=String(p.stock||'check').replace(/-/g,' '),img=esc(p.image||''),status=String(p.priceStatus||''),live=status==='live'&&p.available===true&&String(p.availability||'')==='available'&&p.requiresConfirmation!==true,source=pcShopIsAdmin()&&p.sourceUrl?`<div class="az-pc-product-source-label" data-pc-admin-source>Sumber kedai: <b>${esc(p.sourceName||'Produk rasmi')}</b></div><a class="az-pc-product-source" data-pc-admin-source href="${esc(p.sourceUrl)}" target="_blank" rel="noopener">Lihat produk asal ↗</a>`:'',media=img?`<button class="az-pc-product-media ${esc(p.imageCrop||'product-focus')}" data-shop-image="${esc(p.id)}" type="button" aria-label="Lihat gambar ${esc(p.name)} lebih besar"><img src="${img}" alt="${esc(p.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="retryProductImage(this)"></button>`:`<div class="az-pc-product-media az-pc-no-image">Gambar produk belum tersedia</div>`,actions=Number(p.price)>0?`<button class="az-pc-shop-btn" data-shop-add="${esc(p.id)}" type="button">Add to Cart</button><button class="az-pc-shop-btn primary" data-shop-buy="${esc(p.id)}" type="button">Checkout</button><a class="az-pc-shop-btn quote" href="https://alvo.chat/6nZ2" target="_blank" rel="noopener">Tanya / Tempah</a>`:'';return `<article class="az-pc-product" data-shop-product="${esc(p.id)}">${media}<div class="az-pc-product-body"><div class="az-pc-product-cat">${esc(p.category)}</div><h3>${esc(p.name)}</h3><div class="az-pc-product-price">${money(p.price)}</div><ul class="az-pc-product-specs">${(p.specs||[]).slice(0,14).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${source}${pcShopIsAdmin()?(window.AZOBSSSourcePrices?.panel(p)||''):''}<div class="az-pc-product-stock">Status: ${esc('Reference price · Stok pembekal perlu disahkan')}</div><div class="az-pc-product-actions">${actions}</div></div></article>`}
-function renderHardware(){if(window.AZOBSSPcStorefront){window.AZOBSSPcStorefront.render(catalog.filter(p=>p.image),{add:addCart,image:openImageViewer,modal,isAdmin:pcShopIsAdmin,catalogMode:catalogMeta.mode,adminCatalogPending:pcShopIsAdmin()&&catalogMeta.includesHidden!==true,retry:retryCatalogue});return;}const q=String(document.querySelector('#azPcShopSearch')?.value||'').trim().toLowerCase(),cat=document.querySelector('#azPcShopCategory')?.value||'all',sort=document.querySelector('#azPcShopSort')?.value||'price-asc';let list=catalog.filter(p=>(cat==='all'||p.category===cat)&&(!q||JSON.stringify(p).toLowerCase().includes(q)));if(sort==='price-desc')list.sort((a,b)=>Number(b.price)-Number(a.price));else if(sort==='name')list.sort((a,b)=>String(a.name).localeCompare(String(b.name)));else list.sort((a,b)=>Number(a.price)-Number(b.price));const box=document.querySelector('#azPcShopGrid');if(!box)return;box.innerHTML=list.length?list.map(productCard).join(''):'<div class="az-pc-shop-empty">Tiada hardware yang lulus semakan live buat masa ini.<div style="margin-top:12px"><button class="az-pc-shop-btn primary" data-shop-retry type="button">Cuba Semula</button></div></div>';box.querySelectorAll('[data-shop-add]').forEach(b=>b.addEventListener('click',()=>addCart(catalog.find(x=>x.id===b.dataset.shopAdd))));box.querySelectorAll('[data-shop-buy]').forEach(b=>b.addEventListener('click',()=>addCart(catalog.find(x=>x.id===b.dataset.shopBuy),true)));box.querySelectorAll('[data-shop-image]').forEach(b=>b.addEventListener('click',()=>openImageViewer(catalog.find(x=>x.id===b.dataset.shopImage))));box.querySelector('[data-shop-retry]')?.addEventListener('click',()=>loadCatalog(1),{once:true})}
+function renderHardware(){if(window.AZOBSSPcStorefront){window.AZOBSSPcStorefront.render([...catalog.filter(p=>p.image),...customRows.values()],{add:addCart,image:openImageViewer,modal,isAdmin:pcShopIsAdmin,catalogMode:catalogMeta.mode,adminCatalogPending:pcShopIsAdmin()&&catalogMeta.includesHidden!==true,retry:retryCatalogue});return;}const q=String(document.querySelector('#azPcShopSearch')?.value||'').trim().toLowerCase(),cat=document.querySelector('#azPcShopCategory')?.value||'all',sort=document.querySelector('#azPcShopSort')?.value||'price-asc';let list=catalog.filter(p=>(cat==='all'||p.category===cat)&&(!q||JSON.stringify(p).toLowerCase().includes(q)));if(sort==='price-desc')list.sort((a,b)=>Number(b.price)-Number(a.price));else if(sort==='name')list.sort((a,b)=>String(a.name).localeCompare(String(b.name)));else list.sort((a,b)=>Number(a.price)-Number(b.price));const box=document.querySelector('#azPcShopGrid');if(!box)return;box.innerHTML=list.length?list.map(productCard).join(''):'<div class="az-pc-shop-empty">Tiada hardware yang lulus semakan live buat masa ini.<div style="margin-top:12px"><button class="az-pc-shop-btn primary" data-shop-retry type="button">Cuba Semula</button></div></div>';box.querySelectorAll('[data-shop-add]').forEach(b=>b.addEventListener('click',()=>addCart(catalog.find(x=>x.id===b.dataset.shopAdd))));box.querySelectorAll('[data-shop-buy]').forEach(b=>b.addEventListener('click',()=>addCart(catalog.find(x=>x.id===b.dataset.shopBuy),true)));box.querySelectorAll('[data-shop-image]').forEach(b=>b.addEventListener('click',()=>openImageViewer(catalog.find(x=>x.id===b.dataset.shopImage))));box.querySelector('[data-shop-retry]')?.addEventListener('click',()=>loadCatalog(1),{once:true})}
 function setSyncStatus(){
  const el=document.querySelector('#azPcPriceSync');if(!el)return;
- const shown=catalog.filter(p=>p.image&&(!window.AZOBSSPcVisibility||window.AZOBSSPcVisibility.visible(p,pcShopIsAdmin()))).length;
+ const shown=[...catalog,...customRows.values()].filter(p=>p.image&&(!window.AZOBSSPcVisibility||window.AZOBSSPcVisibility.visible(p,pcShopIsAdmin()))).length;
  if(catalogMeta.mode==='loading')el.textContent='Memuatkan katalog…';
  else if(catalogMeta.mode==='snapshot')el.textContent='Harga rujukan · Menyemak kemas kini…';
  else if(catalogMeta.mode==='unavailable')el.textContent=shown?'Harga rujukan · Semakan terkini belum tersedia.':'Katalog belum dapat dimuatkan.';
@@ -151,6 +177,7 @@ async function updateCatalog(attempt){
   if([...sel.options].some(x=>x.value===previousCategory))sel.value=previousCategory;
  }
  syncCartPrices(catalogMeta.mode==='live');
+ refreshCustomRows();
  setSyncStatus();renderHardware();
  if(shouldRetry)catalogRetry=setTimeout(()=>loadCatalog(attempt+1),2000);
 }
@@ -174,7 +201,7 @@ async function loadStorefrontSnapshot(){
    catalog=storefrontSnapshot.map(applyLocalProductImage);
    if(['loading','snapshot'].includes(catalogMeta.mode)&&catalog.length)catalogMeta={mode:'snapshot',stats:{total:catalog.length}};
   }
-  setSyncStatus();renderHardware();
+  refreshCustomRows();setSyncStatus();renderHardware();
  }));
 }
 function pcItemFromCard(card){const id=String(card?.dataset.productId||''),name=card?.querySelector('h2')?.textContent?.trim()||'PC Build',price=Number(card?.dataset.price||0)||0,image=card?.dataset.image||card?.querySelector('.build-media img')?.getAttribute('src')||'';return{productId:id,name,category:'PC Build',qty:1,unitPrice:price,image,priceMode:'azobss-selling',priceStatus:'live',requiresConfirmation:false,itemType:'pc-build'}}
@@ -216,7 +243,7 @@ function dedicatedImageViewer(title,url,source,crop='product-focus',productKind=
   document.addEventListener('keydown',imageViewerKeyHandler,{capture:true,signal:sig});
   requestAnimationFrame(()=>{try{closeBtn?.focus({preventScroll:true})}catch(_e){}});
 }
-function openImageViewer(p){if(!p?.image)return;dedicatedImageViewer(p.name||'Product Image',p.image,p.sourceName||'sumber rasmi',p.imageCrop||'product-focus','hardware',String(p.id||p.productId||''),window.AZOBSSPcModel?.gallery(p)||p.images||[])}
+function openImageViewer(p){if(!p?.image)return;dedicatedImageViewer(p.imageCaption?p.imageCaption+' · '+p.imageAlt:p.name||'Product Image',p.image,p.sourceName||'sumber rasmi',p.imageCrop||'product-focus','hardware',String(p.id||p.productId||''),window.AZOBSSPcModel?.gallery(p)||p.images||[])}
 window.azobssOpenPcProductImage=function(title,url,source,crop,productId){if(!url)return;dedicatedImageViewer(title||'Product Image',url,source||'sumber rasmi',crop||'pc-focus','build',String(productId||''),window.AZOBSS_PC_MEDIA_1537?.byId?.[String(productId||'')]?.images||[])};
 function cleanupPcShopModalState(reason='watchdog'){const overlays=[...document.querySelectorAll('.az-pc-shop-backdrop')];let active=overlays.filter(x=>x.classList.contains('is-open')&&x.getAttribute('aria-hidden')!=='true'&&x.querySelector('.az-pc-shop-modal'));if(active.length>1){active.slice(0,-1).forEach(x=>x.remove());active=active.slice(-1)}for(const x of overlays){if(!x.isConnected)continue;const valid=x.classList.contains('is-open')&&x.getAttribute('aria-hidden')!=='true'&&!!x.querySelector('.az-pc-shop-modal');if(!valid){x.remove();continue}if(x.style.pointerEvents==='none'||x.dataset.azobssOrphanOverlayRecovered){x.style.removeProperty('pointer-events');delete x.dataset.azobssOrphanOverlayRecovered}x.style.setProperty('pointer-events','auto','important')}const live=document.querySelector('.az-pc-shop-backdrop.is-open[aria-hidden="false"] .az-pc-shop-modal');document.body.classList.toggle('az-pc-shop-modal-open',!!live);return !!live}
 function modal(title,body){

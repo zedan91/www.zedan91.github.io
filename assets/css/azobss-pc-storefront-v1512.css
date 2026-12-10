@@ -28,6 +28,9 @@
   max-height:210px;
   object-fit:contain;
 }
+.az-store-custom .az-store-photo,.az-store-custom .az-store-list-photo,.az-store-detail .az-store-custom-preview{
+  background:radial-gradient(ellipse at 50% 56%,#687e94,#30465d 58%,#152638);
+}
 
 #livePricePill,.status .pill:has(#count){display:none}.az-store-legacy{margin:25px 0;border:1px solid #29435e;border-radius:14px;background:#0a1a2b;padding:0 16px}.az-store-legacy>summary{padding:18px 2px;cursor:pointer;color:#9fc8ec;font-size:14px;font-weight:700}.az-store-legacy[open]>summary{margin-bottom:10px;border-bottom:1px solid #29435e}
 
