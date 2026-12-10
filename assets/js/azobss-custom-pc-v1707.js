@@ -23,13 +23,14 @@
  // Keep the catalogue photo for cart and fallback. The card uses a cutout of its casing reference.
  const casePhotos=Object.freeze({
   'VNP-e181218c6fbc--0':{image:'/PC-Build/images/shop/9515d2dd3eddcc5cdf1c196b.webp',preview:'/PC-Build/images/custom-pc/elite-500-v1716.webp',kind:'model',name:'Cooler Master Elite 500'},
-  'VNP-4a73c933453d--0':{image:'/PC-Build/images/shop/d10b2a591ac3f9f4fdc0a411.webp',preview:'/PC-Build/images/custom-pc/masterbox-lite-600-v1716.webp',kind:'model',name:'Cooler Master MasterBox Lite 600'},
+  'VNP-4a73c933453d--0':{image:'/PC-Build/images/shop/d10b2a591ac3f9f4fdc0a411.webp',preview:'/PC-Build/images/custom-pc/masterbox-600-lite-angle-v1718.webp',kind:'model',name:'Cooler Master MasterBox 600 Lite'},
   'VNP-9e78d2da84da--0':{image:'/PC-Build/images/shop/d00d83fee488ff506a3a67f0.webp',preview:'/PC-Build/images/custom-pc/frame-4000d-v1716.webp',kind:'series',name:'Corsair FRAME 4000D'},
   'VNP-06492202ca19--0':{image:'/PC-Build/images/shop/69e29c122b36697597d06cfa.webp',preview:'/PC-Build/images/custom-pc/masterframe-600-v1716.webp',kind:'series',name:'Cooler Master MasterFrame 600'}
  });
  const useLabels=Object.freeze({office:'Office Use',gaming:'Gaming Use',creator:'Creator / 3D',workstation:'Workstation / AI'});
  const levelLabels=Object.freeze({Entry:'Entry Level',Mid:'Mid Range',High:'High Performance',Flagship:'Flagship'});
  const componentLabels=Object.freeze({'intel-cpu':'CPU','amd-cpu':'CPU','intel-mobo':'Motherboard','amd-mobo':'Motherboard',gpu:'GPU',ram:'RAM',ssd:'SSD',hdd:'HDD',cooler:'Cooler',psu:'PSU',case:'Casing'});
+ const componentOrder=['CPU','GPU','Motherboard','RAM','SSD','HDD','Cooler','PSU','Casing'];
  const requirements=Object.freeze({
   office:'https://support.microsoft.com/en-us/office/system-requirements/office-suites-for-individuals-and-families',
   autocad:'https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-AutoCAD-2026-including-Specialized-Toolsets.html',
@@ -76,18 +77,22 @@
   return 'AZOBSS Custom PC'+(profile?.title?' · '+profile.title:'')+(cpu?' · '+cpu:'')+(gpu?' / '+gpu:'');
  }
  function componentSpecs(components){
-  return components.map(p=>({label:componentLabels[p.cat]||p.cat,value:p.name+(p.qty>1?' × '+p.qty:'')}));
+  return components.map(p=>({label:componentLabels[p.cat]||p.cat,value:p.name+(p.qty>1?' × '+p.qty:'')}))
+   .sort((a,b)=>componentOrder.indexOf(a.label)-componentOrder.indexOf(b.label));
  }
  function presentation(profile){
   const entries=Array.isArray(profile?.entries)?profile.entries:[];
   const part=(...cats)=>entries.filter(e=>cats.includes(e.cat)).map(e=>e.p.label+(e.qty>1?' × '+e.qty:'')).join(' + ');
   const casing=entries.find(e=>e.cat==='case');
   const photo=casing&&Object.hasOwn(casePhotos,casing.p.id)?casePhotos[casing.p.id]:null;
+  const fullSpecs=componentSpecs(entries.map(e=>({cat:e.cat,name:e.p.label,qty:e.qty})));
+  if(profile?.ready&&!entries.some(e=>e.cat==='gpu'))fullSpecs.splice(1,0,{label:'GPU',value:'Grafik terbina dalam'});
   return {
    use:useLabels[profile?.use]||'Custom PC',
    level:levelLabels[profile?.level]||'Perlu semakan',
    caseName:photo?.name||casing?.p.label||'Casing belum disahkan',
    photo:photo?{...photo}:null,
+   fullSpecs,
    title:displayTitle(profile,entries.map(e=>({cat:e.cat,name:e.p.label}))),
    details:componentSpecs(entries.filter(e=>!e.cat.endsWith('-cpu')&&!['gpu','ram','ssd','hdd'].includes(e.cat)).map(e=>({cat:e.cat,name:e.p.label,qty:e.qty}))),
    specs:[
@@ -126,9 +131,9 @@
    return {
     id:bundleId(profile.id),type:'custom-pc',catalogGroup:'custom',category:'Custom PC',brand:'AZOBSS',storeId:'azobss',storeName:'AZOBSS',
     name:view.title,displayName:profile.title,description:profile.desc||'',price:profile.total,priceCheckedAt:latestDate,
-    specs:[...view.specs,...view.details].map(spec=>spec.label+': '+spec.value),
+    specs:view.fullSpecs.map(spec=>spec.label+': '+spec.value),
     image:photo?.preview||photo?.image||'/assets/images/pc-product-unavailable.svg',photoUnavailable:!photo,
-    imageAlt:view.caseName,imageCaption:photo?.kind==='series'?'Gambar rujukan siri casing':'Gambar casing',customProfile:profile
+    imageAlt:view.caseName,customProfile:profile
    };
   });
  }
@@ -176,7 +181,7 @@
   const photo=presentation(profile).photo;
   const bundleComponents=entries.map(e=>({productId:e.p.id,name:e.p.label,qty:e.qty,unitPrice:e.p.price,category:e.cat}));
   const specParts=bundleComponents.map(e=>({...e,cat:e.category}));
-  const row={...old,productId:id,name:displayTitle(preset,specParts),category:'Custom PC',qty,unitPrice,image:photo?.image||'',specs:componentSpecs(specParts).map(e=>e.label+': '+e.value),itemType:'pc-build',bundleType:'custom-pc',maxQty:maxBundleQty(preset),bundleComponents,priceMode:'azobss-selling',priceStatus:'snapshot',priceCheckedAt:entries[0].p.priceCheckedAt,requiresConfirmation:true};
+  const row={...old,productId:id,name:displayTitle(preset,specParts),category:'Custom PC',qty,unitPrice,image:photo?.preview||photo?.image||'',specs:componentSpecs(specParts).map(e=>e.label+': '+e.value),itemType:'pc-build',bundleType:'custom-pc',maxQty:maxBundleQty(preset),bundleComponents,priceMode:'azobss-selling',priceStatus:'snapshot',priceCheckedAt:entries[0].p.priceCheckedAt,requiresConfirmation:true};
   return {items:old?cart.map(p=>String(p.productId||p.id)===id?row:p):[...cart,row],selection:[[id,quantity]]};
  }
  function selectCheckoutItems(cart,selection){

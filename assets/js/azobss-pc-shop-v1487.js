@@ -58,11 +58,11 @@ function applyLocalProductImage(raw){
  return p;
 }
 function normalizedItem(raw){return{productId:String(raw?.productId||raw?.id||''),name:String(raw?.name||'Item'),category:String(raw?.category||'PC / Hardware'),qty:Math.max(1,Number(raw?.qty||1)||1),unitPrice:Math.max(0,Number(raw?.unitPrice??raw?.price)||0),image:String(raw?.image||''),priceMode:String(raw?.priceMode||'azobss-selling'),priceStatus:String(raw?.priceStatus||'snapshot'),priceCheckedAt:String(raw?.priceCheckedAt||raw?.sourceCheckedAt||''),requiresConfirmation:raw?.requiresConfirmation===true||String(raw?.priceStatus||'snapshot')!=='live',itemType:String(raw?.itemType||raw?.type||'hardware'),sourceName:String(raw?.sourceName||raw?.storeName||''),sourceUrl:String(raw?.sourceUrl||''),specs:Array.isArray(raw?.specs)?raw.specs:(Array.isArray(raw?.parts)?raw.parts.map(x=>Array.isArray(x)?`${x[0]}: ${x[1]}`:String(x)):[])}}
-function addCart(raw,buyNow=false){
+function addCart(raw,buyNow=false,inline=false){
  if(window.AZOBSSCustomPC1707?.isBundleId(raw?.id)){
   const profile=customRows.get(raw.id)?.customProfile;
-  if(!profile||!window.AZOBSSCustomPC1707.profileVisible(profile,window.AZOBSSPcVisibility?.policy?.())){toast('Set ini tidak tersedia. Sila semak katalog semula.');return;}
   try{
+   if(!profile||!window.AZOBSSCustomPC1707.profileVisible(profile,window.AZOBSSPcVisibility?.policy?.()))throw Error('Set ini tidak tersedia. Sila semak katalog semula.');
    const result=window.AZOBSSCustomPC1707.prepareCart(profile,readCart(),raw.qty??1);
    saveCart(result.items);
    if(buyNow){
@@ -70,8 +70,8 @@ function addCart(raw,buyNow=false){
     url.searchParams.set('tech','1');
     url.searchParams.set('custom',JSON.stringify(result.selection));
     location.href=url.href;
-   }else toast('Added to cart.',true);
-  }catch(error){toast(error.message);}
+   }else if(!inline)toast('Added to cart.',true);
+  }catch(error){if(inline)throw error;toast(error.message);}
   return;
  }
  const item=normalizedItem(raw);if(!item.productId){toast('Model tidak dijumpai.');return}

@@ -44,10 +44,15 @@ test('case image does not alter cart prices or expose private costs',()=>{
   assert.ok(!JSON.stringify(v).includes('sourcePrice'));
  }
 });
-test('UI includes lazy images, honest captions, useful failure state and original actions',()=>{
- assert.match(html,/Gambar rujukan siri casing/);assert.match(html,/Gambar casing/);
+test('cards show only component specs while details provide software, gaming guidance and purchase actions',()=>{
+ const details=fs.readFileSync(path.join(root,'assets/js/azobss-custom-pc-details-v1718.js'),'utf8');
+ assert.doesNotMatch(html,/Gambar rujukan siri casing|<figcaption>|customGuidanceMarkup/);
+ assert.match(html,/data-custom-details/);
  assert.match(html,/loading="lazy" decoding="async"/);assert.match(html,/addEventListener\('error',fallback/);
- assert.match(html,/customSpecsMarkup\(x\)/);assert.match(html,/customProfitMarkup\(x\)/);
+ assert.match(html,/presentation\(x\).fullSpecs/);assert.match(html,/customProfitMarkup\(x\)/);
  assert.match(html,/data-custom-cart.*Add to Cart.*data-custom-buy.*Buy Now.*data-custom-profile.*Customize PC/);
+ assert.match(details,/showModal\(\)/);assert.match(details,/Perisian dan prestasi permainan/);
+ assert.doesNotMatch(details,/emarque/i);
+ for(const profile of profiles)assert.deepEqual(custom.presentation(profile).fullSpecs.map(s=>s.label),['CPU','GPU','Motherboard','RAM','SSD','Cooler','PSU','Casing']);
  const css=fs.readFileSync(path.join(root,'assets/css/azobss-custom-pc-v1707.css'),'utf8');assert.match(css,/object-fit:\s*contain/);
 });
