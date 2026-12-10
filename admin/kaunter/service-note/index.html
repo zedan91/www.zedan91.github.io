@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Service Note | AZOBSS</title>
+  <link rel="icon" href="/favicon-192x192.png">
+  <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
+  <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
+  <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1644">
+  <script defer src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1648"></script>
+  <script type="module" src="/assets/js/azobss-service-intake-admin.js?v=1647"></script>
+</head>
+<body>
+  <header class="counter-header"><div class="counter-shell">
+    <div class="counter-brand"><img src="/favicon-192x192.png" alt="" width="34" height="34"><span>AZOBSS <strong>Service Note</strong></span></div>
+    <a href="/admin/?tab=salesreceipts">Kembali ke Sales &amp; Receipts</a>
+  </div></header>
+  <main class="counter-shell intake-page">
+    <h1>Serahan Barang untuk Servis</h1>
+    <p class="intake-help" id="intakeAccess" role="status">Menyemak akses admin…</p>
+    <button type="button" id="intakeAccessRetry" hidden>Cuba Lagi</button>
+    <div id="intakeApp" hidden>
+      <div class="intake-layout">
+        <section class="counter-card intake-counter-card">
+          <h2>Isi Terus di Kaunter</h2>
+          <form id="intakeManualForm" class="intake-manual-form">
+            <div class="intake-manual-identity">
+              <label>Nama pelanggan<input name="name" maxlength="120" autocomplete="off" required></label>
+              <label>No. telefon / WhatsApp<input name="phone" type="tel" maxlength="35" autocomplete="off" required></label>
+              <label class="intake-manual-email">Gmail (optional)<input name="email" type="email" maxlength="254" autocomplete="off" placeholder="nama@gmail.com"></label>
+            </div>
+            <fieldset class="intake-signature-option">
+              <legend>Tandatangan pelanggan (pilihan)</legend>
+              <canvas id="intakeManualSignature" width="760" height="300" aria-label="Kotak tandatangan pelanggan"></canvas>
+            </fieldset>
+            <div class="counter-actions intake-manual-actions">
+              <button id="intakeManualErase" class="counter-secondary" type="button">Padam Tandatangan</button>
+              <button type="submit" id="intakeManualSave">Simpan Serahan dan Isi Nota</button>
+            </div>
+            <p id="intakeManualStatus" class="intake-help" role="status"></p>
+          </form>
+        </section>
+        <section class="counter-card intake-qr-card" aria-labelledby="intakeQrTitle">
+          <h2 id="intakeQrTitle">QR Serahan (Pilihan)</h2>
+          <div id="intakeQrBox" hidden>
+            <img id="intakeQr" width="340" height="340" alt="Imbas kod QR untuk buka borang bukti serahan">
+            <p id="intakeReference"></p>
+            <p id="intakeQrStatus" class="intake-help" role="status"></p>
+          </div>
+          <div class="counter-actions intake-qr-actions">
+            <button type="button" id="intakeCopy" class="counter-secondary intake-qr-icon" aria-label="Salin Pautan Borang" title="Salin Pautan Borang" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            </button>
+            <button type="button" id="intakeCreate" class="counter-secondary intake-qr-icon" aria-label="Jana QR Baharu" title="Jana QR Baharu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 11.5-2L20 9M4 15l2.5 3A7 7 0 0 0 18 16"/></svg>
+            </button>
+          </div>
+        </section>
+        <section class="counter-card intake-recent">
+          <div class="intake-heading"><h2>Carian Service Note</h2><button type="button" id="intakeRefresh" class="counter-secondary">Muat Semula</button></div>
+          <form id="intakeSearch" class="intake-search">
+            <label class="intake-keyword">No. Service Note, nama atau telefon
+              <input id="intakeSearchTerm" name="term" type="search" maxlength="120" placeholder="Contoh: AZS-20261129 atau 012…" autocomplete="off">
+            </label>
+            <div class="intake-filters">
+              <label>Nama pelanggan<input name="name" type="search" maxlength="120" autocomplete="off" placeholder="Semua nama"></label>
+              <label>Tarikh mula<input name="from" type="date"></label>
+              <label>Tarikh akhir<input name="to" type="date"></label>
+              <label>Status<select name="status"><option value="">Semua status</option><option value="received">Barang diterima</option><option value="checking">Dalam pemeriksaan</option><option value="assessed">Anggaran tersedia</option><option value="collected">Barang dipulangkan</option></select></label>
+              <label>Susunan<select name="sort"><option value="newest">Terbaharu dahulu</option><option value="oldest">Terlama dahulu</option></select></label>
+              <button type="reset" class="counter-secondary">Kosongkan</button>
+            </div>
+          </form>
+          <p id="intakeSearchStatus" class="intake-help" role="status"></p>
+          <p id="intakeRecordActionStatus" class="intake-help" role="status"></p>
+          <div id="intakeBulk" class="intake-bulk" hidden>
+            <label><input id="intakeSelectAll" type="checkbox"> Pilih semua pada halaman ini</label>
+            <span id="intakeSelectedCount">0 dipilih</span>
+            <button type="button" id="intakeDeleteSelected" class="az-sr-icon-btn delete" title="Padam dipilih" aria-label="Padam dipilih" disabled></button>
+          </div>
+          <ol id="intakeRecords" class="intake-records"></ol>
+          <nav id="intakePagination" class="intake-pagination" aria-label="Halaman Service Note" hidden>
+            <label for="intakePageSize">Rekod setiap halaman
+              <select id="intakePageSize">
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+              </select>
+            </label>
+            <div class="intake-page-navigation">
+              <button type="button" id="intakePreviousPage" class="counter-secondary">Sebelum</button>
+              <span id="intakePage" aria-live="polite"></span>
+              <button type="button" id="intakeNextPage" class="counter-secondary">Seterusnya</button>
+            </div>
+          </nav>
+        </section>
+      </div>
+      <section class="counter-card" id="intakeNote" hidden>
+        <div class="intake-heading"><h2>Service Note</h2><strong>No. Service Note <span id="noteReference" class="intake-reference"></span></strong></div>
+        <div class="intake-evidence">
+          <form id="intakeContactForm" class="intake-contact">
+            <div class="intake-contact-fields">
+              <label>Nama pelanggan<input id="noteCustomer" name="name" maxlength="120" autocomplete="off" required></label>
+              <label>No. telefon / WhatsApp<input id="notePhone" name="phone" type="tel" maxlength="35" autocomplete="off" required></label>
+              <label>Gmail (optional)<input id="noteEmail" name="email" type="email" maxlength="254" autocomplete="off"></label>
+            </div>
+            <div class="counter-actions intake-contact-actions">
+              <button type="submit" id="intakeContactSave" class="counter-secondary" disabled>Simpan Maklumat Pelanggan</button>
+              <p id="noteReceivedAt" class="intake-help"></p>
+            </div>
+            <p id="intakeContactStatus" class="intake-help" role="status"></p>
+          </form>
+          <figure><figcaption>Tandatangan semasa serahan</figcaption><img id="noteSignature" alt="Tandatangan bukti serahan pelanggan" hidden>
+          <p id="noteSignatureMissing" class="intake-help" hidden>Tiada tandatangan direkodkan.</p></figure>
+        </div>
+        <nav id="noteSalesActions" class="counter-actions intake-sales-actions" aria-label="Dokumen jualan pelanggan">
+          <a class="counter-secondary" data-document="quotation" target="_blank" rel="noopener">Create Quotation</a>
+          <a class="counter-secondary" data-document="invoice" target="_blank" rel="noopener">Create Invoice</a>
+          <a class="counter-secondary" data-document="receipt" target="_blank" rel="noopener">Create Receipt</a>
+        </nav>
+        <form id="intakeForm">
+          <div class="counter-fields">
+            <div class="counter-wide intake-device-fields">
+              <div class="intake-picker">
+              <label for="intakeDeviceType">Jenis barang</label>
+              <input id="intakeDeviceType" name="deviceType" required maxlength="65" placeholder="Pilih atau taip jenis barang" autocomplete="off">
+              <div class="intake-picker-menu" id="intakeDeviceTypeOptions" hidden></div>
+            </div>
+            <div class="intake-picker">
+              <label for="intakeDeviceBrand">Jenama</label>
+              <input id="intakeDeviceBrand" name="brand" maxlength="90" placeholder="Pilih atau taip jenama" autocomplete="off">
+              <div class="intake-picker-menu" id="intakeDeviceBrandOptions" hidden></div>
+            </div>
+            <div class="intake-picker">
+              <label for="intakeDeviceModel">Model</label>
+              <input id="intakeDeviceModel" name="model" maxlength="130" placeholder="Pilih atau taip model" autocomplete="off">
+              <div class="intake-picker-menu" id="intakeDeviceModelOptions" hidden></div>
+            </div>
+              <label>Nombor siri <input name="serial" maxlength="130"></label>
+              <label>Keadaan semasa <input name="condition" maxlength="750"></label>
+            </div>
+            <fieldset class="counter-wide intake-accessories">
+              <legend>Aksesori ditinggalkan</legend>
+              <div class="intake-accessory-options" id="intakeAccessoryOptions"></div>
+              <label>Catatan aksesori <input name="accessories" maxlength="600" placeholder="Contoh: Adapter 65W, beg hitam atau aksesori lain"></label>
+            </fieldset>
+            <label class="intake-diagnosis-field">Spesifikasi <textarea name="specs" maxlength="1500" rows="2" placeholder="Contoh: CPU, RAM, storan dan sistem operasi"></textarea></label>
+            <label class="intake-diagnosis-field">Masalah dilaporkan <textarea name="problem" maxlength="1500" rows="3" required></textarea></label>
+            <label class="intake-diagnosis-field">Pemeriksaan / anggaran kerosakan <textarea name="assessment" maxlength="1500" rows="3"></textarea></label>
+            <label>Anggaran minimum (RM) <input name="estimateMin" type="number" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
+            <label>Anggaran maksimum (RM) <input name="estimateMax" type="number" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
+            <label>Status <select name="status"><option value="received">Barang diterima</option><option value="checking">Dalam pemeriksaan</option><option value="assessed">Anggaran tersedia</option><option value="collected">Barang dipulangkan</option></select></label>
+          </div>
+          <div class="counter-actions intake-buttons">
+            <button type="submit" id="intakeSave">Simpan Nota</button>
+            <button type="button" id="intakePdfDirect" hidden>Hantar PDF WhatsApp</button>
+
+          </div>
+        </form>
+        <div class="intake-photo-block">
+          <h3>Gambar Bukti Penerimaan</h3>
+          <div class="counter-actions">
+            <label class="intake-file">Ambil Gambar<input id="intakeCamera" type="file" accept="image/*" capture="environment"></label>
+            <label class="intake-file">Muat Naik Gambar<input id="intakeFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+          </div>
+          <div class="intake-photos" id="intakePhotos"></div>
+        </div>
+      </section>
+    </div>
+    <p id="intakeAdminStatus" role="status" aria-live="polite"></p>
+  </main>
+  <dialog id="intakePdfDialog" class="az-sr-share-dialog intake-share-dialog" aria-labelledby="intakePdfTitle">
+    <div class="az-sr-share-head">
+      <div class="az-sr-share-heading">
+        <span class="az-sr-share-main-icon" aria-hidden="true">↗</span>
+        <div><h2 id="intakePdfTitle">Kongsi Service Note</h2><p id="intakePdfRecipient"></p></div>
+      </div>
+      <button type="button" id="intakePdfClose" class="az-sr-share-close" aria-label="Tutup paparan kongsi">×</button>
+    </div>
+    <div class="az-sr-share-grid">
+      <button type="button" id="intakePdfBridge" class="az-sr-share-option whatsapp-option" hidden>
+        <span class="az-sr-share-option-icon" aria-hidden="true">↗</span>
+        <span><b id="intakePdfBridgeLabel">Sediakan PDF + nota di WhatsApp</b><small>Sediakan satu PDF bersama nota dalam WhatsApp Web. Semak penerima dan tekan Send. Bridge 1.3.8 disyorkan.</small></span>
+      </button>
+      <button type="button" id="intakeCopyCaption" class="az-sr-share-option" hidden>
+        <span class="az-sr-share-option-icon" aria-hidden="true">⧉</span>
+        <span><b>Salin Nota WhatsApp</b><small>Tampal nota pada pratonton lampiran PDF di WhatsApp.</small></span>
+      </button>
+      <button type="button" id="intakePdfShare" class="az-sr-share-option native" hidden>
+        <span class="az-sr-share-option-icon" aria-hidden="true">↑</span>
+        <span><b>Kongsi Fail PDF</b><small>Pilih WhatsApp dan semak penerima dalam menu kongsi peranti.</small></span>
+      </button>
+      <button type="button" id="intakeWhatsApp" class="az-sr-share-option whatsapp-option" hidden>
+        <span class="az-sr-share-option-icon" aria-hidden="true">↗</span>
+        <span><b>Tab WhatsApp Sedia Ada — Manual</b><small>Muat turun PDF dan salin nota. Tukar ke tab WhatsApp sedia ada, pilih pelanggan dan lampirkan PDF sebagai Dokumen.</small></span>
+      </button>
+      <button type="button" id="intakePdfDownload" class="az-sr-share-option download-option" disabled>
+        <span class="az-sr-share-option-icon" aria-hidden="true">↓</span>
+        <span><b>Muat Turun PDF</b><small>Simpan fail Service Note pada peranti ini.</small></span>
+      </button>
+      <button type="button" id="intakePdfPrint" class="az-sr-share-option" disabled>
+        <span class="az-sr-share-option-icon" aria-hidden="true">⎙</span>
+        <span><b>Cetak PDF</b><small>Buka pratonton cetak Service Note.</small></span>
+      </button>
+      <button type="button" id="intakePdfRetry" class="az-sr-share-option" hidden><span><b>Cuba Sediakan PDF Semula</b></span></button>
+    </div>
+    <p id="intakePdfHelp" class="az-sr-share-note" role="status" aria-live="polite"></p>
+    <p class="az-sr-share-note" id="intakePdfBridgeGuide" hidden><a href="/azobss-firefox-whatsapp-pdf-bridge/INSTALL.html?v=1643" target="_blank" rel="noopener noreferrer">Pasang atau semak Firefox Bridge untuk lampiran terus</a></p>
+  </dialog>
+</body>
+</html>

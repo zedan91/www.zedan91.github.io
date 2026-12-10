@@ -1,0 +1,111 @@
+.az-store-categories{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid #24364b}.az-store-categories button{flex:0 0 auto;border:1px solid #31465e;background:#112134;color:#c8d7e5;border-radius:999px;padding:9px 13px;cursor:pointer;font:inherit;font-size:12px}.az-store-categories button[aria-pressed=true]{background:#0f766e;border-color:#2dd4bf;color:white}.az-store-categories span{font-size:10px;opacity:.75;margin-left:5px}.az-store-results{padding:10px 12px 0;font-size:12px;color:#9fb6ce}.az-store-pagination{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;padding:8px 12px;color:#a3b6cc;font-size:12px}.az-store-pagination button{border:1px solid #36516d;border-radius:8px;background:#142a40;color:#e3edf7;padding:9px 13px;cursor:pointer}.az-store-pagination button:disabled{opacity:.35;cursor:default}.az-store-grid{align-items:stretch}.az-store-product{display:flex;flex-direction:column;min-width:0;border:1px solid #2b435f;border-radius:16px;background:#0c1c2e;overflow:hidden;box-shadow:0 6px 20px #0002}.az-store-product-copy{padding:15px;display:flex;flex-direction:column;flex:1;gap:10px}.az-store-category{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#5eead4;font-weight:800;display:flex;justify-content:space-between;gap:8px}.az-store-category span{color:#93a9c1}.az-store-product h3{font-size:14px;line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:63px;color:#f1f5f9}.az-store-product ul{padding-left:16px;margin:0;color:#a9bace;font-size:11px;line-height:1.6;max-height:55px;overflow:hidden}.az-store-price{font-size:22px;font-weight:850;color:#67e8d0;margin-top:auto}.az-store-price small{font-size:10px;display:block;font-weight:500;color:#93a9c1;margin-top:3px}.az-store-stock{font-size:10px;color:#a8b9cc;min-height:28px;line-height:1.5}.az-store-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.az-store-actions button{border:1px solid #38516d;background:#152d45;color:white;padding:11px 5px;border-radius:9px;font:inherit;font-size:11px;font-weight:750;cursor:pointer}.az-store-actions .primary{background:#0d9488;border-color:#14b8a6}.az-store-details{background:none;border:0;color:#94c9f9;font:inherit;font-size:11px;padding:3px;cursor:pointer}.az-store-detail{display:grid;grid-template-columns:minmax(220px,1fr) 1.1fr;gap:24px;align-items:start}.az-store-detail>img{width:100%;max-height:440px;object-fit:contain;background:white;border-radius:12px}.az-store-detail h3{line-height:1.5}.az-store-detail p,.az-store-detail ul{font-size:13px;color:#b6c8d9;line-height:1.7}.az-store-detail .az-store-actions{margin-top:18px}.az-store-product button:focus-visible,.az-store-categories button:focus-visible,.az-store-pagination button:focus-visible{outline:3px solid #67e8f9;outline-offset:2px}.az-pc-shop-toolbar:has(#azPcShopBrand){grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
+@media(max-width:800px){.az-pc-shop-toolbar:has(#azPcShopBrand){grid-template-columns:1fr 1fr}.az-store-detail{grid-template-columns:1fr}}
+@media(max-width:480px){.az-store-product-copy{padding:12px}.az-store-product h3{min-height:0}.az-store-pagination{gap:10px}.az-store-pagination button{padding:10px}.az-pc-shop-toolbar:has(#azPcShopBrand){grid-template-columns:repeat(2,minmax(0,1fr))}.az-pc-shop-search,#azPcShopCategory{grid-column:1/-1}}
+
+.az-store-quantity{display:flex;gap:12px;align-items:center;font-size:13px;color:#c9d6e4;margin-top:15px}.az-store-quantity input{width:80px;padding:10px;border:1px solid #36516d;border-radius:8px;background:#11263b;color:white;font:inherit}
+.az-store-photo{
+  display:grid;
+  grid-template:minmax(0,1fr) / minmax(0,1fr);
+  place-items:center;
+  box-sizing:border-box;
+  flex:none;
+  aspect-ratio:4/3;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  border:0;
+  background:#fff;
+  cursor:zoom-in;
+  padding:14px;
+}
+.az-store-photo img{
+  display:block;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  max-height:210px;
+  object-fit:contain;
+}
+
+#livePricePill,.status .pill:has(#count){display:none}.az-store-legacy{margin:25px 0;border:1px solid #29435e;border-radius:14px;background:#0a1a2b;padding:0 16px}.az-store-legacy>summary{padding:18px 2px;cursor:pointer;color:#9fc8ec;font-size:14px;font-weight:700}.az-store-legacy[open]>summary{margin-bottom:10px;border-bottom:1px solid #29435e}
+
+/* Supplier references are rendered only for the existing administrator role. */
+.az-store-source{margin:9px 0;padding:9px 10px;border:1px dashed #31516a;border-radius:9px;color:#9fb9cf;font-size:12px;line-height:1.55;overflow-wrap:anywhere}.az-store-source a{color:#62d9ee}
+
+/* v1517: model titles and technical facts have separate readable space. */
+.az-store-product h3{font-size:15px;min-height:45px;-webkit-line-clamp:2}.az-store-product ul{max-height:none;min-height:88px;font-size:12px;line-height:1.65}.az-store-product ul li{overflow-wrap:anywhere}.az-store-detail h4{font-size:15px;margin:19px 0 9px;color:#d9f4ee}.az-store-detail ul{padding-left:18px}.az-store-detail li{margin-bottom:7px}.az-store-price{padding-top:5px}@media(max-width:480px){.az-store-product ul{min-height:0}.az-store-product h3{min-height:0}}
+
+.az-store-product .az-store-details{align-self:flex-start;text-align:left;font-size:12px;padding:6px 0;text-decoration:underline;text-underline-offset:3px}.az-store-product ul li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+
+#az-pc-hardware-shop{overflow:visible}
+/* Horizontal clipping must not create a scroll container around the sticky catalogue controls. */
+body.az-tech-products-page{overflow-x:clip!important;overflow-y:visible}
+.az-pc-shop-search{position:relative;min-width:0}
+.az-pc-shop-search #azPcShopSearch{width:100%;padding-inline-end:36px}
+.az-pc-shop-search #azPcShopSearch::-webkit-search-cancel-button{display:none}
+.az-pc-shop-search-clear{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:7px;color:#cfe7f7;background:transparent;font:700 20px/1 system-ui;cursor:pointer}
+.az-pc-shop-search-clear:hover{background:#24445b;color:white}
+.az-pc-shop-search-clear:focus-visible{outline:2px solid #67e8f9;outline-offset:-2px}
+#azPcShopSearch:placeholder-shown+.az-pc-shop-search-clear{display:none}
+#azPcShopHardware{scroll-margin-top:var(--az-store-header,60px)}
+#azStoreControls{position:sticky;top:var(--az-store-header,60px);z-index:15;background:#0b1725;border-radius:10px}
+.az-store-page-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px) minmax(0,1fr);align-items:center;gap:4px 10px;padding:3px 10px}
+.az-store-page-row .az-store-results{padding:0;font-size:11px}
+.az-store-page-row .az-store-pagination{grid-column:2;min-width:0;margin:0;padding:0}
+.az-store-page-row .az-store-pagination:empty{display:none}
+.az-store-page-row:has(.az-store-results:empty):has(.az-store-pagination[hidden]){display:none}
+.az-store-pagination{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:4px 10px;font-size:11px}
+.az-store-page-numbers{display:flex;justify-content:center;gap:3px}
+.az-store-pagination button{min-width:28px;min-height:28px;padding:3px 7px;border:1px solid transparent;border-radius:5px;background:transparent;font-size:11px;font-weight:750;line-height:1.25}
+.az-store-pagination button[aria-current=page]{background:#665a48;color:#fff}
+.az-store-pagination button:not(:disabled):hover{border-color:#6987a0}
+.az-store-pagination .az-store-page-step{display:flex;align-items:center;justify-content:center;gap:5px;border-color:#3d5368;white-space:nowrap}
+.az-store-page-step:first-child{justify-self:start}
+.az-store-page-step:last-child{justify-self:end}
+.az-store-page-step span{font-size:15px;line-height:.8}
+@media(max-width:600px){
+ .az-store-page-row{grid-template-columns:minmax(0,1fr);gap:3px;padding-inline:6px}
+ .az-store-page-row .az-store-pagination{grid-column:1;justify-self:center;width:min(100%,340px)}
+}
+@media(max-width:550px){
+ .az-store-pagination{gap:4px;font-size:10px}
+ .az-store-pagination button{min-width:26px;padding-inline:4px;font-size:10px}
+}
+#az-pc-hardware-shop .az-pc-shop-toolbar{display:grid;grid-template-columns:minmax(180px,2fr) repeat(5,minmax(105px,1fr));background:#102137;border-bottom:1px solid #35516c;border-radius:10px}
+#az-pc-hardware-shop .az-pc-shop-toolbar #azPcShopStore[hidden]{display:none!important}
+@media(min-width:1051px){#az-pc-hardware-shop .az-pc-shop-toolbar:has(#azPcShopStore:not([hidden])){grid-template-columns:minmax(180px,2fr) repeat(6,minmax(105px,1fr))}}
+#az-pc-hardware-shop .az-pc-shop-toolbar select{min-width:0;width:100%;color-scheme:dark}
+.az-store-name{display:flex;align-items:start;justify-content:space-between;gap:8px}
+.az-store-share{display:inline-grid;place-items:center;flex:0 0 36px;height:36px;border-radius:8px;border:1px solid #426482;background:#132a40;color:#a5eaff;cursor:pointer}
+.az-store-supplier{color:#adc4da}
+.az-store-shared{outline:3px solid #67e8f9;outline-offset:-3px;scroll-margin-top:180px;box-shadow:0 0 16px #67e8f955}
+.az-store-grid[data-layout=large]{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.az-store-grid[data-layout=large] .az-store-photo{height:clamp(200px,25vw,310px)}
+.az-store-grid[data-layout=list]{grid-template-columns:1fr;gap:6px}
+.az-store-list-row.az-store-product{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:6px 12px;border-radius:9px}
+.az-store-list-photo{width:48px;height:48px;background:#fff;border:0;border-radius:5px;padding:3px}
+button.az-store-list-photo{cursor:zoom-in}
+.az-store-list-photo img{display:block;width:100%;height:100%;object-fit:contain}
+.az-store-list-identity{min-width:0}
+.az-store-list-row h3{display:block;min-height:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.az-store-list-row .az-store-price{margin:0;padding:0;font-size:15px;white-space:nowrap}
+.az-store-list-row .az-store-details{align-self:center;white-space:nowrap}
+.az-store-detail-actions{display:flex;gap:14px;margin-top:10px}
+@media(max-width:550px){
+ .az-store-list-row.az-store-product{grid-template-columns:42px minmax(0,1fr) auto;gap:2px 8px;padding:6px 8px}
+ .az-store-list-photo{grid-row:span 2;width:42px;height:42px}
+ .az-store-list-row .az-store-details{grid-column:2/-1;padding:2px 0}
+}
+.az-store-facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.az-store-facts dd{margin:0;overflow-wrap:anywhere}
+.az-store-compare-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px;padding:12px;border:1px solid #35516c;border-radius:8px}
+.az-store-compare-row [data-pc-admin-source]{grid-column:1/-1}
+[data-pc-store-state]{padding:5px 9px;border-radius:8px;background:#192b3e;font-weight:700}
+[data-pc-store-state][data-state=hidden]{color:#fecaca;background:#50242b}
+[data-pc-store-state][data-state=visible]{color:#bbf7d0;background:#123b31}
+@media(max-width:1050px){#az-pc-hardware-shop .az-pc-shop-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}.az-pc-shop-search{grid-column:1/-1}}
+@media(max-width:550px){#az-pc-hardware-shop .az-pc-shop-toolbar{padding:6px;gap:4px}#az-pc-hardware-shop .az-pc-shop-toolbar #azPcShopStore[hidden]{display:none!important}
+@media(min-width:1051px){#az-pc-hardware-shop .az-pc-shop-toolbar:has(#azPcShopStore:not([hidden])){grid-template-columns:minmax(180px,2fr) repeat(6,minmax(105px,1fr))}}
+#az-pc-hardware-shop .az-pc-shop-toolbar select{font-size:11px;padding:4px;min-height:30px}}

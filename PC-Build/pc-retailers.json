@@ -1,0 +1,24 @@
+{
+  "version": 1487,
+  "checkedAt": "2026-11-02",
+  "stores": [
+    {
+      "id": "dotatech",
+      "name": "DOTATECH",
+      "url": "https://www.dotatech.com.my/",
+      "scope": "dotatech.com.my",
+      "categories": [
+        "pc",
+        "parts",
+        "workstation",
+        "accessories"
+      ],
+      "description": "PC Builds dengan harga, gambar dan spesifikasi dipadankan kepada halaman produk rasmi.",
+      "source": "https://www.dotatech.com.my/pages/faqs",
+      "catalogFile": "./retailers/dotatech.json",
+      "catalogStatus": "active",
+      "productCount": 1
+    }
+  ],
+  "pricePolicy": "v1485: exact product pages are verified by backend for current price, availability, media and CPU/GPU identity; no public source-cost snapshot is used."
+}

@@ -1,0 +1,38 @@
+name: Sync validated AZOBSS Viewnet pricelist
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: azobss-viewnet-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+      - name: Fetch public selling-price JSON and validate
+        env:
+          FEED_ID: '1kLLLe8Xah0Hlf-O_V6hc0pIVJgFxfNjZ'
+        run: |
+          [[ "$FEED_ID" =~ ^[a-zA-Z0-9_-]+$ ]]
+          curl -fLsS --max-time 90 --max-filesize 20000000 "https://drive.google.com/uc?export=download&id=$FEED_ID" -o "$RUNNER_TEMP/viewnet.json"
+          node scripts/sync-viewnet-pricelist.cjs --input "$RUNNER_TEMP/viewnet.json"
+          node --test tests/pc-custom-viewnet-v1707.test.cjs tests/pc-viewnet-drive-report-v1708.test.cjs
+      - name: Publish only the two Viewnet data files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add Upgrade-Parts/catalog-v1518.json PC-Build/viewnet-storefront-v1526.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'AZOBSS Pricelist Sync'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Sync validated Viewnet selling prices'
+          git push origin HEAD:main
+          gh workflow run publish-site.yml --ref main

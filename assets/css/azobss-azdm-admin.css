@@ -1,0 +1,199 @@
+#softwarekeys .azdm-key-tabs{display:flex;justify-content:center;gap:8px;margin:14px 0 18px}
+#softwarekeys .azdm-key-tabs button{border:1px solid #475569;background:#172235;color:#cbd5e1;padding:11px 25px;border-radius:10px;font:700 14px inherit;min-width:128px;cursor:pointer}
+#softwarekeys .azdm-key-tabs button[aria-selected="true"]{background:#087f72;border-color:#2dd4bf;color:#fff}
+#softwarekeys .azdm-key-tabs button:focus-visible,#azdmAdminPanel button:focus-visible,#azdmAdminPanel a:focus-visible{outline:3px solid #5eead4;outline-offset:3px}
+#surveycadKeyPanel[hidden],#azdmAdminPanel[hidden]{display:none!important}
+#azdmAdminPanel{color:#e2e8f0;text-align:left;min-width:0}
+#azdmAdminPanel *{box-sizing:border-box}
+#azdmAdminPanel [hidden]{display:none!important}
+#azdmAdminPanel .azdm-admin-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#azdmAdminPanel .azdm-admin-heading img{width:44px;height:44px;flex:none}
+#azdmAdminPanel .azdm-admin-heading h3{margin:0;color:#fff;font-size:20px}
+#azdmAdminPanel .azdm-admin-heading p{margin:4px 0;color:#a6b6ca;font-size:12px}
+#azdmAdminPanel .azdm-admin-source{margin-left:auto;color:#5eead4;font-size:12px;text-decoration:none;padding:8px}
+#azdmAdminPanel .azdm-admin-card{border:1px solid #344761;background:#1e293b;border-radius:14px;margin-bottom:16px;padding:20px}
+#azdmAdminPanel .azdm-admin-card h3{margin:0 0 8px;color:#f1f5f9;font-size:17px}
+#azdmAdminPanel label{display:block;font-size:12px;font-weight:700;margin-bottom:7px;color:#bfdbfe}
+#azdmAdminPanel input,#azdmAdminPanel select,#azdmAdminPanel textarea{background:#0b1220;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:10px 12px;min-height:40px;font:inherit;max-width:100%}
+#azdmAdminPanel input:focus-visible,#azdmAdminPanel select:focus-visible,#azdmAdminPanel textarea:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
+#azdmAdminPanel textarea{width:100%;font-family:Consolas,monospace;overflow-wrap:anywhere}
+#azdmAdminPanel button{font:700 12px inherit;padding:10px 13px;min-height:38px;border:1px solid #475569;border-radius:8px;background:#334155;color:#f1f5f9;cursor:pointer;white-space:nowrap}
+#azdmAdminPanel button.azdm-primary{background:#087f72;border-color:#2dd4bf}
+#azdmAdminPanel button.azdm-danger{background:#7f1d1d;border-color:#f87171}
+#azdmAdminPanel button:disabled{opacity:.45;cursor:default}
+#azdmAdminPanel .azdm-admin-issue{display:grid;grid-template-columns:minmax(190px,1fr) 175px auto;gap:12px;align-items:end}
+#azdmAdminPanel .azdm-admin-issue input,#azdmAdminPanel .azdm-admin-issue select{width:100%}
+#azdmAdminPanel .azdm-admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+#azdmAdminPanel .azdm-admin-stat{border:1px solid #344761;background:#142232;border-radius:10px;padding:14px}
+#azdmAdminPanel .azdm-admin-stat strong{display:block;color:#f8fafc;font-size:22px;margin-bottom:5px}
+#azdmAdminPanel .azdm-admin-stat small,#azdmAdminPanel .azdm-admin-muted{color:#a6b6ca;font-size:12px;line-height:1.5}
+#azdmAdminPanel .azdm-admin-list-head{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+#azdmAdminPanel .azdm-admin-search{display:flex;gap:7px;flex-wrap:wrap}
+#azdmAdminPanel .azdm-admin-search input{width:260px}
+#azdmAdminPanel .azdm-admin-table{overflow-x:auto;width:100%}
+#azdmAdminPanel table{border-collapse:collapse;width:100%;font-size:12px;min-width:980px}
+#azdmAdminPanel th{background:#142b2c;color:#99f6e4;font-size:11px;letter-spacing:.02em}
+#azdmAdminPanel td,#azdmAdminPanel th{padding:12px 9px;text-align:left;border-bottom:1px solid #344761;vertical-align:middle}
+#azdmAdminPanel td strong{display:block;color:#f8fafc}
+#azdmAdminPanel td small{display:block;color:#94a3b8;font:10px Consolas,monospace;margin-top:4px;overflow-wrap:anywhere}
+#azdmAdminPanel td .azdm-admin-actions{display:flex;gap:5px}
+#azdmAdminPanel .azdm-admin-actions button{font-size:11px;min-height:32px;padding:7px 9px}
+#azdmAdminPanel .azdm-admin-pager{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:12px;color:#94a3b8}
+#azdmAdminPanel .azdm-admin-pager div{display:flex;gap:7px}
+#azdmAdminPanel .azdm-admin-notice{border:1px solid #6b5a32;background:#302818;color:#fde68a;padding:12px 14px;border-radius:10px;margin-bottom:14px;overflow-wrap:anywhere;font-size:13px}
+#azdmAdminPanel .azdm-admin-empty{padding:20px;color:#a6b6ca;text-align:center}
+#azdmAdminPanel .azdm-admin-note{font-size:12px;color:#a6b6ca;line-height:1.6;margin:10px 0 20px}
+#azdmAdminPanel dialog{width:min(550px,calc(100vw - 28px));max-height:85vh;overflow:auto;border:1px solid #475569;border-radius:15px;background:#172235;color:#e2e8f0;padding:24px;text-align:left}
+#azdmAdminPanel dialog::backdrop{background:rgba(2,6,23,.8)}
+#azdmAdminPanel dialog h3{color:#f8fafc;margin:0 0 12px}
+#azdmAdminPanel dialog p{line-height:1.6;font-size:13px;overflow-wrap:anywhere}
+#azdmAdminPanel dialog input{width:100%;margin-bottom:15px}
+#azdmAdminPanel .azdm-dialog-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+#azdmAdminPanel .azdm-lifetime-label{display:flex;align-items:center;gap:8px;margin:10px 0}
+#azdmAdminPanel .azdm-lifetime-label input{width:auto;min-height:auto;margin:0}
+@media(max-width:720px){#azdmAdminPanel .azdm-admin-issue{grid-template-columns:1fr}#azdmAdminPanel .azdm-admin-stats{grid-template-columns:1fr}#azdmAdminPanel .azdm-admin-card{padding:14px}#azdmAdminPanel .azdm-admin-search{width:100%}#azdmAdminPanel .azdm-admin-search input{width:100%}#azdmAdminPanel .azdm-admin-source{margin-left:0}}
+
+#azdmAdminPanel .azdm-serial-key{display:block;font:700 11px Consolas,monospace;color:#ccfbf1;white-space:nowrap;margin-bottom:6px}
+#azdmAdminPanel .azdm-serial-legacy{color:#fbbf24;font-family:inherit}
+#azdmAdminPanel .azdm-serial-input{text-transform:uppercase;font-family:Consolas,monospace;letter-spacing:.02em}
+#azdmAdminPanel td:nth-child(2){min-width:310px}
+#azdmAdminPanel td:nth-child(2) button{font-size:10px;min-height:28px;padding:5px 8px}
+
+
+/* AZOBSS 1218 — Gmail/phone + sort/search while keeping all AZDM columns visible on desktop */
+#azdmAdminPanel .azdm-admin-issue{grid-template-columns:minmax(145px,1fr) minmax(185px,1.15fr) minmax(135px,.8fr) 125px auto}
+#azdmAdminPanel .azdm-admin-search{align-items:center}
+#azdmAdminPanel .azdm-admin-search input{width:min(300px,32vw)}
+#azdmAdminPanel .azdm-sort-field{display:flex;align-items:center;gap:6px;margin:0;color:#94a3b8;font-size:11px;font-weight:700}
+#azdmAdminPanel .azdm-sort-field span{white-space:nowrap}
+#azdmAdminPanel .azdm-sort-field select{min-height:36px;padding:7px 9px;max-width:205px;font-size:11px}
+#azdmAdminPanel .azdm-license-table-wrap{overflow-x:visible}
+#azdmAdminPanel .azdm-license-table{table-layout:fixed;min-width:0;width:100%;font-size:10.5px}
+#azdmAdminPanel .azdm-license-table th,#azdmAdminPanel .azdm-license-table td{padding:9px 5px}
+#azdmAdminPanel .azdm-license-table th:nth-child(1),#azdmAdminPanel .azdm-license-table td:nth-child(1){width:13%}
+#azdmAdminPanel .azdm-license-table th:nth-child(2),#azdmAdminPanel .azdm-license-table td:nth-child(2){width:18%}
+#azdmAdminPanel .azdm-license-table td:nth-child(2){min-width:0}
+#azdmAdminPanel .azdm-license-table th:nth-child(3),#azdmAdminPanel .azdm-license-table td:nth-child(3){width:22%;min-width:0}
+#azdmAdminPanel .azdm-license-table th:nth-child(4),#azdmAdminPanel .azdm-license-table td:nth-child(4){width:5.5%}
+#azdmAdminPanel .azdm-license-table th:nth-child(5),#azdmAdminPanel .azdm-license-table td:nth-child(5){width:4.5%}
+#azdmAdminPanel .azdm-license-table th:nth-child(6),#azdmAdminPanel .azdm-license-table td:nth-child(6){width:7%}
+#azdmAdminPanel .azdm-license-table th:nth-child(7),#azdmAdminPanel .azdm-license-table td:nth-child(7){width:7%}
+#azdmAdminPanel .azdm-license-table th:nth-child(8),#azdmAdminPanel .azdm-license-table td:nth-child(8){width:23%}
+#azdmAdminPanel .azdm-license-table .azdm-serial-key{white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-size:9.5px;line-height:1.35;margin-bottom:4px}
+#azdmAdminPanel .azdm-license-table td small{overflow-wrap:anywhere;word-break:break-word}
+#azdmAdminPanel .azdm-contact-cell{min-width:0}
+#azdmAdminPanel .azdm-contact-email{display:block;color:#93c5fd;text-decoration:none;overflow-wrap:anywhere;word-break:break-word;line-height:1.3}
+#azdmAdminPanel .azdm-contact-email:hover{text-decoration:underline}
+#azdmAdminPanel .azdm-contact-phone{font-family:inherit!important;color:#cbd5e1!important;line-height:1.3}
+#azdmAdminPanel .azdm-contact-empty{font-family:inherit!important;color:#64748b!important}
+#azdmAdminPanel .azdm-license-table .azdm-admin-actions{gap:3px;flex-wrap:nowrap;align-items:center}
+#azdmAdminPanel .azdm-license-table .azdm-admin-actions button{font-size:9.5px;min-height:29px;padding:5px 6px}
+#azdmAdminPanel .azdm-license-table td:nth-child(4),#azdmAdminPanel .azdm-license-table td:nth-child(5),#azdmAdminPanel .azdm-license-table td:nth-child(6),#azdmAdminPanel .azdm-license-table td:nth-child(7){line-height:1.2}
+@media(max-width:1120px){
+  #azdmAdminPanel .azdm-admin-issue{grid-template-columns:1fr 1fr 1fr}
+  #azdmAdminPanel .azdm-admin-issue button{align-self:end}
+  #azdmAdminPanel .azdm-license-table{font-size:9.5px}
+  #azdmAdminPanel .azdm-license-table th,#azdmAdminPanel .azdm-license-table td{padding:7px 4px}
+  #azdmAdminPanel .azdm-license-table .azdm-admin-actions{flex-wrap:wrap}
+  #azdmAdminPanel .azdm-license-table .azdm-admin-actions button{font-size:9px;padding:4px 5px;min-height:27px}
+}
+@media(max-width:720px){
+  #azdmAdminPanel .azdm-admin-issue{grid-template-columns:1fr}
+  #azdmAdminPanel .azdm-admin-search input{width:100%}
+  #azdmAdminPanel .azdm-sort-field{width:100%}
+  #azdmAdminPanel .azdm-sort-field select{flex:1;max-width:none}
+  #azdmAdminPanel .azdm-license-table-wrap{overflow-x:auto}
+  #azdmAdminPanel .azdm-license-table{min-width:1050px;table-layout:auto}
+}
+
+/* AZOBSS v1360 — AZDM purchase/payment audit drawer */
+#azdmAdminPanel .azdm-order-audit-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.72);backdrop-filter:blur(3px);z-index:9998}
+#azdmAdminPanel .azdm-order-audit-drawer{position:fixed;right:0;top:0;width:min(520px,100vw);height:100vh;background:#0c1728;border-left:1px solid #2b415e;z-index:9999;box-shadow:-18px 0 50px rgba(0,0,0,.35);overflow:auto;padding:0 0 28px}
+#azdmAdminPanel .azdm-order-audit-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:20px;background:#0f1d31;border-bottom:1px solid #2b415e}
+#azdmAdminPanel .azdm-order-audit-head strong{display:block;font-size:18px;color:#fff}#azdmAdminPanel .azdm-order-audit-head span{display:block;font-size:11px;color:#93a4ba;margin-top:3px}
+#azdmAdminPanel .azdm-order-audit-head button{min-width:40px;height:40px;border-radius:10px}
+#azdmAdminPanel .azdm-order-audit-body{padding:16px 20px}.azdm-audit-section{border:1px solid #273b56;background:#101d30;border-radius:14px;padding:12px 14px;margin-bottom:12px}.azdm-audit-section h4{margin:0 0 8px;color:#eaf2ff}.azdm-audit-line{display:grid;grid-template-columns:125px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #20324a;font-size:11px}.azdm-audit-line:last-child{border-bottom:0}.azdm-audit-line span{color:#86b8ef}.azdm-audit-line b{color:#fff;overflow-wrap:anywhere}.azdm-audit-copy{font-size:10px!important;min-height:28px!important;padding:5px 8px!important}.azdm-order-view{background:#153b67!important;border-color:#2b6ca8!important;color:#fff!important}
+@media(max-width:600px){#azdmAdminPanel .azdm-order-audit-drawer{width:100vw}.azdm-audit-line{grid-template-columns:100px 1fr}.azdm-audit-line button{grid-column:2}}
+
+
+/* AZOBSS v1394 — Unified AZDM license / orders / audit workspace */
+#azdmAdminPanel .azdm-workspace-card{padding:0;overflow:hidden}
+#azdmAdminPanel .azdm-workspace-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px 20px 16px}
+#azdmAdminPanel .azdm-workspace-head h3{margin-bottom:5px}
+#azdmAdminPanel .azdm-unified-search{margin-left:auto}
+#azdmAdminPanel .azdm-unified-search input{width:min(430px,42vw)}
+#azdmAdminPanel .azdm-workspace-tabs{display:flex;gap:6px;align-items:center;padding:0 20px;border-bottom:1px solid #344761;background:#172337;overflow-x:auto}
+#azdmAdminPanel .azdm-workspace-tab{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#9fb0c7;padding:13px 14px 11px;min-height:44px}
+#azdmAdminPanel .azdm-workspace-tab:hover{color:#e2e8f0;background:#1c2b41}
+#azdmAdminPanel .azdm-workspace-tab.is-active{color:#99f6e4;border-bottom-color:#2dd4bf;background:#152a37}
+#azdmAdminPanel .azdm-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;margin-left:5px;padding:0 6px;border-radius:999px;background:#283b54;color:#dbeafe;font-size:10px}
+#azdmAdminPanel .azdm-workspace-tab.is-active .azdm-tab-count{background:#0f766e;color:#ecfeff}
+#azdmAdminPanel .azdm-workspace-panel{padding:18px 20px 20px}
+#azdmAdminPanel .azdm-workspace-subhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+#azdmAdminPanel .azdm-workspace-subhead>div>strong{display:block;color:#f8fafc;font-size:14px;margin-bottom:3px}
+#azdmAdminPanel .azdm-workspace-subhead small{display:block;color:#93a4ba;font-size:11px;line-height:1.45}
+#azdmAdminPanel .azdm-workspace-panel .azdm-admin-note{margin:14px 0 0}
+#azdmAdminPanel .azdm-audit-list{display:grid;gap:10px}
+#azdmAdminPanel .azdm-audit-card{border:1px solid #30445f;background:#152235;border-radius:12px;padding:13px 14px}
+#azdmAdminPanel .azdm-audit-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#azdmAdminPanel .azdm-audit-card-head strong{display:block;color:#f8fafc;font-size:13px}
+#azdmAdminPanel .azdm-audit-card-head small{display:block;margin-top:4px;color:#8fa2ba;font:10px Consolas,monospace;overflow-wrap:anywhere}
+#azdmAdminPanel .azdm-audit-timeline{display:flex;align-items:stretch;gap:7px;overflow-x:auto;padding:2px 0 4px}
+#azdmAdminPanel .azdm-audit-event{position:relative;display:grid;grid-template-columns:11px minmax(115px,1fr);gap:7px;align-items:start;min-width:145px;padding:8px 10px;border:1px solid #2b405a;border-radius:9px;background:#101d30}
+#azdmAdminPanel .azdm-audit-event:after{content:'→';position:absolute;right:-9px;top:50%;transform:translateY(-50%);color:#5d718b;font-weight:800}
+#azdmAdminPanel .azdm-audit-event:last-child:after{display:none}
+#azdmAdminPanel .azdm-audit-dot{width:9px;height:9px;border-radius:50%;margin-top:3px;background:#2dd4bf;box-shadow:0 0 0 3px rgba(45,212,191,.12)}
+#azdmAdminPanel .azdm-audit-event.pending .azdm-audit-dot{background:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.12)}
+#azdmAdminPanel .azdm-audit-event.warning .azdm-audit-dot{background:#fb7185;box-shadow:0 0 0 3px rgba(251,113,133,.12)}
+#azdmAdminPanel .azdm-audit-event b{display:block;color:#e2e8f0;font-size:11px}
+#azdmAdminPanel .azdm-audit-event small{display:block;color:#8fa2ba;font-size:9.5px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
+#azdmAdminPanel .azdm-audit-empty{border:1px dashed #344761;border-radius:10px}
+@media(max-width:820px){#azdmAdminPanel .azdm-workspace-head{padding:15px 14px 12px}#azdmAdminPanel .azdm-workspace-tabs{padding:0 12px}#azdmAdminPanel .azdm-workspace-panel{padding:14px}#azdmAdminPanel .azdm-unified-search{width:100%}#azdmAdminPanel .azdm-unified-search input{width:100%;flex:1 1 100%}#azdmAdminPanel .azdm-audit-timeline{flex-direction:column}#azdmAdminPanel .azdm-audit-event{min-width:0;width:100%}#azdmAdminPanel .azdm-audit-event:after{content:'↓';right:auto;left:14px;top:auto;bottom:-13px;transform:none}}
+
+/* AZOBSS v1395 — Compact AZDM admin + G4 logo */
+#softwarekeys .azdm-key-tabs{margin:8px 0 12px}
+#softwarekeys .azdm-key-tabs button{padding:9px 22px;min-height:38px}
+#azdmAdminPanel .azdm-admin-heading{gap:9px;margin-bottom:8px}
+#azdmAdminPanel .azdm-admin-heading img{width:34px;height:34px;object-fit:contain}
+#azdmAdminPanel .azdm-admin-heading h3{font-size:18px;line-height:1.15}
+#azdmAdminPanel .azdm-admin-heading p{margin:2px 0;font-size:11px;line-height:1.35}
+#azdmAdminPanel .azdm-admin-source{padding:5px 6px;font-size:11px}
+#azdmAdminPanel .azdm-admin-stats{gap:8px;margin:8px 0 10px}
+#azdmAdminPanel .azdm-admin-stat{padding:9px 12px;border-radius:9px}
+#azdmAdminPanel .azdm-admin-stat strong{font-size:19px;line-height:1.1;margin-bottom:2px}
+#azdmAdminPanel .azdm-admin-stat small{font-size:11px;line-height:1.35}
+#azdmAdminPanel .azdm-admin-card{padding:14px 16px;margin-bottom:10px;border-radius:12px}
+#azdmAdminPanel .azdm-admin-card h3{font-size:15px;line-height:1.2;margin:0 0 5px}
+#azdmAdminPanel .azdm-admin-card>.azdm-admin-muted{margin:0 0 8px;font-size:11px;line-height:1.35}
+#azdmAdminPanel label{font-size:11px;margin-bottom:4px}
+#azdmAdminPanel input,#azdmAdminPanel select,#azdmAdminPanel textarea{min-height:36px;padding:7px 10px}
+#azdmAdminPanel button{min-height:34px;padding:8px 11px}
+#azdmAdminPanel .azdm-admin-issue{gap:8px}
+#azdmAdminPanel .azdm-workspace-card{padding:0}
+#azdmAdminPanel .azdm-workspace-head{gap:10px;padding:13px 16px 9px}
+#azdmAdminPanel .azdm-workspace-head h3{margin-bottom:3px}
+#azdmAdminPanel .azdm-workspace-head .azdm-admin-muted{margin:0;font-size:11px;line-height:1.35}
+#azdmAdminPanel .azdm-workspace-tabs{padding:0 16px}
+#azdmAdminPanel .azdm-workspace-tab{padding:9px 12px 8px;min-height:38px}
+#azdmAdminPanel .azdm-workspace-panel{padding:13px 16px 16px}
+#azdmAdminPanel .azdm-workspace-subhead{margin-bottom:9px}
+#azdmAdminPanel .azdm-admin-list-head{margin-bottom:9px}
+#azdmAdminPanel .azdm-admin-pager{margin-top:8px}
+@media(max-width:720px){
+  #azdmAdminPanel .azdm-admin-heading img{width:32px;height:32px}
+  #azdmAdminPanel .azdm-admin-card{padding:12px}
+  #azdmAdminPanel .azdm-admin-stat{padding:9px 10px}
+  #azdmAdminPanel .azdm-workspace-head{padding:12px}
+  #azdmAdminPanel .azdm-workspace-tabs{padding:0 10px}
+  #azdmAdminPanel .azdm-workspace-panel{padding:12px}
+}
+
+
+/* AZOBSS v1396 — product logos inside Software Key / Digital Access tabs */
+#softwarekeys .azdm-key-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1}
+#softwarekeys .azdm-key-tabs .azdm-key-tab-logo{display:block;width:23px;height:23px;flex:0 0 23px;object-fit:contain;pointer-events:none}
+#softwarekeys .azdm-key-tabs .azdm-key-tab-logo-azdm{width:24px;height:24px;flex-basis:24px}
+#softwarekeys .azdm-key-tabs .azdm-key-tab-logo-surveycad{width:24px;height:24px;flex-basis:24px;object-fit:contain;mix-blend-mode:screen}
+#softwarekeys .azdm-key-tabs .azdm-key-tab-logo-ebook{width:22px;height:22px;flex-basis:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#softwarekeys .azdm-key-tabs button span{display:inline-block;white-space:nowrap}
+@media(max-width:640px){#softwarekeys .azdm-key-tabs{gap:6px}#softwarekeys .azdm-key-tabs button{min-width:0!important;padding-left:12px!important;padding-right:12px!important;gap:6px}#softwarekeys .azdm-key-tabs .azdm-key-tab-logo{width:20px;height:20px;flex-basis:20px}}

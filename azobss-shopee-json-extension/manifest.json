@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "AZOBSS Shopee Browser Capture",
+  "version": "1.2.0",
+  "description": "Capture Shopee product metadata and SPayLater/SLoan finance summaries locally, then bridge selected fields back to AZOBSS.",
+  "permissions": [
+    "activeTab",
+    "downloads",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.shopee.com.my/*",
+    "https://azobss.com/*",
+    "https://s.shopee.com.my/*",
+    "https://shopee.com.my/*",
+    "https://www.azobss.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://shopee.com.my/*",
+        "https://*.shopee.com.my/*",
+        "https://s.shopee.com.my/*",
+        "https://azobss.com/affiliate-shop/*",
+        "https://www.azobss.com/affiliate-shop/*",
+        "https://azobss.com/admin/*",
+        "https://www.azobss.com/admin/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "AZOBSS Shopee Browser Capture"
+  }
+}

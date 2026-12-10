@@ -1,0 +1,647 @@
+{
+  "schemaVersion": 1,
+  "storeId": "brightstar",
+  "storeName": "Brightstar Computer",
+  "checkedAt": "2026-10-26",
+  "catalogStatus": "active",
+  "source": "https://brightstarcomp.com/collections/desktop",
+  "notes": "",
+  "products": [
+    {
+      "id": "brightstar-acer-aspire-xc",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Low",
+      "name": "Acer Aspire XC Office Desktop",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "office",
+      "resolution": "Office",
+      "price": 2779,
+      "priceMin": 2779,
+      "priceMax": 2779,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "green",
+      "parts": [
+        [
+          "CPU",
+          "Intel Core Ultra 5 125H"
+        ],
+        [
+          "GPU",
+          "Intel Graphics"
+        ]
+      ],
+      "bestFor": [
+        "Office & accounting",
+        "POS / counter system",
+        "Study & web apps",
+        "AutoCAD 2D ringan"
+      ],
+      "note": "Build pejabat ekonomi untuk kerja harian dan CAD 2D ringan. Untuk 3D, rendering atau gaming berat, pilih build dengan dedicated GPU.",
+      "softwareFit": [
+        "Microsoft Office",
+        "AutoCAD 2D ringan",
+        "MapInfo / QGIS asas",
+        "Browser / accounting / POS"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "office",
+      "cpuBrand": "intel",
+      "platform": "",
+      "gpuBrand": "integrated",
+      "gpuModel": "Integrated Graphics",
+      "resolutionTags": [
+        "office"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-set-heroes",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Mid",
+      "name": "PC Package Heroes",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "gaming",
+      "resolution": "1080p / 1440p",
+      "price": 3299,
+      "priceMin": 3299,
+      "priceMax": 3299,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "cyan",
+      "parts": [
+        [
+          "CPU",
+          "Intel Core i5-14400F"
+        ],
+        [
+          "GPU",
+          "NVIDIA GeForce RTX 5060"
+        ]
+      ],
+      "bestFor": [
+        "1080p gaming",
+        "AutoCAD 2D/3D ringan",
+        "SketchUp / CAD-GIS",
+        "Creator ringan–sederhana"
+      ],
+      "note": "Build dedicated GPU untuk gaming 1080p, CAD/GIS dan creator ringan hingga sederhana. Naik taraf RAM jika menggunakan projek 3D atau multitasking berat.",
+      "softwareFit": [
+        "AutoCAD",
+        "SketchUp",
+        "MapInfo / QGIS / Global Mapper",
+        "Photoshop / Premiere / Blender ringan"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "package",
+      "cpuBrand": "intel",
+      "platform": "",
+      "gpuBrand": "nvidia",
+      "gpuModel": "RTX 5060",
+      "resolutionTags": [
+        "1080p",
+        "1440p"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-set-c",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Mid",
+      "name": "Tech Upgrade Set C",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "gaming",
+      "resolution": "1080p / 1440p",
+      "price": 3599,
+      "priceMin": 3599,
+      "priceMax": 3599,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "cyan",
+      "parts": [
+        [
+          "CPU",
+          "AMD Ryzen 5 5500"
+        ],
+        [
+          "GPU",
+          "NVIDIA GeForce RTX 5060"
+        ]
+      ],
+      "bestFor": [
+        "1080p gaming",
+        "AutoCAD 2D/3D ringan",
+        "SketchUp / CAD-GIS",
+        "Creator ringan–sederhana"
+      ],
+      "note": "Build dedicated GPU untuk gaming 1080p, CAD/GIS dan creator ringan hingga sederhana. Naik taraf RAM jika menggunakan projek 3D atau multitasking berat.",
+      "softwareFit": [
+        "AutoCAD",
+        "SketchUp",
+        "MapInfo / QGIS / Global Mapper",
+        "Photoshop / Premiere / Blender ringan"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "package",
+      "cpuBrand": "amd",
+      "platform": "",
+      "gpuBrand": "nvidia",
+      "gpuModel": "RTX 5060",
+      "resolutionTags": [
+        "1080p",
+        "1440p"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-msi-cubi",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Low",
+      "name": "MSI Cubi NUC 1M Mini Desktop",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "office",
+      "resolution": "Office",
+      "price": 3299,
+      "priceMin": 3299,
+      "priceMax": 3299,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "green",
+      "parts": [
+        [
+          "CPU",
+          "Intel configurable"
+        ],
+        [
+          "GPU",
+          "Integrated Graphics"
+        ]
+      ],
+      "bestFor": [
+        "Office & accounting",
+        "POS / counter system",
+        "Study & web apps",
+        "AutoCAD 2D ringan"
+      ],
+      "note": "Build pejabat ekonomi untuk kerja harian dan CAD 2D ringan. Untuk 3D, rendering atau gaming berat, pilih build dengan dedicated GPU.",
+      "softwareFit": [
+        "Microsoft Office",
+        "AutoCAD 2D ringan",
+        "MapInfo / QGIS asas",
+        "Browser / accounting / POS"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "office",
+      "cpuBrand": "intel",
+      "platform": "",
+      "gpuBrand": "integrated",
+      "gpuModel": "Integrated Graphics",
+      "resolutionTags": [
+        "office"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-ideacentre",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Low",
+      "name": "Lenovo IdeaCentre Tower Desktop Workstation",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "office",
+      "resolution": "Office",
+      "price": 3649,
+      "priceMin": 3649,
+      "priceMax": 3649,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "green",
+      "parts": [
+        [
+          "CPU",
+          "Intel configurable"
+        ],
+        [
+          "GPU",
+          "Integrated / discrete depends model"
+        ]
+      ],
+      "bestFor": [
+        "Office & accounting",
+        "POS / counter system",
+        "Study & web apps",
+        "AutoCAD 2D ringan"
+      ],
+      "note": "Build pejabat ekonomi untuk kerja harian dan CAD 2D ringan. Untuk 3D, rendering atau gaming berat, pilih build dengan dedicated GPU.",
+      "softwareFit": [
+        "Microsoft Office",
+        "AutoCAD 2D ringan",
+        "MapInfo / QGIS asas",
+        "Browser / accounting / POS"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "office",
+      "cpuBrand": "intel",
+      "platform": "",
+      "gpuBrand": "integrated",
+      "gpuModel": "Integrated Graphics",
+      "resolutionTags": [
+        "office"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-expertcenter",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Low",
+      "name": "ASUS ExpertCenter D700 SFF",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "office",
+      "resolution": "Office",
+      "price": 3799,
+      "priceMin": 3799,
+      "priceMax": 3799,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "green",
+      "parts": [
+        [
+          "CPU",
+          "Intel configurable"
+        ],
+        [
+          "GPU",
+          "Integrated Graphics"
+        ]
+      ],
+      "bestFor": [
+        "Office & accounting",
+        "POS / counter system",
+        "Study & web apps",
+        "AutoCAD 2D ringan"
+      ],
+      "note": "Build pejabat ekonomi untuk kerja harian dan CAD 2D ringan. Untuk 3D, rendering atau gaming berat, pilih build dengan dedicated GPU.",
+      "softwareFit": [
+        "Microsoft Office",
+        "AutoCAD 2D ringan",
+        "MapInfo / QGIS asas",
+        "Browser / accounting / POS"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "office",
+      "cpuBrand": "intel",
+      "platform": "",
+      "gpuBrand": "integrated",
+      "gpuModel": "Integrated Graphics",
+      "resolutionTags": [
+        "office"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-set-a",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Mid",
+      "name": "Tech Upgrade Set A",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "gaming",
+      "resolution": "1080p / 1440p",
+      "price": 4099,
+      "priceMin": 4099,
+      "priceMax": 4099,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "cyan",
+      "parts": [
+        [
+          "CPU",
+          "Intel Core Ultra 5 255F"
+        ],
+        [
+          "GPU",
+          "NVIDIA GeForce RTX 5060"
+        ]
+      ],
+      "bestFor": [
+        "1080p gaming",
+        "AutoCAD 2D/3D ringan",
+        "SketchUp / CAD-GIS",
+        "Creator ringan–sederhana"
+      ],
+      "note": "Build dedicated GPU untuk gaming 1080p, CAD/GIS dan creator ringan hingga sederhana. Naik taraf RAM jika menggunakan projek 3D atau multitasking berat.",
+      "softwareFit": [
+        "AutoCAD",
+        "SketchUp",
+        "MapInfo / QGIS / Global Mapper",
+        "Photoshop / Premiere / Blender ringan"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "package",
+      "cpuBrand": "intel",
+      "platform": "",
+      "gpuBrand": "nvidia",
+      "gpuModel": "RTX 5060",
+      "resolutionTags": [
+        "1080p",
+        "1440p"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-set-b",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Mid-High",
+      "name": "Tech Upgrade Set B",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "performance",
+      "resolution": "1440p",
+      "price": 5799,
+      "priceMin": 5799,
+      "priceMax": 5799,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "blue",
+      "parts": [
+        [
+          "CPU",
+          "Intel Core Ultra 5 225F"
+        ],
+        [
+          "GPU",
+          "NVIDIA GeForce RTX 5060 Ti"
+        ]
+      ],
+      "bestFor": [
+        "1440p gaming",
+        "AutoCAD / Civil 3D",
+        "Revit / SketchUp",
+        "Creator & GPU rendering"
+      ],
+      "note": "Build performance untuk gaming 1440p dan kerja teknikal/creator. Untuk BIM atau Civil 3D projek besar, 32GB RAM lebih selesa.",
+      "softwareFit": [
+        "AutoCAD / Civil 3D / Revit",
+        "SketchUp / 3ds Max",
+        "Premiere Pro / DaVinci Resolve",
+        "Blender / Agisoft Metashape"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "package",
+      "cpuBrand": "intel",
+      "platform": "",
+      "gpuBrand": "nvidia",
+      "gpuModel": "RTX 5060 Ti",
+      "resolutionTags": [
+        "1440p"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-set-d",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Mid-High",
+      "name": "Tech Upgrade Set D",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "performance",
+      "resolution": "1440p",
+      "price": 6099,
+      "priceMin": 6099,
+      "priceMax": 6099,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "blue",
+      "parts": [
+        [
+          "CPU",
+          "AMD Ryzen 5 7500F"
+        ],
+        [
+          "GPU",
+          "NVIDIA GeForce RTX 5060 Ti"
+        ]
+      ],
+      "bestFor": [
+        "1440p gaming",
+        "AutoCAD / Civil 3D",
+        "Revit / SketchUp",
+        "Creator & GPU rendering"
+      ],
+      "note": "Build performance untuk gaming 1440p dan kerja teknikal/creator. Untuk BIM atau Civil 3D projek besar, 32GB RAM lebih selesa.",
+      "softwareFit": [
+        "AutoCAD / Civil 3D / Revit",
+        "SketchUp / 3ds Max",
+        "Premiere Pro / DaVinci Resolve",
+        "Blender / Agisoft Metashape"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "package",
+      "cpuBrand": "amd",
+      "platform": "",
+      "gpuBrand": "nvidia",
+      "gpuModel": "RTX 5060 Ti",
+      "resolutionTags": [
+        "1440p"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    },
+    {
+      "id": "brightstar-msi-infinite-x3",
+      "origin": "retailer",
+      "storeId": "brightstar",
+      "storeName": "Brightstar Computer",
+      "tier": "Flagship",
+      "name": "MSI MPG Infinite X3 AI 2nd Gaming Desktop",
+      "tagline": "Brightstar Computer • snapshot harga kedai",
+      "category": "flagship",
+      "resolution": "4K / High-End",
+      "price": 12209,
+      "priceMin": 12209,
+      "priceMax": 12209,
+      "priceType": "Harga kedai / snapshot sumber",
+      "sourceName": "Brightstar Computer",
+      "sourceUrl": "https://brightstarcomp.com/collections/desktop",
+      "sourceCheckedAt": "2026-10-26",
+      "sourceType": "official",
+      "badge": "BRIGHTSTAR COMPUTER",
+      "accent": "red",
+      "parts": [
+        [
+          "CPU",
+          "Intel / MSI configuration"
+        ],
+        [
+          "GPU",
+          "NVIDIA gaming GPU"
+        ]
+      ],
+      "bestFor": [
+        "4K gaming / high refresh",
+        "Civil 3D / Revit projek besar",
+        "3D rendering & creator berat",
+        "AI / photogrammetry / CUDA"
+      ],
+      "note": "Build high-end untuk gaming, BIM, rendering dan creator berat. Sesuai untuk pengguna yang perlukan GPU berkuasa serta ruang naik taraf besar.",
+      "softwareFit": [
+        "AutoCAD / Civil 3D / Revit",
+        "3ds Max / SketchUp",
+        "Premiere Pro / After Effects",
+        "Blender / Agisoft Metashape"
+      ],
+      "image": "",
+      "imageAlt": "",
+      "imageNote": "",
+      "segment": "package",
+      "cpuBrand": "intel",
+      "platform": "",
+      "gpuBrand": "nvidia",
+      "gpuModel": "NVIDIA gaming GPU",
+      "resolutionTags": [
+        "4k"
+      ],
+      "availability": "available",
+      "quoteRequired": false,
+      "retailerSnapshot": true,
+      "priceVerified": true,
+      "mediaVerified": false,
+      "snapshotPriceClear": true,
+      "priceStatus": "snapshot",
+      "catalogDisplayEligible": true
+    }
+  ],
+  "version": "1482",
+  "catalogPolicy": "single-clear-price-only; live source may override or hide confirmed OOS",
+  "productCount": 10
+}

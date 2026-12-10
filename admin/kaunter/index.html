@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Mod Kaunter | AZOBSS</title>
+  <link rel="icon" href="/favicon-192x192.png">
+  <link rel="stylesheet" href="/assets/css/azobss-sales-counter.css?v=1628">
+  <script defer src="/assets/js/azobss-admin-sales-receipt-pdf.js?v=1609"></script>
+  <script type="module" src="/assets/js/azobss-sales-counter.js?v=1628"></script>
+</head>
+<body>
+  <header class="counter-header">
+    <div class="counter-shell">
+      <div class="counter-brand"><img src="/favicon-192x192.png" alt="" width="34" height="34"><span>AZOBSS <strong>Mod Kaunter</strong></span></div>
+      <nav class="counter-links" aria-label="Mod Kaunter">
+        <a href="/admin/kaunter/service-note/" id="counterServiceLink" hidden>Service Note</a>
+        <a href="/admin/" id="counterAdminLink" hidden>Kembali ke Admin</a>
+      </nav>
+    </div>
+  </header>
+  <div id="counterAccess" class="counter-shell counter-access" role="status">
+    <h1>Mod Kaunter</h1>
+    <p id="counterAccessMessage">Menyemak akses admin…</p>
+    <a id="counterLogin" href="/admin/" hidden>Buka log masuk admin</a>
+    <button type="button" id="counterRetryAccess" hidden>Cuba Lagi</button>
+  </div>
+  <main class="counter-shell" id="counterApp" hidden>
+    <div class="counter-title"><h1 id="counterTitle">Sebut harga</h1><p id="counterDocumentNo"></p></div>
+    <form id="counterForm">
+      <fieldset id="counterFields">
+        <div class="counter-card">
+          <div class="counter-fields">
+            <label>Jenis dokumen<select name="kind"><option value="quotation">Sebut harga</option><option value="invoice">Invois</option></select></label>
+            <label><span id="counterDateLabel">Sah sehingga</span><input type="date" name="dueDate"></label>
+            <label id="counterPayment" hidden>Kaedah bayaran<select name="paymentMethod"><option>Maybank</option><option value="Cash">Tunai</option></select></label>
+          </div>
+          <h2>Maklumat pelanggan</h2>
+          <div class="counter-fields">
+            <label>Nama <input name="customerName" required maxlength="150" autocomplete="off"></label>
+            <label>No. telefon <input name="customerPhone" type="tel" maxlength="30" autocomplete="off"></label>
+            <label>E-mel <input name="customerEmail" type="email" maxlength="150" autocomplete="off"></label>
+            <label class="counter-wide">Alamat <textarea name="customerAddress" rows="2" maxlength="420" autocomplete="off"></textarea></label>
+          </div>
+        </div>
+        <div class="counter-card">
+          <h2>Item</h2>
+          <div id="counterItems"></div>
+          <button type="button" id="counterAdd" class="counter-secondary">Tambah item</button>
+        </div>
+        <div class="counter-card counter-totals">
+          <div class="counter-fields">
+            <label>Diskaun (RM)<input name="discount" type="number" min="0" max="9999999" step="0.01" value="0" inputmode="decimal"></label>
+            <label>Caj penghantaran (RM)<input name="shippingCharge" type="number" min="0" max="9999999" step="0.01" value="0" inputmode="decimal"></label>
+            <label class="counter-wide">Nota untuk pelanggan<textarea name="notes" rows="2" maxlength="600"></textarea></label>
+          </div>
+          <div class="counter-amount"><span>Jumlah</span><strong id="counterTotal">RM0.00</strong></div>
+        </div>
+      </fieldset>
+      <div class="counter-actions">
+        <button type="button" id="counterPreview" class="counter-secondary">Paparan Pelanggan</button>
+        <button type="submit" id="counterSave">Simpan Sebut Harga</button>
+        <button type="button" id="counterDownload" hidden>Muat Turun PDF</button>
+        <button type="button" id="counterPrint" class="counter-secondary" hidden>Cetak</button>
+        <button type="button" id="counterShare" class="counter-secondary" hidden>Kongsi melalui WhatsApp</button>
+        <a id="counterWhatsApp" target="_blank" rel="noopener noreferrer" hidden>Buka WhatsApp</a>
+        <button type="button" id="counterNew" class="counter-secondary">Dokumen Baharu</button>
+      </div>
+      <p id="counterStatus" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <template id="counterItemTemplate">
+    <div class="counter-item">
+      <label class="counter-description">Perihal item<input name="itemName" required maxlength="180"></label>
+      <label>Kategori<select name="itemCategory">
+        <option value="other">Lain-lain</option><option value="physical">Perkakasan</option>
+        <option value="computer-it">Komputer &amp; IT</option><option value="software">Perisian</option>
+        <option value="service">Servis</option><option value="cad">CAD Tools</option><option value="pabm">PA/BM</option>
+      </select></label>
+      <label>Kuantiti<input name="qty" type="number" required min="0.01" max="99999" step="0.01" value="1" inputmode="decimal"></label>
+      <label>Harga seunit (RM)<input name="unitPrice" type="number" required min="0" max="9999999" step="0.01" value="0" inputmode="decimal"></label>
+      <button type="button" class="counter-remove" aria-label="Buang item">×</button>
+    </div>
+  </template>
+
+  <dialog id="counterCustomer" aria-labelledby="counterPreviewTitle">
+    <div class="customer-header"><button type="button" id="counterClosePreview" class="counter-secondary">Kembali ke Borang</button></div>
+    <article class="customer-document">
+      <div class="customer-heading">
+        <div><strong>AZOBSS ENTERPRISE</strong><div>www.azobss.com</div></div>
+        <div><h2 id="counterPreviewTitle">Sebut harga</h2><div id="previewReference"></div></div>
+      </div>
+      <dl class="customer-meta">
+        <div><dt>Pelanggan</dt><dd id="previewCustomer"></dd></div>
+        <div id="previewDateRow" hidden><dt id="previewDateLabel"></dt><dd id="previewDate"></dd></div>
+      </dl>
+      <table class="customer-items">
+        <thead><tr><th scope="col">Perihal</th><th scope="col">Kuantiti</th><th scope="col">Harga Seunit</th><th scope="col">Jumlah</th></tr></thead>
+        <tbody id="previewItems"></tbody>
+      </table>
+      <dl class="customer-sums">
+        <div><dt>Subtotal</dt><dd id="previewSubtotal"></dd></div>
+        <div id="previewDiscountRow" hidden><dt>Diskaun</dt><dd id="previewDiscount"></dd></div>
+        <div id="previewShippingRow" hidden><dt>Penghantaran</dt><dd id="previewShipping"></dd></div>
+        <div class="customer-final"><dt id="previewTotalLabel">Jumlah</dt><dd id="previewTotal"></dd></div>
+      </dl>
+      <p id="previewNotes" class="customer-notes"></p>
+    </article>
+  </dialog>
+</body>
+</html>

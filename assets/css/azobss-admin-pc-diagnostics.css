@@ -1,0 +1,131 @@
+#pcDiagList {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+.pc-diag-row {
+  padding: 16px;
+  border: 1px solid #334155;
+  background: #0b1929;
+  border-radius: 12px;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+}
+.pc-diag-row p {
+  margin: 6px 0;
+  color: #bad0e6;
+  overflow-wrap: anywhere;
+}
+.pc-diag-row small { color: #94a3b8; }
+.pc-diag-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+#pcDiagDialog {
+  color: #e2e8f0;
+  background: #0b1929;
+  border: 1px solid #475569;
+  border-radius: 16px;
+  width: min(900px, 90vw);
+  max-height: 85vh;
+  padding: 18px;
+}
+#pcDiagDialog::backdrop { background: #0009; }
+#pcDiagDialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#pcDiagReportText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 55vh;
+  overflow: auto;
+  padding: 12px;
+  background: #07111f;
+}
+#pcDiagDealerPhone,
+#pcDiagDealerSelect,
+#pcDiagDealerForm input {
+  display: block;
+  box-sizing: border-box;
+  margin: 8px 0;
+  padding: 10px;
+  width: 100%;
+  background: #07111f;
+  color: #fff;
+  border: 1px solid #475569;
+  border-radius: 8px;
+}
+.pc-diag-dealer-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#pcDiagDealerSelect { flex: 1; min-width: 0; }
+#pcDiagAddDealer { flex-shrink: 0; }
+#pcDiagDealerForm {
+  padding: 14px;
+  margin: 10px 0 16px;
+  border: 1px solid #475569;
+  border-radius: 10px;
+}
+#pcDiagDealerSaveStatus { color: #fca5a5; }
+#pcDiagPhoneError { color: #fca5a5; }
+@media (max-width: 800px) {
+  .pc-diag-row { display: block; }
+  .pc-diag-buttons { margin-top: 12px; }
+}
+
+#pcdiagnostics [hidden] { display:none !important; }
+.pc-diag-toolbar { display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;border:1px solid #334155;border-radius:10px;background:#0b1929; }
+#pcdiagnostics .pc-diag-toolbar label, #pcdiagnostics .pc-diag-sent-label {display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;}
+#pcdiagnostics input[type="checkbox"] {width:18px;height:18px;flex-shrink:0;accent-color:#22c55e;cursor:pointer;}
+#pcDiagDeleteSelected {background:#a52a35;margin-left:auto;}
+#pcDiagDeleteSelected:disabled {opacity:.45;cursor:not-allowed;}
+.pc-diag-hint {font-size:12px;color:#94a3b8;line-height:1.6;}
+.pc-diag-content {flex:1;min-width:0;overflow-wrap:anywhere;}
+#pcdiagnostics .pc-diag-sent-label {margin:10px 0 4px;color:#cbd5e1;font-size:13px;}
+.pc-diag-sent {border-color:#247c59;}
+.pc-diag-sent .pc-diag-sent-label {color:#86efac !important;}
+@media(max-width:800px) {
+  .pc-diag-row {display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;}
+  .pc-diag-buttons {grid-column:2;}
+  .pc-diag-buttons .btn {padding:9px 12px;font-size:12px;}
+}
+
+.pc-diag-filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(4,minmax(120px,1fr)) auto;gap:10px;align-items:end;margin:16px 0;}
+#pcdiagnostics .pc-diag-filters label,#pcdiagnostics .pc-diag-pagination label{display:grid;gap:6px;font-size:12px;color:#bad0e6;margin:0;min-width:0;}
+#pcdiagnostics .pc-diag-filters input,#pcdiagnostics .pc-diag-filters select,#pcDiagPageSize{box-sizing:border-box;width:100%;min-width:0;padding:10px;background:#07111f;color:#fff;border:1px solid #475569;border-radius:8px;font:inherit;}
+.pc-diag-search>div{position:relative;}#pcdiagnostics #pcDiagSearch{padding-right:38px;}#pcDiagSearch::-webkit-search-cancel-button{display:none;}
+#pcDiagClearSearch{position:absolute;right:4px;top:3px;bottom:3px;width:32px;border:0;border-radius:6px;background:transparent;color:#cbd5e1;font-size:24px;cursor:pointer;}
+#pcDiagResetFilters{padding:10px 14px;background:#263d51;min-height:38px;}
+.pc-diag-overview{display:flex;gap:8px;flex-wrap:wrap;}.pc-diag-overview button{padding:9px 14px;border:1px solid #334e68;border-radius:8px;background:#102334;color:#cbd5e1;cursor:pointer;font:inherit;font-size:12px;}.pc-diag-overview button[aria-pressed="true"]{border-color:#34d399;background:#123d37;color:#baf9dd;}
+#pcDiagResults{font-size:12px;color:#94a3b8;}.pc-diag-brand{display:block;width:fit-content;padding:2px 7px;margin-bottom:7px;background:#183b4c;color:#9fe7f1;border-radius:5px;font-size:11px;font-weight:700;}
+.pc-diag-pagination{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0;}.pc-diag-pagination .btn{background:#263d51;padding:9px 12px;}#pcDiagPageSize{padding:6px;width:80px;}
+#pcDiagEmpty{padding:30px 15px;text-align:center;color:#bad0e6;border:1px dashed #334e68;border-radius:10px;}
+@media(max-width:1300px){.pc-diag-filters{grid-template-columns:repeat(4,minmax(0,1fr));}.pc-diag-filters .pc-diag-search{grid-column:span 3;}.pc-diag-filters #pcDiagResetFilters{grid-column:4;grid-row:1;}}
+@media(max-width:600px){.pc-diag-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.pc-diag-filters .pc-diag-search{grid-column:1/-1;}.pc-diag-filters #pcDiagResetFilters{grid-column:1/-1;grid-row:auto;}.pc-diag-pagination{gap:8px;font-size:12px;}}
+
+/* Compact diagnostic rows: primary hardware details, status and three icon actions. */
+#pcDiagList{gap:8px;}
+#pcdiagnostics .pc-diag-row{padding:10px 12px;gap:12px;border-radius:10px;}
+.pc-diag-device{display:block;color:#8cdae8;font-size:11px;line-height:1.4;margin-bottom:3px;}
+.pc-diag-model{display:block;font-size:14px;line-height:1.4;font-weight:700;}
+#pcdiagnostics .pc-diag-cpu{margin:3px 0 6px;font-size:12px;line-height:1.5;color:#bed0df;}
+.pc-diag-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+#pcdiagnostics .pc-diag-meta .pc-diag-sent-label{margin:0;font-size:11px;gap:6px;}
+#pcdiagnostics .pc-diag-meta input[type="checkbox"]{width:15px;height:15px;}
+.pc-diag-date{font-size:10px;}
+#pcdiagnostics .pc-diag-row .pc-diag-buttons{gap:6px;margin:0;align-self:center;}
+#pcdiagnostics .pc-diag-row .pc-diag-icon{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;height:34px;min-width:34px;min-height:34px;padding:7px;border-radius:9px;background:#123d50;border:1px solid #36596b;color:#bfeeff;}
+#pcdiagnostics .pc-diag-icon[data-action="dealer"]{background:#0e4a35;border-color:#238a5b;color:#a8f2c9;}
+#pcdiagnostics .pc-diag-icon:hover{filter:brightness(1.25);}
+#pcdiagnostics .pc-diag-icon:focus-visible{outline:2px solid #7dd3fc;outline-offset:3px;}
+.pc-diag-icon svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+@media(max-width:800px){#pcdiagnostics .pc-diag-row{grid-template-columns:18px minmax(0,1fr) auto;gap:9px;}#pcdiagnostics .pc-diag-row .pc-diag-buttons{grid-column:3;flex-direction:column;gap:5px;}#pcdiagnostics .pc-diag-row .pc-diag-icon{width:32px;height:32px;min-width:32px;min-height:32px;padding:6px;}.pc-diag-model{font-size:13px;}.pc-diag-meta{gap:5px 10px;}}
