@@ -5,7 +5,7 @@ const CATALOG_API='https://azobss-backend.onrender.com/api/pc-shop/catalog';
 const HEALTH_API='https://azobss-backend.onrender.com/api/pc-shop/health';
 const BACKEND='https://azobss-backend.onrender.com';
 const CART_KEY='azobss_pc_hardware_cart_v1473';
-let catalogRequest=null,catalogRetry;let catalogAuthRevision=0,adminCatalogReload=null,adminCatalogReloadAgain=false;let shownRequestedBuild1537=false;let storefrontSnapshot=[];let presentationById=new Map();let blockedProductImages=new Set();let catalog=[];let externalBuilds=new Map();let externalBuildsLoaded=false;let currentView='hardware';let modalAbort=null;let modalLastFocus=null;let catalogMeta={mode:'loading',fetchedAt:'',stats:{}};let backendState={checkedAt:0,ready:false,message:'Belum disemak',release:'',apiVersion:'',capabilities:{}};
+let catalogRequest=null,catalogRetry;let catalogAuthRevision=0,adminCatalogReload=null,adminCatalogReloadAgain=false;let shownRequestedBuild1537=false;let storefrontSnapshot=[];let viewnetSnapshotMeta=null;let latestLiveRows=null;let presentationById=new Map();let blockedProductImages=new Set();let catalog=[];let externalBuilds=new Map();let externalBuildsLoaded=false;let currentView='hardware';let modalAbort=null;let modalLastFocus=null;let catalogMeta={mode:'loading',fetchedAt:'',stats:{}};let backendState={checkedAt:0,ready:false,message:'Belum disemak',release:'',apiVersion:'',capabilities:{}};
 function timeoutError(label='Request'){const e=new Error(label+' mengambil masa terlalu lama. Cuba lagi.');e.code='AZOBSS_TIMEOUT';return e}
 function withTimeout(promise,ms,label='Request'){let t;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{t=setTimeout(()=>reject(timeoutError(label)),ms)})]).finally(()=>clearTimeout(t))}
 async function fetchWithTimeout(url,options={},ms=22000,label='Server'){const ctrl=new AbortController();const external=options.signal;let externalAbort=null;if(external){if(external.aborted)ctrl.abort(external.reason);else{externalAbort=()=>ctrl.abort(external.reason);external.addEventListener('abort',externalAbort,{once:true})}}const timer=setTimeout(()=>ctrl.abort('timeout'),ms);try{return await fetch(url,{...options,signal:ctrl.signal})}catch(e){if(ctrl.signal.aborted&&!external?.aborted)throw timeoutError(label);throw e}finally{clearTimeout(timer);if(external&&externalAbort)external.removeEventListener('abort',externalAbort)}}
@@ -117,6 +117,11 @@ function loadCatalog(attempt=0){
  catalogRequest=updateCatalog(attempt).finally(()=>{catalogRequest=null;});
  return catalogRequest;
 }
+function mergeViewnetSnapshot(rows){
+ if(!viewnetSnapshotMeta)return rows;
+ const date=viewnetSnapshotMeta.latestSourceDate||'',withdrawn=new Set(viewnetSnapshotMeta.withdrawnIds||[]),by=new Map(storefrontSnapshot.filter(p=>p.sourceRecordId&&/^VNP-/.test(String(p.id))).map(p=>[String(p.id),p]));
+ return rows.filter(p=>!withdrawn.has(String(p.id))||String(p.sourceLatestDate||'')>date).map(p=>{const newer=by.get(String(p.id));if(!newer||p.hidden===true||String(p.sourceLatestDate||'')>=date)return p;return {...p,...newer,requiresConfirmation:true};});
+}
 async function updateCatalog(attempt){
  const revision=catalogAuthRevision;
  let shouldRetry=false;
@@ -128,7 +133,8 @@ async function updateCatalog(attempt){
   if(!r.ok||!d.ok||!Array.isArray(d.products))throw new Error(d.message||d.error||'Catalog unavailable');
   const rows=d.capabilities?.expandedCatalog1512===true?d.products:[...storefrontSnapshot,...d.products];
   if(d.capabilities?.unifiedPcHardware1526!==true)rows.push(...storefrontSnapshot.filter(p=>p.sourceRecordId));
-  catalog=[...new Map(rows.map(p=>[String(p.id),p])).values()].filter(p=>['hardware','laptop','desktop'].includes(String(p.type||'').toLowerCase())&&Number(p.price)>0&&String(p.priceStatus||'')!=='unavailable').map(applyLocalProductImage);
+  latestLiveRows=[...new Map(rows.map(p=>[String(p.id),p])).values()];
+  catalog=mergeViewnetSnapshot(latestLiveRows).filter(p=>['hardware','laptop','desktop'].includes(String(p.type||'').toLowerCase())&&Number(p.price)>0&&String(p.priceStatus||'')!=='unavailable').map(applyLocalProductImage);
   catalogMeta={mode:'live',hasLiveCatalogue:true,includesHidden:includeHidden,fetchedAt:d.fetchedAt||'',stats:d.stats||{total:catalog.length}};
   window.AZOBSSPcVisibility?.accept(d.visibility);
   shouldRetry=!catalog.length&&Number(catalogMeta.stats?.total||0)>0&&attempt<1;
@@ -152,18 +158,18 @@ async function loadStorefrontSnapshot(){
  const files=['pc-shop-storefront-v1512.json','viewnet-storefront-v1526.json'];
  const loaded=new Map();
  await Promise.allSettled(files.map(async file=>{
-  const response=await fetch('/PC-Build/'+file+(file==='viewnet-storefront-v1526.json'?'?v=1678':'?v=1653'),{signal:AbortSignal.timeout(8000)});
+  const response=await fetch('/PC-Build/'+file+(file==='viewnet-storefront-v1526.json'?'?v=1707':'?v=1653'),{signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw Error('Storefront snapshot unavailable');
   const data=await response.json();
   if(!Array.isArray(data.products))throw Error('Invalid storefront snapshot');
-  loaded.set(file,data);
+  loaded.set(file,data);if(file==='viewnet-storefront-v1526.json')viewnetSnapshotMeta=data;
   const sources=files.filter(name=>loaded.has(name)).map(name=>loaded.get(name));
   const products=sources.flatMap(source=>source.products);
   const presentation=products.filter(p=>p.presentationVersion===1517);
   presentationById=new Map(presentation.map(p=>[String(p.id),p]));
   blockedProductImages=new Set(sources.flatMap(source=>source.blockedImagePaths||[]));
   storefrontSnapshot=products.filter(p=>Number(p.price)>0&&Date.now()-Date.parse(p.priceCheckedAt||'')<14*24*60*60*1000);
-  if(catalogMeta.hasLiveCatalogue)catalog=catalog.map(applyLocalProductImage);
+  if(catalogMeta.hasLiveCatalogue)catalog=mergeViewnetSnapshot(latestLiveRows||catalog).filter(p=>['hardware','laptop','desktop'].includes(String(p.type||'').toLowerCase())&&Number(p.price)>0&&String(p.priceStatus||'')!=='unavailable').map(applyLocalProductImage);
   else {
    catalog=storefrontSnapshot.map(applyLocalProductImage);
    if(['loading','snapshot'].includes(catalogMeta.mode)&&catalog.length)catalogMeta={mode:'snapshot',stats:{total:catalog.length}};

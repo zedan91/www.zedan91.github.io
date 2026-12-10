@@ -76,7 +76,8 @@ function productShareNotice(p){
  return '';
 }
 function card(p){
- const status='Reference price · Supplier stock confirmation required';
+ const date=String(p.priceCheckedAt||'').slice(0,10);
+ const status=p.sourceRecordId&&/^VNP-/.test(String(p.id))?(p.sourceStatus==='previous'?'Harga rujukan lama · '+date+' · Perlu pengesahan':('Harga rujukan '+date+' · Stok perlu disahkan')):'Reference price · Supplier stock confirmation required';
  const specs=facts(p);
  const shareNotice=productShareNotice(p);
  const share='<button class="az-store-share" type="button" '+(shareNotice?'disabled ':'')+'title="'+esc(shareNotice||'Share product')+'" aria-label="Share '+esc(title(p))+'" data-store-share="'+esc(p.id)+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 12l8-5m-8 5 8 5"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>';

@@ -46,7 +46,7 @@
   for(const p of live||[]){
    const id=String(p.id),old=merged.get(id);
    if(p.hidden===true||p.priceStatus==='unavailable'||p.availability==='unavailable'){merged.delete(id);continue;}
-   const fresh=!old||p.priceStatus==='live'||Date.parse(p.priceCheckedAt||'')>=Date.parse(old.priceCheckedAt||'');
+   const fresh=!old||(String(p.sourceLatestDate||'')>=String(old.sourceLatestDate||'')&&(p.priceStatus==='live'||Date.parse(p.priceCheckedAt||'')>=Date.parse(old.priceCheckedAt||''))); 
    merged.set(id,{...(old||{}),...(fresh?p:{}),requiresConfirmation:true});
   }
   return [...merged.values()].filter(p=>!hiddenIds.has(String(p.id).toLowerCase())&&!hiddenIds.has(String(p.sourceRecordId||'').toLowerCase())&&p.hidden!==true);
@@ -58,7 +58,7 @@
    if(!c||!p.sourceRecordId||!/^VNP-/.test(String(p.id))||!Number.isFinite(Number(p.price))||Number(p.price)<=0||p.hidden===true)continue;
    c.options.push({id:String(p.id),label:productLabel(p),brand:String(p.brand||'').trim()||'Other',section:String(p.category),
     price:Number(p.price),priceMode:'azobss-selling',sourceRecordId:String(p.sourceRecordId),sourceOptionIndex:Number(p.sourceOptionIndex)||0,
-    priceCheckedAt:String(p.priceCheckedAt||''),specs:Array.isArray(p.specs)?p.specs:[],image:String(p.image||''),requiresConfirmation:true});
+    priceCheckedAt:String(p.priceCheckedAt||''),sourceStatus:String(p.sourceStatus||''),specs:Array.isArray(p.specs)?p.specs:[],image:String(p.image||''),requiresConfirmation:true});
   }
   for(const c of categories)c.options.sort((a,b)=>a.section.localeCompare(b.section)||a.brand.localeCompare(b.brand)||a.label.localeCompare(b.label));
   return {source:'AZOBSS reference selling prices',categories};
