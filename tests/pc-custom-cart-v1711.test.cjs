@@ -19,6 +19,26 @@ test('each available preset is a single cart line with the exact component BOM a
   assert.ok(!JSON.stringify(row).includes('sourcePrice'));
  }
 });
+test('new and older Custom PC cart titles show CPU before GPU and keep a distinct set label',()=>{
+ const names={
+  'gaming-x3d':'AZOBSS Custom PC · AMD RYZEN 7 9800X3D / MSI RTX5070TI VENTUS 3X OC 16GB D7 · Gaming X3D',
+  'gaming-intel-plus':'AZOBSS Custom PC · Intel i5 14400F / ZOTAC RTX5060TI AMP 16GB D7 · Gaming Intel'
+ };
+ for(const [id,expected] of Object.entries(names)){
+  const profile=ready.find(p=>p.id===id);
+  const [row]=custom.prepareCart(profile,[]).items;
+  assert.equal(row.name,expected);
+  const specs=[row.specs[1],row.specs[2],row.specs[0],...row.specs.slice(3)];
+  const legacy={...row,name:'RTX model before CPU',specs,bundleComponents:[]};
+  assert.equal(custom.cartTitle(legacy),expected);
+  assert.equal(custom.cartTitle({...row,name:legacy.name,specs:[]}),expected);
+  assert.deepEqual(custom.cartSpecs(legacy),row.specs);
+  assert.equal(specs[0].startsWith('GPU:'),true);
+ }
+ const [office]=custom.prepareCart(ready.find(p=>p.id==='office-basic'),[]).items;
+ assert.match(custom.cartTitle(office),/^AZOBSS Custom PC · AMD RYZEN 5 5500GT · Office Essential$/);
+ assert.equal(custom.cartTitle({id:'graphics-card'}),null);
+});
 test('standalone items remain separate; same preset merges by set; Buy Now selects only one set',()=>{
  const p=ready[0],id=p.entries[0].p.id;
  const original=[{productId:'unrelated',qty:3},{productId:id,qty:4,techPayments:{pending:1}}];

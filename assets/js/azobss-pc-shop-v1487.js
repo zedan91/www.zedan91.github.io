@@ -11,6 +11,7 @@ function withTimeout(promise,ms,label='Request'){let t;return Promise.race([Prom
 async function fetchWithTimeout(url,options={},ms=22000,label='Server'){const ctrl=new AbortController();const external=options.signal;let externalAbort=null;if(external){if(external.aborted)ctrl.abort(external.reason);else{externalAbort=()=>ctrl.abort(external.reason);external.addEventListener('abort',externalAbort,{once:true})}}const timer=setTimeout(()=>ctrl.abort('timeout'),ms);try{return await fetch(url,{...options,signal:ctrl.signal})}catch(e){if(ctrl.signal.aborted&&!external?.aborted)throw timeoutError(label);throw e}finally{clearTimeout(timer);if(external&&externalAbort)external.removeEventListener('abort',externalAbort)}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
 const pcLabel=value=>window.AZOBSSPcModel?.intelModelCase?.(value)??value;
+const pcLineName=item=>pcLabel(window.AZOBSSCustomPC1707?.cartTitle?.(item)||item.name);
 const money=n=>new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n)||0);
 const readCart=()=>{if(window.AZOBSSCustomerHub1538)return window.AZOBSSCustomerHub1538.readTech();try{const x=JSON.parse(localStorage.getItem(CART_KEY)||'[]');return Array.isArray(x)?x:[]}catch(_){return[]}};
 const saveCart=x=>{if(window.AZOBSSCustomerHub1538){window.AZOBSSCustomerHub1538.saveTech(x);updateCartFab();return;}try{localStorage.setItem(CART_KEY,JSON.stringify(x.slice(0,40)))}catch(_){}updateCartFab()};
@@ -275,7 +276,8 @@ function agreedLinePrice(item){
  return ' · '+money(item.confirmedUnitPrice)+' seunit'+(qty>1?' · '+money(item.confirmedUnitPrice*qty):'');
 }
 function bundleDetails(item){
- const specs=item.bundleType==='custom-pc'&&Array.isArray(item.specs)?item.specs:[];
+ const raw=item.bundleType==='custom-pc'?(window.AZOBSSCustomPC1707?.cartSpecs?.(item)??item.specs):null;
+ const specs=Array.isArray(raw)?raw:[];
  return specs.length?'<details class="az-custom-checkout-components"><summary>View components</summary><ul>'+specs.map(x=>'<li>'+esc(pcLabel(x))+'</li>').join('')+'</ul></details>':'';
 }
 function checkoutLine(item){
@@ -284,12 +286,12 @@ function checkoutLine(item){
  const qty=Number(item.qty)||1;
  return '<li class="az-checkout-line" data-checkout-line="'+esc(item.productId)+'">'+
    '<div class="az-checkout-thumb"><img src="'+esc(image)+'" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer"><span aria-hidden="true">'+qty+'</span></div>'+
-   '<div class="az-checkout-line-info"><strong>'+esc(pcLabel(item.name))+'</strong>'+(item.optionLabel?'<small>'+esc(pcLabel(item.optionLabel))+'</small>':'')+
+   '<div class="az-checkout-line-info"><strong>'+esc(pcLineName(item))+'</strong>'+(item.optionLabel?'<small>'+esc(pcLabel(item.optionLabel))+'</small>':'')+
    '<small data-checkout-unit>Kuantiti: '+qty+'</small>'+bundleDetails(item)+'</div><b data-checkout-line-total>—</b></li>';
 }
 function quoteSummary(items,total,label,disclosure=false,detailed=false){
  const rows=detailed?'<ul class="az-checkout-lines" tabindex="0" aria-label="Item dalam pesanan">'+items.map(checkoutLine).join('')+'</ul>':'<ul>'+items.map(item=>
-   '<li><strong>'+esc(pcLabel(item.name))+'</strong> × '+Number(item.qty||1)+(item.optionLabel?' · '+esc(pcLabel(item.optionLabel)):'')+agreedLinePrice(item)+bundleDetails(item)+'</li>'
+   '<li><strong>'+esc(pcLineName(item))+'</strong> × '+Number(item.qty||1)+(item.optionLabel?' · '+esc(pcLabel(item.optionLabel)):'')+agreedLinePrice(item)+bundleDetails(item)+'</li>'
  ).join('')+'</ul>';
  const open=window.matchMedia('(min-width: 701px)').matches?' open':'';
  const itemsCount=items.reduce((sum,item)=>sum+(Number(item.qty)||1),0);

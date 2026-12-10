@@ -13,9 +13,9 @@
  {id:'office-intel-core',use:'office',level:'Entry',title:'Office Intel Core',parts:[['intel-cpu','d13ebeac2671',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
  {id:'office-multitask',use:'office',level:'Mid',title:'Office Multitask 32GB',parts:[['amd-cpu','b662db36add5',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
  {id:'gaming-radeon-entry',use:'gaming',level:'Entry',title:'Radeon Gaming 1080p',parts:[['amd-cpu','e7c08f89af76',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','e97780995418',1],['gpu','bf8687975531',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
- {id:'gaming-intel-plus',use:'gaming',level:'Mid',title:'Gaming Intel RTX 5060 Ti',parts:[['intel-cpu','ee13bb45120f',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['gpu','dc91fcd031ee',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
+ {id:'gaming-intel-plus',use:'gaming',level:'Mid',title:'Gaming Intel RTX 5060 Ti',cartLabel:'Gaming Intel',parts:[['intel-cpu','ee13bb45120f',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['gpu','dc91fcd031ee',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
  {id:'gaming-radeon-mid',use:'gaming',level:'Mid',title:'Radeon Gaming 1440p',parts:[['amd-cpu','251469bb6ae1',0],['amd-mobo','bda59ecc619f',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],['gpu','3fd1478c1bcc',0],['cooler','1e2046384577',0],['psu','23abf7dd7ba2',1],['case','9e78d2da84da',0]]},
- {id:'gaming-x3d',use:'gaming',level:'High',title:'Gaming X3D / RTX 5070 Ti',parts:[['amd-cpu','dbfa34e81ea2',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],['gpu','12538618932f',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'gaming-x3d',use:'gaming',level:'High',title:'Gaming X3D / RTX 5070 Ti',cartLabel:'Gaming X3D',parts:[['amd-cpu','dbfa34e81ea2',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],['gpu','12538618932f',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
  {id:'creator-studio',use:'creator',level:'Mid',title:'Creator Studio 32GB',parts:[['amd-cpu','74c3af3cbb47',0],['amd-mobo','bda59ecc619f',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],['gpu','dc91fcd031ee',0],['cooler','1e2046384577',0],['psu','58a7c683bd9a',1],['case','9e78d2da84da',0]]},
  {id:'creator-pro-64',use:'creator',level:'High',title:'Creator Pro 64GB',parts:[['amd-cpu','a0f2a3dd1a1a',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','12538618932f',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
  {id:'workstation-render',use:'workstation',level:'High',title:'Workstation Render 24GB',parts:[['amd-cpu','0dec0e287fa0',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]}
@@ -74,7 +74,8 @@
  function displayTitle(profile,components){
   const cpu=components.find(p=>p.cat.endsWith('-cpu'))?.name;
   const gpu=components.find(p=>p.cat==='gpu')?.name;
-  return model.intelModelCase('AZOBSS Custom PC'+(profile?.title?' · '+profile.title:'')+(cpu?' · '+cpu:'')+(gpu?' / '+gpu:''));
+  const hardware=[cpu,gpu].filter(Boolean).join(' / ');
+  return model.intelModelCase(['AZOBSS Custom PC',hardware,profile?.cartLabel||profile?.title].filter(Boolean).join(' · '));
  }
  function componentSpecs(components){
   return components.map(p=>({label:componentLabels[p.cat]||p.cat,value:model.intelModelCase(p.name)+(p.qty>1?' × '+p.qty:'')}))
@@ -156,6 +157,27 @@
  function bundleProfile(id){return profiles.find(p=>bundleId(p.id)===id)||null;}
  function bundleParts(profile){return profile.parts.map(([cat,key,index,qty=1])=>({cat,productId:'VNP-'+key+'--'+index,qty}));}
  function isBundleId(id){return typeof id==='string'&&id.startsWith(bundlePrefix);}
+ const processorSpec=/^(?:CPU|Processor|Pemproses)\s*:\s*(.+)$/i;
+ const graphicsSpec=/^(?:GPU|Graphics Card|Kad Grafik)\s*:\s*(.+)$/i;
+ function cartTitle(item){
+  const profile=bundleProfile(item?.productId||item?.id);
+  if(!profile)return null;
+  const parts=bundleParts(profile).filter(p=>p.cat.endsWith('-cpu')||p.cat==='gpu');
+  const bom=Array.isArray(item.bundleComponents)?item.bundleComponents:[];
+  const specs=Array.isArray(item.specs)?item.specs:[];
+  const components=parts.map(({cat,productId})=>{
+   const spec=cat==='gpu'?graphicsSpec:processorSpec;
+   const name=bom.find(part=>part?.productId===productId)?.name||
+    specs.map(text=>typeof text==='string'?text.trim().match(spec)?.[1]:'').find(Boolean);
+   return {cat,name};
+  });
+  return components.every(part=>part.name)?displayTitle(profile,components):null;
+ }
+ function cartSpecs(item){
+  const specs=Array.isArray(item?.specs)?item.specs.filter(value=>typeof value==='string'&&value.trim()):[];
+  const rank=value=>processorSpec.test(value.trim())?0:graphicsSpec.test(value.trim())?1:2;
+  return specs.sort((a,b)=>rank(a)-rank(b));
+ }
  function validateSelection(selection){
   if(!Array.isArray(selection)||selection.length!==1)throw Error('Pilihan Custom PC tidak sah.');
   const pair=selection[0];
@@ -214,5 +236,5 @@
   }
   return true;
  }
- return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,validateSelection,selectCheckoutItems,presentation,guidance,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
+ return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,cartTitle,cartSpecs,validateSelection,selectCheckoutItems,presentation,guidance,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
 });
