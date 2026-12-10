@@ -149,7 +149,7 @@ function compareProduct(p){
 function details(p,trigger){
  const custom=p.type==='custom-pc';
  if(custom&&window.AZOBSSCustomPCDetails){
-  window.AZOBSSCustomPCDetails.open(p.customProfile,{trigger,purchase:(qty,buy)=>actions.add({...p,qty},buy,true)});
+  window.AZOBSSCustomPCDetails.open(p.customProfile,{trigger,purchase:(qty,buy,configuration)=>actions.add({...p,qty,configuration},buy,true)});
   return;
  }
  const verified=facts(p).filter(spec=>!/^(?:option|pilihan|purchase (?:note|option))\s*:/i.test(spec));

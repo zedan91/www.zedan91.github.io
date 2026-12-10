@@ -3,6 +3,7 @@
  // Explicit compatible starting configurations. Only stable, priced AZOBSS catalogue IDs are used.
  // Prices are always resolved against the active catalogue; never hardcoded in profiles.
  const profiles=[
+ {id:'gaming-budget',use:'gaming',level:'Entry',title:'Gaming Ringan / eSports',desc:'Ryzen 5 dengan Radeon Vega 7 untuk eSports pada tetapan rendah.',parts:[['amd-cpu','4512115b5dc0',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
  {id:'office-basic',use:'office',level:'Entry',title:'Office Essential',desc:'Dokumen, akaun, web dan pembelajaran.',parts:[['amd-cpu','4512115b5dc0',0],['amd-mobo','5ccc9a6c4a87',0],['ram','c28b40d0cf37',0,2],['ssd','3225f288844c',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
  {id:'office-plus',use:'office',level:'Mid',title:'Office Productivity',desc:'Multitasking, pejabat dan kerja AutoCAD 2D asas.',parts:[['intel-cpu','ca9647a4cfea',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',0],['case','e181218c6fbc',0]]},
  {id:'gaming-entry',use:'gaming',level:'Entry',title:'Gaming 1080p',desc:'PC gaming permulaan dengan GPU dedicated; prestasi sebenar bergantung pada game dan tetapan.',parts:[['intel-cpu','861eb6fd0955',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',0,2],['ssd','e97780995418',1],['gpu','2d039add953d',0],['cooler','965e301c3f58',0],['psu','58a7c683bd9a',1],['case','4a73c933453d',0]]},
@@ -29,8 +30,51 @@
  });
  const useLabels=Object.freeze({office:'Office Use',gaming:'Gaming Use',creator:'Creator / 3D',workstation:'Workstation / AI'});
  const levelLabels=Object.freeze({Entry:'Entry Level',Mid:'Mid Range',High:'High Performance',Flagship:'Flagship'});
- const componentLabels=Object.freeze({'intel-cpu':'CPU','amd-cpu':'CPU','intel-mobo':'Motherboard','amd-mobo':'Motherboard',gpu:'GPU',ram:'RAM',ssd:'SSD',hdd:'HDD',cooler:'Cooler',psu:'PSU',case:'Casing'});
- const componentOrder=['CPU','GPU','Motherboard','RAM','SSD','HDD','Cooler','PSU','Casing'];
+ const componentLabels=Object.freeze({'intel-cpu':'CPU','amd-cpu':'CPU','intel-mobo':'Motherboard','amd-mobo':'Motherboard',gpu:'GPU',ram:'RAM',ssd:'SSD',hdd:'HDD',cooler:'Cooler',psu:'PSU',case:'Casing',monitor:'Monitor',keyboard:'Keyboard',mouse:'Mouse'});
+ const componentOrder=['CPU','GPU','Motherboard','RAM','SSD','HDD','Cooler','PSU','Casing','Monitor','Keyboard','Mouse'];
+ const accessoryChoices={
+  monitor:[['m1','e6cf88a1825c',0],['m2','cb923c09aa1b',0],['m3','ed91e2748cd0',0]],
+  keyboard:[['k1','423c9e5f53df',0]],
+  mouse:[['p1','8cdc8bf6bd74',0],['p2','f3bcfc640a21',0]]
+ };
+ const configurationGroups=['ram','ssd','connectivity','monitor','keyboard','mouse'];
+ const firstGroupLabels={ram:'Naik taraf RAM',ssd:'Naik taraf SSD',connectivity:'Sambungan rangkaian',monitor:'Monitor',keyboard:'Keyboard',mouse:'Mouse'};
+ const componentId=([,key,index])=>'VNP-'+key+'--'+index;
+ function isCurrent(p,date){return p?.price>0&&String(p.priceCheckedAt||'').slice(0,10)===date&&p.sourceStatus==='verified'&&p.availability!=='unavailable';}
+ function choices(profile){
+  const ram=profile.parts.find(([cat])=>cat==='ram'),ssd=profile.parts.find(([cat])=>cat==='ssd');
+  const board=profile.parts.find(([cat])=>cat.endsWith('-mobo'));
+  const upgrade=(part,count,prefix)=>Array.from({length:count},(_,index)=>[prefix+index,[part[0],part[1],index,part[3]||1]]).slice(part[2]+1);
+  return {
+   ram:upgrade(ram,ram[1]==='f523aa8b8c3c'?3:2,'r'),
+   ssd:upgrade(ssd,ssd[1]==='3225f288844c'?3:4,'s'),
+   connectivity:board[1]==='5ccc9a6c4a87'?[['w1',['amd-mobo','7c6361b129c6',0]]]:[],
+   ...Object.fromEntries(Object.entries(accessoryChoices).map(([category,options])=>[category,options.map(([code,key,index])=>[code,[category,key,index]])]))
+  };
+ }
+ function optionGroups(profile,byId,date){
+  const upgrades=choices(profile);
+  return configurationGroups.map(id=>{
+   const current=profile.entries.find(entry=>id==='connectivity'?entry.cat.endsWith('-mobo'):entry.cat===id);
+   const defaultLabel=id==='connectivity'?(current.p.id==='VNP-5ccc9a6c4a87--0'?'LAN Ethernet':'LAN Ethernet + Wi-Fi'):(current?current.p.label+(current.qty>1?' × '+current.qty:''):'Tiada');
+   const options=upgrades[id].flatMap(([code,part])=>{
+    const candidate=byId.get(componentId(part)),qty=part[3]||1;
+    if(candidate?.cat!==part[0]||!isCurrent(candidate.p,date))return [];
+    const name=candidate.p.label+(qty>1?' × '+qty:'');
+    return [{code,part,p:candidate.p,qty,name:id==='connectivity'?'Wi-Fi + Bluetooth · '+name:name,delta:candidate.p.price*qty-(current?current.p.price*current.qty:0)}];
+   });
+   return {id,label:firstGroupLabels[id],defaultLabel,options};
+  });
+ }
+ function configure(profile,selection,compat){
+  if(!profile?.ready||!Array.isArray(selection)||!selection.length)return profile;
+  const preset=bundleProfile(bundleId(profile.id)+'~'+selection.join('.'));
+  if(!preset)throw Error('Pilihan tambahan tidak sah.');
+  const available=new Map([...profile.entries,...(profile.optionGroups||[]).flatMap(group=>group.options.map(option=>({cat:option.part[0],p:option.p,qty:option.qty,lineIndex:0})))].map(entry=>[entry.p.id,entry]));
+  const entries=bundleParts(preset).map(part=>available.get(part.productId));
+  if(entries.some(entry=>!entry)||compat.inspect(entries).errors.length)throw Error('Pilihan tambahan tidak tersedia untuk konfigurasi ini.');
+  return {...profile,entries,configurationId:preset.configurationId,total:entries.reduce((total,entry)=>total+entry.p.price*entry.qty,0)};
+ }
  const requirements=Object.freeze({
   office:'https://support.microsoft.com/en-us/office/system-requirements/office-suites-for-individuals-and-families',
   autocad:'https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-AutoCAD-2026-including-Specialized-Toolsets.html',
@@ -52,7 +96,7 @@
   'RTX5080/16':[234,384]
  });
  function guidance(profile){
-  if(!profile?.ready)return {software:[],fps:[]};
+  if(!profile?.ready)return {software:[],fps:[],lightGames:[]};
   const entries=profile.entries;
   const ram=entries.filter(e=>e.cat==='ram').reduce((sum,e)=>sum+(Number(e.p.label.match(/\b(\d+)\s*GB$/i)?.[1])||0)*e.qty,0);
   const gpu=entries.find(e=>e.cat==='gpu')?.p;
@@ -69,7 +113,11 @@
    );
   }
   const values=profile.use==='gaming'?fps1440[gpuChip+'/'+vram]:null;
-  return {software,fps:values?games.map((game,index)=>({...game,value:values[index]})):[]};
+  const lightGames=profile.id==='gaming-budget'?[
+   {label:'VALORANT',url:'https://playvalorant.com/en-gb/specs/'},
+   {label:'Counter-Strike 2',url:'https://store.steampowered.com/app/730/CounterStrike_2/'}
+  ]:[];
+  return {software,fps:values?games.map((game,index)=>({...game,value:values[index]})):[],lightGames};
  }
  function displayTitle(profile,components){
   const cpu=components.find(p=>p.cat.endsWith('-cpu'))?.name;
@@ -111,11 +159,12 @@
   const by=new Map((catalog.categories||[]).flatMap(c=>(c.options||[]).map(p=>[p.id,{cat:c.id,p}])));
   return profiles.map(profile=>{
    const missing=[],entries=[];for(const [cat,key,index,qty=1] of profile.parts){const id='VNP-'+key+'--'+index,row=by.get(id);
-    if(!row||row.cat!==cat||!(row.p.price>0)||String(row.p.priceCheckedAt||'').slice(0,10)!==latestDate||row.p.sourceStatus!=='verified'||row.p.availability==='unavailable'){missing.push(id);continue;}
+    if(!row||row.cat!==cat||!isCurrent(row.p,latestDate)){missing.push(id);continue;}
     entries.push({...row,qty,lineIndex:0});
    }
    const check=compat.inspect(entries),ready=missing.length===0&&check.errors.length===0, total=ready?entries.reduce((sum,row)=>sum+row.p.price*row.qty,0):null;
-   return {...profile,entries,missing,check,ready,total};
+   const resolved={...profile,entries,missing,check,ready,total};
+   return {...resolved,optionGroups:ready?optionGroups(resolved,by,latestDate):[]};
   }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity));
  }
  function profileVisible(profile,policy){
@@ -128,8 +177,8 @@
   const withdrawn=new Set(snapshot.withdrawnIds||[]);
   const rows=live.filter(p=>/^VNP-/.test(String(p.id))&&(!withdrawn.has(p.id)||String(p.sourceLatestDate||'')>date));
   const latestDate=rows.reduce((latest,p)=>String(p.sourceLatestDate||'')>latest?String(p.sourceLatestDate):latest,date);
-  const categories=[...new Set(profiles.flatMap(profile=>profile.parts.map(([id])=>id)))].map(id=>({id}));
-  const catalog=builder.catalog(builder.mergeProducts(snapshot.products,rows,policy),categories);
+  const categories=[...new Set([...profiles.flatMap(profile=>profile.parts.map(([id])=>id)),...Object.keys(accessoryChoices)])].map(id=>({id}));
+  const catalog=builder.catalog(builder.mergeProducts(snapshot.products,rows,policy).map(p=>({...p,...(snapshot.media?.[p.id]||{})})),categories);
   return resolve(catalog,latestDate,compat).filter(profile=>profile.ready).map(profile=>{
    const view=presentation(profile),photo=view.photo;
    return {
@@ -157,7 +206,26 @@
  // the same canonical profile, never from browser prices or component payloads.
  const bundlePrefix='CUSTOM-PC-';
  function bundleId(profileId){return bundlePrefix+profileId;}
- function bundleProfile(id){return profiles.find(p=>bundleId(p.id)===id)||null;}
+ function bundleProfile(id){
+  if(typeof id!=='string')return null;
+  const [base,encoded,...surplus]=id.split('~'),profile=profiles.find(p=>bundleId(p.id)===base);
+  if(!profile||surplus.length)return null;
+  if(encoded===undefined)return profile;
+  const selected=encoded.split('.'),replacements=new Map(),extras=[],sequence=[];
+  if(selected.length>configurationGroups.length||new Set(selected).size!==selected.length)return null;
+  const options=choices(profile);
+  for(const group of configurationGroups){
+   const found=options[group].filter(([code])=>selected.includes(code));
+   if(found.length>1)return null;
+   if(!found.length)continue;
+   const [code,part]=found[0];
+   sequence.push(code);
+   if(Object.hasOwn(accessoryChoices,group))extras.push(part);
+   else replacements.set(part[0],part);
+  }
+  if(sequence.join('.')!==encoded)return null;
+  return {...profile,configurationId:id,parts:[...profile.parts.map(part=>replacements.get(part[0])||part),...extras]};
+ }
  function bundleParts(profile){return profile.parts.map(([cat,key,index,qty=1])=>({cat,productId:'VNP-'+key+'--'+index,qty}));}
  function isBundleId(id){return typeof id==='string'&&id.startsWith(bundlePrefix);}
  const processorSpec=/^(?:CPU|Processor|Pemproses)\s*:\s*(.+)$/i;
@@ -197,7 +265,7 @@
  }
  function maxBundleQty(profile){return Math.min(20,...bundleParts(profile).map(p=>Math.floor(20/p.qty)));}
  function prepareCart(profile,cart,quantity=1){
-  const preset=profile&&bundleProfile(bundleId(profile.id));
+  const preset=profile&&bundleProfile(profile.configurationId||bundleId(profile.id));
   if(!preset||!profile.ready||!Array.isArray(profile.entries)||!Array.isArray(cart))throw Error('Konfigurasi perlu disemak dahulu.');
   const parts=bundleParts(preset);
   const entries=parts.map(part=>{
@@ -207,7 +275,7 @@
   });
   if(entries.length!==profile.entries.length)throw Error('Konfigurasi tidak sepadan.');
   if(!Number.isInteger(quantity)||quantity<1)throw Error('Kuantiti set Custom PC tidak sah.');
-  const id=bundleId(preset.id),old=cart.find(p=>String(p.productId||p.id)===id),qty=Number(old?.qty??0)+quantity;
+  const id=preset.configurationId||bundleId(preset.id),old=cart.find(p=>String(p.productId||p.id)===id),qty=Number(old?.qty??0)+quantity;
   if(!Number.isInteger(qty)||qty<1||qty>maxBundleQty(preset))throw Error('Had kuantiti set PC telah dicapai.');
   if(!old&&cart.length>=24)throw Error('Maksimum 24 item bagi satu permintaan. Semak troli anda.');
   const unitPrice=entries.reduce((sum,e)=>sum+Math.round(e.p.price*100)*e.qty,0)/100;
@@ -232,11 +300,11 @@
   for(const part of bundleParts(profile)){
    const item=resolvePart(part);
    if(!item||!Number.isFinite(item.unitPrice)||item.unitPrice<=0)return null;
-   components.push({productId:part.productId,cat:part.cat,name:item.name,category:item.category,qty:part.qty,unitPrice:item.unitPrice,unitCost:item.unitCost,priceCheckedAt:item.priceCheckedAt});
+   components.push({productId:part.productId,cat:part.cat,name:item.name,category:item.category,specs:item.specs,qty:part.qty,unitPrice:item.unitPrice,unitCost:item.unitCost,priceCheckedAt:item.priceCheckedAt});
   }
   const costsKnown=components.every(c=>Number.isFinite(c.unitCost)&&c.unitCost>0);
   const sum=field=>components.reduce((n,c)=>n+Math.round(c[field]*100)*c.qty,0)/100;
-  return {productId:id,name:displayTitle(profile,components),category:'Custom PC',itemType:'pc-build',bundleType:'custom-pc',qty,unitPrice:sum('unitPrice'),unitCost:costsKnown?sum('unitCost'):0,unitCostVerified:costsKnown,bundleComponents:components.map(c=>({productId:c.productId,name:c.name,category:c.category,qty:c.qty,unitPrice:c.unitPrice,priceCheckedAt:c.priceCheckedAt||''})),specs:componentSpecs(components).map(e=>e.label+': '+e.value),priceMode:'azobss-selling',priceStatus:'snapshot',priceCheckedAt:components[0].priceCheckedAt||'',referencePriceOnly:true,requiresConfirmation:true,sourceName:'Viewnet pricelist'};
+  return {productId:id,name:displayTitle(profile,components),category:'Custom PC',itemType:'pc-build',bundleType:'custom-pc',qty,unitPrice:sum('unitPrice'),unitCost:costsKnown?sum('unitCost'):0,unitCostVerified:costsKnown,bundleComponents:components.map(c=>({productId:c.productId,name:c.name,category:c.category,qty:c.qty,unitPrice:c.unitPrice,priceCheckedAt:c.priceCheckedAt||''})),shippingExtras:components.filter(c=>Object.hasOwn(accessoryChoices,c.cat)).map(c=>({productId:c.productId,name:c.name,category:c.category,specs:c.specs,qty:c.qty})),specs:componentSpecs(components).map(e=>e.label+': '+e.value),priceMode:'azobss-selling',priceStatus:'snapshot',priceCheckedAt:components[0].priceCheckedAt||'',referencePriceOnly:true,requiresConfirmation:true,sourceName:'Viewnet pricelist'};
  }
  // Expand only for quantity validation, not for cart, invoices or checkout lines.
  function withinComponentLimits(items){
@@ -247,5 +315,5 @@
   }
   return true;
  }
- return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,cartTitle,cartSpecs,validateSelection,selectCheckoutItems,presentation,guidance,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
+ return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,cartTitle,cartSpecs,validateSelection,selectCheckoutItems,presentation,guidance,configure,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
 });

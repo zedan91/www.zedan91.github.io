@@ -75,4 +75,21 @@ test('actual order endpoint saves one package, recalculates prices and rejects m
   const r=await missing.call('POST','/api/pc-shop/orders',{action:'price-checkout',items:[{productId:id,qty:1}]});
   assert.equal(r.status,409);assert.equal(r.body.unavailableItems[0].productId,id);
  }finally{missing.close();}
+ const tuned=custom.bundleId('gaming-budget')+'~r1.s1.w1.m1.k1.p1';
+ const configured=custom.bundleProfile(tuned);
+ const packageParts=custom.bundleParts(configured);
+ const optionProducts=catalog.filter(p=>packageParts.some(part=>part.productId===p.id));
+ const optionFixture=fixture(undefined,undefined,optionProducts);
+ try{
+  const call=productId=>optionFixture.call('POST','/api/pc-shop/orders',{action:'price-checkout',items:[{productId,qty:1,unitPrice:1}]});
+  const q=await call(tuned);
+  assert.equal(q.status,200,JSON.stringify(q.body));
+  assert.equal(q.body.items.length,1);
+  assert.equal(q.body.subtotal,4032);
+  assert.equal(q.body.delivery.shippingParcels.length,2);
+  assert.equal(q.body.delivery.shippingParcels.reduce((n,parcel)=>n+parcel.itemCount,0),4);
+  for(const invalid of [tuned+'.m2',custom.bundleId('gaming-budget')+'~r2',custom.bundleId('gaming-budget')+'~m1.r1']){
+   assert.equal((await call(invalid)).status,409);
+  }
+ }finally{optionFixture.close();}
 });

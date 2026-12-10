@@ -65,7 +65,9 @@ function addCart(raw,buyNow=false,inline=false){
   const profile=customRows.get(raw.id)?.customProfile;
   try{
    if(!profile||!window.AZOBSSCustomPC1707.profileVisible(profile,window.AZOBSSPcVisibility?.policy?.()))throw Error('Set ini tidak tersedia. Sila semak katalog semula.');
-   const result=window.AZOBSSCustomPC1707.prepareCart(profile,readCart(),raw.qty??1);
+   const custom=window.AZOBSSCustomPC1707;
+   const chosen=custom.configure(profile,raw.configuration,window.AZOBSSPcCompatibility);
+   const result=custom.prepareCart(chosen,readCart(),raw.qty??1);
    saveCart(result.items);
    if(buyNow){
     const url=new URL('/checkout/',location.origin);
@@ -105,7 +107,7 @@ function refreshCustomRows(){
  const custom=window.AZOBSSCustomPC1707,builder=window.AZOBSSPcBuilder1546,compat=window.AZOBSSPcCompatibility;
  const policy=window.AZOBSSPcVisibility?.policy?.();
  if(!custom||!builder||!compat||!policy||!viewnetSnapshotMeta)return;
- customRows=new Map(custom.storefrontRows(viewnetSnapshotMeta,latestLiveRows||[],policy,builder,compat).map(row=>[row.id,row]));
+ customRows=new Map(custom.storefrontRows({...viewnetSnapshotMeta,media:window.AZOBSS_PC_MEDIA_1537?.byId},latestLiveRows||[],policy,builder,compat).map(row=>[row.id,row]));
 }
 function ageLabel(v){if(!v)return'';const t=Date.parse(v);if(!Number.isFinite(t))return'';const mins=Math.max(0,Math.round((Date.now()-t)/60000));if(mins<2)return'baru dikemas kini';if(mins<60)return`${mins} min lalu`;const h=Math.round(mins/60);if(h<24)return`${h} jam lalu`;return`${Math.round(h/24)} hari lalu`}
 function pcShopIsAdmin(){try{return typeof window.isAdminViewer==='function'&&window.isAdminViewer()===true}catch(_){return false}}
@@ -694,6 +696,7 @@ async function openCheckout(intent='quote',itemsOverride=null,customSelection=nu
  const state=checkoutPage?await waitForCheckoutBackend(owner):await checkBackend(false);
  if(owner!==currentCustomerUid()||checkoutPage&&!state.ready)return;
  if(items.some(item=>item.bundleType==='custom-pc')&&!state.capabilities?.customPcBundleCart)throw Error('Backend Custom PC belum dikemas kini. Sila cuba semula selepas deploy.');
+ if(items.some(item=>item.bundleType==='custom-pc'&&(item.productId.includes('~')||item.productId==='CUSTOM-PC-gaming-budget'))&&!state.capabilities?.customPcOptions1722)throw Error('Checkout untuk konfigurasi ini belum tersedia. Sila cuba semula sebentar lagi.');
  if(state.ready&&state.capabilities.chipOrderCheckout&&window.AZOBSSTechDelivery){
    const notes=[...new Set(items.map(item=>item.requestNote).filter(Boolean))].join('\n').slice(0,800);
    const directCheckout=state.capabilities.directChipCheckout===true;

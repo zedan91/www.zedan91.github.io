@@ -8,7 +8,7 @@ const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latest
 const ready=profiles.filter(p=>p.ready);
 
 test('each available preset is a single cart line with the exact component BOM and total',()=>{
- assert.equal(ready.length,16);
+ assert.equal(ready.length,17);
  for(const p of ready){
   const {items,selection}=custom.prepareCart(p,[]);
   assert.equal(items.length,1);const row=items[0];

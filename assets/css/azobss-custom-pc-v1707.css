@@ -129,6 +129,20 @@
 .az-custom-dialog-guidance { margin-top: 10px; color: #bce6f7; font-size: 13px; }
 .az-custom-dialog-guidance summary { cursor: pointer; padding: 4px 0; }
 .az-custom-dialog-guidance .az-custom-guidance { margin-top: 6px; }
+.az-custom-dialog-options { display: grid; gap: 9px; margin: 10px 0 14px; }
+.az-custom-dialog-options h3,.az-custom-dialog-options p { margin: 0; }
+.az-custom-option-select { display: grid; gap: 4px; color: #cde4f3; font-weight: 700; font-size: 12px; }
+.az-custom-option-select select { width: 100%; min-height: 38px; padding: 5px 8px; border: 1px solid #385873; border-radius: 7px; background: #0c1b2a; color: #eef7ff; font: inherit; }
+.az-custom-option-tiles { min-width: 0; margin: 0; padding: 0; border: 0; }
+.az-custom-option-tiles legend { padding: 0 0 5px; color: #cde4f3; font-size: 12px; font-weight: 700; }
+.az-custom-option-tiles > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.az-custom-option-tiles label { position: relative; min-width: 0; cursor: pointer; }
+.az-custom-option-tiles input { position: absolute; opacity: 0; }
+.az-custom-option-tiles label > span { display: flex; align-items: center; gap: 5px; height: 100%; min-height: 36px; padding: 5px; border: 1px solid #385873; border-radius: 6px; background: #0c1b2a; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+.az-custom-option-tiles input:checked + span { border-color: #62dce5; background: #173548; }
+.az-custom-option-tiles input:focus-visible + span { outline: 2px solid #62dce5; outline-offset: 2px; }
+.az-custom-option-tiles img { width: 40px; height: 35px; border-radius: 3px; background: #f5f8fa; object-fit: contain; }
+.az-custom-option-tiles strong { display: block; color: #7fe8ef; }
 @media(max-width:680px) {
   .az-custom-dialog-body { grid-template-columns: minmax(0,1fr); }
   .az-custom-dialog-photo img { height: min(34dvh,285px); padding: 12px; }

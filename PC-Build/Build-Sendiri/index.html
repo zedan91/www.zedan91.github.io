@@ -141,7 +141,8 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 <link rel="stylesheet" href="/assets/css/azobss-pc-hub-v1526.css?v=1709">
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
-<script src="/assets/js/azobss-pc-model-v1537.js?v=1721"></script>
+<script src="/assets/js/azobss-pc-model-v1537.js?v=1722"></script>
+<script src="/assets/js/azobss-pc-visibility-v1537.js?v=1717"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1720"></script>
 
 <style>
@@ -224,7 +225,7 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 <a href="/PC-Build/Build-Sendiri/" data-pc-hub-build aria-current="page">Build PC</a>
 </nav>
 <section class="hero"><div class="crumb"><a href="/PC-Build/">PC Build</a><span>›</span><strong>Build PC</strong></div><h1>Build <span>PC</span></h1><p>Select PC components at AZOBSS reference selling prices. Stock and final quote are confirmed before payment.</p><div class="info-row"><span class="pill">29 kategori hardware & aksesori</span><span class="pill compat-lock-pill">🔒 Compatibility Lock aktif</span><span class="pill live" id="catalogStatus">Catalog: memuat…</span><span class="pill" id="updatedStatus">Rujukan: —</span><button type="button" id="builderRetry" hidden>Cuba muat semula</button></div></section>
-<link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1718">
+<link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1722">
 <section id="azCustomPc" hidden aria-label="Custom PC cadangan AZOBSS"><div class="az-custom-title"><div><h2>Custom PC — Pilih mengikut kegunaan</h2><p>Custom PC AZOBSS menggabungkan pemproses, grafik, penyejukan dan bekalan kuasa yang dipadankan untuk kerja harian, gaming atau tugasan profesional. Pilih konfigurasi mengikut kegunaan anda, dengan bantuan AZOBSS untuk pemilihan komponen dan penghantaran.</p></div><span id="azCustomDate" class="az-custom-meta">Memuatkan harga…</span></div><form id="azCustomFilters" class="az-custom-filters" aria-label="Tapisan Custom PC">
   <fieldset class="az-custom-filter-group">
     <legend>CPU</legend>
@@ -276,11 +277,11 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 <div class="modal" id="productModal"><div class="modal-card"><div class="modal-head"><h3 id="modalTitle">Pilih produk</h3><input class="modal-search" id="modalSearch" placeholder="Cari produk…"/><button class="modal-close" id="modalClose">×</button></div><div class="product-list" id="productList"></div><div id="builderPhotoPreview" aria-hidden="true" hidden><img alt=""></div></div></div>
 <div class="modal quote-modal" id="quoteModal"><div class="modal-card"><div class="modal-head"><h3>Ringkasan Build</h3><div style="flex:1"></div><button class="modal-close" id="quoteClose">×</button></div><div class="quote-body" id="quoteBody"></div></div></div>
 <footer class="footer"><div class="wrap">AZOBSS PC Build • Build PC ialah aliran sebut harga. Tiada nombor anggaran dipaparkan kepada pelanggan. Harga kos, markup dan harga sumber tidak dihantar ke browser pelanggan.</div></footer>
-<script src="/PC-Build/pc-media-v1537.js?v=1680"></script>
+<script src="/PC-Build/pc-media-v1537.js?v=1722"></script>
 <script src="/assets/js/azobss-pc-builder-v1546.js?v=1721"></script>
 <script src="/assets/js/azobss-pc-compatibility.js?v=1602"></script>
-<script src="/assets/js/azobss-custom-pc-v1707.js?v=1721"></script>
-<script src="/assets/js/azobss-custom-pc-details-v1718.js?v=1718"></script>
+<script src="/assets/js/azobss-custom-pc-v1707.js?v=1722"></script>
+<script src="/assets/js/azobss-custom-pc-details-v1718.js?v=1722"></script>
 <script>
 const API='https://azobss-backend.onrender.com/api/pc-shop/catalog?store=viewnet';
 let CATEGORY_INDEX=new Map(),PRODUCT_INDEX=new Map(),SEARCH_INDEX=[];
@@ -446,15 +447,24 @@ function renderCustomProfiles(){
   const trigger=card.querySelector('[data-custom-details]');
   if(event.target.closest('button,a,input,label')&&!trigger.contains(event.target))return;
   const id=card.dataset.customCard,profile=items.find(item=>item.id===id);
-  details.open(profile,{trigger,purchase:(qty,buy)=>purchaseCustomProfile(id,qty,buy),customize:()=>card.querySelector('[data-custom-profile]').click()});
+  details.open(profile,{trigger,purchase:(qty,buy,configuration)=>purchaseCustomProfile(id,qty,buy,configuration),customize:openCustomInBuilder});
  }));
- grid.querySelectorAll('[data-custom-profile]').forEach(btn=>btn.addEventListener('click',()=>{const x=items.find(v=>v.id===btn.dataset.customProfile);if(!x?.ready)return;STATE.lines={};for(const e of x.entries)(STATE.lines[e.cat]??=[]).push({productId:e.p.id,qty:e.qty});ensureState();sanitizeLoadedState();const u=new URL(location.href);u.searchParams.delete('mode');history.pushState(null,'',u);syncPcMode();++azCustomAdminGeneration;azCustomAdminRows=null;azCustomAdminVerified=false;$('#azCustomGrid').replaceChildren();render();$('.builder-top')?.scrollIntoView({behavior:'smooth',block:'start'});}));
+ grid.querySelectorAll('[data-custom-profile]').forEach(btn=>btn.addEventListener('click',()=>openCustomInBuilder(items.find(v=>v.id===btn.dataset.customProfile))));
 }
-function purchaseCustomProfile(id,qty,buy){
+function openCustomInBuilder(profile){
+ if(!profile?.ready)return;
+ STATE.lines={};for(const e of profile.entries)(STATE.lines[e.cat]??=[]).push({productId:e.p.id,qty:e.qty});
+ ensureState();sanitizeLoadedState();
+ const url=new URL(location.href);url.searchParams.delete('mode');history.pushState(null,'',url);syncPcMode();
+ ++azCustomAdminGeneration;azCustomAdminRows=null;azCustomAdminVerified=false;
+ $('#azCustomGrid').replaceChildren();render();$('.builder-top')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function purchaseCustomProfile(id,qty,buy,configuration){
  const hub=window.AZOBSSCustomerHub1538,custom=window.AZOBSSCustomPC1707;
  if(!hub)throw Error('Troli belum sedia. Cuba lagi.');
  const profile=custom.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility).find(item=>item.id===id&&item.ready&&custom.profileVisible(item,azCustomPolicy));
- const result=custom.prepareCart(profile,hub.readTech(),qty);
+ const chosen=custom.configure(profile,configuration,window.AZOBSSPcCompatibility);
+ const result=custom.prepareCart(chosen,hub.readTech(),qty);
  hub.saveTech(result.items);
  if(buy){
   const url=new URL('/checkout/',location.origin);
@@ -466,9 +476,13 @@ function load(){if(builderLoading)return builderLoading;$('#builderRetry').hidde
 async function loadBuilderCatalog(){
  let snapshot,policy;
  try{
-  [snapshot,policy]=await Promise.all([fetch(FALLBACK,{cache:'no-cache',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('Catalogue unavailable');return r.json();}),fetch('https://azobss-backend.onrender.com/api/pc-shop/visibility',{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('Visibility unavailable');return r.json();})]);
-  if(!policy.ok||!Array.isArray(policy.hiddenProductIds)||!Array.isArray(policy.hiddenStoreIds))throw Error('Visibility unavailable');
- }catch(e){$('#catalogStatus').textContent='Katalog belum dapat dimuatkan. Cuba muat semula.';$('#builderRetry').hidden=false;$('#azCustomRetry').hidden=false;renderCustomProfiles();$('#azCustomGrid').innerHTML='<p class="az-custom-empty">Katalog belum dapat dimuatkan. Cuba muat semula.</p>';return;}
+  const retried=async read=>{try{return await read();}catch(error){await new Promise(resolve=>setTimeout(resolve,1200));return read();}};
+  const visibility=window.AZOBSSPcVisibility;
+  [snapshot,policy]=await Promise.all([
+   retried(async()=>{const response=await fetch(FALLBACK,{cache:'no-cache',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Catalogue unavailable');const payload=await response.json();if(!Array.isArray(payload.products))throw Error('Invalid catalogue');return payload;}),
+   retried(async()=>{if(!visibility.policy()&&!await visibility.refresh())throw Error('Visibility unavailable');return visibility.policy();})
+  ]);
+ }catch(e){$('#catalogStatus').textContent='Katalog belum dapat dimuatkan. Cuba muat semula.';if(!azCustomLatest){$('#azCustomDate').textContent='';$('#azCustomGrid').innerHTML='<p class="az-custom-empty">Katalog belum dapat dimuatkan. Cuba muat semula.</p>';}$('#builderRetry').hidden=false;$('#azCustomRetry').hidden=false;return;}
  azCustomLatest=snapshot.latestSourceDate||snapshot.date||'';
  azCustomPolicy=policy;
  const build=products=>window.AZOBSSPcBuilder1546.catalog(products.map(p=>({...p,...(window.AZOBSS_PC_MEDIA_1537?.byId?.[p.id]||{})})),BUILDER_TEMPLATES);
@@ -477,7 +491,9 @@ async function loadBuilderCatalog(){
  if(document.documentElement.dataset.pcMode!=='custom'&&!location.hash&&!presetApplied){await applyPresetIfRequested();presetApplied=true;const dropped=sanitizeLoadedState();if(dropped.length)selectionNotice(dropped.join(' | '),true);render();}
  try{
   const response=await fetch(API,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('HTTP '+response.status);const live=await response.json();if(!live.ok||!Array.isArray(live.products))throw Error('Invalid catalogue');
-  const nextPolicy=live.visibility?.ok?live.visibility:policy;
+  const visibility=window.AZOBSSPcVisibility;
+  if(live.visibility)visibility.accept(live.visibility);
+  const nextPolicy=visibility.policy()||policy;
   azCustomPolicy=nextPolicy;
   const withdrawn=new Set(snapshot.withdrawnIds||[]);live.products=live.products.filter(p=>!withdrawn.has(p.id)||String(p.sourceLatestDate||'')>azCustomLatest);
   const liveDate=live.products.filter(p=>/^VNP-/.test(String(p.id))).map(p=>String(p.sourceLatestDate||'')).sort().pop();if(liveDate>azCustomLatest)azCustomLatest=liveDate;

@@ -22,7 +22,7 @@ test('all office builds identify the integrated GPU in cards, saved cart rows an
  assert.deepEqual(model.productGraphicsSpecs({name:'Ryzen 5 5500GT / 5500',optionLabel:'5500',category:'AMD CPUs',specs:['Integrated graphics: Discrete Graphics Card Required']}),['Integrated graphics: Discrete Graphics Card Required']);
 });
 test('all presets expose casing photos with correct catalogue IDs and explicit photo kind',()=>{
- assert.equal(profiles.length,16);
+ assert.equal(profiles.length,17);
  const products=new Map(pub.products.map(p=>[p.id,p]));
  for(const p of profiles){
   assert.ok(p.ready,p.title);

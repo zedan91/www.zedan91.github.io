@@ -11,7 +11,7 @@ test('complete feed retains IDs, accepts a price update, and is idempotent',()=>
 test('custom profiles use verified exact IDs and dynamic totals, ordered by price',()=>{
  const resolve=products=>custom.resolve(builder.catalog(products,templates),pub.latestSourceDate,compat);
  const profiles=resolve(pub.products),ready=profiles.filter(p=>p.ready);
- assert.equal(profiles.length,16);
+ assert.equal(profiles.length,17);
  assert.equal(ready.length,profiles.length);
  for(const p of ready){
   assert.equal(p.total,p.entries.reduce((n,e)=>n+e.p.price*e.qty,0));
@@ -27,7 +27,7 @@ test('All derives ready Custom PC cards from current visible components and list
  const policy={ok:true,hiddenProductIds:[],hiddenStoreIds:[]};
  const cards=(live=[],visibility=policy)=>custom.storefrontRows(pub,live,visibility,builder,compat);
  const rows=cards();
- assert.equal(rows.length,16);
+ assert.equal(rows.length,17);
  const id='CUSTOM-PC-gaming-radeon-mid',p=rows.find(row=>row.id===id);
  assert.equal(p.price,p.customProfile.total);
  assert.equal(p.category,'Custom PC');
