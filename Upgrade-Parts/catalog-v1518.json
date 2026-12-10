@@ -9313,9 +9313,9 @@
         },
         {
           "label": "850W",
-          "price": 1028,
-          "sourceStatus": "previous",
-          "sourceDate": "2026-11-20"
+          "price": 914,
+          "sourceStatus": "verified",
+          "sourceDate": "2026-12-10"
         },
         {
           "label": "1000W",
@@ -27130,6 +27130,12 @@
           "price": 458,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 572,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
         }
       ],
       "specs": [],
@@ -27153,6 +27159,12 @@
         {
           "label": "1200W",
           "price": 1088,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 688,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
         }
@@ -27230,6 +27242,12 @@
           "price": 378,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 422,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
         }
       ],
       "specs": [],
@@ -27247,6 +27265,12 @@
         {
           "label": "1000W",
           "price": 572,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 492,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
         }
@@ -27368,6 +27392,12 @@
           "price": 688,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 514,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
         }
       ],
       "specs": [],
@@ -27416,6 +27446,12 @@
         {
           "label": "750W",
           "price": 342,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 400,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
         }
@@ -27481,6 +27517,12 @@
           "price": 274,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 308,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
         }
       ],
       "specs": [],
@@ -27506,6 +27548,12 @@
           "price": 468,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 502,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
         }
       ],
       "specs": [],
@@ -27523,6 +27571,12 @@
         {
           "label": "750W",
           "price": 514,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 572,
           "sourceDate": "2026-12-10",
           "sourceStatus": "verified"
         }
@@ -27655,10 +27709,10 @@
   "sourceFeed": {
     "status": "partial",
     "sha256": "2b43ae485e50c9088e9fe3060ab9867d771187258f768217d4f4c65b459f0f20",
-    "reportContentSha256": "3d7ad6b80abacabd226997930feb952ef8762b5eac8c9998ed9008bd7a54bfc8",
-    "verifiedOptions": 1391,
+    "reportContentSha256": "337a0ab1637efda909f7744ff92f382d7d06ee3caaba09e93e4b1d60c14fb0ad",
+    "verifiedOptions": 1401,
     "notQuotedOptions": 9,
-    "unverifiedOptions": 258,
-    "newOptions": 39
+    "unverifiedOptions": 257,
+    "newOptions": 48
   }
 }
