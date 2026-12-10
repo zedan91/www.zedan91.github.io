@@ -25,11 +25,13 @@ jobs:
           curl -fLsS --max-time 90 --max-filesize 20000000 "https://drive.google.com/uc?export=download&id=$FEED_ID" -o "$RUNNER_TEMP/viewnet.json"
           node scripts/sync-viewnet-pricelist.cjs --input "$RUNNER_TEMP/viewnet.json"
           node --test tests/pc-custom-viewnet-v1707.test.cjs tests/pc-viewnet-drive-report-v1708.test.cjs
-      - name: Publish only the two Viewnet data files
+      - name: Publish Viewnet data and signal the backend deployment
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add Upgrade-Parts/catalog-v1518.json PC-Build/viewnet-storefront-v1526.json
+          # Render's existing backend build filter watches lib/**.
+          sha256sum Upgrade-Parts/catalog-v1518.json > lib/data/viewnet-pricelist.sha256
+          git add Upgrade-Parts/catalog-v1518.json PC-Build/viewnet-storefront-v1526.json lib/data/viewnet-pricelist.sha256
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'AZOBSS Pricelist Sync'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
