@@ -373,7 +373,15 @@ html:has(.az-custom-product-dialog[open]) { overflow: hidden; }
   object-fit: contain;
   filter: none;
 }
-.az-custom-composite-parts img { background: #f4f6f7; border-radius: 6px; }
+/* Align the presentation mask with object-fit: contain at every viewport. */
+.az-custom-part-photo {
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-origin: content-box;
+}
+.az-custom-composite-parts .az-custom-part-photo,
+.az-custom-hardware-options .az-custom-part-photo { background: transparent; border-radius: 0; }
 .az-custom-photo-composite img[hidden] { display: none; }
 .az-custom-gallery {
   --az-composite-height: min(60dvh, 560px);

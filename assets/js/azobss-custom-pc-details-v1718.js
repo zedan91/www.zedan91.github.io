@@ -6,19 +6,27 @@
   return '<dl class="az-custom-specs">'+specs.map(({label,value})=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')+'</dl>';
  }
  const imagePath=value=>/^\/PC-Build\/images\/[^<>"]+\.webp$/i.test(value||'')?value:'';
+ const galleryPhotoReplacements=Object.freeze({
+  '/PC-Build/images/shop/3f86db48df2e908c29897613.webp':'/PC-Build/images/custom-pc/leadtek-rtx-pro-4000-blackwell-v1728.webp',
+  '/PC-Build/images/shop/f7b4b653f4a16b20c931a60a.webp':'/PC-Build/images/custom-pc/msi-rtx-5060-ventus-2x-oc-v1728.webp',
+  '/PC-Build/images/shop/876f081e2d5ab64e3aeb8ee8.webp':'/PC-Build/images/custom-pc/zotac-rtx-5060-ti-16gb-amp-v1728.webp'
+ });
+ function galleryPhoto(value){
+  const original=imagePath(value);
+  return {image:galleryPhotoReplacements[original]||original,fallback:galleryPhotoReplacements[original]?original:''};
+ }
  function galleryFrames(profile){
   const view=window.AZOBSSCustomPC1707.presentation(profile);
   const casing=profile.entries.find(entry=>entry.cat==='case')?.p;
   const primary=imagePath(view.photo?.preview||casing?.image);
   const cover=primary?{image:primary,fallback:imagePath(view.photo?.image||casing?.image),label:view.photo?.name||casing.label}:null;
   const categories=['gpu','amd-mobo','intel-mobo','amd-cpu','intel-cpu','cooler','ram','ssd','psu'];
-  const pieces=categories.flatMap(category=>profile.entries.filter(entry=>entry.cat===category&&imagePath(entry.p.image)).map(({p})=>({image:p.image,label:p.label})));
-  const fullCase=imagePath(casing?.image);
-  const photos=[...pieces,...(fullCase?[{image:fullCase,label:casing.label}]:[])];
+  const pieces=categories.flatMap(category=>profile.entries.filter(entry=>entry.cat===category&&imagePath(entry.p.image)).map(({p})=>({...galleryPhoto(p.image),label:p.label})));
+  const photos=[...pieces,...(cover?[{...cover,label:casing.label}]:[])];
   return cover?[{cover,pieces:pieces.slice(0,4),label:'Parts overview'},...photos]:photos;
  }
  function productPicture(photo,loading){
-  return `<img src="${esc(photo.image)}" alt="${esc(photo.label)}" ${photo.fallback?`data-gallery-fallback="${esc(photo.fallback)}"`:''} width="640" height="640" loading="${loading}" decoding="async">`;
+  return `<img class="az-custom-part-photo" src="${esc(photo.image)}" alt="${esc(photo.label)}" ${photo.fallback?`data-gallery-fallback="${esc(photo.fallback)}"`:''} width="640" height="640" loading="${loading}" decoding="async">`;
  }
  function frameMarkup(frame,loading='eager'){
   if(!frame)return '<span class="az-custom-photo-empty">Component photos unavailable</span>';
@@ -87,10 +95,10 @@
  }
  function optionsMarkup(groups){
   const delta=amount=>amount===0?'':`${amount>0?'+':'−'}${price.format(Math.abs(amount))}`;
-  const tileImage=path=>imagePath(path)?`<img src="${esc(path)}" width="64" height="48" alt="" loading="lazy">`:'';
+  const tileImage=(path,hardware)=>imagePath(path)?`<img ${hardware?'class="az-custom-part-photo" ':''}src="${esc(path)}" width="64" height="48" alt="" loading="lazy">`:'';
   const extra=(group,hardware=false)=>`<fieldset class="az-custom-option-tiles" data-option-group="${group.id}"><legend>${esc(group.label)}</legend><div>
-   <label><input type="radio" name="${group.id}" value="" checked><span>${hardware?tileImage(group.defaultPhoto):''}<span>${esc(group.defaultLabel)}${hardware?'<small>Included</small>':''}</span></span></label>
-   ${group.options.map(option=>`<label><input type="radio" name="${group.id}" value="${option.code}"><span>${tileImage(option.p.image)}<span>${esc(option.name)}<strong>${esc(delta(option.delta))}</strong></span></span></label>`).join('')}</div></fieldset>`;
+   <label><input type="radio" name="${group.id}" value="" checked><span>${hardware?tileImage(group.defaultPhoto,true):''}<span>${esc(group.defaultLabel)}${hardware?'<small>Included</small>':''}</span></span></label>
+   ${group.options.map(option=>`<label><input type="radio" name="${group.id}" value="${option.code}"><span>${tileImage(option.p.image,hardware)}<span>${esc(option.name)}<strong>${esc(delta(option.delta))}</strong></span></span></label>`).join('')}</div></fieldset>`;
   const hardware=groups.filter(group=>['cooler','case'].includes(group.id)&&group.options.length);
   const other=groups.filter(group=>!['cooler','case'].includes(group.id));
   return other.map(group=>!group.options.length
