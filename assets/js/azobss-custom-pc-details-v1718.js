@@ -2,8 +2,15 @@
  'use strict';
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const price=new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR',maximumFractionDigits:0});
- function specsMarkup(specs){
-  return '<dl class="az-custom-specs">'+specs.map(({label,value})=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')+'</dl>';
+ const primarySpecLabels=new Set(['CPU','GPU','RAM','SSD']);
+ function specsMarkup(specs,markPrimary=false){
+  return '<dl class="az-custom-specs">'+specs.map(({label,value})=>{
+   const primary=markPrimary&&primarySpecLabels.has(label)?' data-primary-spec':'';
+   return `<div${primary}><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
+  }).join('')+'</dl>';
+ }
+ function primarySpecsMarkup(specs){
+  return specsMarkup(specs.filter(({label})=>primarySpecLabels.has(label)));
  }
  const imagePath=value=>/^\/PC-Build\/images\/[^<>"]+\.webp$/i.test(value||'')?value:'';
  const galleryPhotoReplacements=Object.freeze({
@@ -132,10 +139,13 @@
    </div>
    <div class="az-custom-dialog-body">
     <section class="az-custom-dialog-overview" id="azCustomOverview" aria-labelledby="azCustomSpecsTitle">
-     <button type="button" class="az-custom-dialog-photo" aria-label="Enlarge PC component photos"></button>
+     <div class="az-custom-dialog-summary">
+      <button type="button" class="az-custom-dialog-photo" aria-label="Enlarge PC component photos"></button>
+      <div class="az-custom-dialog-primary-specs" data-custom-primary-specs>${primarySpecsMarkup(view.fullSpecs)}</div>
+     </div>
      <div class="az-custom-dialog-specifications">
       <h3 id="azCustomSpecsTitle">PC specifications</h3>
-      <div data-custom-dialog-specs>${specsMarkup(view.fullSpecs)}</div>
+      <div data-custom-dialog-specs>${specsMarkup(view.fullSpecs,true)}</div>
      </div>
     </section>
     <div class="az-custom-dialog-config">
@@ -198,7 +208,9 @@
   const updateConfiguration=updatePhotos=>{
    try{
     const item=configured();
-    dialog.querySelector('[data-custom-dialog-specs]').innerHTML=specsMarkup(custom.presentation(item).fullSpecs);
+    const {fullSpecs}=custom.presentation(item);
+    dialog.querySelector('[data-custom-dialog-specs]').innerHTML=specsMarkup(fullSpecs,true);
+    dialog.querySelector('[data-custom-primary-specs]').innerHTML=primarySpecsMarkup(fullSpecs);
     if(updatePhotos){
      refreshPhotos(item);
      refreshChoices();
