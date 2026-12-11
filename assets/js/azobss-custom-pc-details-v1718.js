@@ -127,7 +127,7 @@
     <button type="button" class="az-custom-dialog-close" aria-label="Close Custom PC details" autofocus>×</button>
    </header>
    <div class="az-custom-dialog-views" role="group" aria-label="Configuration view">
-    <button type="button" data-custom-dialog-view="overview" aria-pressed="true" aria-controls="azCustomOverview azCustomGuidance">Overview</button>
+    <button type="button" data-custom-dialog-view="overview" aria-pressed="true" aria-controls="azCustomOverview azCustomOptions azCustomGuidance">Overview</button>
     <button type="button" data-custom-dialog-view="options" aria-pressed="false" aria-controls="azCustomOptions">Add-ons</button>
    </div>
    <div class="az-custom-dialog-body">

@@ -294,7 +294,10 @@ html:has(.az-custom-product-dialog[open]) { overflow: hidden; }
   .az-custom-dialog-views button[aria-pressed="true"] { border-color: #62dce5; background: #173548; }
   .az-custom-dialog-body { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 8px 10px; }
   .az-custom-dialog-config { display: contents; }
-  .az-custom-product-dialog[data-view="overview"] .az-custom-dialog-options,
+  .az-custom-product-dialog[data-view="overview"] .az-custom-dialog-options { order: -1; }
+  .az-custom-product-dialog[data-view="overview"] .az-custom-dialog-options:not(:has(.az-custom-hardware-options)),
+  .az-custom-product-dialog[data-view="overview"] #azCustomOptionsTitle,
+  .az-custom-product-dialog[data-view="overview"] .az-custom-options-grid > :not(.az-custom-hardware-options),
   .az-custom-product-dialog[data-view="options"] .az-custom-dialog-overview,
   .az-custom-product-dialog[data-view="options"] .az-custom-dialog-guidance { display: none; }
   .az-custom-dialog-photo img { height: clamp(96px, 15dvh, 128px); }
