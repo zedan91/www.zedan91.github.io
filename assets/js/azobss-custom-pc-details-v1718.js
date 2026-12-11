@@ -106,7 +106,7 @@
    :['monitor','keyboard','mouse'].includes(group.id)?extra(group)
    :`<label class="az-custom-option-select">${esc(group.label)}<select name="${group.id}"><option value="">${esc(group.defaultLabel)}</option>
     ${group.options.map(option=>`<option value="${option.code}">${esc(option.name+(option.delta===0?'':' · '+delta(option.delta)))}</option>`).join('')}</select></label>`).join('')+
-   (hardware.length?`<details class="az-custom-hardware-options"><summary>Cooler and chassis upgrades</summary>
+   (hardware.length?`<details class="az-custom-hardware-options" open><summary>Cooler and chassis upgrades</summary>
     <p>Available choices depend on the cooler and case selected.</p>
     ${hardware.map(group=>extra(group,true)).join('')}</details>`:'');
  }
