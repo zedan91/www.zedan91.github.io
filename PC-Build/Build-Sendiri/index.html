@@ -282,7 +282,7 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 <script src="/assets/js/azobss-pc-builder-v1546.js?v=1721"></script>
 <script src="/assets/js/azobss-pc-compatibility.js?v=1602"></script>
 <script src="/assets/js/azobss-custom-pc-v1707.js?v=1726"></script>
-<script src="/assets/js/azobss-custom-pc-details-v1718.js?v=1726"></script>
+<script src="/assets/js/azobss-custom-pc-details-v1718.js?v=1727"></script>
 <script>
 const API='https://azobss-backend.onrender.com/api/pc-shop/catalog?store=viewnet';
 let CATEGORY_INDEX=new Map(),PRODUCT_INDEX=new Map(),SEARCH_INDEX=[];
@@ -490,6 +490,13 @@ async function loadBuilderCatalog(){
   const liveDate=live.products.filter(p=>/^VNP-/.test(String(p.id))).map(p=>String(p.sourceLatestDate||'')).sort().pop();if(liveDate>azCustomLatest)azCustomLatest=liveDate;
   CATALOG=build(window.AZOBSSPcBuilder1546.mergeProducts(snapshot.products,live.products,nextPolicy));normalizeCatalog();const dropped=sanitizeLoadedState();
   $('#catalogStatus').textContent='Ready - '+SEARCH_INDEX.length+' komponen';$('#catalogStatus').classList.add('ok');selectionNotice(dropped.length?'Pilihan perlu ditukar: '+dropped.join(' | '):'Harga rujukan; stok dan harga akhir disahkan sebelum bayaran.',!!dropped.length);render();
+  const activeProfileId=document.querySelector('.az-custom-product-dialog[open]')?.dataset.profileId;
+  if(azCustomHardwareUpgrades&&activeProfileId){
+   const custom=window.AZOBSSCustomPC1707;
+   const profile=custom.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility,{hardwareUpgrades:true})
+    .find(item=>item.id===activeProfileId&&custom.profileVisible(item,nextPolicy));
+   window.AZOBSSCustomPCDetails.refresh(profile);
+  }
   renderCustomProfiles();if($('#productModal').classList.contains('open'))renderProductList();
  }catch(e){$('#catalogStatus').textContent='Ready - '+SEARCH_INDEX.length+' komponen rujukan';$('#builderRetry').hidden=false;}
 }

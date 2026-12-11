@@ -110,6 +110,7 @@
   dialog.className='az-custom-product-dialog';
   dialog.setAttribute('aria-labelledby','azCustomProductTitle');
   dialog.dataset.view='overview';
+  dialog.dataset.profileId=profile.id;
   dialog.innerHTML=`<header class="az-custom-dialog-header">
     <div>
      <p class="az-custom-level"><span>${esc(view.use)}</span><span class="az-custom-tier">${esc(view.level)}</span></p>
@@ -162,7 +163,8 @@
   const selection=()=>[...new FormData(form).values()].filter(Boolean);
   const configured=()=>custom.configure(profile,selection(),window.AZOBSSPcCompatibility);
   const photo=dialog.querySelector('.az-custom-dialog-photo');
-  const hardwareGroups=[...form.querySelectorAll('[data-option-group="cooler"],[data-option-group="case"]')];
+  let hardwareGroups=[];
+  const hardwareFields=()=>[...form.querySelectorAll('[data-option-group="cooler"],[data-option-group="case"]')];
   const refreshChoices=()=>{
    for(const group of hardwareGroups){
     const controls=[...group.querySelectorAll('input')];
@@ -174,20 +176,23 @@
     }
    }
   };
-  let frames=galleryFrames(profile);
-  setPhoto(photo,frames[0]);
-  photo.disabled=!frames.length;
+  let frames;
+  const refreshPhotos=item=>{
+   frames=galleryFrames(item);
+   setPhoto(photo,frames[0]);
+   photo.disabled=!frames.length;
+  };
+  refreshPhotos(profile);
+  hardwareGroups=hardwareFields();
   photo.onclick=()=>openGallery(frames,photo);
   refreshChoices();
   form.addEventListener('submit',event=>event.preventDefault());
-  form.addEventListener('change',event=>{
+  const updateConfiguration=updatePhotos=>{
    try{
     const item=configured();
     dialog.querySelector('[data-custom-dialog-specs]').innerHTML=specsMarkup(custom.presentation(item).fullSpecs);
-    if(hardwareGroups.some(group=>group.contains(event.target))){
-     frames=galleryFrames(item);
-     setPhoto(photo,frames[0]);
-     photo.disabled=!frames.length;
+    if(updatePhotos){
+     refreshPhotos(item);
      refreshChoices();
     }
     dialog.querySelector('[data-custom-dialog-guidance]').innerHTML=guidanceMarkup(item);
@@ -195,6 +200,26 @@
     dialog.querySelector('[data-custom-dialog-total]').textContent=price.format(item.total*(qty.validity.valid?Number(qty.value):1));
     status.textContent='';
    }catch(error){status.textContent=error.message;}
+  };
+  form.addEventListener('change',event=>updateConfiguration(hardwareGroups.some(group=>group.contains(event.target))));
+  dialog.addEventListener('azobss:custom-profile-ready',event=>{
+   const nextProfile=event.detail;
+   if(hardwareGroups.length||!nextProfile.optionGroups?.some(group=>['cooler','case'].includes(group.id)&&group.options.length))return;
+   const selected=new FormData(form),focused=document.activeElement;
+   profile=nextProfile;
+   form.querySelector('.az-custom-options-grid').innerHTML=optionsMarkup(profile.optionGroups);
+   let selectionLost=false;
+   for(const [name,value] of selected){
+    const controls=[...form.querySelectorAll('select,input')].filter(control=>control.name===name);
+    const match=controls.find(control=>control.type==='radio'?control.value===value:[...control.options].some(option=>option.value===value));
+    if(match?.type==='radio')match.checked=true;
+    else if(match)match.value=value;
+    else if(value)selectionLost=true;
+    if(focused.name===name)match?.focus({preventScroll:true});
+   }
+   hardwareGroups=hardwareFields();
+   updateConfiguration(true);
+   if(selectionLost)status.textContent='Some add-ons changed availability. Review your selection.';
   });
   qty.addEventListener('input',()=>{try{
    dialog.querySelector('[data-custom-dialog-total]').textContent=price.format(configured().total*(qty.validity.valid&&Number(qty.value)>0?Number(qty.value):1));
@@ -207,8 +232,22 @@
    }catch(error){status.textContent=error.message||'Could not update your cart.';}
   }));
   dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
-  dialog.addEventListener('close',()=>{dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
+  dialog.addEventListener('close',()=>{
+   dialog.remove();
+   const id=CSS.escape(profile.id);
+   const storeControl=trigger?.hasAttribute('data-store-image')?'data-store-image':'data-store-details';
+   const target=trigger?.isConnected?trigger:document.querySelector(
+    '[data-custom-card="'+id+'"] [data-custom-details],['+storeControl+'="CUSTOM-PC-'+id+'"]'
+   );
+   target?.focus({preventScroll:true});
+  },{once:true});
   dialog.showModal();
  }
- window.AZOBSSCustomPCDetails={open,specsMarkup,previewMarkup:(profile,eager)=>frameMarkup(galleryFrames(profile)[0],eager?'eager':'lazy'),watchPhotos};
+ function refresh(profile){
+  const dialog=document.querySelector('.az-custom-product-dialog[open]');
+  if(profile?.ready&&dialog?.dataset.profileId===profile.id){
+   dialog.dispatchEvent(new CustomEvent('azobss:custom-profile-ready',{detail:profile}));
+  }
+ }
+ window.AZOBSSCustomPCDetails={open,refresh,specsMarkup,previewMarkup:(profile,eager)=>frameMarkup(galleryFrames(profile)[0],eager?'eager':'lazy'),watchPhotos};
 })();
