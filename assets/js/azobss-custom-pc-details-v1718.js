@@ -5,6 +5,78 @@
  function specsMarkup(specs){
   return '<dl class="az-custom-specs">'+specs.map(({label,value})=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')+'</dl>';
  }
+ const imagePath=value=>/^\/PC-Build\/images\/[^<>"]+\.webp$/i.test(value||'')?value:'';
+ function galleryFrames(profile){
+  const view=window.AZOBSSCustomPC1707.presentation(profile);
+  const casing=profile.entries.find(entry=>entry.cat==='case')?.p;
+  const primary=imagePath(view.photo?.preview||casing?.image);
+  const cover=primary?{image:primary,fallback:imagePath(view.photo?.image||casing?.image),label:view.photo?.name||casing.label}:null;
+  const categories=['gpu','amd-mobo','intel-mobo','amd-cpu','intel-cpu','cooler','ram','ssd','psu'];
+  const pieces=categories.flatMap(category=>profile.entries.filter(entry=>entry.cat===category&&imagePath(entry.p.image)).map(({p})=>({image:p.image,label:p.label})));
+  const fullCase=imagePath(casing?.image);
+  const photos=[...pieces,...(fullCase?[{image:fullCase,label:casing.label}]:[])];
+  return cover?[{cover,pieces:pieces.slice(0,4),label:'Parts overview'},...photos]:photos;
+ }
+ function productPicture(photo,loading){
+  return `<img src="${esc(photo.image)}" alt="${esc(photo.label)}" ${photo.fallback?`data-gallery-fallback="${esc(photo.fallback)}"`:''} width="640" height="640" loading="${loading}" decoding="async">`;
+ }
+ function frameMarkup(frame,loading='eager'){
+  if(!frame)return '<span class="az-custom-photo-empty">Component photos unavailable</span>';
+  if(!frame.cover)return productPicture(frame,loading);
+  if(!frame.pieces.length)return productPicture(frame.cover,loading);
+  return `<div class="az-custom-photo-composite"><div class="az-custom-composite-case">${productPicture(frame.cover,loading)}</div>
+   <div class="az-custom-composite-parts">${frame.pieces.map(photo=>productPicture(photo,loading)).join('')}</div></div>`;
+ }
+ function setPhoto(container,frame){
+  container.innerHTML=frameMarkup(frame);
+  watchPhotos(container);
+ }
+ function watchPhotos(container){
+  container.querySelectorAll('img').forEach(img=>{
+   const fallback=()=>{
+    if(img.dataset.galleryFallback&&img.getAttribute('src')!==img.dataset.galleryFallback){
+     img.src=img.dataset.galleryFallback;
+    }else img.hidden=true;
+   };
+   img.addEventListener('error',fallback);
+   if(img.complete&&img.naturalWidth===0&&img.currentSrc)fallback();
+  });
+ }
+ function openGallery(frames,trigger){
+  if(!frames.length)return;
+  const viewer=document.createElement('dialog');
+  viewer.className='az-custom-gallery';
+  viewer.setAttribute('aria-label','Custom PC component photos');
+  viewer.innerHTML=`<div class="az-custom-gallery-shell">
+   <button type="button" class="az-custom-gallery-close" aria-label="Close photo gallery" autofocus>×</button>
+   <button type="button" data-gallery-prev aria-label="Previous photo">‹</button>
+   <figure><div class="az-custom-gallery-frame"></div><figcaption aria-live="polite"></figcaption></figure>
+   <button type="button" data-gallery-next aria-label="Next photo">›</button>
+   </div>`;
+  const frame=viewer.querySelector('.az-custom-gallery-frame'),caption=viewer.querySelector('figcaption');
+  const prev=viewer.querySelector('[data-gallery-prev]'),next=viewer.querySelector('[data-gallery-next]');
+  prev.hidden=next.hidden=frames.length<2;
+  let index=0;
+  function show(step){
+   index=(index+step+frames.length)%frames.length;
+   setPhoto(frame,frames[index]);
+   caption.textContent=`${frames[index].label} · ${index+1} / ${frames.length}`;
+  }
+  viewer.querySelector('.az-custom-gallery-close').onclick=()=>viewer.close();
+  prev.onclick=()=>show(-1);
+  next.onclick=()=>show(1);
+  viewer.addEventListener('keydown',event=>{
+   if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+    event.preventDefault();
+    show(event.key==='ArrowLeft'?-1:1);
+   }
+  });
+  viewer.addEventListener('click',event=>{if(event.target===viewer)viewer.close();});
+  viewer.addEventListener('close',()=>{viewer.remove();trigger.focus({preventScroll:true});},{once:true});
+  document.body.append(viewer);
+  show(0);
+  viewer.showModal();
+ }
  function guidanceMarkup(profile){
   const {software,fps,lightGames}=window.AZOBSSCustomPC1707.guidance(profile);
   const link=entry=>`<a href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">${esc(entry.label)}</a>`;
@@ -15,14 +87,20 @@
  }
  function optionsMarkup(groups){
   const delta=amount=>amount===0?'':`${amount>0?'+':'−'}${price.format(Math.abs(amount))}`;
-  const extra=group=>`<fieldset class="az-custom-option-tiles" data-option-group="${group.id}"><legend>${esc(group.label)}</legend><div>
-   <label><input type="radio" name="${group.id}" value="" checked><span>${esc(group.defaultLabel)}</span></label>
-   ${group.options.map(option=>`<label><input type="radio" name="${group.id}" value="${option.code}"><span>${option.p.image&&!option.p.image.endsWith('unavailable.svg')?`<img src="${esc(option.p.image)}" width="64" height="48" alt="" loading="lazy">`:''}<span>${esc(option.name)}<strong>${esc(delta(option.delta))}</strong></span></span></label>`).join('')}</div></fieldset>`;
-  return groups.map(group=>!group.options.length
+  const tileImage=path=>imagePath(path)?`<img src="${esc(path)}" width="64" height="48" alt="" loading="lazy">`:'';
+  const extra=(group,hardware=false)=>`<fieldset class="az-custom-option-tiles" data-option-group="${group.id}"><legend>${esc(group.label)}</legend><div>
+   <label><input type="radio" name="${group.id}" value="" checked><span>${hardware?tileImage(group.defaultPhoto):''}<span>${esc(group.defaultLabel)}${hardware?'<small>Included</small>':''}</span></span></label>
+   ${group.options.map(option=>`<label><input type="radio" name="${group.id}" value="${option.code}"><span>${tileImage(option.p.image)}<span>${esc(option.name)}<strong>${esc(delta(option.delta))}</strong></span></span></label>`).join('')}</div></fieldset>`;
+  const hardware=groups.filter(group=>['cooler','case'].includes(group.id)&&group.options.length);
+  const other=groups.filter(group=>!['cooler','case'].includes(group.id));
+  return other.map(group=>!group.options.length
    ?(group.id==='connectivity'?`<p class="az-custom-option-select"><strong>${esc(group.label)}</strong><span class="az-custom-option-fixed">${esc(group.defaultLabel)}</span></p>`:'')
    :['monitor','keyboard','mouse'].includes(group.id)?extra(group)
    :`<label class="az-custom-option-select">${esc(group.label)}<select name="${group.id}"><option value="">${esc(group.defaultLabel)}</option>
-    ${group.options.map(option=>`<option value="${option.code}">${esc(option.name+(option.delta===0?'':' · '+delta(option.delta)))}</option>`).join('')}</select></label>`).join('');
+    ${group.options.map(option=>`<option value="${option.code}">${esc(option.name+(option.delta===0?'':' · '+delta(option.delta)))}</option>`).join('')}</select></label>`).join('')+
+   (hardware.length?`<details class="az-custom-hardware-options"><summary>Cooler and chassis upgrades</summary>
+    <p>Available choices depend on the cooler and case selected.</p>
+    ${hardware.map(group=>extra(group,true)).join('')}</details>`:'');
  }
  function open(profile,{purchase,trigger}){
   if(!profile?.ready)return;
@@ -37,7 +115,6 @@
      <p class="az-custom-level"><span>${esc(view.use)}</span><span class="az-custom-tier">${esc(view.level)}</span></p>
      <h2 id="azCustomProductTitle">${esc(profile.title)}</h2>
     </div>
-    <div class="az-custom-total" data-custom-dialog-total aria-live="polite">${esc(price.format(profile.total))}</div>
     <button type="button" class="az-custom-dialog-close" aria-label="Close Custom PC details" autofocus>×</button>
    </header>
    <div class="az-custom-dialog-views" role="group" aria-label="Configuration view">
@@ -46,7 +123,7 @@
    </div>
    <div class="az-custom-dialog-body">
     <section class="az-custom-dialog-overview" id="azCustomOverview" aria-labelledby="azCustomSpecsTitle">
-     <div class="az-custom-dialog-photo">${view.photo?`<img src="${esc(view.photo.preview||view.photo.image)}" alt="${esc(view.caseName)}" width="960" height="960">`:'<span>Case photo unavailable</span>'}</div>
+     <button type="button" class="az-custom-dialog-photo" aria-label="Enlarge PC component photos"></button>
      <div class="az-custom-dialog-specifications">
       <h3 id="azCustomSpecsTitle">PC specifications</h3>
       <div data-custom-dialog-specs>${specsMarkup(view.fullSpecs)}</div>
@@ -66,6 +143,7 @@
    <footer class="az-custom-dialog-footer">
     <p class="az-custom-dialog-status" role="status"></p>
     <div class="az-custom-dialog-actions">
+     <div class="az-custom-purchase-total"><span>Total</span><strong class="az-custom-total" data-custom-dialog-total aria-live="polite">${esc(price.format(profile.total))}</strong></div>
      <label>Quantity <input type="number" min="1" max="${limit}" value="1" required data-custom-dialog-qty></label>
      <button type="button" data-custom-dialog-add>Add to Cart</button>
      <button type="button" data-custom-dialog-buy>Buy Now</button>
@@ -83,11 +161,35 @@
   const form=dialog.querySelector('form'),qty=dialog.querySelector('[data-custom-dialog-qty]');
   const selection=()=>[...new FormData(form).values()].filter(Boolean);
   const configured=()=>custom.configure(profile,selection(),window.AZOBSSPcCompatibility);
+  const photo=dialog.querySelector('.az-custom-dialog-photo');
+  const hardwareGroups=[...form.querySelectorAll('[data-option-group="cooler"],[data-option-group="case"]')];
+  const refreshChoices=()=>{
+   for(const group of hardwareGroups){
+    const controls=[...group.querySelectorAll('input')];
+    const groupName=controls[0].name;
+    for(const input of controls){
+     const fields=new FormData(form);
+     fields.set(groupName,input.value);
+     input.disabled=!custom.fitsSelection(profile,[...fields.values()].filter(Boolean));
+    }
+   }
+  };
+  let frames=galleryFrames(profile);
+  setPhoto(photo,frames[0]);
+  photo.disabled=!frames.length;
+  photo.onclick=()=>openGallery(frames,photo);
+  refreshChoices();
   form.addEventListener('submit',event=>event.preventDefault());
-  form.addEventListener('change',()=>{
+  form.addEventListener('change',event=>{
    try{
     const item=configured();
     dialog.querySelector('[data-custom-dialog-specs]').innerHTML=specsMarkup(custom.presentation(item).fullSpecs);
+    if(hardwareGroups.some(group=>group.contains(event.target))){
+     frames=galleryFrames(item);
+     setPhoto(photo,frames[0]);
+     photo.disabled=!frames.length;
+     refreshChoices();
+    }
     dialog.querySelector('[data-custom-dialog-guidance]').innerHTML=guidanceMarkup(item);
     qty.max=custom.maxBundleQty(custom.bundleProfile(item.configurationId||custom.bundleId(item.id)));
     dialog.querySelector('[data-custom-dialog-total]').textContent=price.format(item.total*(qty.validity.valid?Number(qty.value):1));
@@ -97,11 +199,6 @@
   qty.addEventListener('input',()=>{try{
    dialog.querySelector('[data-custom-dialog-total]').textContent=price.format(configured().total*(qty.validity.valid&&Number(qty.value)>0?Number(qty.value):1));
   }catch(error){status.textContent=error.message;}});
-  const photo=dialog.querySelector('.az-custom-dialog-photo img');
-  photo?.addEventListener('error',()=>{
-   if(photo.getAttribute('src')!==view.photo.image){photo.src=view.photo.image;return;}
-   const unavailable=document.createElement('span');unavailable.textContent='Case photo unavailable';photo.replaceWith(unavailable);
-  });
   dialog.querySelector('.az-custom-dialog-close').onclick=()=>dialog.close();
   dialog.querySelectorAll('[data-custom-dialog-add],[data-custom-dialog-buy]').forEach(button=>button.addEventListener('click',()=>{
    if(!qty.reportValidity())return;
@@ -113,5 +210,5 @@
   dialog.addEventListener('close',()=>{dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
   dialog.showModal();
  }
- window.AZOBSSCustomPCDetails={open,specsMarkup};
+ window.AZOBSSCustomPCDetails={open,specsMarkup,previewMarkup:(profile,eager)=>frameMarkup(galleryFrames(profile)[0],eager?'eager':'lazy'),watchPhotos};
 })();

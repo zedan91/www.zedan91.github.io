@@ -64,7 +64,7 @@ test('cards show only component specs while details provide software, gaming gui
  const details=fs.readFileSync(path.join(root,'assets/js/azobss-custom-pc-details-v1718.js'),'utf8');
  assert.doesNotMatch(html,/Gambar rujukan siri casing|<figcaption>|customGuidanceMarkup/);
  assert.match(html,/data-custom-details/);
- assert.match(html,/loading="lazy" decoding="async"/);assert.match(html,/addEventListener\('error',fallback/);
+ assert.match(html,/details.watchPhotos\(grid\)/);assert.match(details,/loading="\$\{loading\}" decoding="async"/);assert.match(details,/addEventListener\('error',fallback/);
  assert.match(html,/presentation\(x\).fullSpecs/);assert.match(html,/customProfitMarkup\(x\)/);
  assert.match(html,/data-custom-cart.*Add to Cart.*data-custom-buy.*Buy Now.*data-custom-profile.*Customize PC/);
  assert.match(details,/showModal\(\)/);assert.match(details,/Software and gaming performance/);

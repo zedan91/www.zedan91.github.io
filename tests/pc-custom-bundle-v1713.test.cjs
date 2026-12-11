@@ -93,3 +93,23 @@ test('actual order endpoint saves one package, recalculates prices and rejects m
   }
  }finally{optionFixture.close();}
 });
+test('cooler and chassis upgrades share a server-validated compatibility matrix',()=>{
+ const office=custom.bundleId('office-multitask');
+ const high=custom.bundleId('gaming-high');
+ for(const invalid of [office+'~c2',office+'~h1.c2',high+'~h3',high+'~c5.h3']){
+  assert.equal(custom.resolveBundle({productId:invalid,qty:1},resolvePart),null,invalid);
+ }
+ for(const [id,cooler,frame] of [
+  [office+'~c1','VNP-1e2046384577--0','VNP-e181218c6fbc--0'],
+  [office+'~c2.h1','VNP-069521532b9c--0','VNP-965ec680ad89--0'],
+  [high+'~c4.h3','VNP-21d0c6b58a92--0','VNP-16e3f3a31894--0']
+ ]){
+  const item=custom.resolveBundle({productId:id,qty:1,unitPrice:1},resolvePart);
+  assert.ok(item,id);assert.equal(item.bundleComponents.length,custom.bundleProfile(id.split('~')[0]).parts.length);
+  assert.ok(item.bundleComponents.some(part=>part.productId===cooler));
+  assert.ok(item.bundleComponents.some(part=>part.productId===frame));
+  assert.equal(item.unitPrice,item.bundleComponents.reduce((total,part)=>total+part.unitPrice*part.qty,0));
+  assert.equal(item.shippingExtras.length,0);
+ }
+});
+

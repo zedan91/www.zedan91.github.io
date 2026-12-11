@@ -37,24 +37,51 @@
   keyboard:[['k1','423c9e5f53df',0]],
   mouse:[['p1','8cdc8bf6bd74',0],['p2','f3bcfc640a21',0]]
  };
- const configurationGroups=['ram','ssd','connectivity','monitor','keyboard','mouse'];
- const firstGroupLabels={ram:'RAM upgrade',ssd:'SSD upgrade',connectivity:'Network connection',monitor:'Monitor',keyboard:'Keyboard',mouse:'Mouse'};
+ // Each row lists the cooler choices reviewed for this exact chassis. The Elite
+ // 500 top mount has limited motherboard clearance. The PA602 top mount accepts
+ // a 27 mm Kraken radiator but excludes the 38 mm Arctic radiator.
+ const coolingByCase={
+  e181218c6fbc:['965e301c3f58','1e2046384577'],
+  '4a73c933453d':['965e301c3f58','1e2046384577','069521532b9c'],
+  '9e78d2da84da':['1e2046384577','069521532b9c','591a8fde8ff1'],
+  '965ec680ad89':['965e301c3f58','1e2046384577','069521532b9c','591a8fde8ff1'],
+  '06492202ca19':['965e301c3f58','1e2046384577','069521532b9c','591a8fde8ff1','09f1e8ddeb40','448d72be76b8','21d0c6b58a92'],
+  '16e3f3a31894':['21d0c6b58a92']
+ };
+ const coolingUpgrades={
+  '965e301c3f58':[['c1','1e2046384577'],['c2','069521532b9c']],
+  '1e2046384577':[['c2','069521532b9c'],['c3','591a8fde8ff1']],
+  '09f1e8ddeb40':[['c4','21d0c6b58a92'],['c5','448d72be76b8']]
+ };
+ const chassisUpgrades={
+  e181218c6fbc:[['h1','965ec680ad89']],
+  '4a73c933453d':[['h1','965ec680ad89'],['h2','06492202ca19']],
+  '9e78d2da84da':[['h1','965ec680ad89'],['h2','06492202ca19']],
+  '06492202ca19':[['h3','16e3f3a31894']]
+ };
+ const configurationGroups=['ram','ssd','connectivity','monitor','keyboard','mouse','cooler','case'];
+ const firstGroupLabels={ram:'RAM upgrade',ssd:'SSD upgrade',connectivity:'Network connection',monitor:'Monitor',keyboard:'Keyboard',mouse:'Mouse',cooler:'CPU cooler',case:'PC case / chassis'};
  const componentId=([,key,index])=>'VNP-'+key+'--'+index;
  function isCurrent(p,date){return p?.price>0&&String(p.priceCheckedAt||'').slice(0,10)===date&&p.sourceStatus==='verified'&&p.availability!=='unavailable';}
  function choices(profile){
   const ram=profile.parts.find(([cat])=>cat==='ram'),ssd=profile.parts.find(([cat])=>cat==='ssd');
   const board=profile.parts.find(([cat])=>cat.endsWith('-mobo'));
+  const cooler=profile.parts.find(([cat])=>cat==='cooler')[1];
+  const chassis=profile.parts.find(([cat])=>cat==='case')[1];
+  const replacements=(group,options)=>(options||[]).map(([code,key])=>[code,[group,key,0]]);
   const upgrade=(part,count,prefix)=>Array.from({length:count},(_,index)=>[prefix+index,[part[0],part[1],index,part[3]||1]]).slice(part[2]+1);
   return {
    ram:upgrade(ram,ram[1]==='f523aa8b8c3c'?3:2,'r'),
    ssd:upgrade(ssd,ssd[1]==='3225f288844c'?3:4,'s'),
    connectivity:board[1]==='5ccc9a6c4a87'?[['w1',['amd-mobo','7c6361b129c6',0]]]:[],
+   cooler:replacements('cooler',coolingUpgrades[cooler]),
+   case:replacements('case',chassisUpgrades[chassis]),
    ...Object.fromEntries(Object.entries(accessoryChoices).map(([category,options])=>[category,options.map(([code,key,index])=>[code,[category,key,index]])]))
   };
  }
- function optionGroups(profile,byId,date){
+ function optionGroups(profile,byId,date,hardwareUpgrades){
   const upgrades=choices(profile);
-  return configurationGroups.map(id=>{
+  return configurationGroups.filter(id=>hardwareUpgrades||!['cooler','case'].includes(id)).map(id=>{
    const current=profile.entries.find(entry=>id==='connectivity'?entry.cat.endsWith('-mobo'):entry.cat===id);
    const defaultLabel=id==='connectivity'?(current.p.id==='VNP-5ccc9a6c4a87--0'?'Ethernet':'Ethernet + Wi-Fi'):(current?current.p.label+(current.qty>1?' × '+current.qty:''):'None');
    const options=upgrades[id].flatMap(([code,part])=>{
@@ -63,8 +90,19 @@
     const name=candidate.p.label+(qty>1?' × '+qty:'');
     return [{code,part,p:candidate.p,qty,name:id==='connectivity'?'Wi-Fi + Bluetooth · '+name:name,delta:candidate.p.price*qty-(current?current.p.price*current.qty:0)}];
    });
-   return {id,label:firstGroupLabels[id],defaultLabel,options};
+   return {id,label:firstGroupLabels[id],defaultLabel,defaultPhoto:current?.p.image||'',options};
+  }).map(group=>{
+   if(!['cooler','case'].includes(group.id))return group;
+   const other=group.id==='cooler'?'case':'cooler';
+   // Avoid listing an upgrade that cannot be selected with any currently priced alternative.
+   const compatible=group.options.filter(option=>
+    [[],...upgrades[other].filter(([,part])=>isCurrent(byId.get(componentId(part))?.p,date)).map(([code])=>[code])]
+     .some(codes=>fitsSelection(profile,group.id==='cooler'?[option.code,...codes]:[...codes,option.code])));
+   return {...group,options:compatible};
   });
+ }
+ function fitsSelection(profile,selection){
+  return selection.length===0||Boolean(bundleProfile(bundleId(profile.id)+'~'+selection.join('.')));
  }
  function configure(profile,selection,compat){
   if(!profile?.ready||!Array.isArray(selection)||!selection.length)return profile;
@@ -155,7 +193,7 @@
    ]
   };
  }
- function resolve(catalog,latestDate,compat){
+ function resolve(catalog,latestDate,compat,{hardwareUpgrades=true}={}){
   const by=new Map((catalog.categories||[]).flatMap(c=>(c.options||[]).map(p=>[p.id,{cat:c.id,p}])));
   return profiles.map(profile=>{
    const missing=[],entries=[];for(const [cat,key,index,qty=1] of profile.parts){const id='VNP-'+key+'--'+index,row=by.get(id);
@@ -164,7 +202,7 @@
    }
    const check=compat.inspect(entries),ready=missing.length===0&&check.errors.length===0, total=ready?entries.reduce((sum,row)=>sum+row.p.price*row.qty,0):null;
    const resolved={...profile,entries,missing,check,ready,total};
-   return {...resolved,optionGroups:ready?optionGroups(resolved,by,latestDate):[]};
+   return {...resolved,optionGroups:ready?optionGroups(resolved,by,latestDate,hardwareUpgrades):[]};
   }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity));
  }
  function profileVisible(profile,policy){
@@ -179,7 +217,7 @@
   const latestDate=rows.reduce((latest,p)=>String(p.sourceLatestDate||'')>latest?String(p.sourceLatestDate):latest,date);
   const categories=[...new Set([...profiles.flatMap(profile=>profile.parts.map(([id])=>id)),...Object.keys(accessoryChoices)])].map(id=>({id}));
   const catalog=builder.catalog(builder.mergeProducts(snapshot.products,rows,policy).map(p=>({...p,...(snapshot.media?.[p.id]||{})})),categories);
-  return resolve(catalog,latestDate,compat).filter(profile=>profile.ready).map(profile=>{
+  return resolve(catalog,latestDate,compat,{hardwareUpgrades:snapshot.hardwareUpgrades===true}).filter(profile=>profile.ready).map(profile=>{
    const view=presentation(profile),photo=view.photo;
    return {
     id:bundleId(profile.id),type:'custom-pc',catalogGroup:'custom',category:'Custom PC',brand:'AZOBSS',storeId:'azobss',storeName:'AZOBSS',
@@ -224,7 +262,13 @@
    else replacements.set(part[0],part);
   }
   if(sequence.join('.')!==encoded)return null;
-  return {...profile,configurationId:id,parts:[...profile.parts.map(part=>replacements.get(part[0])||part),...extras]};
+  const parts=[...profile.parts.map(part=>replacements.get(part[0])||part),...extras];
+  if(replacements.has('cooler')||replacements.has('case')){
+   const cooler=parts.find(([group])=>group==='cooler')[1];
+   const chassis=parts.find(([group])=>group==='case')[1];
+   if(!coolingByCase[chassis]?.includes(cooler))return null;
+  }
+  return {...profile,configurationId:id,parts};
  }
  function bundleParts(profile){return profile.parts.map(([cat,key,index,qty=1])=>({cat,productId:'VNP-'+key+'--'+index,qty}));}
  function isBundleId(id){return typeof id==='string'&&id.startsWith(bundlePrefix);}
@@ -315,5 +359,5 @@
   }
   return true;
  }
- return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,cartTitle,cartSpecs,validateSelection,selectCheckoutItems,presentation,guidance,configure,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
+ return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,cartTitle,cartSpecs,validateSelection,selectCheckoutItems,presentation,guidance,configure,fitsSelection,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
 });
