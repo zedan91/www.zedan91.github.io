@@ -16,23 +16,35 @@
  const galleryPhotoReplacements=Object.freeze({
   '/PC-Build/images/shop/3f86db48df2e908c29897613.webp':'/PC-Build/images/custom-pc/leadtek-rtx-pro-4000-blackwell-v1728.webp',
   '/PC-Build/images/shop/f7b4b653f4a16b20c931a60a.webp':'/PC-Build/images/custom-pc/msi-rtx-5060-ventus-2x-oc-v1728.webp',
-  '/PC-Build/images/shop/876f081e2d5ab64e3aeb8ee8.webp':'/PC-Build/images/custom-pc/zotac-rtx-5060-ti-16gb-amp-v1728.webp'
+  '/PC-Build/images/shop/876f081e2d5ab64e3aeb8ee8.webp':'/PC-Build/images/custom-pc/zotac-rtx-5060-ti-16gb-amp-v1728.webp',
+  '/PC-Build/images/shop/8e7a42fda5be135a4afb1c34.webp':'/PC-Build/images/custom-pc/kingston-kc3000-v1733.webp'
  });
- function galleryPhoto(value){
-  const original=imagePath(value);
-  return {image:galleryPhotoReplacements[original]||original,fallback:galleryPhotoReplacements[original]?original:''};
+ const componentReferencePhotos=Object.freeze({
+  'VNP-23abf7dd7ba2--0':'/PC-Build/images/custom-pc/gigabyte-ud750gm-pg5-v2-v1733.webp',
+  'VNP-23abf7dd7ba2--1':'/PC-Build/images/custom-pc/gigabyte-ud1000gm-pg5-v2-v1733.webp'
+ });
+ function galleryPhoto({p,qty}){
+  const original=imagePath(p.image),replacement=galleryPhotoReplacements[original];
+  const reference=original?'':componentReferencePhotos[p.id];
+  const label=p.label+(qty>1?' × '+qty:'');
+  return {
+   image:replacement||original||reference,
+   fallback:replacement?original:'',
+   label:reference?label+' (reference photo)':label
+  };
  }
  function galleryFrames(profile){
   const view=window.AZOBSSCustomPC1707.presentation(profile);
   const casing=profile.entries.find(entry=>entry.cat==='case')?.p;
   const primary=imagePath(view.photo?.preview||casing?.image);
   const cover=primary?{image:primary,fallback:imagePath(view.photo?.image||casing?.image),label:view.photo?.name||casing.label}:null;
-  const categories=['gpu','amd-mobo','intel-mobo','amd-cpu','intel-cpu','cooler','ram','ssd','psu'];
-  const pieces=categories.flatMap(category=>profile.entries.filter(entry=>entry.cat===category&&imagePath(entry.p.image)).map(({p})=>({...galleryPhoto(p.image),label:p.label})));
-  const photos=[...pieces,...(cover?[{...cover,label:casing.label}]:[])];
-  return cover?[{cover,pieces:pieces.slice(0,4),label:'Parts overview'},...photos]:photos;
+  const pieces=profile.entries.filter(entry=>entry.cat!=='case')
+   .sort((a,b)=>Number(b.cat==='gpu')-Number(a.cat==='gpu')).map(galleryPhoto);
+  const photos=[...pieces,...(casing?[cover||galleryPhoto({p:casing,qty:1})]:[])];
+  return cover?[{cover,pieces,label:'Parts overview'},...photos]:photos;
  }
  function productPicture(photo,loading){
+  if(!photo.image)return `<span class="az-custom-photo-empty" role="img" aria-label="${esc(photo.label)}: photo pending" title="${esc(photo.label)}">Photo pending</span>`;
   return `<img class="az-custom-part-photo" src="${esc(photo.image)}" alt="${esc(photo.label)}" ${photo.fallback?`data-gallery-fallback="${esc(photo.fallback)}"`:''} width="640" height="640" loading="${loading}" decoding="async">`;
  }
  function frameMarkup(frame,loading='eager'){
@@ -205,16 +217,14 @@
   photo.onclick=()=>openGallery(frames,photo);
   refreshChoices();
   form.addEventListener('submit',event=>event.preventDefault());
-  const updateConfiguration=updatePhotos=>{
+  const updateConfiguration=checkHardware=>{
    try{
     const item=configured();
     const {fullSpecs}=custom.presentation(item);
     dialog.querySelector('[data-custom-dialog-specs]').innerHTML=specsMarkup(fullSpecs,true);
     dialog.querySelector('[data-custom-primary-specs]').innerHTML=primarySpecsMarkup(fullSpecs);
-    if(updatePhotos){
-     refreshPhotos(item);
-     refreshChoices();
-    }
+    refreshPhotos(item);
+    if(checkHardware)refreshChoices();
     dialog.querySelector('[data-custom-dialog-guidance]').innerHTML=guidanceMarkup(item);
     qty.max=custom.maxBundleQty(custom.bundleProfile(item.configurationId||custom.bundleId(item.id)));
     dialog.querySelector('[data-custom-dialog-total]').textContent=price.format(item.total*(qty.validity.valid?Number(qty.value):1));

@@ -364,8 +364,19 @@ html:has(.az-custom-product-dialog[open]) { overflow: hidden; }
 .az-custom-composite-case, .az-custom-composite-parts { min-height: 0; min-width: 0; }
 .az-custom-composite-parts {
   display: grid;
-  grid-template: repeat(2,minmax(0,1fr)) / repeat(2,minmax(0,1fr));
-  gap: 5px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-auto-rows: minmax(0,1fr);
+  gap: 4px;
+}
+.az-custom-composite-parts:has(> :nth-child(9)) {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.az-custom-composite-parts > :nth-child(7):last-child { grid-column: 1/-1; }
+.az-custom-composite-parts .az-custom-photo-empty {
+  align-self: center;
+  padding: 0;
+  font-size: 10px;
+  text-align: center;
 }
 .az-custom-photo-composite img {
   display: block;
