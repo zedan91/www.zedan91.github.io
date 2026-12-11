@@ -124,7 +124,8 @@
    ?(group.id==='connectivity'?`<p class="az-custom-option-select"><strong>${esc(group.label)}</strong><span class="az-custom-option-fixed">${esc(group.defaultLabel)}</span></p>`:'')
    :['monitor','keyboard','mouse'].includes(group.id)?extra(group)
    :`<label class="az-custom-option-select">${esc(group.label)}<select name="${group.id}"><option value="">${esc(group.defaultLabel)}</option>
-    ${group.options.map(option=>`<option value="${option.code}">${esc(option.name+(option.delta===0?'':' · '+delta(option.delta)))}</option>`).join('')}</select></label>`).join('')+
+    ${group.options.map(option=>`<option value="${option.code}">${esc((option.recommendation?option.recommendation+' · ':'')+option.name+(option.delta===0?'':' · '+delta(option.delta)))}</option>`).join('')}</select>
+    ${group.options.some(option=>option.recommendation)?'<small>RAM fit depends on the cooler and case. Rated speeds depend on CPU and BIOS settings.</small>':''}</label>`).join('')+
    (hardware.length?`<details class="az-custom-hardware-options" open><summary>Cooler and chassis upgrades</summary>
     <p>Available choices depend on the cooler and case selected.</p>
     <div class="az-custom-hardware-groups">${hardware.map(group=>extra(group,true)).join('')}</div></details>`:'');
@@ -196,13 +197,18 @@
   let hardwareGroups=[];
   const hardwareFields=()=>[...form.querySelectorAll('[data-option-group="cooler"],[data-option-group="case"]')];
   const refreshChoices=()=>{
+   const fits=(name,value)=>{
+    const fields=new FormData(form);
+    fields.set(name,value);
+    return custom.fitsSelection(profile,[...fields.values()].filter(Boolean));
+   };
+   const ram=form.elements.namedItem('ram');
+   if(ram)for(const option of ram.options)option.disabled=!fits('ram',option.value);
    for(const group of hardwareGroups){
     const controls=[...group.querySelectorAll('input')];
     const groupName=controls[0].name;
     for(const input of controls){
-     const fields=new FormData(form);
-     fields.set(groupName,input.value);
-     input.disabled=!custom.fitsSelection(profile,[...fields.values()].filter(Boolean));
+     input.disabled=!fits(groupName,input.value);
     }
    }
   };
@@ -231,7 +237,7 @@
     status.textContent='';
    }catch(error){status.textContent=error.message;}
   };
-  form.addEventListener('change',event=>updateConfiguration(hardwareGroups.some(group=>group.contains(event.target))));
+  form.addEventListener('change',event=>updateConfiguration(event.target.name==='ram'||hardwareGroups.some(group=>group.contains(event.target))));
   dialog.addEventListener('azobss:custom-profile-ready',event=>{
    const nextProfile=event.detail;
    if(hardwareGroups.length||!nextProfile.optionGroups?.some(group=>['cooler','case'].includes(group.id)&&group.options.length))return;

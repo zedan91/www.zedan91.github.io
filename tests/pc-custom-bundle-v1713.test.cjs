@@ -113,3 +113,23 @@ test('cooler and chassis upgrades share a server-validated compatibility matrix'
  }
 });
 
+
+test('recommended RAM preserves capacity and enforces cooler/case fit in checkout pricing',()=>{
+ for(const id of ['office-basic~r3','gaming-budget~r5','gaming-x3d~r7.c4.h3','workstation-pro~r7','gaming-entry~r7','gaming-x3d~r7.r8']){
+  assert.equal(custom.resolveBundle({productId:custom.bundleId(id),qty:1},resolvePart),null,id);
+ }
+ for(const [id,ram,qty] of [
+  ['gaming-budget~r3','VNP-03a896d3b18b--0',2],
+  ['gaming-entry~r5.c1','VNP-00e805235c88--0',2],
+  ['gaming-x3d~r7','VNP-2a6a058e7ed7--0',1],
+  ['gaming-x3d~r8.c4.h3','VNP-dc863194c8b0--0',2],
+  ['workstation-pro~r11','VNP-478f8fb3fb4d--1',2]
+ ]){
+  const item=custom.resolveBundle({productId:custom.bundleId(id),qty:1,unitPrice:1},resolvePart);
+  assert.ok(item,id);
+  const memory=item.bundleComponents.filter(p=>p.productId===ram);
+  assert.equal(memory.length,1,id);
+  assert.equal(memory[0].qty,qty,id);
+  assert.equal(item.unitPrice,item.bundleComponents.reduce((sum,p)=>sum+p.unitPrice*p.qty,0));
+ }
+});

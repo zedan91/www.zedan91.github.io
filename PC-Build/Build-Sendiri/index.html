@@ -282,8 +282,8 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 <script src="/PC-Build/pc-media-v1537.js?v=1723"></script>
 <script src="/assets/js/azobss-pc-builder-v1546.js?v=1721"></script>
 <script src="/assets/js/azobss-pc-compatibility.js?v=1602"></script>
-<script src="/assets/js/azobss-custom-pc-v1707.js?v=1726"></script>
-<script src="/assets/js/azobss-custom-pc-details-v1718.js?v=1733"></script>
+<script src="/assets/js/azobss-custom-pc-v1707.js?v=1734"></script>
+<script src="/assets/js/azobss-custom-pc-details-v1718.js?v=1734"></script>
 <script>
 const API='https://azobss-backend.onrender.com/api/pc-shop/catalog?store=viewnet';
 let CATEGORY_INDEX=new Map(),PRODUCT_INDEX=new Map(),SEARCH_INDEX=[];
@@ -349,7 +349,7 @@ function mergeLive(fallback,live){const by=new Map((live?.categories||[]).map(c=
 function normTokens(text){return String(text||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(x=>x.length>=2&&!['amd','intel','nvidia','geforce','radeon','graphics','motherboard','storage','power','supply','casing','case','gb','mhz','nvme','ssd'].includes(x))}
 function bestOption(catId,text){const c=cat(catId),want=normTokens(text);if(!c||!want.length)return null;let best=null,score=0;for(const p of c.options||[]){const have=new Set(normTokens(p.label));let sc=want.reduce((n,t)=>n+(have.has(t)?1:0),0);if(String(p.label).toLowerCase().includes(String(text).toLowerCase()))sc+=4;if(sc>score){score=sc;best=p}}return score>=1?best:null}
 async function applyPresetIfRequested(){const preset=new URLSearchParams(location.search).get('preset');if(!preset)return;try{const d=await fetch('../pc-build-data.json',{cache:'no-store'}).then(r=>r.json());const b=(d.builds||[]).find(x=>x.id===preset);if(!b)return;const map={CPU:'',GPU:'gpu',Motherboard:'',RAM:'ram',Storage:'ssd',PSU:'psu',Casing:'case',Case:'case',Cooler:'cooler'};for(const [k,v] of b.parts||[]){let cid=map[k]||'';if(k==='CPU')cid=/intel/i.test(v)?'intel-cpu':'amd-cpu';if(k==='Motherboard')cid=/\b(H610|B660|B760|Z690|Z790|H810|B860|Z890|INTEL)\b/i.test(v)?'intel-mobo':'amd-mobo';if(!cid)continue;const p=bestOption(cid,v);if(p){STATE.lines[cid]=[{productId:p.id,qty:1}]}}}catch(_e){}}
-let azCustomLatest='',azCustomHardwareUpgrades=false,azCustomPolicy=null,azCustomAdminRows=null,azCustomAdminVerified=false,azCustomAdminGeneration=0;
+let azCustomLatest='',azCustomHardwareUpgrades=false,azCustomPerformanceRam=false,azCustomPolicy=null,azCustomAdminRows=null,azCustomAdminVerified=false,azCustomAdminGeneration=0;
 function syncPcMode(){
  const custom=new URLSearchParams(location.search).get('mode')==='custom';
  document.documentElement.dataset.pcMode=custom?'custom':'build';
@@ -417,7 +417,7 @@ function renderCustomProfiles(){
  const grid=$('#azCustomGrid');if(!azCustomLatest||!window.AZOBSSCustomPC1707){grid.innerHTML='<p class="az-custom-empty">Loading Custom PC configurations…</p>';return;}
  $('#azCustomDate').textContent='Pricelist '+azCustomLatest+' · Stock is subject to confirmation';
  const custom=window.AZOBSSCustomPC1707;
- const available=custom.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility,{hardwareUpgrades:azCustomHardwareUpgrades}).filter(profile=>profile.ready&&custom.profileVisible(profile,azCustomPolicy));
+ const available=custom.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility,{hardwareUpgrades:azCustomHardwareUpgrades,performanceRam:azCustomPerformanceRam}).filter(profile=>profile.ready&&custom.profileVisible(profile,azCustomPolicy));
  const items=customFilterProfiles(available);
  const details=window.AZOBSSCustomPCDetails;
  grid.innerHTML=items.map((x,index)=>`<article class="az-custom-card" data-custom-card="${esc(x.id)}">${customPresentationMarkup(x,index<4)}<h3>${esc(x.title)}</h3><div class="az-custom-total" data-custom-total="${x.total}">${fmt(x.total)}</div>${details.specsMarkup(custom.presentation(x).fullSpecs)}${customProfitMarkup(x)}<div class="az-custom-actions"><button type="button" data-custom-cart="${esc(x.id)}">Add to Cart</button><button type="button" data-custom-buy="${esc(x.id)}">Buy Now</button><button type="button" data-custom-profile="${esc(x.id)}">Customize PC</button></div><div class="az-custom-cart-status" role="status" aria-live="polite"></div></article>`).join('')||'<p class="az-custom-empty">No configurations match these filters.</p>';
@@ -453,7 +453,7 @@ function openCustomInBuilder(profile){
 function purchaseCustomProfile(id,qty,buy,configuration){
  const hub=window.AZOBSSCustomerHub1538,custom=window.AZOBSSCustomPC1707;
  if(!hub)throw Error('Your cart is loading. Please try again.');
- const profile=custom.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility,{hardwareUpgrades:azCustomHardwareUpgrades}).find(item=>item.id===id&&item.ready&&custom.profileVisible(item,azCustomPolicy));
+ const profile=custom.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility,{hardwareUpgrades:azCustomHardwareUpgrades,performanceRam:azCustomPerformanceRam}).find(item=>item.id===id&&item.ready&&custom.profileVisible(item,azCustomPolicy));
  const chosen=custom.configure(profile,configuration,window.AZOBSSPcCompatibility);
  const result=custom.prepareCart(chosen,hub.readTech(),qty);
  hub.saveTech(result.items);
@@ -487,6 +487,7 @@ async function loadBuilderCatalog(){
   const nextPolicy=visibility.policy()||policy;
   azCustomPolicy=nextPolicy;
   azCustomHardwareUpgrades=live.capabilities?.customPcCoolingCase1726===true;
+  azCustomPerformanceRam=live.capabilities?.customPcRamOptions1734===true;
   const withdrawn=new Set(snapshot.withdrawnIds||[]);live.products=live.products.filter(p=>!withdrawn.has(p.id)||String(p.sourceLatestDate||'')>azCustomLatest);
   const liveDate=live.products.filter(p=>/^VNP-/.test(String(p.id))).map(p=>String(p.sourceLatestDate||'')).sort().pop();if(liveDate>azCustomLatest)azCustomLatest=liveDate;
   CATALOG=build(window.AZOBSSPcBuilder1546.mergeProducts(snapshot.products,live.products,nextPolicy));normalizeCatalog();const dropped=sanitizeLoadedState();
@@ -494,7 +495,7 @@ async function loadBuilderCatalog(){
   const activeProfileId=document.querySelector('.az-custom-product-dialog[open]')?.dataset.profileId;
   if(azCustomHardwareUpgrades&&activeProfileId){
    const custom=window.AZOBSSCustomPC1707;
-   const profile=custom.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility,{hardwareUpgrades:true})
+   const profile=custom.resolve(CATALOG,azCustomLatest,window.AZOBSSPcCompatibility,{hardwareUpgrades:true,performanceRam:azCustomPerformanceRam})
     .find(item=>item.id===activeProfileId&&custom.profileVisible(item,nextPolicy));
    window.AZOBSSCustomPCDetails.refresh(profile);
   }

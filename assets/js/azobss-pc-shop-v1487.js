@@ -5,7 +5,7 @@ const CATALOG_API='https://azobss-backend.onrender.com/api/pc-shop/catalog';
 const HEALTH_API='https://azobss-backend.onrender.com/api/pc-shop/health';
 const BACKEND='https://azobss-backend.onrender.com';
 const CART_KEY='azobss_pc_hardware_cart_v1473';
-let catalogRequest=null,catalogRetry;let catalogAuthRevision=0,adminCatalogReload=null,adminCatalogReloadAgain=false;let shownRequestedBuild1537=false;let storefrontSnapshot=[];let viewnetSnapshotMeta=null;let latestLiveRows=null;let customHardwareUpgrades=false;let presentationById=new Map();let blockedProductImages=new Set();let catalog=[];let externalBuilds=new Map();let externalBuildsLoaded=false;let currentView='hardware';let modalAbort=null;let modalLastFocus=null;let catalogMeta={mode:'loading',fetchedAt:'',stats:{}};let backendState={checkedAt:0,ready:false,message:'Belum disemak',release:'',apiVersion:'',capabilities:{}};
+let catalogRequest=null,catalogRetry;let catalogAuthRevision=0,adminCatalogReload=null,adminCatalogReloadAgain=false;let shownRequestedBuild1537=false;let storefrontSnapshot=[];let viewnetSnapshotMeta=null;let latestLiveRows=null;let customHardwareUpgrades=false,customPerformanceRam=false;let presentationById=new Map();let blockedProductImages=new Set();let catalog=[];let externalBuilds=new Map();let externalBuildsLoaded=false;let currentView='hardware';let modalAbort=null;let modalLastFocus=null;let catalogMeta={mode:'loading',fetchedAt:'',stats:{}};let backendState={checkedAt:0,ready:false,message:'Belum disemak',release:'',apiVersion:'',capabilities:{}};
 function timeoutError(label='Request'){const e=new Error(label+' mengambil masa terlalu lama. Cuba lagi.');e.code='AZOBSS_TIMEOUT';return e}
 function withTimeout(promise,ms,label='Request'){let t;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{t=setTimeout(()=>reject(timeoutError(label)),ms)})]).finally(()=>clearTimeout(t))}
 async function fetchWithTimeout(url,options={},ms=22000,label='Server'){const ctrl=new AbortController();const external=options.signal;let externalAbort=null;if(external){if(external.aborted)ctrl.abort(external.reason);else{externalAbort=()=>ctrl.abort(external.reason);external.addEventListener('abort',externalAbort,{once:true})}}const timer=setTimeout(()=>ctrl.abort('timeout'),ms);try{return await fetch(url,{...options,signal:ctrl.signal})}catch(e){if(ctrl.signal.aborted&&!external?.aborted)throw timeoutError(label);throw e}finally{clearTimeout(timer);if(external&&externalAbort)external.removeEventListener('abort',externalAbort)}}
@@ -107,7 +107,7 @@ function refreshCustomRows(){
  const custom=window.AZOBSSCustomPC1707,builder=window.AZOBSSPcBuilder1546,compat=window.AZOBSSPcCompatibility;
  const policy=window.AZOBSSPcVisibility?.policy?.();
  if(!custom||!builder||!compat||!policy||!viewnetSnapshotMeta)return;
- customRows=new Map(custom.storefrontRows({...viewnetSnapshotMeta,hardwareUpgrades:customHardwareUpgrades,media:window.AZOBSS_PC_MEDIA_1537?.byId},latestLiveRows||[],policy,builder,compat).map(row=>[row.id,row]));
+ customRows=new Map(custom.storefrontRows({...viewnetSnapshotMeta,hardwareUpgrades:customHardwareUpgrades,performanceRam:customPerformanceRam,media:window.AZOBSS_PC_MEDIA_1537?.byId},latestLiveRows||[],policy,builder,compat).map(row=>[row.id,row]));
 }
 function ageLabel(v){if(!v)return'';const t=Date.parse(v);if(!Number.isFinite(t))return'';const mins=Math.max(0,Math.round((Date.now()-t)/60000));if(mins<2)return'baru dikemas kini';if(mins<60)return`${mins} min lalu`;const h=Math.round(mins/60);if(h<24)return`${h} jam lalu`;return`${Math.round(h/24)} hari lalu`}
 function pcShopIsAdmin(){try{return typeof window.isAdminViewer==='function'&&window.isAdminViewer()===true}catch(_){return false}}
@@ -164,6 +164,7 @@ async function updateCatalog(attempt){
   const rows=d.capabilities?.expandedCatalog1512===true?d.products:[...storefrontSnapshot,...d.products];
   if(d.capabilities?.unifiedPcHardware1526!==true)rows.push(...storefrontSnapshot.filter(p=>p.sourceRecordId));
   customHardwareUpgrades=d.capabilities?.customPcCoolingCase1726===true;
+  customPerformanceRam=d.capabilities?.customPcRamOptions1734===true;
   latestLiveRows=[...new Map(rows.map(p=>[String(p.id),p])).values()];
   catalog=mergeViewnetSnapshot(latestLiveRows).filter(p=>['hardware','laptop','desktop'].includes(String(p.type||'').toLowerCase())&&Number(p.price)>0&&String(p.priceStatus||'')!=='unavailable').map(applyLocalProductImage);
   catalogMeta={mode:'live',hasLiveCatalogue:true,includesHidden:includeHidden,fetchedAt:d.fetchedAt||'',stats:d.stats||{total:catalog.length}};

@@ -59,6 +59,23 @@
   '9e78d2da84da':[['h1','965ec680ad89'],['h2','06492202ca19']],
   '06492202ca19':[['h3','16e3f3a31894']]
  };
+ // Supplier rows identify desktop UDIMM kits or single modules. A kit is sold once.
+ const performanceMemory={
+  c28b40d0cf37:{capacities:[16,32],families:[
+   {key:'03a896d3b18b',height:34.1,tag:'Performance · Non-RGB',options:[['r3',0,2,16],['r4',1,2,32]]},
+   {key:'00e805235c88',height:36,tag:'RGB',options:[['r5',0,2,16],['r6',1,2,32]]}]},
+  f523aa8b8c3c:{capacities:[16,32,64],families:[
+   {key:'2a6a058e7ed7',height:45,tag:'Recommended RGB kit',options:[['r7',0,1,32]]},
+   {key:'dc863194c8b0',height:34.9,tag:'Performance · Non-RGB',options:[['r8',0,2,32],['r9',1,2,64]]},
+   {key:'478f8fb3fb4d',height:42.23,tag:'RGB',options:[['r10',0,2,32],['r11',1,2,64]]}]}
+ };
+ const memoryFamily=new Map(Object.values(performanceMemory).flatMap(row=>row.families.map(family=>[family.key,family])));
+ function memoryUpgrades(profile,ram){
+  const plan=performanceMemory[ram[1]];
+  if(!plan||!['gaming','creator','workstation'].includes(profile.use))return [];
+  return plan.families.flatMap(family=>family.options.filter(option=>option[3]>=plan.capacities[ram[2]])
+   .map(([code,index,qty])=>[code,['ram',family.key,index,qty]]));
+ }
  const configurationGroups=['ram','ssd','connectivity','monitor','keyboard','mouse','cooler','case'];
  const firstGroupLabels={ram:'RAM upgrade',ssd:'SSD upgrade',connectivity:'Network connection',monitor:'Monitor',keyboard:'Keyboard',mouse:'Mouse',cooler:'CPU cooler',case:'PC case / chassis'};
  const componentId=([,key,index])=>'VNP-'+key+'--'+index;
@@ -71,7 +88,7 @@
   const replacements=(group,options)=>(options||[]).map(([code,key])=>[code,[group,key,0]]);
   const upgrade=(part,count,prefix)=>Array.from({length:count},(_,index)=>[prefix+index,[part[0],part[1],index,part[3]||1]]).slice(part[2]+1);
   return {
-   ram:upgrade(ram,ram[1]==='f523aa8b8c3c'?3:2,'r'),
+   ram:[...upgrade(ram,ram[1]==='f523aa8b8c3c'?3:2,'r'),...memoryUpgrades(profile,ram)],
    ssd:upgrade(ssd,ssd[1]==='3225f288844c'?3:4,'s'),
    connectivity:board[1]==='5ccc9a6c4a87'?[['w1',['amd-mobo','7c6361b129c6',0]]]:[],
    cooler:replacements('cooler',coolingUpgrades[cooler]),
@@ -79,16 +96,18 @@
    ...Object.fromEntries(Object.entries(accessoryChoices).map(([category,options])=>[category,options.map(([code,key,index])=>[code,[category,key,index]])]))
   };
  }
- function optionGroups(profile,byId,date,hardwareUpgrades){
+ function optionGroups(profile,byId,date,hardwareUpgrades,performanceRam){
   const upgrades=choices(profile);
   return configurationGroups.filter(id=>hardwareUpgrades||!['cooler','case'].includes(id)).map(id=>{
    const current=profile.entries.find(entry=>id==='connectivity'?entry.cat.endsWith('-mobo'):entry.cat===id);
    const defaultLabel=id==='connectivity'?(current.p.id==='VNP-5ccc9a6c4a87--0'?'Ethernet':'Ethernet + Wi-Fi'):(current?current.p.label+(current.qty>1?' × '+current.qty:''):'None');
    const options=upgrades[id].flatMap(([code,part])=>{
+    const memory=id==='ram'?memoryFamily.get(part[1]):null;
+    if(memory&&!performanceRam)return [];
     const candidate=byId.get(componentId(part)),qty=part[3]||1;
     if(candidate?.cat!==part[0]||!isCurrent(candidate.p,date))return [];
-    const name=candidate.p.label+(qty>1?' × '+qty:'');
-    return [{code,part,p:candidate.p,qty,name:id==='connectivity'?'Wi-Fi + Bluetooth · '+name:name,delta:candidate.p.price*qty-(current?current.p.price*current.qty:0)}];
+    const name=candidate.p.label.replace(/\bRGB RGB\b/g,'RGB')+(qty>1?' × '+qty:'');
+    return [{code,part,p:candidate.p,qty,recommendation:memory?.tag,name:id==='connectivity'?'Wi-Fi + Bluetooth · '+name:name,delta:candidate.p.price*qty-(current?current.p.price*current.qty:0)}];
    });
    return {id,label:firstGroupLabels[id],defaultLabel,defaultPhoto:current?.p.image||'',options};
   }).map(group=>{
@@ -193,7 +212,7 @@
    ]
   };
  }
- function resolve(catalog,latestDate,compat,{hardwareUpgrades=true}={}){
+ function resolve(catalog,latestDate,compat,{hardwareUpgrades=true,performanceRam=false}={}){
   const by=new Map((catalog.categories||[]).flatMap(c=>(c.options||[]).map(p=>[p.id,{cat:c.id,p}])));
   return profiles.map(profile=>{
    const missing=[],entries=[];for(const [cat,key,index,qty=1] of profile.parts){const id='VNP-'+key+'--'+index,row=by.get(id);
@@ -202,7 +221,7 @@
    }
    const check=compat.inspect(entries),ready=missing.length===0&&check.errors.length===0, total=ready?entries.reduce((sum,row)=>sum+row.p.price*row.qty,0):null;
    const resolved={...profile,entries,missing,check,ready,total};
-   return {...resolved,optionGroups:ready?optionGroups(resolved,by,latestDate,hardwareUpgrades):[]};
+   return {...resolved,optionGroups:ready?optionGroups(resolved,by,latestDate,hardwareUpgrades,performanceRam):[]};
   }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity));
  }
  function profileVisible(profile,policy){
@@ -217,7 +236,7 @@
   const latestDate=rows.reduce((latest,p)=>String(p.sourceLatestDate||'')>latest?String(p.sourceLatestDate):latest,date);
   const categories=[...new Set([...profiles.flatMap(profile=>profile.parts.map(([id])=>id)),...Object.keys(accessoryChoices)])].map(id=>({id}));
   const catalog=builder.catalog(builder.mergeProducts(snapshot.products,rows,policy).map(p=>({...p,...(snapshot.media?.[p.id]||{})})),categories);
-  return resolve(catalog,latestDate,compat,{hardwareUpgrades:snapshot.hardwareUpgrades===true}).filter(profile=>profile.ready).map(profile=>{
+  return resolve(catalog,latestDate,compat,{hardwareUpgrades:snapshot.hardwareUpgrades===true,performanceRam:snapshot.performanceRam===true}).filter(profile=>profile.ready).map(profile=>{
    const view=presentation(profile),photo=view.photo;
    return {
     id:bundleId(profile.id),type:'custom-pc',catalogGroup:'custom',category:'Custom PC',brand:'AZOBSS',storeId:'azobss',storeName:'AZOBSS',
@@ -263,10 +282,15 @@
   }
   if(sequence.join('.')!==encoded)return null;
   const parts=[...profile.parts.map(part=>replacements.get(part[0])||part),...extras];
-  if(replacements.has('cooler')||replacements.has('case')){
-   const cooler=parts.find(([group])=>group==='cooler')[1];
-   const chassis=parts.find(([group])=>group==='case')[1];
-   if(!coolingByCase[chassis]?.includes(cooler))return null;
+  const cooler=parts.find(([group])=>group==='cooler')[1];
+  const chassis=parts.find(([group])=>group==='case')[1];
+  if((replacements.has('cooler')||replacements.has('case'))&&!coolingByCase[chassis]?.includes(cooler))return null;
+  const memory=memoryFamily.get(replacements.get('ram')?.[1]);
+  if(memory){
+   // The Spectrum V3 has 35 mm clearance. Keep tall modules out of the PA602
+   // top-radiator configuration; the other reviewed AIO pairs allow off-DIMM mounting.
+   const clearance=cooler==='965e301c3f58'||chassis==='16e3f3a31894'?35:45;
+   if(memory.height>clearance)return null;
   }
   return {...profile,configurationId:id,parts};
  }
