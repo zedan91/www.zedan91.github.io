@@ -12,12 +12,12 @@
  function primarySpecsMarkup(specs){
   return specsMarkup(specs.filter(({label})=>primarySpecLabels.has(label)));
  }
- const imagePath=value=>/^\/PC-Build\/images\/[^<>"]+\.webp$/i.test(value||'')?value:'';
+ const imagePath=value=>/^\/PC-Build\/images\/[^<>"]+\.(?:webp|png)$/i.test(value||'')?value:'';
  const galleryPhotoReplacements=Object.freeze({
   '/PC-Build/images/shop/3f86db48df2e908c29897613.webp':'/PC-Build/images/custom-pc/leadtek-rtx-pro-4000-blackwell-v1728.webp',
   '/PC-Build/images/shop/f7b4b653f4a16b20c931a60a.webp':'/PC-Build/images/custom-pc/msi-rtx-5060-ventus-2x-oc-v1728.webp',
   '/PC-Build/images/shop/876f081e2d5ab64e3aeb8ee8.webp':'/PC-Build/images/custom-pc/zotac-rtx-5060-ti-16gb-amp-v1728.webp',
-  '/PC-Build/images/shop/8e7a42fda5be135a4afb1c34.webp':'/PC-Build/images/custom-pc/kingston-kc3000-v1733.webp'
+  '/PC-Build/images/shop/8e7a42fda5be135a4afb1c34.webp':'/PC-Build/images/custom-pc/kingston-kc3000-v1735.png'
  });
  const componentReferencePhotos=Object.freeze({
   'VNP-23abf7dd7ba2--0':'/PC-Build/images/custom-pc/gigabyte-ud750gm-pg5-v2-v1733.webp',
@@ -104,13 +104,31 @@
   show(0);
   viewer.showModal();
  }
- function guidanceMarkup(profile){
-  const {software,fps,lightGames}=window.AZOBSSCustomPC1707.guidance(profile);
-  const link=entry=>`<a href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">${esc(entry.label)}</a>`;
-  const apps=`<section><h4>Software · Windows 11</h4><ul>${software.map(app=>`<li>${link(app)} <span>${esc(app.fit)}</span></li>`).join('')}</ul></section>`;
-  const gaming=fps.length?`<section class="az-custom-games"><h4>Estimated FPS · 1440p</h4><ul>${fps.map(game=>`<li>${link(game)} <strong>≈ ${game.value} FPS</strong></li>`).join('')}</ul><details><summary>Benchmark settings</summary><p>Benchmarks use a Ryzen 7 9800X3D and DDR5-6000 at Ultra High settings. GTA V uses native resolution with ray tracing off. FPS varies with your CPU, RAM and game settings.</p></details></section>`:'';
-  const light=lightGames.length?`<section class="az-custom-games"><h4>Light gaming · 1080p, low settings</h4><ul>${lightGames.map(game=>`<li>${link(game)}</li>`).join('')}</ul></section>`:'';
-  return `<div class="az-custom-guidance">${apps}${gaming}${light}</div>`;
+ function guidanceMarkup(profile,pages){
+  const {software,fps,recommendedGames}=window.AZOBSSCustomPC1707.guidance(profile);
+  const panel=(kind,title,entries)=>{
+   const pageSize=2;
+   const count=Math.ceil(entries.length/pageSize);
+   const current=pages[kind]=Math.min(pages[kind]||0,Math.max(count-1,0));
+   const lists=Array.from({length:count},(_,index)=>{
+    const items=entries.slice(index*pageSize,(index+1)*pageSize).map(entry=>`<li>
+     <div><a href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">${esc(entry.label)}</a>${entry.fit?`<span>${esc(entry.fit)}</span>`:''}</div>
+     ${entry.value?`<strong title="Estimated FPS at 1440p on reference hardware">≈ ${entry.value} FPS <small>at 1440p</small></strong>`:''}</li>`).join('');
+    return `<ul data-guide-page${index===current?'':' hidden'}>${items}</ul>`;
+   }).join('');
+   return `<section class="az-custom-guidance-panel${kind==='games'?' az-custom-games':''}" data-guide-panel="${kind}" aria-labelledby="azCustomGuide-${kind}-title">
+    <h4 id="azCustomGuide-${kind}-title">${esc(title)}</h4>
+    <div id="azCustomGuide-${kind}-pages" aria-live="polite">${lists}</div>
+    ${count>1?`<div class="az-custom-guidance-nav" role="group" aria-label="Browse ${kind}">
+     <button type="button" data-guide-step="-1" aria-controls="azCustomGuide-${kind}-pages" aria-label="Previous ${kind} page">‹</button>
+     <span data-guide-position aria-label="Page ${current+1} of ${count}">${current+1} / ${count}</span>
+     <button type="button" data-guide-step="1" aria-controls="azCustomGuide-${kind}-pages" aria-label="Next ${kind} page">›</button>
+    </div>`:''}
+   </section>`;
+  };
+  const games=[...fps,...recommendedGames];
+  const gamesTitle=profile.entries.some(entry=>entry.cat==='gpu')?'Games':'Light gaming · Low settings';
+  return `<div class="az-custom-guidance">${panel('software','Software · Windows 11',software)}${games.length?panel('games',gamesTitle,games):''}</div>`;
  }
  function optionsMarkup(groups){
   const delta=amount=>amount===0?'':`${amount>0?'+':'−'}${price.format(Math.abs(amount))}`;
@@ -139,6 +157,7 @@
   dialog.setAttribute('aria-labelledby','azCustomProductTitle');
   dialog.dataset.view='overview';
   dialog.dataset.profileId=profile.id;
+  const guidePages={software:0,games:0};
   dialog.innerHTML=`<header class="az-custom-dialog-header">
     <div>
      <p class="az-custom-level"><span>${esc(view.use)}</span><span class="az-custom-tier">${esc(view.level)}</span></p>
@@ -168,7 +187,7 @@
      </form>
      <section class="az-custom-dialog-guidance" id="azCustomGuidance" aria-labelledby="azCustomGuidanceTitle">
       <h3 id="azCustomGuidanceTitle">Software and gaming performance</h3>
-      <div data-custom-dialog-guidance>${guidanceMarkup(profile)}</div>
+      <div data-custom-dialog-guidance>${guidanceMarkup(profile,guidePages)}</div>
      </section>
     </div>
    </div>
@@ -188,6 +207,18 @@
    dialog.dataset.view=button.dataset.customDialogView;
    for(const choice of viewButtons)choice.setAttribute('aria-pressed',String(choice===button));
    body.scrollTop=0;
+  });
+  const guidancePanel=dialog.querySelector('[data-custom-dialog-guidance]');
+  guidancePanel.addEventListener('click',event=>{
+   const button=event.target.closest('[data-guide-step]');
+   if(!button)return;
+   const panel=button.closest('[data-guide-panel]'),kind=panel.dataset.guidePanel;
+   const lists=panel.querySelectorAll('[data-guide-page]');
+   const current=guidePages[kind]=(guidePages[kind]+Number(button.dataset.guideStep)+lists.length)%lists.length;
+   lists.forEach((list,index)=>{list.hidden=index!==current;});
+   const position=panel.querySelector('[data-guide-position]');
+   position.textContent=(current+1)+' / '+lists.length;
+   position.setAttribute('aria-label','Page '+(current+1)+' of '+lists.length);
   });
   const status=dialog.querySelector('[role="status"]');
   const form=dialog.querySelector('form'),qty=dialog.querySelector('[data-custom-dialog-qty]');
@@ -231,7 +262,7 @@
     dialog.querySelector('[data-custom-primary-specs]').innerHTML=primarySpecsMarkup(fullSpecs);
     refreshPhotos(item);
     if(checkHardware)refreshChoices();
-    dialog.querySelector('[data-custom-dialog-guidance]').innerHTML=guidanceMarkup(item);
+    guidancePanel.innerHTML=guidanceMarkup(item,guidePages);
     qty.max=custom.maxBundleQty(custom.bundleProfile(item.configurationId||custom.bundleId(item.id)));
     dialog.querySelector('[data-custom-dialog-total]').textContent=price.format(item.total*(qty.validity.valid?Number(qty.value):1));
     status.textContent='';

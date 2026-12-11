@@ -40,14 +40,24 @@ test('all presets expose casing photos with correct catalogue IDs and explicit p
 test('guidance follows use and only shows FPS for a matching GPU and VRAM',()=>{
  const byId=new Map(profiles.map(p=>[p.id,p]));
  const office=custom.guidance(byId.get('office-intel-core'));
- assert.deepEqual(office.software.map(app=>app.label),['Microsoft Office 2024','AutoCAD 2026']);
+ assert.deepEqual(office.software.map(app=>app.label),['Microsoft Office 2024','AutoCAD 2026','Microsoft Teams','Canva']);
  assert.deepEqual(office.fps,[]);
+ const budget=custom.guidance(byId.get('gaming-budget'));
+ assert.deepEqual(budget.recommendedGames.map(game=>game.label),['VALORANT','Counter-Strike 2','Dota 2','League of Legends','Roblox','Minecraft for Windows']);
+ assert.ok(!office.recommendedGames.some(game=>game.label==='Cyberpunk 2077'));
+ assert.ok(!office.software.some(app=>app.label==='Adobe Premiere'));
  const creator=custom.guidance(byId.get('creator-studio'));
  assert.ok(creator.software.some(app=>app.label==='Adobe Premiere'&&app.fit.includes('4K')));
  const gaming=byId.get('gaming-radeon-mid');
  assert.deepEqual(custom.guidance(gaming).fps.map(game=>[game.label,game.value]),[['GTA V Enhanced',191],['Counter-Strike 2',314]]);
  const wrongVram={...gaming,entries:gaming.entries.map(e=>e.cat==='gpu'?{...e,p:{...e.p,specs:e.p.specs.map(s=>s.replace('memory: 16GB','memory: 8GB'))}}:e)};
  assert.deepEqual(custom.guidance(wrongVram).fps,[]);
+ const gamingGuide=custom.guidance(gaming);
+ assert.ok(gamingGuide.software.some(app=>app.label==='Adobe Photoshop'));
+ assert.ok(gamingGuide.recommendedGames.some(game=>game.label==='Forza Horizon 5'));
+ assert.ok(gamingGuide.recommendedGames.some(game=>game.label==='Fortnite'));
+ assert.ok(gamingGuide.recommendedGames.every(game=>!Object.hasOwn(game,'value')));
+ assert.ok(gamingGuide.recommendedGames.every(game=>!gamingGuide.fps.some(benchmark=>benchmark.label===game.label)));
 });
 test('unknown or missing casing does not substitute a generic or arbitrary image',()=>{
  const p=profiles[0];assert.equal(custom.presentation({...p,entries:p.entries.filter(e=>e.cat!=='case')}).photo,null);

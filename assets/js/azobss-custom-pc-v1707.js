@@ -132,16 +132,30 @@
   if(entries.some(entry=>!entry)||compat.inspect(entries).errors.length)throw Error('One or more add-ons are unavailable for this build.');
   return {...profile,entries,configurationId:preset.configurationId,total:entries.reduce((total,entry)=>total+entry.p.price*entry.qty,0)};
  }
- const requirements=Object.freeze({
+ const reading=Object.freeze({
   office:'https://support.microsoft.com/en-us/office/system-requirements/office-suites-for-individuals-and-families',
   autocad:'https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-AutoCAD-2026-including-Specialized-Toolsets.html',
+  teams:'https://learn.microsoft.com/en-us/microsoftteams/teams-client-system-requirements',
+  canva:'https://www.canva.com/help/technical-requirements/',
+  photoshop:'https://helpx.adobe.com/photoshop/desktop/get-started/technical-requirements-installation/adobe-photoshop-on-desktop-technical-requirements.html',
+  lightroom:'https://helpx.adobe.com/lightroom-classic/desktop/introduction-to-lightroom-classic/system-requirements.html',
   blender:'https://www.blender.org/download/requirements/',
   premiere:'https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-pro-technical-requirements.html'
  });
- const games=[
-  {label:'GTA V Enhanced',url:'https://emarque.co/pages/games/gta-v'},
-  {label:'Counter-Strike 2',url:'https://emarque.co/pages/games/counter-strike-2'}
- ];
+ const games=Object.freeze({
+  gta:{label:'GTA V Enhanced',url:'https://support.rockstargames.com/articles/lMQXeP2Z1mN3g9oZiBZFR/grand-theft-auto-v-pc-system-requirements'},
+  cs2:{label:'Counter-Strike 2',url:'https://store.steampowered.com/app/730/CounterStrike_2/'},
+  valorant:{label:'VALORANT',fit:'Windows 11 requires TPM 2.0 and Secure Boot',url:'https://support.riotgames.com/en-us/valorant/support-tools/minimum-recommended-pc-specs'},
+  league:{label:'League of Legends',url:'https://support-leagueoflegends.riotgames.com/hc/en-us/articles/201752654-Minimum-and-Recommended-System-Requirements'},
+  roblox:{label:'Roblox',url:'https://en.help.roblox.com/hc/en-us/articles/203312800-Computer-Hardware-Operating-System-Requirements'},
+  minecraft:{label:'Minecraft for Windows',fit:'Bedrock Edition · ray tracing off',url:'https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc'},
+  dota:{label:'Dota 2',url:'https://store.steampowered.com/app/570/Dota_2/'},
+  fortnite:{label:'Fortnite',url:'https://www.epicgames.com/help/c-34254770/c-38015632/a16548002'},
+  rocket:{label:'Rocket League',url:'https://www.epicgames.com/help/c-TechnicalSupport_Performance/a10011593?lang=en-US'},
+  apex:{label:'Apex Legends',url:'https://store.steampowered.com/app/1172470/Apex_Legends/'},
+  forza:{label:'Forza Horizon 5',url:'https://store.steampowered.com/app/1551360/Forza_Horizon_5/'},
+  cyberpunk:{label:'Cyberpunk 2077',fit:'Ray tracing off',url:'https://store.steampowered.com/app/1091500/Cyberpunk_2077/'}
+ });
  // External GPU references at 1440p. Keys include VRAM to keep SKUs distinct.
  const fps1440=Object.freeze({
   'RTX5060/8':[121,236],
@@ -153,28 +167,44 @@
   'RTX5080/16':[234,384]
  });
  function guidance(profile){
-  if(!profile?.ready)return {software:[],fps:[],lightGames:[]};
+  if(!profile?.ready)return {software:[],fps:[],recommendedGames:[]};
   const entries=profile.entries;
-  const ram=entries.filter(e=>e.cat==='ram').reduce((sum,e)=>sum+(Number(e.p.label.match(/\b(\d+)\s*GB$/i)?.[1])||0)*e.qty,0);
-  const gpu=entries.find(e=>e.cat==='gpu')?.p;
-  const gpuChip=gpu?.specs.find(s=>s.startsWith('Graphics processor: '))?.slice('Graphics processor: '.length).replace(/\s/g,'').toUpperCase();
-  const vram=Number(gpu?.specs.find(s=>s.startsWith('Graphics memory: '))?.match(/\b(\d+)\s*GB\b/i)?.[1])||0;
+  const spec=(product,key)=>product?.specs?.find(value=>value.startsWith(key+': '))?.slice(key.length+2);
+  const gigabytes=value=>Number(value?.match(/\b(\d+)\s*GB\b/i)?.[1])||0;
+  const ram=entries.filter(entry=>entry.cat==='ram').reduce((sum,entry)=>{
+   const capacity=spec(entry.p,'Capacity')||entry.p.label.match(/\b\d+\s*GB$/i)?.[0];
+   return sum+gigabytes(capacity)*entry.qty;
+  },0);
+  const gpu=entries.find(entry=>entry.cat==='gpu')?.p;
+  const gpuChip=spec(gpu,'Graphics processor')?.replace(/\s/g,'').toUpperCase();
+  const vram=gigabytes(spec(gpu,'Graphics memory'));
+  const app=(key,label,fit)=>({label,fit,url:reading[key]});
   const software=[
-   {label:'Microsoft Office 2024',fit:'Word, Excel, PowerPoint',url:requirements.office},
-   {label:'AutoCAD 2026',fit:!gpu?'Basic 2D drafting. Check AutoCAD GPU requirements.':ram>=32&&vram>=8?'2D drafting and 3D modelling':'2D drafting. 32 GB RAM recommended for larger projects.',url:requirements.autocad}
+   app('office','Microsoft Office 2024','Word, Excel, PowerPoint'),
+   app('autocad','AutoCAD 2026',ram>=32&&vram>=8?'2D drafting and 3D modelling':'Basic 2D drafting'),
+   app('teams','Microsoft Teams','Meetings and collaboration'),
+   app('canva','Canva','Browser-based design')
   ];
-  if(ram>=32&&vram>=8&&['creator','workstation'].includes(profile.use)){
-   software.push(
-    {label:'Blender 4.5 LTS',fit:'3D modelling and rendering',url:requirements.blender},
-    {label:'Adobe Premiere',fit:'HD and 4K video editing',url:requirements.premiere}
-   );
-  }
+  if(ram>=16&&vram>=8)software.push(
+   app('photoshop','Adobe Photoshop','Photo editing and compositing'),
+   app('lightroom','Lightroom Classic','RAW editing and photo libraries'),
+   app('blender','Blender','3D modelling and rendering'),
+   app('premiere','Adobe Premiere',ram>=32?'HD and 4K video editing':'HD editing · proxies for heavier footage')
+  );
   const values=profile.use==='gaming'?fps1440[gpuChip+'/'+vram]:null;
-  const lightGames=profile.id==='gaming-budget'?[
-   {label:'VALORANT',url:'https://playvalorant.com/en-gb/specs/'},
-   {label:'Counter-Strike 2',url:'https://store.steampowered.com/app/730/CounterStrike_2/'}
-  ]:[];
-  return {software,fps:values?games.map((game,index)=>({...game,value:values[index]})):[],lightGames};
+  const fps=values?[games.gta,games.cs2].map((game,index)=>({...game,value:values[index]})):[];
+  const processor=entries.find(entry=>entry.cat.endsWith('-cpu'))?.p;
+  const integrated=processor&&model.integratedGraphics(processor.label,processor.specs);
+  const esports=[games.valorant,games.league,games.roblox,games.minecraft];
+  let recommendedGames=[];
+  if(ram>=16&&vram>=8){
+   const otherGames=[games.fortnite,games.apex,games.forza,games.cyberpunk,games.rocket,games.dota];
+   const firstGames=fps.length?[]:[games.gta,games.cs2];
+   recommendedGames=[...firstGames,...otherGames,...esports];
+  }else if(!gpu&&ram>=16&&integrated){
+   recommendedGames=/Vega 7/i.test(integrated)?[games.valorant,games.cs2,games.dota,games.league,games.roblox,games.minecraft]:esports;
+  }
+  return {software,fps,recommendedGames};
  }
  function displayTitle(profile,components){
   const cpu=components.find(p=>p.cat.endsWith('-cpu'))?.name;
