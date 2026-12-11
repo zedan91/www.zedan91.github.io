@@ -449,6 +449,29 @@ html:has(.az-custom-product-dialog[open]) { overflow: hidden; }
 .az-custom-option-tiles input:disabled + span { opacity: .48; cursor: not-allowed; }
 .az-custom-option-tiles small { display: block; color: #a7c9e2; font-size: 10px; }
 @media (max-width: 760px) {
+  .az-custom-product-dialog[data-view="overview"] .az-custom-hardware-options { padding: 4px 6px 6px; }
+  .az-custom-product-dialog[data-view="overview"] .az-custom-hardware-options summary {
+    min-height: 24px;
+    line-height: 24px;
+  }
+  .az-custom-product-dialog[data-view="overview"] .az-custom-hardware-options p { margin: 0 0 4px; }
+  .az-custom-product-dialog[data-view="overview"] .az-custom-hardware-groups:has(fieldset + fieldset) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .az-custom-product-dialog[data-view="overview"] .az-custom-hardware-groups fieldset + fieldset { margin: 0; }
+  .az-custom-product-dialog[data-view="overview"] .az-custom-hardware-groups:has(fieldset + fieldset) fieldset > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .az-custom-product-dialog[data-view="overview"] .az-custom-hardware-groups label > span {
+    min-height: 44px;
+    gap: 4px;
+    padding: 3px 4px;
+    line-height: 1.15;
+  }
+  .az-custom-product-dialog[data-view="overview"] .az-custom-hardware-groups img { width: 24px; height: 24px; }
   .az-custom-dialog-photo { --az-composite-height: clamp(96px, 15dvh, 128px); }
   .az-custom-purchase-total .az-custom-total { padding-inline: 4px; font-size: 16px; }
   .az-custom-dialog-actions button { flex: 0 1 auto; }
@@ -457,4 +480,17 @@ html:has(.az-custom-product-dialog[open]) { overflow: hidden; }
   .az-custom-dialog-photo { --az-composite-height: clamp(82px, 12dvh, 104px); }
   .az-custom-gallery-shell { gap: 4px; padding: 6px; grid-template-columns: 32px minmax(0,1fr) 32px; }
   .az-custom-gallery-close { right: 47px; top: 12px; }
+}
+@media (max-width: 380px) {
+  .az-custom-dialog-header { padding-block: 6px; }
+  .az-custom-dialog-views { padding-block: 3px; }
+  .az-custom-dialog-body { gap: 6px; padding-block: 6px; }
+  .az-custom-dialog-photo { min-height: 82px; }
+  .az-custom-dialog-actions {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) 44px minmax(0, .85fr) minmax(0, .8fr);
+    gap: 4px;
+  }
+  .az-custom-dialog-actions input { width: 100%; padding-inline: 4px; }
+  .az-custom-dialog-actions button { padding-inline: 3px; font-size: 11px; }
 }
