@@ -74,6 +74,33 @@ test('guidance only publishes FPS for matching graphics hardware and tested reso
  assert.deepEqual(workstation.resolutions,[]);
  assert.ok(findGame(workstation,'Cyberpunk 2077'));
 });
+test('new results use the verified GPU variant, resolution and Minecraft edition',()=>{
+ const getGame=(id,label)=>custom.guidance(profiles.find(profile=>profile.id===id))
+  .recommendedGames.find(game=>game.label===label);
+ const valorant=getGame('creator-studio','VALORANT').benchmarks;
+ assert.deepEqual(Object.values(valorant).map(row=>row.value),[624,484,252]);
+ assert.match(valorant['1440p'].source.rig,/9800X3D/);
+ assert.match(valorant['1440p'].preset,/4× MSAA/);
+ assert.equal(getGame('gaming-high','VALORANT').benchmarks['1080p'].value,580);
+ assert.equal(getGame('gaming-high','League of Legends').benchmarks['1080p'].value,620);
+ assert.equal(getGame('creator-pro','VALORANT').benchmarks['1080p'].value,613);
+ const league=getGame('creator-studio','League of Legends').benchmarks;
+ assert.deepEqual(Object.keys(league),['1440p']);
+ assert.equal(league['1440p'].value,489);
+ assert.equal(getGame('gaming-radeon-entry','League of Legends').benchmarks['1440p'].value,477);
+ const rocket=getGame('gaming-x3d','Rocket League').benchmarks;
+ assert.deepEqual(Object.values(rocket).map(row=>row.value),[857,528]);
+ assert.deepEqual(Object.keys(rocket),['1440p','4K']);
+ assert.equal(rocket['4K'].preset,'Very High');
+ const java=getGame('office-multitask','Minecraft: Java Edition').benchmarks;
+ assert.deepEqual(Object.keys(java),['1080p']);
+ assert.equal(java['1080p'].value,600);
+ assert.equal(java['1080p'].preset,'Fast · Vulkan');
+ assert.match(java['1080p'].source.rig,/16 GB dual-channel/);
+ assert.deepEqual(getGame('office-multitask','Minecraft for Windows').benchmarks,{});
+ assert.equal(getGame('office-intel-core','Minecraft: Java Edition'),undefined);
+ assert.deepEqual(getGame('workstation-pro','VALORANT').benchmarks,{});
+});
 test('unknown or missing casing does not substitute a generic or arbitrary image',()=>{
  const p=profiles[0];assert.equal(custom.presentation({...p,entries:p.entries.filter(e=>e.cat!=='case')}).photo,null);
  assert.equal(custom.presentation({...p,entries:[{cat:'case',p:{id:'fake',label:'Unknown',image:'https://example.com/fake.jpg'},qty:1}]}).photo,null);

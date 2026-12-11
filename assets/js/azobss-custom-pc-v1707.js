@@ -149,6 +149,7 @@
   league:{label:'League of Legends',url:'https://support-leagueoflegends.riotgames.com/hc/en-us/articles/201752654-Minimum-and-Recommended-System-Requirements'},
   roblox:{label:'Roblox',url:'https://en.help.roblox.com/hc/en-us/articles/203312800-Computer-Hardware-Operating-System-Requirements'},
   minecraft:{label:'Minecraft for Windows',fit:'Bedrock Edition · ray tracing off',url:'https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc'},
+  minecraftJava:{label:'Minecraft: Java Edition',fit:'Java Edition',url:'https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc'},
   dota:{label:'Dota 2',url:'https://store.steampowered.com/app/570/Dota_2/'},
   fortnite:{label:'Fortnite',url:'https://www.epicgames.com/help/c-34254770/c-38015632/a16548002'},
   rocket:{label:'Rocket League',url:'https://www.epicgames.com/help/c-TechnicalSupport_Performance/a10011593?lang=en-US'},
@@ -161,6 +162,13 @@
  const resolutions=['1080p','1440p','4K'];
  const gpuTest={name:"Tom's Hardware",url:'https://www.tomshardware.com/pc-components/gpus/amd-radeon-rx-9070-gre-review/4',rig:'Ryzen 7 9800X3D · 32 GB DDR5-6000'};
  const sources={
+  valorant:{name:'Chimolog',url:'https://chimolog.co/bto-valorant-specs/',rig:'Ryzen 7 9800X3D · 32 GB DDR5-5600'},
+  esports7800:{rig:'Ryzen 7 7800X3D · RTX 5080 · 32 GB DDR5'},
+  league:{name:'Astromeda',url:'https://shop.mining-base.co.jp/collections/league-of-legends',rig:'Ryzen 7 9800X3D · 32 GB DDR5'},
+  league9060:{name:'XFastest',url:'https://news.xfastest.com/review/review-05/152466/amd-radeon-rx-9060-xt-16gb/',rig:'Ryzen 7 9800X3D · 32 GB DDR5-6000'},
+  league5060ti:{name:'XFastest',url:'https://news.xfastest.com/review/review-05/150248/nvidia-geforce-rtx-5060-ti-16gb/',rig:'Ryzen 7 9800X3D · 32 GB DDR5-6000'},
+  rocket:{name:'TechSpot',url:'https://www.techspot.com/review/2991-amd-radeon-9070-xt-vs-nvidia-rtx-5070/',rig:'Ryzen 7 9800X3D · DDR5-6000'},
+  minecraftJava:{name:'PC Gamer Barato',url:'https://www.pcgamerbarato.com.br/blog/guias-pecas/ryzen-5-5600gt-teste-12-jogos-2026',rig:'Ryzen 5 5600GT · Radeon Vega 7 · 16 GB dual-channel'},
   gta:{name:'EMARQUE reference',url:'https://emarque.co/pages/games/gta-v',rig:'Ryzen 7 9800X3D · DDR5-6000'},
   dota:{name:'Hardwareluxx',url:'https://www.hardwareluxx.de/index.php/artikel/hardware/grafikkarten/66296-mit-16-gb-16-pcie-lanes-und-gutem-preis-die-amd-radeon-rx-9060-xt-im-test.html?start=9',rig:'Ryzen 7 9800X3D · DDR5-6000'},
   dota5080:{name:'Notebookcheck',url:'https://www.notebookcheck.net/Asus-TUF-Gaming-GeForce-RTX-5080-OC-review-Performance-cooling-and-efficiency-of-the-Blackwell-desktop-GPU.954456.0.html',rig:'Ryzen 7 9800X3D'},
@@ -172,6 +180,27 @@
   vega5600:{name:'PC Gamer Barato',url:'https://www.pcgamerbarato.com.br/blog/guias-pecas/ryzen-5-5600gt-teste-12-jogos-2026',rig:'Ryzen 5 5600GT · Radeon Vega 7 · dual-channel RAM'}
  };
  const gpuBenchmarks={
+  valorant:[
+   {source:{name:'Astromeda',url:'https://shop.mining-base.co.jp/collections/valorant',...sources.esports7800},
+    cpuId:'VNP-5ba28b1118e4--0',preset:'Max settings',rows:{'RTX5080/16':[580]}},
+   {source:sources.valorant,preset:'Max settings · 4× MSAA · The Range',rows:{
+    'RTX5060/8':[595.1,429.3,224.1], 'RTX5060TI/16':[624.4,484.1,252.4], 'RX9060XT/16':[608.1,410.8,201],
+    'RTX5070/12':[564.7,571.8,351.2], 'RX9070XT/16':[581.4,573.9,394.6], 'RTX5070TI/16':[555.7,549.3,453.2], 'RTX5080/16':[613.3,607.8,537.7]
+   }}
+  ],
+  league:[
+   {source:{...sources.league,...sources.esports7800},
+    cpuId:'VNP-5ba28b1118e4--0',preset:'Max settings',rows:{'RTX5080/16':[620]}},
+   {source:sources.league,preset:'Max settings',rows:{
+    'RTX5060/8':[645,530,320], 'RTX5070/12':[680,635,460], 'RX9070XT/16':[680,640,480],
+    'RTX5070TI/16':[680,645,495], 'RTX5080/16':[680,650,520]
+   }},
+   {source:sources.league9060,preset:'Max settings',rows:{'RX9060XT/16':[null,477]}},
+   {source:sources.league5060ti,preset:'Max settings',rows:{'RTX5060TI/16':[null,489]}}
+  ],
+  rocket:{source:sources.rocket,preset:'Very High',rows:{
+   'RTX5070/12':[null,672,407], 'RX9070XT/16':[null,765,534], 'RTX5070TI/16':[null,857,528]
+  }},
   gta:{source:sources.gta,preset:'Ultra High · RT off',rows:{
    'RTX5060/8':[151,121,80], 'RTX5060TI/16':[168,134,89], 'RX9060XT/16':[171,137,91],
    'RTX5070/12':[224,179,119], 'RX9070XT/16':[233,191,127], 'RTX5070TI/16':[248,199,132], 'RTX5080/16':[292,234,155]
@@ -214,15 +243,16 @@
    dota:[99,'Medium · Native',sources.vega], forza:[46,'Medium–Low · Native',sources.vega]
   },
   'VNP-b662db36add5--0':{
-   fortnite:[140,'Performance Mode',sources.vega5600]
+   fortnite:[140,'Performance Mode',sources.vega5600],
+   minecraftJava:[600,'Fast · Vulkan',sources.minecraftJava]
   }
  };
- function gameBenchmarks(game,gpuKey,integratedTests){
+ function gameBenchmarks(game,gpuKey,cpuId,integratedTests){
   const tests=gpuBenchmarks[game];
   if(tests&&gpuKey){
    const matches=[tests].flat();
    const results=resolutions.flatMap((resolution,index)=>{
-    const test=matches.find(test=>test.rows[gpuKey]?.[index]>0);
+    const test=matches.find(test=>(!test.cpuId||test.cpuId===cpuId)&&test.rows[gpuKey]?.[index]>0);
     if(!test)return [];
     const preset=Array.isArray(test.preset)?test.preset[index]:test.preset;
     return [[resolution,{value:Math.round(test.rows[gpuKey][index]),preset,source:test.source}]];
@@ -275,7 +305,7 @@
    for(const key of Object.keys(integratedTests))if(!gameKeys.includes(key))gameKeys.push(key);
   }
   const gpuKey=gpuChip+'/'+vram;
-  const recommendedGames=gameKeys.map(key=>({...games[key],benchmarks:gameBenchmarks(key,gpuKey,integratedTests)}));
+  const recommendedGames=gameKeys.map(key=>({...games[key],benchmarks:gameBenchmarks(key,gpuKey,processor?.id,integratedTests)}));
   const availableResolutions=resolutions.filter(resolution=>recommendedGames.some(game=>game.benchmarks[resolution]));
   return {software,recommendedGames,resolutions:availableResolutions};
  }
