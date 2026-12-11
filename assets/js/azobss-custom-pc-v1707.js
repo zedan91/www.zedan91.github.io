@@ -156,18 +156,86 @@
   forza:{label:'Forza Horizon 5',url:'https://store.steampowered.com/app/1551360/Forza_Horizon_5/'},
   cyberpunk:{label:'Cyberpunk 2077',fit:'Ray tracing off',url:'https://store.steampowered.com/app/1091500/Cyberpunk_2077/'}
  });
- // External GPU references at 1440p. Keys include VRAM to keep SKUs distinct.
- const fps1440=Object.freeze({
-  'RTX5060/8':[121,236],
-  'RTX5060TI/16':[134,257],
-  'RX9060XT/16':[137,231],
-  'RTX5070/12':[179,297],
-  'RX9070XT/16':[191,314],
-  'RTX5070TI/16':[199,349],
-  'RTX5080/16':[234,384]
- });
+ // Average FPS from published tests in 1080p, 1440p and 4K order.
+ // Missing cells stay empty. Source links and test settings travel with each result.
+ const resolutions=['1080p','1440p','4K'];
+ const gpuTest={name:"Tom's Hardware",url:'https://www.tomshardware.com/pc-components/gpus/amd-radeon-rx-9070-gre-review/4',rig:'Ryzen 7 9800X3D · 32 GB DDR5-6000'};
+ const sources={
+  gta:{name:'EMARQUE reference',url:'https://emarque.co/pages/games/gta-v',rig:'Ryzen 7 9800X3D · DDR5-6000'},
+  dota:{name:'Hardwareluxx',url:'https://www.hardwareluxx.de/index.php/artikel/hardware/grafikkarten/66296-mit-16-gb-16-pcie-lanes-und-gutem-preis-die-amd-radeon-rx-9060-xt-im-test.html?start=9',rig:'Ryzen 7 9800X3D · DDR5-6000'},
+  dota5080:{name:'Notebookcheck',url:'https://www.notebookcheck.net/Asus-TUF-Gaming-GeForce-RTX-5080-OC-review-Performance-cooling-and-efficiency-of-the-Blackwell-desktop-GPU.954456.0.html',rig:'Ryzen 7 9800X3D'},
+  dota5060:{name:'Notebookcheck',url:'https://www.notebookcheck.net/Asus-Prime-GeForce-RTX-5060-OC-review-Strong-price-performance-GPU-for-1080p-gaming.1039116.0.html',rig:'Ryzen 7 9800X3D'},
+  forza5060:{name:'Wccftech',url:'https://wccftech.com/review/msi-geforce-rtx-5060-gaming-oc-8-gb-gpu-review-mainstream-gamers-deserve-better/8/',rig:'Core i9-13900K'},
+  forza:{name:"Tom's Guide",url:'https://www.tomsguide.com/computing/gpus/amd-radeon-rx-9070-xt-review'},
+  forzaTechSpot:{name:'TechSpot',url:'https://www.techspot.com/review/2997-amd-radeon-9060-xt-8gb/',rig:'Ryzen 7 9800X3D · DDR5-6000'},
+  vega:{name:'GRYOnline',url:'https://www.gry-online.pl/newsroom/amd-ryzen-5-5500gt-opinie-procesor-ze-zintegrowana-grafika-amd-ra/z62c629',rig:'Ryzen 5 5500GT · Radeon Vega 7'},
+  vega5600:{name:'PC Gamer Barato',url:'https://www.pcgamerbarato.com.br/blog/guias-pecas/ryzen-5-5600gt-teste-12-jogos-2026',rig:'Ryzen 5 5600GT · Radeon Vega 7 · dual-channel RAM'}
+ };
+ const gpuBenchmarks={
+  gta:{source:sources.gta,preset:'Ultra High · RT off',rows:{
+   'RTX5060/8':[151,121,80], 'RTX5060TI/16':[168,134,89], 'RX9060XT/16':[171,137,91],
+   'RTX5070/12':[224,179,119], 'RX9070XT/16':[233,191,127], 'RTX5070TI/16':[248,199,132], 'RTX5080/16':[292,234,155]
+  }},
+  cs2:{source:gpuTest,preset:'High (custom)',rows:{
+   'RTX5060/8':[339.5,226.6,118.9], 'RTX5060TI/16':[376.4,254.9,136.7], 'RX9060XT/16':[374.2,238.9,114.1],
+   'RTX5070/12':[491.2,356.4,192.8], 'RX9070XT/16':[619.9,434.4,226.8], 'RTX5070TI/16':[570.9,429.1,246], 'RTX5080/16':[610.7,469.8,275.2]
+  }},
+  fortnite:{source:gpuTest,preset:'High · Lumen + Nanite',rows:{
+   'RTX5060/8':[91.4,65.5,36.5], 'RTX5060TI/16':[103.5,75.8,43.7], 'RX9060XT/16':[107.5,72.3,37.6],
+   'RTX5070/12':[120.7,94.1,57.8], 'RX9070XT/16':[157.8,120.4,68], 'RTX5070TI/16':[136,108.3,72], 'RTX5080/16':[141.8,115.7,78.2]
+  }},
+  apex:{source:gpuTest,preset:['Max settings','Max settings','Very High'],rows:{
+   'RTX5060/8':[255.5,193.6,119.9], 'RTX5060TI/16':[291.9,236.1,151.9], 'RX9060XT/16':[259.9,202.3,121.6],
+   'RTX5070/12':[299.7,285.3,196.4], 'RX9070XT/16':[299.7,299.5,225.1], 'RTX5070TI/16':[299.9,299.6,223], 'RTX5080/16':[299.7,299.6,242.3]
+  }},
+  cyberpunk:{source:gpuTest,preset:'Ultra · RT off',rows:{
+   'RTX5060/8':[70.7,42.1,14.6], 'RTX5060TI/16':[86.5,51.1,22.5], 'RX9060XT/16':[79.2,47.2,20],
+   'RTX5070/12':[119.3,69.3,31], 'RX9070XT/16':[128.2,81.8,37.2], 'RTX5070TI/16':[126.2,80.9,35], 'RTX5080/16':[143.4,93.5,42.6]
+  }},
+  dota:[
+   {source:sources.dota,preset:'Ultra',rows:{
+    'RTX5060/8':[239.9,218.9], 'RTX5060TI/16':[256.2,243.2], 'RX9060XT/16':[229.1,192.6],
+    'RTX5070/12':[266.4,258.5], 'RX9070XT/16':[258.7,252.1], 'RTX5070TI/16':[259,253.9]
+   }},
+   {source:sources.dota5080,preset:'Ultra',rows:{'RTX5080/16':[290.4,null,261.1]}},
+   {source:sources.dota5060,preset:'Ultra',rows:{'RTX5060/8':[null,null,156.9]}}
+  ],
+  forza:[
+   {source:sources.forza,preset:'Max settings',rows:{
+    'RTX5070/12':[null,158,95], 'RX9070XT/16':[null,190.8,105.4], 'RTX5070TI/16':[null,196,113]
+   }},
+   {source:sources.forza5060,preset:'Max settings',rows:{'RTX5060/8':[188,131,82]}},
+   {source:sources.forzaTechSpot,preset:'Extreme · Native',rows:{'RX9060XT/16':[null,131]}}
+  ]
+ };
+ const integratedBenchmarks={
+  'VNP-4512115b5dc0--0':{
+   valorant:[192,'High · Native',sources.vega], cs2:[77,'Low · Native',sources.vega],
+   dota:[99,'Medium · Native',sources.vega], forza:[46,'Medium–Low · Native',sources.vega]
+  },
+  'VNP-b662db36add5--0':{
+   fortnite:[140,'Performance Mode',sources.vega5600]
+  }
+ };
+ function gameBenchmarks(game,gpuKey,integratedTests){
+  const tests=gpuBenchmarks[game];
+  if(tests&&gpuKey){
+   const matches=[tests].flat();
+   const results=resolutions.flatMap((resolution,index)=>{
+    const test=matches.find(test=>test.rows[gpuKey]?.[index]>0);
+    if(!test)return [];
+    const preset=Array.isArray(test.preset)?test.preset[index]:test.preset;
+    return [[resolution,{value:Math.round(test.rows[gpuKey][index]),preset,source:test.source}]];
+   });
+   if(results.length)return Object.fromEntries(results);
+  }
+  const result=integratedTests[game];
+  if(!result)return {};
+  const [value,preset,source]=result;
+  return {'1080p':{value,preset,source}};
+ }
  function guidance(profile){
-  if(!profile?.ready)return {software:[],fps:[],recommendedGames:[]};
+  if(!profile?.ready)return {software:[],recommendedGames:[],resolutions:[]};
   const entries=profile.entries;
   const spec=(product,key)=>product?.specs?.find(value=>value.startsWith(key+': '))?.slice(key.length+2);
   const gigabytes=value=>Number(value?.match(/\b(\d+)\s*GB\b/i)?.[1])||0;
@@ -191,20 +259,25 @@
    app('blender','Blender','3D modelling and rendering'),
    app('premiere','Adobe Premiere',ram>=32?'HD and 4K video editing':'HD editing · proxies for heavier footage')
   );
-  const values=profile.use==='gaming'?fps1440[gpuChip+'/'+vram]:null;
-  const fps=values?[games.gta,games.cs2].map((game,index)=>({...game,value:values[index]})):[];
   const processor=entries.find(entry=>entry.cat.endsWith('-cpu'))?.p;
   const integrated=processor&&model.integratedGraphics(processor.label,processor.specs);
-  const esports=[games.valorant,games.league,games.roblox,games.minecraft];
-  let recommendedGames=[];
-  if(ram>=16&&vram>=8){
-   const otherGames=[games.fortnite,games.apex,games.forza,games.cyberpunk,games.rocket,games.dota];
-   const firstGames=fps.length?[]:[games.gta,games.cs2];
-   recommendedGames=[...firstGames,...otherGames,...esports];
-  }else if(!gpu&&ram>=16&&integrated){
-   recommendedGames=/Vega 7/i.test(integrated)?[games.valorant,games.cs2,games.dota,games.league,games.roblox,games.minecraft]:esports;
+  const canGame=ram>=16;
+  const ramModules=entries.filter(entry=>entry.cat==='ram').reduce((sum,entry)=>{
+   return sum+entry.qty*(spec(entry.p,'Module configuration')==='two-module kit'?2:1);
+  },0);
+  const integratedTests=!gpu&&canGame&&ramModules>=2?integratedBenchmarks[processor?.id]||{}:{};
+  const esports=['valorant','league','roblox','minecraft'];
+  let gameKeys=[];
+  if(canGame&&vram>=8){
+   gameKeys=['gta','cs2','fortnite','apex','forza','cyberpunk','rocket','dota',...esports];
+  }else if(!gpu&&canGame&&integrated){
+   gameKeys=/Vega 7/i.test(integrated)?['valorant','cs2','dota','league','roblox','minecraft']:esports;
+   for(const key of Object.keys(integratedTests))if(!gameKeys.includes(key))gameKeys.push(key);
   }
-  return {software,fps,recommendedGames};
+  const gpuKey=gpuChip+'/'+vram;
+  const recommendedGames=gameKeys.map(key=>({...games[key],benchmarks:gameBenchmarks(key,gpuKey,integratedTests)}));
+  const availableResolutions=resolutions.filter(resolution=>recommendedGames.some(game=>game.benchmarks[resolution]));
+  return {software,recommendedGames,resolutions:availableResolutions};
  }
  function displayTitle(profile,components){
   const cpu=components.find(p=>p.cat.endsWith('-cpu'))?.name;

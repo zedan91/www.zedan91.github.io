@@ -37,27 +37,42 @@ test('all presets expose casing photos with correct catalogue IDs and explicit p
   assert.equal(v.specs.find(x=>x.label==='RAM').value,p.entries.filter(x=>x.cat==='ram').map(x=>x.p.label+(x.qty>1?' × '+x.qty:'')).join(' + '));
  }
 });
-test('guidance follows use and only shows FPS for a matching GPU and VRAM',()=>{
- const byId=new Map(profiles.map(p=>[p.id,p]));
+test('guidance only publishes FPS for matching graphics hardware and tested resolutions',()=>{
+ const byId=new Map(profiles.map(profile=>[profile.id,profile]));
+ const findGame=(guide,name)=>guide.recommendedGames.find(game=>game.label===name);
  const office=custom.guidance(byId.get('office-intel-core'));
  assert.deepEqual(office.software.map(app=>app.label),['Microsoft Office 2024','AutoCAD 2026','Microsoft Teams','Canva']);
- assert.deepEqual(office.fps,[]);
- const budget=custom.guidance(byId.get('gaming-budget'));
- assert.deepEqual(budget.recommendedGames.map(game=>game.label),['VALORANT','Counter-Strike 2','Dota 2','League of Legends','Roblox','Minecraft for Windows']);
- assert.ok(!office.recommendedGames.some(game=>game.label==='Cyberpunk 2077'));
+ assert.deepEqual(office.resolutions,[]);
  assert.ok(!office.software.some(app=>app.label==='Adobe Premiere'));
+ assert.ok(!findGame(office,'Cyberpunk 2077'));
+ const budget=custom.guidance(byId.get('gaming-budget'));
+ assert.deepEqual(budget.resolutions,['1080p']);
+ assert.equal(findGame(budget,'Dota 2').benchmarks['1080p'].value,99);
+ assert.equal(findGame(budget,'Forza Horizon 5').benchmarks['1080p'].value,46);
+ assert.ok(!Object.hasOwn(findGame(budget,'Counter-Strike 2').benchmarks,'1440p'));
+ const budgetOneStick={...byId.get('gaming-budget'),entries:byId.get('gaming-budget').entries.map(entry=>entry.cat==='ram'?
+  {...entry,qty:1,p:{...entry.p,specs:entry.p.specs.map(spec=>spec.replace('Capacity: 8GB','Capacity: 16GB'))}}:entry)};
+ assert.deepEqual(custom.guidance(budgetOneStick).resolutions,[]);
  const creator=custom.guidance(byId.get('creator-studio'));
  assert.ok(creator.software.some(app=>app.label==='Adobe Premiere'&&app.fit.includes('4K')));
- const gaming=byId.get('gaming-radeon-mid');
- assert.deepEqual(custom.guidance(gaming).fps.map(game=>[game.label,game.value]),[['GTA V Enhanced',191],['Counter-Strike 2',314]]);
- const wrongVram={...gaming,entries:gaming.entries.map(e=>e.cat==='gpu'?{...e,p:{...e.p,specs:e.p.specs.map(s=>s.replace('memory: 16GB','memory: 8GB'))}}:e)};
- assert.deepEqual(custom.guidance(wrongVram).fps,[]);
- const gamingGuide=custom.guidance(gaming);
- assert.ok(gamingGuide.software.some(app=>app.label==='Adobe Photoshop'));
- assert.ok(gamingGuide.recommendedGames.some(game=>game.label==='Forza Horizon 5'));
- assert.ok(gamingGuide.recommendedGames.some(game=>game.label==='Fortnite'));
- assert.ok(gamingGuide.recommendedGames.every(game=>!Object.hasOwn(game,'value')));
- assert.ok(gamingGuide.recommendedGames.every(game=>!gamingGuide.fps.some(benchmark=>benchmark.label===game.label)));
+ assert.ok(findGame(creator,'Fortnite').benchmarks['4K'].value>0);
+ const gaming=byId.get('gaming-radeon-mid'), guide=custom.guidance(gaming);
+ assert.deepEqual(guide.resolutions,['1080p','1440p','4K']);
+ assert.deepEqual(Object.values(findGame(guide,'Fortnite').benchmarks).map(result=>result.value),[158,120,68]);
+ assert.equal(findGame(guide,'Apex Legends').benchmarks['4K'].preset,'Very High');
+ assert.equal(findGame(guide,'Cyberpunk 2077').benchmarks['4K'].source.name,"Tom's Hardware");
+ assert.ok(!Object.hasOwn(findGame(guide,'Dota 2').benchmarks,'4K'));
+ assert.deepEqual(findGame(guide,'Roblox').benchmarks,{});
+ const radeonEntry=custom.guidance(byId.get('gaming-radeon-entry'));
+ assert.equal(findGame(radeonEntry,'Forza Horizon 5').benchmarks['1440p'].value,131);
+ assert.equal(findGame(radeonEntry,'Forza Horizon 5').benchmarks['1440p'].source.name,'TechSpot');
+ assert.equal(findGame(radeonEntry,'Forza Horizon 5').benchmarks['4K'],undefined);
+ const wrongVram={...gaming,entries:gaming.entries.map(entry=>entry.cat==='gpu'?
+  {...entry,p:{...entry.p,specs:entry.p.specs.map(spec=>spec.replace('memory: 16GB','memory: 8GB'))}}:entry)};
+ assert.deepEqual(custom.guidance(wrongVram).resolutions,[]);
+ const workstation=custom.guidance(byId.get('workstation-pro'));
+ assert.deepEqual(workstation.resolutions,[]);
+ assert.ok(findGame(workstation,'Cyberpunk 2077'));
 });
 test('unknown or missing casing does not substitute a generic or arbitrary image',()=>{
  const p=profiles[0];assert.equal(custom.presentation({...p,entries:p.entries.filter(e=>e.cat!=='case')}).photo,null);

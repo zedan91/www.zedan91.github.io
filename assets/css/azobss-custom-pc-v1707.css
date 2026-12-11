@@ -103,8 +103,26 @@
 .az-custom-guidance a { color: #edf7ff; font-weight: 700; text-underline-offset: 2px; }
 .az-custom-guidance li span { display: block; }
 .az-custom-games { border-top: 1px solid #29455e; padding-top: 7px; }
-.az-custom-games strong { color: #7fe8ef; text-align: right; white-space: nowrap; }
-.az-custom-games strong small { display: block; color: #bad4e6; font-size: 10px; font-weight: 500; }
+.az-custom-guide-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-bottom: 4px; }
+.az-custom-guide-heading h4 { margin: 0; }
+.az-custom-fps-resolution { display: inline-flex; align-items: center; gap: 4px; color: #bbd5e7; font-size: 10px; }
+.az-custom-fps-resolution select {
+  min-height: 25px;
+  padding: 2px 4px;
+  border: 1px solid #3b6481;
+  border-radius: 5px;
+  background: #142b3e;
+  color: #edf7ff;
+  font: inherit;
+  cursor: pointer;
+}
+.az-custom-fps-resolution select:focus-visible { outline: 2px solid #7fe8ef; outline-offset: 1px; }
+.az-custom-fps-unavailable { margin: 0; color: #bbd5e7; font-size: 10px; }
+.az-custom-guidance a.az-custom-fps { align-self: start; color: #7fe8ef; white-space: nowrap; }
+.az-custom-fps-missing { color: #a7bed2; }
+@media (max-width: 760px) {
+  .az-custom-fps-resolution select { min-height: 34px; font-size: 12px; }
+}
 .az-custom-guidance-nav { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 5px; }
 .az-custom-guidance-nav span { color: #bbd5e7; font-size: 10px; font-variant-numeric: tabular-nums; }
 .az-custom-guidance-nav button {
@@ -127,8 +145,8 @@
     align-items: start;
     column-gap: 6px;
   }
-  .az-custom-guidance-panel > h4 { grid-column: 1; grid-row: 1; align-self: center; }
-  .az-custom-guidance-panel > [aria-live] { grid-column: 1/-1; grid-row: 2; }
+  .az-custom-guidance-panel > .az-custom-guide-heading { grid-column: 1; grid-row: 1; align-self: center; }
+  .az-custom-guidance-panel > .az-custom-guide-pages { grid-column: 1/-1; grid-row: 2; }
   .az-custom-guidance-panel .az-custom-guidance-nav { grid-column: 2; grid-row: 1; margin: 0 0 3px; }
   .az-custom-guidance-panel .az-custom-guidance-nav button { width: 26px; height: 26px; }
 }

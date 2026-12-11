@@ -105,20 +105,38 @@
   viewer.showModal();
  }
  function guidanceMarkup(profile,pages){
-  const {software,fps,recommendedGames}=window.AZOBSSCustomPC1707.guidance(profile);
+  const {software,recommendedGames,resolutions}=window.AZOBSSCustomPC1707.guidance(profile);
+  const resolution=pages.resolution=resolutions.includes(pages.resolution)?pages.resolution:resolutions[0];
+  const picker=resolution?`<label class="az-custom-fps-resolution">
+   <span>Reference FPS</span>
+   ${resolutions.length>1?`<select aria-label="Benchmark resolution" data-guide-resolution>
+    ${resolutions.map(value=>`<option${value===resolution?' selected':''}>${esc(value)}</option>`).join('')}
+   </select>`:`<strong>${esc(resolution)}</strong>`}
+  </label>`:'<p class="az-custom-fps-unavailable">No matching FPS benchmark</p>';
   const panel=(kind,title,entries)=>{
-   const pageSize=2;
+   const isGames=kind==='games',pageSize=2;
    const count=Math.ceil(entries.length/pageSize);
    const current=pages[kind]=Math.min(pages[kind]||0,Math.max(count-1,0));
    const lists=Array.from({length:count},(_,index)=>{
-    const items=entries.slice(index*pageSize,(index+1)*pageSize).map(entry=>`<li>
-     <div><a href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">${esc(entry.label)}</a>${entry.fit?`<span>${esc(entry.fit)}</span>`:''}</div>
-     ${entry.value?`<strong title="Estimated FPS at 1440p on reference hardware">≈ ${entry.value} FPS <small>at 1440p</small></strong>`:''}</li>`).join('');
+    const items=entries.slice(index*pageSize,(index+1)*pageSize).map(entry=>{
+     const benchmark=isGames&&entry.benchmarks[resolution];
+     const modelInfo=benchmark?[benchmark.source.name,benchmark.source.rig].filter(Boolean).join(' · '):'';
+     const detail=benchmark?.preset||entry.fit;
+     return `<li>
+      <div><a href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">${esc(entry.label)}</a>${detail?`<span>${esc(detail)}</span>`:''}</div>
+      ${benchmark?`<a class="az-custom-fps" href="${esc(benchmark.source.url)}" target="_blank" rel="noopener noreferrer"
+       title="${esc(modelInfo)} · Actual FPS varies with CPU, RAM and settings"
+       aria-label="${esc(entry.label)}, about ${benchmark.value} FPS at ${esc(resolution)}. Source ${esc(modelInfo)}">≈ ${benchmark.value} FPS</a>`
+       :resolution&&isGames?'<span class="az-custom-fps-missing" title="No matching benchmark at this resolution" aria-label="No matching benchmark at this resolution">—</span>':''}
+     </li>`;
+    }).join('');
     return `<ul data-guide-page${index===current?'':' hidden'}>${items}</ul>`;
    }).join('');
-   return `<section class="az-custom-guidance-panel${kind==='games'?' az-custom-games':''}" data-guide-panel="${kind}" aria-labelledby="azCustomGuide-${kind}-title">
-    <h4 id="azCustomGuide-${kind}-title">${esc(title)}</h4>
-    <div id="azCustomGuide-${kind}-pages" aria-live="polite">${lists}</div>
+   return `<section class="az-custom-guidance-panel${isGames?' az-custom-games':''}" data-guide-panel="${kind}" aria-labelledby="azCustomGuide-${kind}-title">
+    <div class="az-custom-guide-heading"><h4 id="azCustomGuide-${kind}-title">${esc(title)}</h4>${isGames?picker:''}</div>
+    <div id="azCustomGuide-${kind}-pages" class="az-custom-guide-pages">
+     <div aria-live="polite">${lists}</div>
+    </div>
     ${count>1?`<div class="az-custom-guidance-nav" role="group" aria-label="Browse ${kind}">
      <button type="button" data-guide-step="-1" aria-controls="azCustomGuide-${kind}-pages" aria-label="Previous ${kind} page">‹</button>
      <span data-guide-position aria-label="Page ${current+1} of ${count}">${current+1} / ${count}</span>
@@ -126,9 +144,8 @@
     </div>`:''}
    </section>`;
   };
-  const games=[...fps,...recommendedGames];
-  const gamesTitle=profile.entries.some(entry=>entry.cat==='gpu')?'Games':'Light gaming · Low settings';
-  return `<div class="az-custom-guidance">${panel('software','Software · Windows 11',software)}${games.length?panel('games',gamesTitle,games):''}</div>`;
+  const gamesTitle=profile.entries.some(entry=>entry.cat==='gpu')?'Games':'Light gaming';
+  return `<div class="az-custom-guidance">${panel('software','Software · Windows 11',software)}${recommendedGames.length?panel('games',gamesTitle,recommendedGames):''}</div>`;
  }
  function optionsMarkup(groups){
   const delta=amount=>amount===0?'':`${amount>0?'+':'−'}${price.format(Math.abs(amount))}`;
@@ -209,6 +226,13 @@
    body.scrollTop=0;
   });
   const guidancePanel=dialog.querySelector('[data-custom-dialog-guidance]');
+  let shownGuideProfile=profile;
+  guidancePanel.addEventListener('change',event=>{
+   if(!event.target.matches('[data-guide-resolution]'))return;
+   guidePages.resolution=event.target.value;
+   guidancePanel.innerHTML=guidanceMarkup(shownGuideProfile,guidePages);
+   guidancePanel.querySelector('[data-guide-resolution]')?.focus({preventScroll:true});
+  });
   guidancePanel.addEventListener('click',event=>{
    const button=event.target.closest('[data-guide-step]');
    if(!button)return;
@@ -262,6 +286,7 @@
     dialog.querySelector('[data-custom-primary-specs]').innerHTML=primarySpecsMarkup(fullSpecs);
     refreshPhotos(item);
     if(checkHardware)refreshChoices();
+    shownGuideProfile=item;
     guidancePanel.innerHTML=guidanceMarkup(item,guidePages);
     qty.max=custom.maxBundleQty(custom.bundleProfile(item.configurationId||custom.bundleId(item.id)));
     dialog.querySelector('[data-custom-dialog-total]').textContent=price.format(item.total*(qty.validity.valid?Number(qty.value):1));
