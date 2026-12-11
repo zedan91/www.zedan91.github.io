@@ -24,7 +24,7 @@
    :`<label class="az-custom-option-select">${esc(group.label)}<select name="${group.id}"><option value="">${esc(group.defaultLabel)}</option>
     ${group.options.map(option=>`<option value="${option.code}">${esc(option.name+(option.delta===0?'':' · '+delta(option.delta)))}</option>`).join('')}</select></label>`).join('');
  }
- function open(profile,{purchase,customize,trigger}){
+ function open(profile,{purchase,trigger}){
   if(!profile?.ready)return;
   document.querySelector('.az-custom-product-dialog')?.close();
   const custom=window.AZOBSSCustomPC1707,view=custom.presentation(profile),limit=custom.maxBundleQty(profile);
@@ -67,7 +67,6 @@
     <p class="az-custom-dialog-status" role="status"></p>
     <div class="az-custom-dialog-actions">
      <label>Quantity <input type="number" min="1" max="${limit}" value="1" required data-custom-dialog-qty></label>
-     ${customize?'<button class="az-custom-dialog-customize" type="button">Customize PC</button>':''}
      <button type="button" data-custom-dialog-add>Add to Cart</button>
      <button type="button" data-custom-dialog-buy>Buy Now</button>
     </div>
@@ -104,7 +103,6 @@
    const unavailable=document.createElement('span');unavailable.textContent='Case photo unavailable';photo.replaceWith(unavailable);
   });
   dialog.querySelector('.az-custom-dialog-close').onclick=()=>dialog.close();
-  dialog.querySelector('.az-custom-dialog-customize')?.addEventListener('click',()=>{try{const item=configured();dialog.close();customize(item);}catch(error){status.textContent=error.message;}});
   dialog.querySelectorAll('[data-custom-dialog-add],[data-custom-dialog-buy]').forEach(button=>button.addEventListener('click',()=>{
    if(!qty.reportValidity())return;
    try{
