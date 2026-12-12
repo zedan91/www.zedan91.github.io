@@ -21927,8 +21927,8 @@ async function handler(req, res) {
             return send(res, 400, JSON.stringify({ok:false,error:'Invalid checkout amount.'}), 'application/json');
           const customer = await azCommissionIdentityFromRequest(req);
           if (!customer?.uid) return send(res, 401, JSON.stringify({ok:false,error:'Login required.'}), 'application/json');
-          const chipMethods = await azBusinessPayments.chipMethodsPreview(amountSen);
-          return send(res, 200, JSON.stringify({ok:true,chipMethods}), 'application/json', {'Cache-Control':'no-store'});
+          const display = await azBusinessPayments.chipMethodsDisplay(amountSen);
+          return send(res, 200, JSON.stringify({ok:true,...display}), 'application/json', {'Cache-Control':'no-store'});
         }
         return send(res, 200, JSON.stringify({ ok: true, ...await azBusinessPayments.options(parsed.query.section) }), 'application/json', { 'Cache-Control': 'no-store' });
       } catch (_) {
@@ -21940,11 +21940,15 @@ async function handler(req, res) {
       const admin = await azAdminIdentityFromRequest(req, parsed);
       if (!admin?.isAdmin) return send(res, 403, JSON.stringify({ ok: false, error: 'Admin access required.' }), 'application/json');
       try {
+        const amountSen = Number(parsed.query.amountSen ?? 1000);
+        if (!Number.isSafeInteger(amountSen) || amountSen <= 0 || amountSen > 1_000_000_000)
+          return send(res, 400, JSON.stringify({ok:false,error:'Invalid checkout amount.'}), 'application/json');
         const backup = req.method === 'POST'
           ? await azBusinessPayments.saveBackups(parseRequestBody(await readBody(req)))
           : await azBusinessPayments.readBackups();
         const chipState = await azBusinessPayments.chipStatus();
-        return send(res, 200, JSON.stringify({ ok: true, backup, chip:chipState === 'ready', chipState,
+        const chipMethodSettings = await azBusinessPayments.chipAdminMethods(amountSen);
+        return send(res, 200, JSON.stringify({ ok: true, backup, chip:chipState === 'ready', chipState, chipMethodSettings,
           chipTestConfiguration:azChipAdminTest.configuration() }), 'application/json', { 'Cache-Control': 'no-store' });
       } catch (error) {
         return send(res, error.statusCode || 503, JSON.stringify({ ok: false, error: 'Payment options could not be saved or loaded.' }), 'application/json');

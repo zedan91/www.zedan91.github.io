@@ -14,6 +14,40 @@
     if (visibleText) element.textContent = visibleText;
     return element;
   };
+  const methodList = panel.querySelector('[data-chip-method-list]');
+  const methodNote = panel.querySelector('[data-chip-method-note]');
+  const methodAmount = panel.querySelector('[data-chip-method-amount]');
+  const methodRefresh = panel.querySelector('[data-chip-method-refresh]');
+  let methodSettingsLoaded = false;
+  function methodPath() {
+    const amountSen = Math.round(Number(methodAmount.value) * 100);
+    if (!Number.isSafeInteger(amountSen) || amountSen < 1 || amountSen > 1000000000)
+      throw Error('Enter a valid check amount.');
+    return '/checkout-options?amountSen=' + amountSen;
+  }
+  function renderChipMethods(settings) {
+    methodSettingsLoaded = !!settings && Array.isArray(settings.blocked) && !!settings.labels;
+    methodList.replaceChildren();
+    if (!methodSettingsLoaded) {
+      methodNote.textContent = 'Method settings unavailable. Existing restrictions are preserved.';
+      return;
+    }
+    const available = Array.isArray(settings.available) ? new Set(settings.available) : null;
+    methodNote.textContent = available
+      ? 'CHIP returned ' + available.size + ' method(s) for RM ' + (settings.amountSen/100).toFixed(2) + '. Availability may vary by amount.'
+      : 'Live availability could not be checked. This does not mean methods are rejected.';
+    for (const [code, name] of Object.entries(settings.labels)) {
+      const label = make('label');
+      const box = make('input');
+      box.type = 'checkbox';
+      box.value = code;
+      box.dataset.chipBlock = '1';
+      box.checked = settings.blocked.includes(code);
+      label.append(box, document.createTextNode(' Block ' + name + ' (' + code + ') — ' +
+        (!available ? 'unverified' : available.has(code) ? 'available at check amount' : 'not returned at check amount')));
+      methodList.append(label);
+    }
+  }
   const backupMethods = ['toyyibpay','stripe','digitalBank'];
   const set = (provider, value) => { form.elements.namedItem(provider).checked = value === true; };
   const chipStatuses = {
@@ -88,8 +122,9 @@
   });
 
   async function loadSettings() {
-    const result = await call('/checkout-options');
+    const result = await call(methodPath());
     for (const method of backupMethods) set(method, result.backup[method]);
+    renderChipMethods(result.chipMethodSettings);
     form.querySelector('fieldset').disabled = false;
     status.textContent = chipStatus(result);
     if (!testId) testStatus.textContent = testConfigurations[result.chipTestConfiguration] || '';
@@ -98,12 +133,14 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const payload = Object.fromEntries(backupMethods.map(key => [key, form.elements.namedItem(key).checked]));
+    if (methodSettingsLoaded) payload.chipBlockedMethods = [...methodList.querySelectorAll('input:checked')].map(box => box.value);
     const fields = form.querySelector('fieldset');
     fields.disabled = true;
     status.textContent = 'Saving…';
     try {
-      const result = await call('/checkout-options', post(payload));
+      const result = await call(methodPath(), post(payload));
       for (const method of backupMethods) set(method, result.backup[method]);
+      renderChipMethods(result.chipMethodSettings);
       status.textContent = 'Settings saved. ' + chipStatus(result);
     } catch (error) {
       status.textContent = error.message;
@@ -145,6 +182,7 @@
     }
   }
 
+  methodRefresh.addEventListener('click', () => loadSettings().catch(error => { status.textContent = error.message; }));
   panel.querySelector('[data-load-payment-settings]').addEventListener('click', () => {
     loadSettings().catch(error => { status.textContent = error.message; });
   });

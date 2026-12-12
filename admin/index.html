@@ -4771,6 +4771,14 @@ Special member-only promotion" style="width:100%;box-sizing:border-box;min-heigh
             <label><input type="checkbox" name="toyyibpay"> Show ToyyibPay</label>
             <label><input type="checkbox" name="stripe"> Show Stripe</label>
             <label><input type="checkbox" name="digitalBank"> Show manual bank transfer for Software and CAD Tools</label>
+            <div style="flex-basis:100%;width:100%">
+              <h3>CHIP hosted payment methods</h3>
+              <p class="tabs-note">Auto by default. CHIP decides which methods are available for each amount. Tick a method to BLOCK it for new CHIP purchases only; leaving it unticked does not activate an unapproved method.</p>
+              <label>Check amount (RM) <input type="number" min="0.01" max="10000000" step="0.01" value="10.00" data-chip-method-amount></label>
+              <button type="button" class="btn" data-chip-method-refresh>Check availability</button>
+              <p class="tabs-note" data-chip-method-note role="status"></p>
+              <div data-chip-method-list style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px"></div>
+            </div>
             <button class="btn green" type="submit">Save</button>
           </fieldset>
         </form>
@@ -9255,7 +9263,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1706"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1739"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -10812,10 +10820,10 @@ document.addEventListener('click', async function(e){
 })();
 </script>
 
-<script src="/assets/js/azobss-admin-sales-receipt-pdf.js?v=1609"></script>
+<script src="/assets/js/azobss-admin-sales-receipt-pdf.js?v=1739"></script>
 <!-- AZOBSS PATCH 760: Sales & Receipts default; Overview manual-load only -->
 <script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1648"></script>
-<script defer src="/assets/js/azobss-admin-business-checkout.js?v=1614"></script>
+<script defer src="/assets/js/azobss-admin-business-checkout.js?v=1738"></script>
 <script defer src="/assets/js/azobss-admin-finance.js?v=1616"></script>
 <script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1654" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">

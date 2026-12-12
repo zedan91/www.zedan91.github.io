@@ -2,7 +2,7 @@
   'use strict';
 
   const API = 'https://azobss-backend.onrender.com';
-  const providers = { chip: 'Pay by FPX or DuitNow QR', 'bank-transfer': 'DuitNow QR / Bank Transfer', bank: 'ToyyibPay (Backup)', stripe: 'Stripe (Backup)' };
+  const providers = { chip: 'Pay securely via CHIP', 'bank-transfer': 'DuitNow QR / Bank Transfer', bank: 'ToyyibPay (Backup)', stripe: 'Stripe (Backup)' };
   const checkoutHosts = { chip: 'gate.chip-in.asia', stripe: 'checkout.stripe.com', bank: 'toyyibpay.com' };
   const make = (tag, text) => {
     const element = document.createElement(tag);
@@ -37,14 +37,37 @@
       if (!container.isConnected || methodPreviews.get(container) !== preview || !Array.isArray(data.chipMethods)) return;
       const logos = [
         [['fpx'], 'FPX', 'fpx'], [['dnqr', 'duitnow_qr'], 'DuitNow QR', 'duitnow-qr'],
-        [['visa'], 'Visa', 'visa'], [['mastercard'], 'Mastercard', 'mastercard']
+        [['visa'], 'Visa', 'visa'], [['mastercard'], 'Mastercard', 'mastercard'],
+        [['razer_tng'], "Touch ’n Go eWallet"], [['razer_grabpay'], 'GrabPay'],
+        [['razer_shopeepay'], 'ShopeePay'], [['razer_atome'], 'Atome'],
+        [['shopee_pay'], 'ShopeePay / SPayLater'], [['razer_maybankqr'], 'Maybank QRPay'],
+        [['fpx_b2b1'], 'FPX B2B'], [['maestro'], 'Maestro'],
+        [['mpgs_apple_pay'], 'Apple Pay'], [['mpgs_google_pay'], 'Google Pay']
       ];
       for (const [codes, label, file] of logos) {
         if (!codes.some(code => data.chipMethods.includes(code))) continue;
-        const badge = make('span'), img = make('img');
-        img.src = '/assets/images/checkout-' + file + '.svg';
-        img.alt = label;
-        badge.append(img);
+        const badge = make('span');
+        badge.title = label;
+        const fallback = () => {
+          badge.className = 'az-checkout-method-text';
+          badge.textContent = label;
+          badge.style.cssText = 'color:#102238;font-size:11px;font-weight:700;white-space:nowrap;padding:3px 7px';
+        };
+        const providerLogo = codes.map(code => data.chipLogos?.[code]).find(value => {
+          try {
+            const u = new URL(value);
+            return u.origin === 'https://gate.chip-in.asia' && !u.username && !u.password && !u.search && !u.hash &&
+              /^\/static\/images\/[A-Za-z0-9_./-]+\.(?:svg|png|jpe?g|webp)$/i.test(u.pathname);
+          } catch (_) { return false; }
+        });
+        if (file || providerLogo) {
+          const img = make('img');
+          img.alt = label;
+          img.referrerPolicy = 'no-referrer';
+          img.addEventListener('error', fallback, {once:true});
+          img.src = file ? '/assets/images/checkout-' + file + '.svg' : providerLogo;
+          badge.append(img);
+        } else fallback();
         container.append(badge);
       }
       container.hidden = !container.childElementCount;

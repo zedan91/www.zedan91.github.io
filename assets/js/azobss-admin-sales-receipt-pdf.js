@@ -1,4 +1,4 @@
-/* AZOBSS PATCH 1336: Quotation + Invoice + Receipt document flow */
+/* AZOBSS PATCH 1739: Compact Custom PC document specifications */
 (function(global){
   'use strict';
 
@@ -286,12 +286,80 @@
     TABLE.headers.forEach((header,index)=>{ const cellX=tableX(index),cellW=TABLE.widths[index]; text(commands,header,cellX+(cellW/2),centeredBaseline(y,h,7.3),{size:7.3,bold:true,align:'center',color:[51,65,85]}); });
     return y+h;
   }
-  function normalizedItems(row){
+  // Only bundle descriptions are compact. Normal products, service notes and
+  // other business documents retain their existing layout and font sizes.
+  function customPcDescription(item,base){
+    const parts=String(base||'').split(/\r?\n/).map(clean).filter(Boolean);
+    const labelPattern=/^(CPU|GPU|Motherboard|RAM|SSD|HDD|Storage|Cooler|PSU|Casing|Case|Monitor|OS|Wi-?Fi|Connectivity|Fans?|Keyboard|Mouse|Power Supply|Operating System|Network|Accessories)\s*:/i;
+    const firstSpec=parts.findIndex(line=>labelPattern.test(line));
+    const explicit=item.bundleType==='custom-pc';
+    if(!explicit&&!/\bcustom\s+pc\b/i.test(parts[0]||''))return null;
+    const stored=Array.isArray(item.specs)?item.specs.map(clean).filter(Boolean):[];
+    // Some existing documents already include their specs in the title string.
+    const specs=firstSpec>=0?parts.slice(firstSpec):stored;
+    if(!specs.length)return null;
+    const title=(firstSpec>=0?parts.slice(0,firstSpec):parts).join(' ')||'Custom PC';
+    return {title,specs};
+  }
+  function normalizedItems(row,type){
     const items=Array.isArray(row.items)?row.items:[];
-    if(items.length) return items.map(item=>{const extras=[clean(item.serialNumber)?`Serial: ${clean(item.serialNumber)}`:'',clean(item.warrantyUntil)?`Warranty: ${clean(item.warrantyUntil)}`:''].filter(Boolean);const base=clean(item.name||item.product||'Item');return {name:extras.length?`${base} | ${extras.join(' | ')}`:base,includedInBundle:item.includedInBundle===true,category:clean(item.category||'other'),qty:number(item.qty)||1,unitPrice:number(item.unitPrice||item.price),amount:(number(item.qty)||1)*number(item.unitPrice||item.price)}});
+    if(items.length){
+      const result=[],seen=new Map(),compact=['invoice','receipt'].includes(type);
+      for(const item of items){
+        const extras=[clean(item.serialNumber)?`Serial: ${clean(item.serialNumber)}`:'',clean(item.warrantyUntil)?`Warranty: ${clean(item.warrantyUntil)}`:''].filter(Boolean);
+        const base=clean(item.name||item.product||'Item');
+        const custom=compact?customPcDescription(item,base):null;
+        const qty=number(item.qty)||1,unitPrice=number(item.unitPrice||item.price);
+        const entry={name:extras.length?`${base} | ${extras.join(' | ')}`:base,includedInBundle:item.includedInBundle===true,category:clean(item.category||'other'),qty,unitPrice,amount:qty*unitPrice};
+        if(custom){
+          entry.custom={title:custom.title,specs:[...custom.specs,...extras]};
+          // Do not merge distinct serial numbers, warranties, prices or builds.
+          const key=JSON.stringify([custom.title,custom.specs,entry.category,unitPrice,entry.includedInBundle]);
+          if(!extras.length && seen.has(key)){
+            const prior=seen.get(key);prior.qty+=qty;prior.amount=prior.qty*prior.unitPrice;continue;
+          }
+          if(!extras.length)seen.set(key,entry);
+        }
+        result.push(entry);
+      }
+      return result;
+    }
     return [{name:clean(row.notes||documentShortLabel(row.documentType)||'Document'),category:clean(row.category||'other'),qty:1,unitPrice:number(row.gross),amount:number(row.gross)}];
   }
-  function itemRowHeight(item){ const lines=wrapText(item.name,TABLE.widths[1]-18,8.9,true); return Math.max(40,18+(lines.length*11.5)); }
+  function compactDescriptionLayout(item){
+    const width=TABLE.widths[1]-18,layout=[];
+    for(const line of wrapText(item.custom.title,width,10,true)){
+      layout.push({size:10,height:11.5,segments:[{value:line,bold:true}]});
+    }
+    for(const spec of item.custom.specs){
+      // Conservative bold-width wrapping also guarantees the mixed-weight text fits.
+      const wrapped=wrapStructuredText(spec,width,8,true).filter(Boolean);
+      wrapped.forEach((line,index)=>{
+        const match=index===0?line.match(/^([^:]{1,30}:)\s*(.*)$/):null;
+        const segments=match?[{value:match[1]+' ',bold:true},{value:match[2],bold:false}]:[{value:line,bold:false}];
+        layout.push({size:8,height:9.2,segments});
+      });
+    }
+    return {lines:layout,height:Math.max(40,14+layout.reduce((sum,line)=>sum+line.height,0))};
+  }
+  function itemRowHeight(item){
+    if(item.custom)return compactDescriptionLayout(item).height;
+    const lines=wrapText(item.name,TABLE.widths[1]-18,8.9,true);
+    return Math.max(40,18+(lines.length*11.5));
+  }
+  function drawCompactDescription(commands,item,y,h){
+    const layout=compactDescriptionLayout(item);
+    let top=y+(h-layout.lines.reduce((sum,line)=>sum+line.height,0))/2;
+    for(const line of layout.lines){
+      let x=tableX(1)+9;
+      for(const segment of line.segments){
+        text(commands,segment.value,x,top+line.size*0.83,{size:line.size,bold:segment.bold,color:[55,65,81]});
+        // ascii() trims strings, so measure the separating space explicitly.
+        x+=estimateWidth(segment.value.trimEnd(),line.size,segment.bold)+(segment.value.endsWith(' ')?line.size*0.278:0);
+      }
+      top+=line.height;
+    }
+  }
   function drawCenteredLines(commands,lines,cellX,cellW,y,h,size,bold,color){
     const lineHeight=11.5; const total=(lines.length-1)*lineHeight+size; const first=y+((h-total)/2)+(size*0.78);
     textLines(commands,lines,cellX+(cellW/2),first,{size,bold,lineHeight,align:'center',color});
@@ -305,7 +373,8 @@
     fillRect(commands,TABLE.x,y,CONTENT_W,h,bg); strokeRect(commands,TABLE.x,y,CONTENT_W,h,[226,232,240],0.55);
     let dx=TABLE.x; TABLE.widths.slice(0,-1).forEach(width=>{dx+=width;line(commands,dx,y,dx,y+h,[226,232,240],0.55)});
     text(commands,String(index+1),tableX(0)+(TABLE.widths[0]/2),centeredBaseline(y,h,8.7),{size:8.7,bold:true,align:'center',color:[55,65,81]});
-    drawLeftLines(commands,wrapText(item.name,TABLE.widths[1]-18,8.9,true),tableX(1),y,h,8.9,true,[55,65,81]);
+    if(item.custom)drawCompactDescription(commands,item,y,h);
+    else drawLeftLines(commands,wrapText(item.name,TABLE.widths[1]-18,8.9,true),tableX(1),y,h,8.9,true,[55,65,81]);
     text(commands,categoryLabel(item.category),tableX(2)+(TABLE.widths[2]/2),centeredBaseline(y,h,7.8),{size:7.8,align:'center',color:[51,65,85]});
     text(commands,formatQty(item.qty),tableX(3)+(TABLE.widths[3]/2),centeredBaseline(y,h,8.8),{size:8.8,bold:true,align:'center'});
     text(commands,item.includedInBundle?'Included':money(item.unitPrice),tableX(4)+TABLE.widths[4]-7,centeredBaseline(y,h,8.1),{size:8.1,align:'right'});
@@ -462,7 +531,7 @@
   function buildPages(row,type){
     const docType=normalizeDocumentType(type); const pages=[]; let commands=createPage(); pages.push(commands);
     drawHeader(commands,row,false,docType); drawInfoBox(commands,row,docType);
-    const items=normalizedItems(row);
+    const items=normalizedItems(row,docType);
     const summaryHeight=paymentSummaryHeight(row,docType);
     const itemHeight=items.reduce((height,item)=>height+itemRowHeight(item),0);
     const showPaymentFirst=docType==='invoice'&&(hasMaybankQr(row,docType)||hasToyyibPayQr(row,docType))&&229+24+itemHeight+8+summaryHeight>BOTTOM_LIMIT;
