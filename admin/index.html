@@ -1951,11 +1951,11 @@ body[data-dashboard-page="admin"] .topbar{
 
 <link rel="stylesheet" href="/assets/css/azobss-global-compact-font-more-nav.css?v=1496">
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
-<link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1631">
+<link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1741">
 <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1644">
 <link rel="stylesheet" href="/assets/css/azobss-admin-service-workspace.css?v=1641">
 <link rel="stylesheet" href="/assets/css/azobss-admin-finance.css?v=1616">
-<link rel="stylesheet" href="/assets/css/azobss-admin-business-ops-v1461.css?v=1461">
+<link rel="stylesheet" href="/assets/css/azobss-admin-business-ops-v1461.css?v=1741">
 
 <style id="az770-admin-service-bookings-style">
 .az770-service-booking-list{display:grid;gap:10px}.az770-service-booking-row{display:grid;grid-template-columns:minmax(180px,.85fr) minmax(220px,1fr) minmax(220px,1.25fr) minmax(170px,.7fr);gap:12px;align-items:start;padding:14px;border:1px solid rgba(148,163,184,.24);border-radius:13px;background:linear-gradient(145deg,rgba(15,31,54,.95),rgba(8,18,34,.98))}.az770-service-booking-row.is-new{border-color:rgba(34,211,238,.52);box-shadow:0 0 0 1px rgba(34,211,238,.07) inset}.az770-booking-title{font-weight:950;color:#fff}.az770-booking-meta{margin-top:4px;color:#93a8c2;font-size:12px;line-height:1.45}.az770-booking-services{color:#dbeafe;font-size:12px;line-height:1.5}.az770-booking-price{display:block;margin-top:6px;color:#86efac;font-weight:950}.az770-booking-actions{display:grid;gap:7px}.az770-booking-actions select{width:100%}.az770-booking-actions .btn{width:100%;justify-content:center}.az770-booking-detail{grid-column:1/-1;margin-top:1px;padding:11px;border-radius:10px;background:#071426;border:1px solid rgba(148,163,184,.18);color:#b9c8da;font-size:12px;white-space:pre-wrap}.az770-booking-chip{display:inline-flex;margin-top:6px;padding:4px 7px;border-radius:999px;border:1px solid #365273;color:#bfdbfe;font-size:10px;font-weight:900;text-transform:uppercase}.az770-booking-empty{padding:20px;text-align:center;border:1px dashed #3b516d;border-radius:12px;color:#91a4bd}@media(max-width:1050px){.az770-service-booking-row{grid-template-columns:1fr 1fr}.az770-booking-actions{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}}@media(max-width:650px){.az770-service-booking-row{grid-template-columns:1fr}.az770-booking-actions{grid-column:auto;grid-template-columns:1fr}}
@@ -2550,7 +2550,7 @@ body[data-dashboard-page="admin"] .topbar{
 <script src="/assets/js/azobss-solattime-workspace.js?v=1421" defer></script>
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1575"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1713"></script>
 <link rel="stylesheet" href="/assets/css/azobss-admin-pc-diagnostics.css?v=1597">
 </head>
 
@@ -4074,7 +4074,7 @@ body[data-dashboard-page="admin"] .topbar{
                 <span style="display:grid;gap:3px"><b style="font-size:12px">Show Deposit Terms on Invoice</b><small style="font-size:11px;color:#94a3b8;font-weight:600">Optional. Deposit Terms will appear in the PDF only when this box is ticked. Default is hidden.</small></span>
               </label>
             </div>
-            <div class="az-sr-form-actions"><button class="btn gray" id="salesReceiptCancel" type="button">Cancel</button><button class="btn green" id="salesReceiptSave" type="button">Save Receipt</button></div>
+            <div class="az-sr-form-actions"><button class="btn" id="salesReceiptCreatePO" type="button" hidden>Create Purchase Order</button><button class="btn gray" id="salesReceiptCancel" type="button">Cancel</button><button class="btn green" id="salesReceiptSave" type="button">Save Receipt</button></div>
           </div>
         </div>
       </div>
@@ -4771,6 +4771,14 @@ Special member-only promotion" style="width:100%;box-sizing:border-box;min-heigh
             <label><input type="checkbox" name="toyyibpay"> Show ToyyibPay</label>
             <label><input type="checkbox" name="stripe"> Show Stripe</label>
             <label><input type="checkbox" name="digitalBank"> Show manual bank transfer for Software and CAD Tools</label>
+            <div style="flex-basis:100%;width:100%">
+              <h3>CHIP hosted payment methods</h3>
+              <p class="tabs-note">Auto by default. CHIP decides which methods are available for each amount. Tick a method to BLOCK it for new CHIP purchases only; leaving it unticked does not activate an unapproved method.</p>
+              <label>Check amount (RM) <input type="number" min="0.01" max="10000000" step="0.01" value="10.00" data-chip-method-amount></label>
+              <button type="button" class="btn" data-chip-method-refresh>Check availability</button>
+              <p class="tabs-note" data-chip-method-note role="status"></p>
+              <div data-chip-method-list style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px"></div>
+            </div>
             <button class="btn green" type="submit">Save</button>
           </fieldset>
         </form>
@@ -9255,7 +9263,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1646"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1741"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -10812,17 +10820,17 @@ document.addEventListener('click', async function(e){
 })();
 </script>
 
-<script src="/assets/js/azobss-admin-sales-receipt-pdf.js?v=1609"></script>
+<script src="/assets/js/azobss-admin-sales-receipt-pdf.js?v=1741"></script>
 <!-- AZOBSS PATCH 760: Sales & Receipts default; Overview manual-load only -->
-<script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1645"></script>
-<script defer src="/assets/js/azobss-admin-business-checkout.js?v=1614"></script>
+<script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1648"></script>
+<script defer src="/assets/js/azobss-admin-business-checkout.js?v=1738"></script>
 <script defer src="/assets/js/azobss-admin-finance.js?v=1616"></script>
-<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1646" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
+<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1741" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1577"></script>
-<script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1577"></script>
-<script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1636"></script>
-<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1646"></script>
+<script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1671"></script>
+<script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1741"></script>
+<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1647"></script>
 
 <style id="az900-admin-software-key-force-dark-style">
 /*

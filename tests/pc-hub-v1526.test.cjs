@@ -1,9 +1,20 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {loadViewnetProducts,publicViewnetProducts}=require('../lib/azobss-viewnet-catalog-v1526');
+const {viewnetReferencePrice}=require('../lib/azobss-viewnet-component-pricing');
 const {createPcShopRuntime}=require('../lib/azobss-pc-shop-runtime');
 const {deriveKey}=require('../lib/azobss-source-price-audit');
 const root=path.resolve(__dirname,'..');
+
+test('Viewnet prices reserve payment fees and use whole even ringgit without dropping below the target',()=>{
+ const date='2026-12-01';
+ for(const [cost,price] of [[10,32],[100,124],[348,398],[500,572],[1000,1144],[4499,5000],[10000,11062]]){
+  assert.equal(viewnetReferencePrice(cost,date,0),price);
+  assert.equal(price%2,0);
+ }
+ assert.equal(viewnetReferencePrice(4499,'2026-11-20',5175),5000);
+ assert.equal(viewnetReferencePrice(4499,'2026-11-05',5175),5175);
+});
 function fixture(){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'azobss-hub-1526-')),saved=new Map();let result;const calls=[];
  const write=(n,x)=>{const p=path.join(dir,n);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,typeof x==='string'?x:JSON.stringify(x));};
@@ -17,8 +28,8 @@ function fixture(){
 }
 test('all 1,619 pricelist options keep their IDs, exact selling prices and independent configurations in the shared catalogue',()=>{
  const raw=JSON.parse(fs.readFileSync(path.join(root,'Upgrade-Parts/catalog-v1518.json'),'utf8')).products;
- const products=loadViewnetProducts({rootDir:root,env:{}}),pub=publicViewnetProducts(products);assert.equal(products.length,1619);assert.equal(new Set(products.map(p=>p.id)).size,1619);
- for(const row of raw)row.options.forEach((o,i)=>{const p=pub.find(p=>p.id===row.id+'--'+i);assert.ok(p,row.id);assert.equal(p.price,o.price);assert.equal(p.optionLabel,o.label);assert.equal(p.sourceRecordId,row.id);assert.equal(p.available,false);assert.equal(p.requiresConfirmation,true);for(const k of ['unitCost','sourcePrice','snapshotPrice','sourcePage','sourceLine'])assert.equal(Object.hasOwn(p,k),false);});
+ const products=loadViewnetProducts({rootDir:root,env:{}}),pub=publicViewnetProducts(products);const expected=raw.flatMap(p=>p.options).filter(o=>o.sourceStatus!=="not_quoted"&&Number(o.price)>0).length;assert.equal(products.length,expected);assert.equal(new Set(products.map(p=>p.id)).size,expected);
+ for(const row of raw)row.options.forEach((o,i)=>{const p=pub.find(p=>p.id===row.id+'--'+i);if(o.sourceStatus==='not_quoted'){assert.equal(p,undefined);return;}assert.ok(p,row.id);assert.equal(p.price,o.price);assert.equal(p.optionLabel,o.label);assert.equal(p.sourceRecordId,row.id);assert.equal(p.available,false);assert.equal(p.requiresConfirmation,true);for(const k of ['unitCost','sourcePrice','snapshotPrice','sourcePage','sourceLine'])assert.equal(Object.hasOwn(p,k),false);});
  for(const row of raw.filter(p=>['CPU Intel','CPU AMD'].includes(p.category))){assert.ok(row.specs.length>=6,row.name);assert.notEqual(row.imageKind,'illustration',row.name);assert.ok(fs.existsSync(path.join(root,row.shopImage)));}
 });
 test('sealed source costs are verified independently, stay private and cannot silently change an original selling price',()=>{
@@ -59,7 +70,7 @@ test('the four hub sections filter the same products and restore all brands/cate
  el('azPcShopSearch').value='';el('azPcShopSort').value='recommended';vm.runInNewContext(fs.readFileSync(path.join(root,'assets/js/azobss-pc-storefront-v1512.js'),'utf8'),context);
  const p=(id,name,group,category)=>({id,name,type:group==='prebuilt'?'laptop':'hardware',catalogGroup:group,category,brand:'Fixture',price:100,image:'/photo.webp',specs:['Capacity: 16GB']});
  const rows=[{...p('VNP-fixture--0','Exact CPU','components','Intel CPUs'),sourceRecordId:'VNP-fixture'},p('ram','Memory','components','RAM'),{...p('keyboard','Keyboard','accessories','Keyboards'),sourceRecordId:'VNP-keyboard'},p('laptop','Laptop','prebuilt','Laptop')];
- const app=context.window.AZOBSSPcStorefront;app.render(rows,{});assert.match(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.doesNotMatch(el('azPcShopGrid').innerHTML,/>Memory<|>Keyboard<|>Laptop</);
+ const app=context.window.AZOBSSPcStorefront;app.render(rows,{});assert.match(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.match(el('azPcShopGrid').innerHTML,/az-store-price">RM\s*100</);assert.doesNotMatch(el('azPcShopGrid').innerHTML,/>Memory<|>Keyboard<|>Laptop</);
  location.href='https://www.azobss.com/PC-Build/?section=components&catalog=pricelist#VNP-keyboard';app.render(rows,{});assert.match(el('azPcShopGrid').innerHTML,/>Keyboard</);assert.doesNotMatch(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.equal(location.searchParams.get('section'),'accessories');
  app.setHubGroup('accessories');assert.equal(location.searchParams.has('catalog'),false);assert.equal(location.searchParams.has('model'),false);assert.match(el('azPcShopGrid').innerHTML,/>Keyboard</);assert.doesNotMatch(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.match(el('azPcShopCategory').innerHTML,/Keyboards/);assert.doesNotMatch(el('azPcShopCategory').innerHTML,/Intel CPUs/);
  app.setHubGroup('components');assert.match(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.match(el('azPcShopGrid').innerHTML,/>Memory</);app.setHubGroup('prebuilt');assert.match(el('azPcShopGrid').innerHTML,/>Laptop</);app.setHubGroup('all');assert.match(el('azStoreResults').textContent,/4/);

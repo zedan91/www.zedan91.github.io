@@ -10540,9 +10540,9 @@ async function searchJupemLotCadastre(productCode, stateCode, lotNo) {
 // "PAxxxx" to the Lot Kadaster form (which only searches lot numbers).
 const azobssPaMapSearchCache = new Map();
 
-function parseJupemPaRows(html, stateCode, exactPaNo = "") {
+function parseJupemPaRows(html, stateCode, exactPaNo = "", limit = 100) {
   const tableMatch = String(html || "").match(/<table[^>]+id=["']example["'][^>]*>([\s\S]*?)<\/table>/i);
-  if (!tableMatch) return [];
+  if (!tableMatch) throw new Error("JUPEM PA search result table is unavailable.");
   const rows = [];
   const rowPattern = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
   let rowMatch;
@@ -10582,62 +10582,40 @@ function parseJupemPaRows(html, stateCode, exactPaNo = "") {
     if (exactRows.length) {
       const exactKeys = new Set(exactRows.map((row) => [row.paNo, row.viewPaUrl, row.negeri, row.daerah, row.mukim, row.seksyen].join("|")));
       const remainder = rows.filter((row) => !exactKeys.has([row.paNo, row.viewPaUrl, row.negeri, row.daerah, row.mukim, row.seksyen].join("|")));
-      return exactRows.concat(remainder).slice(0, 100);
+      return exactRows.concat(remainder).slice(0, limit);
     }
   }
-  return rows.slice(0, 100);
+  return rows.slice(0, limit);
 }
 
-async function searchJupemPaCadastre(stateCode, paNo, exactTargetPaNo = "") {
+async function searchJupemPaCadastre(stateCode, paNo, exactTargetPaNo = "", { tableSearch = false } = {}) {
   const cleanStateCode = cleanLotStateCode(stateCode);
   const cleanPaDigits = cleanLotNumber(paNo).replace(/^PA/i, "");
   if (!cleanStateCode || !cleanPaDigits) return { sourceUrl: "", results: [] };
-  const cacheKey = `${cleanStateCode}|${cleanPaDigits}|${azobssPabmNormalizePaNumber(exactTargetPaNo || "")}`;
+  const cacheKey = `${cleanStateCode}|${cleanPaDigits}|${azobssPabmNormalizePaNumber(exactTargetPaNo || "")}|${tableSearch}`;
   const cached = azobssPaMapSearchCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
   const sourceUrl = "https://ebiz.jupem.gov.my/Produk/PelanAkui";
-  let cookie = "";
-  try {
-    const pageResponse = await fetch(sourceUrl, azJupemFetchOptions({
-      redirect: "follow",
-      signal: AbortSignal.timeout(20000),
-      headers: azobssJupemBaseHeaders({
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Referer": sourceUrl
-      })
-    }));
-    if (pageResponse.ok) {
-      cookie = azobssExtractCookieHeader(pageResponse.headers);
-      try { await pageResponse.arrayBuffer(); } catch (_) {}
-    }
-  } catch (_) {}
-
-  const body = new URLSearchParams({
+  const params = new URLSearchParams({
     negeri: String(Number(cleanStateCode)),
     noPa: cleanPaDigits,
     cetak: "0"
   });
-  const headers = azobssJupemBaseHeaders({
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Content-Type": "application/x-www-form-urlencoded",
-    "Referer": sourceUrl,
-    "Origin": "https://ebiz.jupem.gov.my"
+  const response = await fetchJupem(`${sourceUrl}?${params}`, {
+    redirect: "error",
+    signal: AbortSignal.timeout(18000),
+    headers: {
+      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Referer": sourceUrl
+    }
   });
-  if (cookie) headers.Cookie = cookie;
-  const response = await fetch(sourceUrl, azJupemFetchOptions({
-    method: "POST",
-    redirect: "follow",
-    signal: AbortSignal.timeout(25000),
-    headers,
-    body: body.toString()
-  }));
   if (!response.ok) throw new Error(`JUPEM PA search returned HTTP ${response.status}.`);
   const html = await response.text();
   const wanted = azobssFocusedLotComparable(cleanPaDigits);
-  const results = parseJupemPaRows(html, cleanStateCode, exactTargetPaNo || `PA${cleanPaDigits}`)
-    .filter((row) => azobssFocusedLotComparable(String(row && row.paNo || "").replace(/^PA/i, "")).startsWith(wanted))
-    .slice(0, 24);
+  const candidates = parseJupemPaRows(html, cleanStateCode, exactTargetPaNo || `PA${cleanPaDigits}`, tableSearch ? Infinity : 100);
+  const prefixResults = candidates.filter((row) => azobssFocusedLotComparable(row.paNo.replace(/^PA/i, "")).startsWith(wanted));
+  const results = tableSearch ? prefixResults : prefixResults.slice(0, 24);
   const value = { sourceUrl, results };
   if (azobssPaMapSearchCache.size > 180) azobssPaMapSearchCache.clear();
   azobssPaMapSearchCache.set(cacheKey, { value, expiresAt: Date.now() + 5 * 60 * 1000 });
@@ -12363,6 +12341,46 @@ function azobssGetAllLotMapLayerIdsByType(productCode, layerType) {
     .sort((left, right) => left - right);
 }
 
+
+// v1742: show the adjacent Selangor / WP Kuala Lumpur layers near their shared
+// border, without changing the chosen state's selection, pricing or export.
+function azobssLotTileLayerIds(config, layerMode, showAllStates, adjacent, zoom, tileX, tileY) {
+  if (showAllStates) {
+    return layerMode === "sheets" || layerMode === "lots"
+      ? azobssGetAllLotMapLayerIdsByType(config.product, layerMode)
+      : azobssGetAllLotMapLayerIds(config.product);
+  }
+  const configs = [config];
+  if (adjacent && zoom >= 13 && ["10", "14", "16"].includes(config.state)) {
+    const count = Math.pow(2, zoom);
+    const lat = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / count))) * 180 / Math.PI;
+    const west = tileX / count * 360 - 180;
+    const east = (tileX + 1) / count * 360 - 180;
+    const north = lat(tileY);
+    const south = lat(tileY + 1);
+    // Restrict extra exports to the WP KL bounding box plus a small border.
+    // Bounds are display hints only, never a jurisdiction or purchase decision.
+    const [[minLat, minLon], [maxLat, maxLon]] = AZOBSS_JUPEM_LOT_BOUNDS["14"];
+    const margin = 0.025;
+    if (east >= minLon - margin && west <= maxLon + margin &&
+        north >= minLat - margin && south <= maxLat + margin) {
+      configs.push(azobssGetLotMapConfig(config.product, config.state === "10" ? "14" : "10"));
+    }
+  }
+  return [...new Set(configs.flatMap(row => layerMode === "sheets" ? [row.sheetLayer]
+    : layerMode === "lots" ? [row.lotLayer] : [row.lotLayer, row.sheetLayer]))];
+}
+
+// ArcGIS can return HTTP 200 with a JSON error rather than a PNG.
+function azobssLotTileAuthRejected(status, contentType, body) {
+  if ([401, 403, 498, 499].includes(status)) return true;
+  if (!/json|text/i.test(contentType)) return false;
+  try {
+    const payload = JSON.parse(body.toString("utf8"));
+    return [401, 403, 498, 499].includes(Number(payload?.error?.code));
+  } catch (_) { return false; }
+}
+
 function azobssNormalizeLotPolygon(value) {
   const geometry = value && value.geometry ? value.geometry : value;
   const sourceRings = geometry && Array.isArray(geometry.rings) ? geometry.rings : [];
@@ -13792,21 +13810,21 @@ async function azobssEnsureJupemLotDirectReady(productCode, stateCode, jobId, op
       throw waitingError;
     }
 
-    let registration = null;
-    try {
-      registration = await azobssWithJupemCartMutationLock(
-        () => azobssRegisterJupemLotUnlocked(cleanProduct, cleanStateCode, cleanJobId, false)
-      );
-    } catch (error) {
-      if (!azobssIsTransientJupemError(error)) throw error;
-      error.code = error.code || "AZOBSS_JUPEM_LOT_REGISTRATION_PENDING";
-      error.jobStatus = jobStatus;
-      throw error;
+    // A scheduled cleanup confirms this job already has a registered cart row.
+    // Subsequent ZIP checks can reuse the row while JUPEM publishes the file.
+    if (!azobssLotCleanupTimers.has(cacheKey)) {
+      try {
+        const registration = await azobssWithJupemCartMutationLock(
+          () => azobssRegisterJupemLotUnlocked(cleanProduct, cleanStateCode, cleanJobId, false)
+        );
+        azobssScheduleRegisteredLotCleanup(registration, cacheKey);
+      } catch (error) {
+        if (!azobssIsTransientJupemError(error)) throw error;
+        error.code = error.code || "AZOBSS_JUPEM_LOT_REGISTRATION_PENDING";
+        error.jobStatus = jobStatus;
+        throw error;
+      }
     }
-
-    // Keep a newly created cart row temporarily. Removing it immediately can make the
-    // public direct URL return JUPEM's HTML Error page before the user's browser opens it.
-    azobssScheduleRegisteredLotCleanup(registration, cacheKey);
 
     let lastProbe = null;
     for (const delayMs of [0, 1200, 3000]) {
@@ -17530,6 +17548,7 @@ async function azStartInvoiceToyyibPayment(order, req, returnUrl) {
 
 async function azCreatePcInvoiceCheckout(data, req, identity, pcOrderId) {
   const { validOrderId, documentState } = require('./lib/azobss-pc-documents-v1541');
+  const { isChipCheckout } = require('./lib/azobss-pc-requests-v1530');
   const provider = String(data.provider || '');
   const db = getAzobssBackendDb();
   if (!db) throw azBusinessPaymentError('Invoice storage unavailable.', 503);
@@ -17541,19 +17560,30 @@ async function azCreatePcInvoiceCheckout(data, req, identity, pcOrderId) {
   try {
     const row = (await db.collection('pcShopOrders').doc(pcOrderId).get()).data();
     if (!row || row.uid !== identity.uid) throw azBusinessPaymentError('Invoice not found.', 404);
-    if (!documentState(row).canPay) throw azBusinessPaymentError('This invoice cannot be paid online.', 409);
+    const chipOnly = isChipCheckout(row);
+    if (chipOnly && provider !== 'chip') throw azBusinessPaymentError('Pesanan ini dibayar melalui CHIP.', 409);
+    const invoice = documentState(row);
+    if (!invoice.canPay) throw azBusinessPaymentError('This invoice cannot be paid online.', 409);
     const amountSen = Math.round(Number(row.confirmedTotal) * 100);
     if (!Number.isSafeInteger(amountSen) || amountSen <= 0) throw azBusinessPaymentError('Invalid invoice amount.', 409);
     const version = Number(row.invoiceVersion || 1);
-    const reusable = (await azLoadRecentAutomaticOrdersForFingerprint(250)).find(order =>
+    let previousAttempts;
+    if (chipOnly) {
+      const attempts = await db.collection('premiumOrders').where('pcOrderId','==',pcOrderId).limit(50).get();
+      previousAttempts = attempts.docs.map(snapshot => snapshot.data());
+    } else {
+      previousAttempts = await azLoadRecentAutomaticOrdersForFingerprint(250);
+    }
+    const reusable = previousAttempts.find(order =>
       order.pcOrderId === pcOrderId && order.pcInvoiceVersion === version && order.paymentMethod === provider
       && order.amountSen === amountSen && order.status === 'pending' && order.paymentUrl
-      && Date.now() - azAutomaticCheckoutCreatedMs(order) < 30 * 60 * 1000);
+      && (chipOnly || Date.now() - azAutomaticCheckoutCreatedMs(order) < 30 * 60 * 1000));
     if (reusable) return { provider, paymentUrl: reusable.paymentUrl };
     const orderId = makeId('pcpay');
     const draft = upsertPremiumOrder({
       orderId, amountSen, amount: azAdjustedMoneyText(amountSen / 100), status:'creating', paymentMethod:provider,
       pcOrderId, pcInvoiceNo:row.invoiceNo, pcInvoiceVersion:version, source:'pc-invoice-payment',
+      ...(chipOnly?{chipDue:Math.floor(invoice.invoiceExpiresAtMs/1000)}:{}),
       productId:'pc-invoice-payment', productName:'AZOBSS Invoice ' + row.invoiceNo,
       buyerEmail: cleanPremiumText(row.customerEmail || identity.authEmail || identity.email || '', 180),
       user:{ uid: identity.uid, username: cleanPremiumText(row.customerName || identity.username, 120), phone: row.customerPhone || '' },
@@ -21931,6 +21961,15 @@ async function handler(req, res) {
 
     if (pathname === '/api/site/checkout-options' && req.method === 'GET') {
       try {
+        if (parsed.query.section === 'pc-build' && parsed.query.amountSen !== undefined) {
+          const amountSen = Number(parsed.query.amountSen);
+          if (!Number.isSafeInteger(amountSen) || amountSen <= 0 || amountSen > 1_000_000_000)
+            return send(res, 400, JSON.stringify({ok:false,error:'Invalid checkout amount.'}), 'application/json');
+          const customer = await azCommissionIdentityFromRequest(req);
+          if (!customer?.uid) return send(res, 401, JSON.stringify({ok:false,error:'Login required.'}), 'application/json');
+          const display = await azBusinessPayments.chipMethodsDisplay(amountSen);
+          return send(res, 200, JSON.stringify({ok:true,...display}), 'application/json', {'Cache-Control':'no-store'});
+        }
         return send(res, 200, JSON.stringify({ ok: true, ...await azBusinessPayments.options(parsed.query.section) }), 'application/json', { 'Cache-Control': 'no-store' });
       } catch (_) {
         return send(res, 503, JSON.stringify({ ok: false, error: 'Payment options unavailable.' }), 'application/json', { 'Cache-Control': 'no-store' });
@@ -21941,11 +21980,15 @@ async function handler(req, res) {
       const admin = await azAdminIdentityFromRequest(req, parsed);
       if (!admin?.isAdmin) return send(res, 403, JSON.stringify({ ok: false, error: 'Admin access required.' }), 'application/json');
       try {
+        const amountSen = Number(parsed.query.amountSen ?? 1000);
+        if (!Number.isSafeInteger(amountSen) || amountSen <= 0 || amountSen > 1_000_000_000)
+          return send(res, 400, JSON.stringify({ok:false,error:'Invalid checkout amount.'}), 'application/json');
         const backup = req.method === 'POST'
           ? await azBusinessPayments.saveBackups(parseRequestBody(await readBody(req)))
           : await azBusinessPayments.readBackups();
         const chipState = await azBusinessPayments.chipStatus();
-        return send(res, 200, JSON.stringify({ ok: true, backup, chip:chipState === 'ready', chipState,
+        const chipMethodSettings = await azBusinessPayments.chipAdminMethods(amountSen);
+        return send(res, 200, JSON.stringify({ ok: true, backup, chip:chipState === 'ready', chipState, chipMethodSettings,
           chipTestConfiguration:azChipAdminTest.configuration() }), 'application/json', { 'Cache-Control': 'no-store' });
       } catch (error) {
         return send(res, error.statusCode || 503, JSON.stringify({ ok: false, error: 'Payment options could not be saved or loaded.' }), 'application/json');
@@ -24985,6 +25028,24 @@ async function handler(req, res) {
     // PA / BM / SBM MAP SEARCH (v1098)
     // =========================
 
+    if (pathname === "/api/pabm-pa-search" && req.method === "GET") {
+      if (azRateLimitOrSend(req, res, "pabm-pa-search", 30, 60 * 1000)) return;
+      const noCache = { "Cache-Control": "no-store" };
+      const stateCode = cleanLotStateCode(parsed.query.negeri);
+      const number = String(parsed.query.noPa || "");
+      if (!stateCode || ["12", "13"].includes(stateCode) || !/^\d{1,12}$/.test(number)) {
+        return send(res, 400, JSON.stringify({ ok:false, error:"Pilih negeri yang disokong dan masukkan nombor PA yang sah." }), "application/json", noCache);
+      }
+      try {
+        const { results } = await searchJupemPaCadastre(stateCode, number, "", { tableSearch: true });
+        const rows = results.filter((row) => /^PA\d+$/.test(row.paNo) && (number.length > 2 || row.paNo === `PA${number}`));
+        return send(res, 200, JSON.stringify({ ok:true, results:rows }), "application/json", noCache);
+      } catch (error) {
+        console.warn("JUPEM PA search failed:", error.message, error.cause?.code || "");
+        return send(res, 502, JSON.stringify({ ok:false, error:"Carian di JUPEM belum dapat disahkan. Sila cuba lagi." }), "application/json", noCache);
+      }
+    }
+
     if (pathname === "/api/pabm-pa-map-search" && req.method === "GET") {
       if (azRateLimitOrSend(req, res, "pabm-pa-map-search", 60, 60 * 1000)) return;
       try {
@@ -25351,13 +25412,7 @@ async function handler(req, res) {
         );
         const showAllStates = /^(?:1|true|all)$/i.test(String(parsed.query.allStates || parsed.query.scope || ""));
         const layerMode = String(parsed.query.layerMode || "").trim().toLowerCase();
-        const layerIds = showAllStates
-          ? (layerMode === "sheets" || layerMode === "lots"
-            ? azobssGetAllLotMapLayerIdsByType(config.product, layerMode)
-            : azobssGetAllLotMapLayerIds(config.product))
-          : (layerMode === "sheets"
-            ? [config.sheetLayer]
-            : (layerMode === "lots" ? [config.lotLayer] : [config.lotLayer, config.sheetLayer]));
+        const adjacent = String(parsed.query.scope || "").toLowerCase() === "adjacent";
         const zoom = Number(lotTileMatch[1]);
         const tileX = Number(lotTileMatch[2]);
         const tileY = Number(lotTileMatch[3]);
@@ -25366,39 +25421,49 @@ async function handler(req, res) {
         }
         const tileCount = Math.pow(2, zoom);
         if (tileX < 0 || tileY < 0 || tileX >= tileCount || tileY >= tileCount) throw new Error("Invalid map tile.");
+        const layerIds = azobssLotTileLayerIds(config, layerMode, showAllStates, adjacent, zoom, tileX, tileY);
         const world = 20037508.342789244;
         const tileSize = (world * 2) / tileCount;
         const xmin = -world + (tileX * tileSize);
         const xmax = xmin + tileSize;
         const ymax = world - (tileY * tileSize);
         const ymin = ymax - tileSize;
-        const auth = await azobssGetJupemMapAuth(false);
-        const exportUrl = new URL("https://ebiz.jupem.gov.my/arcgis/rest/services/Kadaster/Produk_Kadaster/MapServer/export");
-        exportUrl.search = new URLSearchParams({
-          bbox: [xmin, ymin, xmax, ymax].join(","),
-          bboxSR: "3857",
-          imageSR: "3857",
-          size: "256,256",
-          layers: `show:${layerIds.join(",")}`,
-          format: "png32",
-          transparent: "true",
-          dpi: "96",
-          f: "image",
-          token: auth.token
-        }).toString();
-        const imageResponse = await fetch(exportUrl, azJupemFetchOptions({
-          redirect: "follow",
-          signal: AbortSignal.timeout(25000),
-          headers: azobssJupemBaseHeaders({
-            "Accept": "image/png,image/*,*/*",
-            "Cookie": auth.cookie,
-            "Referer": "https://ebiz.jupem.gov.my/PetaInteraktif"
-          })
-        }));
-        const contentType = String(imageResponse.headers.get("content-type") || "").toLowerCase();
-        if (!imageResponse.ok || !contentType.includes("image/")) throw new Error("JUPEM map tile is unavailable.");
-        const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-        return send(res, 200, imageBuffer, contentType || "image/png", { "Cache-Control": "public, max-age=300" });
+        // One refreshed-session retry; parallel tiles share the existing auth promise.
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const auth = await azobssGetJupemMapAuth(false);
+          const exportUrl = new URL("https://ebiz.jupem.gov.my/arcgis/rest/services/Kadaster/Produk_Kadaster/MapServer/export");
+          exportUrl.search = new URLSearchParams({
+            bbox: [xmin, ymin, xmax, ymax].join(","),
+            bboxSR: "3857", imageSR: "3857", size: "256,256",
+            layers: `show:${layerIds.join(",")}`,
+            format: "png32", transparent: "true", dpi: "96", f: "image",
+            token: auth.token
+          }).toString();
+          const imageResponse = await fetch(exportUrl, azJupemFetchOptions({
+            redirect: "follow",
+            signal: AbortSignal.timeout(25000),
+            headers: azobssJupemBaseHeaders({
+              "Accept": "image/png,image/*,*/*",
+              "Cookie": auth.cookie,
+              "Referer": "https://ebiz.jupem.gov.my/PetaInteraktif"
+            })
+          }));
+          const contentType = String(imageResponse.headers.get("content-type") || "").toLowerCase();
+          const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+          if (attempt === 0 && azobssLotTileAuthRejected(imageResponse.status, contentType, imageBuffer)) {
+            if (azobssJupemMapAuthCache.token === auth.token) {
+              azobssJupemMapAuthCache = { token: "", cookie: "", expiresAt: 0 };
+            }
+            continue;
+          }
+          const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+          if (!imageResponse.ok || !contentType.includes("image/png") ||
+              imageBuffer.length < 33 || !imageBuffer.subarray(0, 8).equals(pngSignature)) {
+            throw new Error("JUPEM map tile is unavailable.");
+          }
+          return send(res, 200, imageBuffer, "image/png", { "Cache-Control": "public, max-age=300" });
+        }
+        throw new Error("JUPEM map session could not be refreshed.");
       } catch (error) {
         console.warn("JUPEM lot map tile failed:", error && (error.message || error));
         return send(res, 502, "", "image/png", { "Cache-Control": "no-store" });
@@ -25421,6 +25486,7 @@ async function handler(req, res) {
         minimumBoundaryCrossingSpanM: AZOBSS_REFERENCE_CROSSING_MIN_SPAN_M,
         referenceInsetToleranceM: AZOBSS_REFERENCE_INSET_TOLERANCE_M,
         exactSelectedFeatureSetExport: true,
+        resumableSelectionStatus: true,
         exactSelectedLotAoi: true,
         envelopeAoiDisabled: true,
         gpFeatureRecordSetLayerInput: true,
@@ -25678,14 +25744,19 @@ async function handler(req, res) {
             retryToken = String(retryBody.selectionToken || "").trim();
             retryPayload = azobssDecodeLotSelectionToken(retryToken);
           } catch (_retryTokenError) {}
+          const retryJobStatus = error?.jobStatus || retryPayload?.jobStatus || "esriJobExecuting";
+          if (retryPayload?.jobId && /^esriJobSucceeded$/i.test(retryJobStatus) && !/^esriJobSucceeded$/i.test(retryPayload.jobStatus)) {
+            retryToken = azobssCreateLotSelectionToken({ ...retryPayload, ready: false, zipReady: false, jobStatus: retryJobStatus });
+          }
           return send(res, 202, JSON.stringify({
             ok: true,
             ready: false,
+            zipReady: false,
             preparing: true,
             transient: true,
             selectionToken: retryToken,
             jobId: retryPayload && retryPayload.jobId || "",
-            jobStatus: error && error.jobStatus || retryPayload && retryPayload.jobStatus || "esriJobExecuting",
+            jobStatus: retryJobStatus,
             productType: retryPayload && retryPayload.productType || "",
             productCode: retryPayload && retryPayload.productCode || "",
             stateCode: retryPayload && retryPayload.stateCode || "",
@@ -25701,7 +25772,7 @@ async function handler(req, res) {
           }), "application/json", { "Cache-Control": "no-store", "Retry-After": "3" });
         }
         const statusCode = /not configured/i.test(String(error && error.message || "")) ? 503 : 502;
-        return send(res, statusCode, JSON.stringify({ ok: false, error: error.message || "Status pilihan JUPEM tidak dapat disemak." }), "application/json");
+        return send(res, statusCode, JSON.stringify({ ok: false, terminal: error?.terminal === true, error: error.message || "Status pilihan JUPEM tidak dapat disemak." }), "application/json");
       }
     }
 

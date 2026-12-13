@@ -68,12 +68,137 @@ body.az-pc-image-modal-open{overflow:hidden!important}
 
 /* Status toasts must never intercept document or payment controls. */
 .az-pc-shop-toast{pointer-events:none!important}
+.az-pc-shop-toast.has-action{pointer-events:auto!important}
+.az-pc-shop-toast>a{display:inline-flex;margin-inline-start:12px;color:#b4fff0;font-weight:800;text-decoration:underline}
 
 .az-pc-checkout-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
 .az-pc-checkout-layout h4{margin:0 0 12px;font-size:17px}
+.az-checkout-company{grid-column:1/-1;margin-bottom:10px}
+.az-checkout-company summary{color:#a8c8dd;cursor:pointer}
+.az-checkout-company label{margin-top:8px}
+.az-pc-summary-items summary{font-weight:800;cursor:pointer;padding-block:4px}
+.az-pc-summary-items[open] summary{margin-bottom:8px}
+#azCheckoutStage>h2[tabindex="-1"]:focus{outline:none}
 .az-pc-checkout-layout label{display:grid;gap:5px}
 .az-pc-checkout-layout textarea,.az-pc-checkout-layout input[type=tel]{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid #35516f;border-radius:9px;background:#0a192a;color:#fff;font:inherit}
+.az-pc-checkout-layout [data-delivery-checkout] :is(input:not([type=radio],[type=checkbox],[type=hidden]),select,textarea){
+  font-size:16px;
+  font-weight:500;
+  line-height:1.4;
+  letter-spacing:normal;
+  text-transform:none;
+}
+.az-pc-checkout-layout [data-delivery-checkout] .az-checkout-field{
+  position:relative;
+  display:block;
+  min-width:0;
+  text-transform:none;
+  letter-spacing:normal;
+}
+.az-pc-checkout-layout [data-delivery-checkout] .az-checkout-field[hidden]{display:none}
+.az-pc-checkout-layout .az-checkout-field-label{
+  position:absolute;
+  inset:8px 11px auto;
+  color:rgba(184,205,225,.72);
+  font-size:12px;
+  font-weight:650;
+  line-height:16px;
+  pointer-events:none;
+}
+.az-pc-checkout-layout .az-checkout-field :is(input,textarea):placeholder-shown:not(:focus)+.az-checkout-field-label{
+  top:17px;
+  font-size:15px;
+  line-height:20px;
+}
+.az-pc-checkout-layout .az-checkout-field :is(input,select,textarea),.az-pc-checkout-layout .az-checkout-country{
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:56px;
+  padding-block:24px 8px;
+}
+.az-pc-checkout-layout .az-checkout-field select{padding-inline-end:28px}
+.az-pc-checkout-layout .az-checkout-field :is(input,select,textarea):focus{
+  border-color:#38bdf8;
+  outline:2px solid rgba(56,189,248,.45);
+  outline-offset:2px;
+}
+.az-pc-checkout-layout .az-checkout-notes summary{
+  width:fit-content;
+  padding-block:5px;
+  color:#a8c8dd;
+  cursor:pointer;
+}
+.az-pc-checkout-layout .az-checkout-notes[open] summary{margin-bottom:8px}
+.az-pc-checkout-layout .az-checkout-country{
+  box-sizing:border-box;
+  padding-inline:11px;
+  border:1px solid #35516f;
+  border-radius:9px;
+  background:#0a192a;
+  font-size:16px;
+  line-height:1.4;
+}
+.az-pc-checkout-layout .az-checkout-country strong{font-weight:500}
+.az-pc-checkout-layout [data-delivery-checkout] .az-pc-choice-title{
+  color:#b8cde1;
+  font-size:14px;
+  font-weight:700;
+  text-transform:none;
+  letter-spacing:normal;
+}
+.az-pc-checkout-layout [data-delivery-checkout] .az-pc-choice-group{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.az-pc-checkout-layout [data-delivery-checkout] .az-pc-choice span{height:100%;min-height:68px;gap:4px}
+.az-pc-checkout-layout [data-delivery-checkout] .az-pc-choice span b{font-size:14px;line-height:1.25}
+.az-pc-checkout-layout [data-delivery-checkout] .az-pc-choice span small{color:#a9bfd3;font-size:12px;line-height:1.3}
+@media(max-width:360px){
+  .az-pc-checkout-layout [data-delivery-checkout] .az-pc-choice-group{grid-template-columns:1fr}
+}
 .az-pc-checkout-layout [role=status]{font-size:13px;color:#bad3e6}
 .az-pc-checkout-summary{background:#102337;border:1px solid #2b435f;border-radius:13px;padding:16px}
 .az-pc-checkout-summary ul{padding-left:18px;overflow-wrap:anywhere}
 @media(max-width:700px){.az-pc-checkout-layout{grid-template-columns:1fr}.az-pc-checkout-summary{grid-row:1}}
+
+.az-checkout-payment{margin:12px 0;padding:12px 14px;background:rgba(0,187,165,.08);border:1px solid rgba(0,187,165,.32);border-radius:10px}
+.az-checkout-payment p{margin:5px 0 0;font-size:.9rem}
+
+.az-checkout-unavailable{margin-top:12px;padding:12px;border:1px solid #c98c53;border-radius:10px;background:rgba(201,140,83,.1)}
+.az-checkout-unavailable[hidden]{display:none}
+.az-checkout-unavailable ul{margin-block:8px 12px}
+.az-checkout-unavailable li{margin-block:6px}
+.az-checkout-unavailable .az-pc-shop-btn{margin-bottom:4px}
+
+.az-checkout-breakdown .az-checkout-lines{padding:0;list-style:none;margin:12px 0;max-height:min(50vh,420px);overflow:auto}
+.az-checkout-line{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 3px;border-bottom:1px solid #2b435f}
+.az-checkout-thumb{position:relative;width:50px}
+.az-checkout-thumb img{display:block;width:50px;height:50px;object-fit:contain;background:#eef5fa;border-radius:8px}
+.az-checkout-thumb span{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border:1px solid #6385a3;border-radius:20px;background:#102337;text-align:center;font-size:11px;line-height:15px}
+.az-checkout-line-info{display:grid;gap:5px;font-size:.9rem}
+.az-checkout-line-info small{color:#bad3e6}
+.az-checkout-line [data-checkout-line-total]{white-space:nowrap;font-size:.88rem}
+.az-checkout-breakdown .az-pc-cart-summary-row:not(:last-child){border-bottom:1px solid #2b435f}
+.az-checkout-methods{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:8px}
+.az-checkout-methods[hidden]{display:none}
+.az-checkout-methods span{display:grid;place-items:center;height:36px;min-width:48px;padding:4px 6px;border-radius:5px;background:#fff}
+.az-checkout-methods img{display:block;max-width:50px;max-height:20px}
+.az-checkout-methods img[alt="DuitNow QR"]{height:28px;max-height:none}
+@media(min-width:701px) and (min-height:620px){.az-checkout-breakdown{position:sticky;top:90px}}
+
+.az-checkout-actions{align-items:flex-start}
+.az-checkout-pay-controls,.az-checkout-invoice-pay{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.az-checkout-pay-controls .az-checkout-methods,.az-checkout-invoice-pay .az-checkout-methods{justify-content:flex-start;margin-top:0}
+@media(max-width:700px){
+  .az-checkout-pay-controls,.az-checkout-invoice-pay{flex-direction:column;align-items:flex-start}
+  .az-checkout-pay-controls{align-items:flex-end}
+}
+.az-pc-payment1541 .az-checkout-invoice-pay img{width:auto;border-radius:0}
+[data-delivery-checkout] .az-pc-checkout-grid .az-checkout-save-address{
+  display:flex;align-items:center;gap:8px;padding-block:2px;color:#d7e7f5;
+  font-size:.875rem;font-weight:500;line-height:1.4;text-transform:none;letter-spacing:normal;cursor:pointer;
+}
+[data-delivery-checkout] .az-pc-checkout-grid .az-checkout-save-address[hidden]{display:none}
+[data-delivery-checkout] .az-pc-checkout-grid .az-checkout-save-address input{
+  flex:none;width:16px;height:16px;margin:0;padding:0;accent-color:#69e2e8;
+}

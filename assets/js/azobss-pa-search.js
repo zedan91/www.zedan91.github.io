@@ -3,6 +3,7 @@
 
   const JUPEM_SEARCH_URL = 'https://ebiz.jupem.gov.my/Produk/PelanAkui';
   const PDF_API = 'https://azobss-backend.onrender.com/api/pa-pdf';
+  const SEARCH_API = 'https://azobss-backend.onrender.com/api/pabm-pa-search';
   const ROWS_PER_PAGE = 5;
   const JUPEM_STATE_CODES = Object.freeze({
     JOHOR: '01',
@@ -130,6 +131,7 @@
       lotButton.setAttribute('aria-busy', 'true');
       try {
         await window.azobssOpenLotFocusMap({
+          wakeAnchor: lotButton,
           mapUrl: lotButton.dataset.lotMapUrl || '',
           lotNo: lotButton.dataset.lotNumber || '',
           paNo: lotButton.dataset.lotPaNumber || '',
@@ -309,42 +311,48 @@
   }
 
   function parseOfficialResults(html) {
-    const documentResult = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    const documentResult = new DOMParser().parseFromString(html, 'text/html');
     const table = documentResult.querySelector('table#example');
-    if (!table) return [];
-    return Array.from(table.querySelectorAll('tr')).map((row) => {
-      const cells = Array.from(row.querySelectorAll('td'));
-      if (cells.length < 7) return null;
-      const paNo = cells[1]?.textContent.trim().toUpperCase() || '';
-      const viewPaTrigger = row.querySelector('[onclick*="PelanAkuiDetail"]');
-      const viewPaMatch = String(viewPaTrigger?.getAttribute('onclick') || '').match(/createModal\(\s*['"]([^'"]+)['"]/i);
-      return {
+    if (!table) throw new Error('Jadual carian PA JUPEM tidak tersedia.');
+    return Array.from(table.querySelectorAll('tbody tr')).flatMap((row) => {
+      const cells = row.cells;
+      const paNo = normalize(cells[1]?.textContent);
+      if (cells.length < 7 || !/^PA\d+$/.test(paNo)) return [];
+      const trigger = row.querySelector('[onclick*="PelanAkuiDetail"]');
+      const path = trigger?.getAttribute('onclick')?.match(/createModal\(\s*['"]([^'"]+)['"]/i)?.[1];
+      return [{
         paNo,
-        negeri: cells[2]?.textContent.trim() || '',
-        daerah: cells[3]?.textContent.trim() || '',
-        mukim: cells[4]?.textContent.trim() || '',
-        seksyen: cells[5]?.textContent.trim() || '',
-        viewPaUrl: absoluteJupemUrl(viewPaMatch?.[1])
-      };
-    }).filter((record) => record && /^PA\d+$/i.test(record.paNo));
+        negeri: cells[2].textContent.trim(),
+        daerah: cells[3].textContent.trim(),
+        mukim: cells[4].textContent.trim(),
+        seksyen: cells[5].textContent.trim(),
+        viewPaUrl: absoluteJupemUrl(path)
+      }];
+    });
   }
 
-  async function fetchOfficialResults(number, stateCode, signal) {
-    const body = new URLSearchParams({
-      negeri: String(Number(stateCode)),
-      noPa: number,
-      cetak: '0'
-    });
-    const response = await fetch(JUPEM_SEARCH_URL, {
-      method: 'POST',
-      cache: 'no-store',
-      mode: 'cors',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-      signal
-    });
+  async function fetchOfficialResults(number, stateCode, signal, beforeFallback) {
+    const params = new URLSearchParams({ negeri: String(Number(stateCode)), noPa: number, cetak: '0' });
+    try {
+      const response = await fetch(`${JUPEM_SEARCH_URL}?${params}`, {
+        cache: 'no-store',
+        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])
+      });
+      if (!response.ok) throw new Error(`JUPEM mengembalikan HTTP ${response.status}.`);
+      return parseOfficialResults(await response.text());
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+
+    await beforeFallback();
+    signal.throwIfAborted();
+    params.set('negeri', stateCode);
+    params.delete('cetak');
+    const response = await fetch(`${SEARCH_API}?${params.toString()}`, { cache: 'no-store', signal });
     if (!response.ok) throw new Error(`Server carian mengembalikan HTTP ${response.status}.`);
-    return parseOfficialResults(await response.text());
+    const payload = await response.json();
+    if (payload.ok !== true || !Array.isArray(payload.results)) throw new Error('Respons carian PA tidak sah.');
+    return payload.results;
   }
 
   function clearResults() {
@@ -494,7 +502,12 @@
     setSearchBusy(true);
     setQuickStatus(`Sedang mencari PA ${number}. Tekan Batal Carian PA untuk berhenti.`, 'checking');
     try {
-      const rows = await fetchOfficialResults(number, stateCode, controller.signal);
+      const rows = await fetchOfficialResults(number, stateCode, controller.signal, async () => {
+        window.clearTimeout(task.timeout);
+        setQuickStatus('', '');
+        await window.AZOBSSRenderWake?.wait(statusEl, { signal: controller.signal });
+        task.timeout = window.setTimeout(() => controller.abort(), 30000);
+      });
       if (activeSearchTask !== task) return;
       // v1124: untuk PA 1-2 digit, utamakan padanan tepat supaya carian PA lama
       // tidak memaparkan ribuan rekod prefix moden seperti PA2200/PA22000.
@@ -546,7 +559,7 @@
     }
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 90000);
+    let timeout = window.setTimeout(() => controller.abort(), 90000);
     const oldText = quickAddButton?.querySelector('span')?.textContent || 'Tambah Terus ke Troli';
     try {
       if (quickAddButton) {
@@ -555,7 +568,12 @@
         if (label) label.textContent = 'Checking PA...';
       }
       setQuickStatus(`Sedang menyemak ketersediaan PA${number}. Sila tunggu...`, 'checking');
-      const rows = await fetchOfficialResults(number, stateCode, controller.signal);
+      const rows = await fetchOfficialResults(number, stateCode, controller.signal, async () => {
+        window.clearTimeout(timeout);
+        setQuickStatus('', '');
+        await window.AZOBSSRenderWake?.wait(statusEl, { signal: controller.signal });
+        timeout = window.setTimeout(() => controller.abort(), 30000);
+      });
       const wanted = normalize(`PA${number}`);
       const exact = rows.find((row) => normalize(row.paNo) === wanted);
       if (!exact) {
