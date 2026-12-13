@@ -43,7 +43,7 @@ test('ArcGIS JSON token expiry recognized; unrelated outage and valid PNG are no
 });
 const route = get(server,'    const lotTileMatch = pathname.match(', '    if (pathname === "/api/jupem-lot-selection/capabilities"');
 const runRoute = async (replies) => {
-  const c=vm.createContext({Buffer,URL,URLSearchParams,AbortSignal,console:{warn(){}},
+  const c=vm.createContext({Buffer,URL,URLSearchParams,AbortSignal,sharp:null,console:{warn(){}},
     cleanLotProduct:String,cleanLotStateCode:String,
     azRateLimitOrSend:()=>false,azJupemFetchOptions:x=>x,azobssJupemBaseHeaders:x=>x,
     azobssJupemMapAuthCache:{token:'old',cookie:'old',expiresAt:1},
@@ -55,6 +55,7 @@ const runRoute = async (replies) => {
       if(!azobssJupemMapAuthCache.token) azobssJupemMapAuthCache={token:'fresh',cookie:'fresh',expiresAt:1};
       return azobssJupemMapAuthCache;
     }
+    async function azobssRefreshMapAuth1747(){azobssJupemMapAuthCache={token:'fresh',cookie:'fresh',expiresAt:1};return azobssGetJupemMapAuth();}
     async function fetch(url){ calls.push(new URL(url).searchParams.get('token')); const x=replies.shift(); return {ok:x.status===200,status:x.status,headers:{get:()=>x.type},arrayBuffer:async()=>x.body}; }
     async function handle(pathname, parsed, req, res){`+route+`}`,c);
   const [zoom,x,y]=jinjang;
@@ -82,7 +83,7 @@ test('front-end uses adjacent scope only on selected states and keeps selection 
   assert.match(front,/layer\.setUrl\(url, true\)/);
   assert.match(front,/cadastralTileStates\.delete\(event\.tile\)/);
   assert.match(front,/azobss-lot-map|jupem-lot-map/);
-  assert.match(fs.readFileSync(path.join(root,'PA-BM/index.html'),'utf8'),/azobss-lot-selection-map\.js\?v=1746/);
+  assert.match(fs.readFileSync(path.join(root,'PA-BM/index.html'),'utf8'),/azobss-lot-selection-map\.js\?v=1747/);
 });
 
 test('tile failures expose safe stage and upstream HTTP/ArcGIS status, never raw body',async()=>{

@@ -48,7 +48,8 @@ test('ambiguous rejection retained; definite pre-submit failure can retry',async
 });
 const submit=src.slice(src.indexOf('async function azobssSubmitLotGpJob('),src.indexOf('function azobssIsTransientJupemError('));
 function submitContext(fetch) {
- const c=vm.createContext({fetch,URLSearchParams,AbortSignal,console:{warn(){}},setTimeout:f=>f(),azobssGetJupemMapAuth:async()=>({token:'t',cookie:'c'}),azobssResolveLotGpNaturalInput:async()=>({value:{},dataType:'GP',layerUrl:'url'}),azobssLotGpNaturalAreaOfInterest:()=>({}),azobssLotGpFeatureSetValueForType:()=>({}),azJupemFetchOptions:v=>v,azobssJupemBaseHeaders:v=>v,AZOBSS_LOT_GP_EXPORT_MODE:'exact'});
+ let token='t';
+ const c=vm.createContext({fetch,URLSearchParams,AbortSignal,console:{warn(){}},setTimeout:f=>f(),azobssGetJupemMapAuth:async()=>({token,cookie:'c'}),azobssRefreshMapAuth1747:async()=>({token:(token='fresh'),cookie:'fresh'}),azobssResolveLotGpNaturalInput:async()=>({value:{},dataType:'GP',layerUrl:'url'}),azobssLotGpNaturalAreaOfInterest:()=>({}),azobssLotGpFeatureSetValueForType:()=>({}),azJupemFetchOptions:v=>v,azobssJupemBaseHeaders:v=>v,AZOBSS_LOT_GP_EXPORT_MODE:'exact'});
  vm.runInContext(submit,c);return c;
 }
 const estimate={config:{gp:'test'},auth:{token:'t',cookie:'c'},featureSet:{features:[1]}};
@@ -68,4 +69,14 @@ test('frontend keeps selected geometry, same request ID, existing resume token',
  assert.match(front,/if \(error\.submissionUncertain\)/);
  assert.match(front,/error.stage !== 'estimate'/);
  assert.match(src,/JSON\.stringify\(\[prepareOwner, requestId, key\]\)/);
+});
+
+test('explicit GP token expiry refreshes once, then submits with new token',async()=>{
+ const tokens=[];
+ const c=submitContext(async(_url,options)=>{
+  tokens.push(new URLSearchParams(options.body).get('token'));
+  return tokens.length===1?{ok:false,status:498}:{ok:true,json:async()=>({jobId:'job-2'})};
+ });
+ const job=await c.azobssSubmitLotGpJob(estimate,true);
+ assert.equal(job.jobId,'job-2');assert.deepEqual(tokens,['t','fresh']);
 });

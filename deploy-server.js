@@ -9950,7 +9950,7 @@ function azSecurityHeaders(extra = {}) {
     "Access-Control-Allow-Origin": azCorsOrigin(),
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, Range, If-Range, x-admin-key, x-api-key, x-azobss-api-key, X-AZOBSS-Filename, X-AZOBSS-Document-No",
-    "Access-Control-Expose-Headers": "Content-Disposition, Content-Length, Content-Type, X-AZOBSS-Browser-Fallback, X-AZOBSS-Open-Url, X-AZOBSS-Filename, Retry-After",
+    "Access-Control-Expose-Headers": "Content-Disposition, Content-Length, Content-Type, X-AZOBSS-Browser-Fallback, X-AZOBSS-Open-Url, X-AZOBSS-Filename, Retry-After, X-AZOBSS-Tile-Failure, X-AZOBSS-Tile-Content",
     "Access-Control-Max-Age": "600",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "SAMEORIGIN",
@@ -12453,6 +12453,78 @@ function azobssLotTileAuthRejected(status, contentType, body) {
   } catch (_) { return false; }
 }
 
+// v1747: bounded tile queue, single-flight per tile and short in-memory cache.
+const azLotTileCache1747 = new Map();
+const azLotTilePending1747 = new Map();
+const azLotTileQueue1747 = [];
+let azLotTileActive1747 = 0;
+let azLotTileCacheBytes1747 = 0;
+const AZ_LOT_TILE_MAX_ACTIVE1747 = 6;
+const AZ_LOT_TILE_MAX_QUEUE1747 = 96;
+const AZ_LOT_TILE_MAX_BYTES1747 = 12 * 1024 * 1024;
+
+function azLotTileDrain1747() {
+  while (azLotTileActive1747 < AZ_LOT_TILE_MAX_ACTIVE1747 && azLotTileQueue1747.length) {
+    const job = azLotTileQueue1747.shift();
+    azLotTileActive1747++;
+    Promise.resolve().then(() => {
+      if (Date.now() - job.queuedAt > 15000) throw Object.assign(new Error("Map tile queue expired."), {code:"AZ_LOT_TILE_BUSY"});
+      return job.run();
+    }).then(job.resolve, job.reject).finally(() => {
+      azLotTileActive1747--;
+      azLotTileDrain1747();
+    });
+  }
+}
+function azLotTileCachePut1747(key, value) {
+  if (value.empty !== false || value.buffer.length > 512 * 1024) return;
+  const old = azLotTileCache1747.get(key);
+  if (old) azLotTileCacheBytes1747 -= old.value.buffer.length;
+  azLotTileCache1747.delete(key);
+  azLotTileCache1747.set(key, {value, expires: Date.now() + 120000});
+  azLotTileCacheBytes1747 += value.buffer.length;
+  while (azLotTileCache1747.size > 256 || azLotTileCacheBytes1747 > AZ_LOT_TILE_MAX_BYTES1747) {
+    const oldest = azLotTileCache1747.keys().next().value;
+    azLotTileCacheBytes1747 -= azLotTileCache1747.get(oldest).value.buffer.length;
+    azLotTileCache1747.delete(oldest);
+  }
+}
+function azLotTileRead1747(key, run) {
+  const hit = azLotTileCache1747.get(key);
+  if (hit && hit.expires > Date.now()) return Promise.resolve(hit.value);
+  if (hit) {
+    azLotTileCacheBytes1747 -= hit.value.buffer.length;
+    azLotTileCache1747.delete(key);
+  }
+  if (azLotTilePending1747.has(key)) return azLotTilePending1747.get(key);
+  if (azLotTileQueue1747.length >= AZ_LOT_TILE_MAX_QUEUE1747) {
+    return Promise.reject(Object.assign(new Error("Map tile queue busy."), {code:"AZ_LOT_TILE_BUSY"}));
+  }
+  const pending = new Promise((resolve, reject) => {
+    azLotTileQueue1747.push({run, resolve, reject, queuedAt:Date.now()});
+    azLotTileDrain1747();
+  }).then(value => {
+    azLotTileCachePut1747(key, value);
+    return value;
+  }).finally(() => azLotTilePending1747.delete(key));
+  azLotTilePending1747.set(key, pending);
+  return pending;
+}
+async function azLotTileEmpty1747(buffer) {
+  // Fully transparent is a legitimate result outside coverage. Do not turn it
+  // into a server error, and do not retain it in the server cache.
+  if (!sharp) return null;
+  try {
+    const {data, info} = await sharp(buffer, {limitInputPixels: 262144})
+      .ensureAlpha().raw().toBuffer({resolveWithObject:true});
+    if (info.channels < 2) return null;
+    for (let i = info.channels - 1; i < data.length; i += info.channels) {
+      if (data[i] !== 0) return false;
+    }
+    return true;
+  } catch (_) { return null; }
+}
+
 function azobssNormalizeLotPolygon(value) {
   const geometry = value && value.geometry ? value.geometry : value;
   const sourceRings = geometry && Array.isArray(geometry.rings) ? geometry.rings : [];
@@ -12574,9 +12646,36 @@ async function azobssReadLotDataWithRetry(read, step, timeoutMs) {
 function azobssLotSessionExpired1745(error) {
   return [498, 499].includes(Number(error?.arcgisCode)) || [498, 499].includes(Number(error?.httpStatus));
 }
+async function azobssMapReadWithSession1747(read, auth, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  let current = auth;
+  const remaining = () => Math.max(1, deadline - Date.now());
+  const awaitWithinDeadline = async (promise) => {
+    let timer;
+    try {
+      return await Promise.race([promise, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error("Map session read timed out."), {name:"TimeoutError"})), remaining());
+      })]);
+    } finally { clearTimeout(timer); }
+  };
+  // Use a newer cached session if another read has already refreshed it.
+  if (azobssJupemMapAuthPending || azobssJupemMapAuthCache.token) {
+    current = await awaitWithinDeadline(azobssGetJupemMapAuth(false, remaining()));
+  }
+  try {
+    return await read(current, remaining());
+  } catch (error) {
+    if (!azobssLotSessionExpired1745(error) || Date.now() >= deadline) throw error;
+    current = await awaitWithinDeadline(azobssRefreshMapAuth1747(current, remaining()));
+    if (Date.now() >= deadline) throw error;
+    return await read(current, remaining());
+  }
+}
 function azobssQueryLotData(layerUrl, params, auth, step, timeoutMs = 30000) {
   return azobssReadLotDataWithRetry(
-    (remainingMs) => azobssJupemArcGisJson(`${layerUrl}/query`, params, auth, remainingMs),
+    (remainingMs) => azobssMapReadWithSession1747(
+      (session, ms) => azobssJupemArcGisJson(`${layerUrl}/query`, params, session, ms),
+      auth, remainingMs),
     step,
     timeoutMs
   );
@@ -13267,12 +13366,12 @@ function azobssLotGpNaturalAreaOfInterest(estimate) {
 
 async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
   const serviceUrl = `https://ebiz.jupem.gov.my/arcgis/rest/services/${estimate.config.gp}`;
-  let auth = estimate.auth;
+  let auth = await azobssGetJupemMapAuth(false);
   let lastError = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (attempt) {
       await new Promise(resolve => setTimeout(resolve, attempt === 1 ? 1200 : 3000));
-      try { auth = await azobssGetJupemMapAuth(true); } catch (_) {}
+      auth = await azobssGetJupemMapAuth(false);
     }
     try {
       // 928: The blue circle/square/polygon is a SELECTION reference only.
@@ -13334,6 +13433,7 @@ async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
           if (!submitResponse.ok) {
             const responseError = new Error(`JUPEM GP returned HTTP ${submitResponse.status}.`);
             responseError.status = submitResponse.status;
+            responseError.httpStatus = submitResponse.status;
             responseError.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(submitResponse.status);
             throw responseError;
           }
@@ -13341,7 +13441,8 @@ async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
           if (submitted.error || !submitted.jobId) {
             const detail = submitted && submitted.error && (submitted.error.message || submitted.error.details && submitted.error.details.join(' '));
             const rejection = new Error(detail || "JUPEM did not return a job ID.");
-            rejection.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(Number(submitted?.error?.code));
+            rejection.arcgisCode = Number(submitted?.error?.code);
+            rejection.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(rejection.arcgisCode);
             throw rejection;
           }
           return {
@@ -13360,6 +13461,7 @@ async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
             error.lotSubmitUncertain = true;
             throw error;
           }
+          if ([498, 499].includes(Number(error.httpStatus || error.arcgisCode))) throw error;
           candidateError = error;
           console.warn(`JUPEM natural lot export input ${candidate.kind} failed:`, safeSubmit ? (error.status || error.code || error.name || "Error") : error && (error.message || error));
         }
@@ -13368,6 +13470,13 @@ async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
     } catch (error) {
       lastError = error;
       if (safeSubmit && error.lotSubmitUncertain) throw error;
+      if ([498, 499].includes(Number(error.httpStatus || error.arcgisCode))) {
+        if (attempt === 0) {
+          auth = await azobssRefreshMapAuth1747(auth);
+          continue;
+        }
+        break;
+      }
       const status = Number(error && error.status || 0);
       if (status >= 400 && status < 500 && status !== 401 && status !== 403 && status !== 408 && status !== 429) break;
     }
@@ -13387,11 +13496,10 @@ async function azobssGetLotGpJobStatus(productCode, stateCode, jobId) {
   const config = azobssGetLotMapConfig(productCode, stateCode);
   const auth = await azobssGetJupemMapAuth(false);
   const serviceUrl = `https://ebiz.jupem.gov.my/arcgis/rest/services/${config.gp}`;
-  const job = await azobssJupemArcGisJson(
-    `${serviceUrl}/jobs/${encodeURIComponent(String(jobId || ""))}`,
-    {},
-    auth,
-    30000
+  const job = await azobssMapReadWithSession1747(
+    (session, ms) => azobssJupemArcGisJson(
+      `${serviceUrl}/jobs/${encodeURIComponent(String(jobId || ""))}`, {}, session, ms),
+    auth, 30000
   );
   return String(job.jobStatus || "esriJobUnknown");
 }
@@ -13425,8 +13533,8 @@ async function azobssWaitForLotGpJobReady(productCode, stateCode, jobId, timeout
     } catch (error) {
       if (/JUPEM gagal menyediakan Lot Kadaster/i.test(String(error && error.message || ""))) throw error;
       lastError = error;
-      // A stale ArcGIS token can make a valid job look unavailable. Force a fresh map session on the next poll.
-      azobssJupemMapAuthCache = { token: "", cookie: "", expiresAt: 0 };
+      // Status reads refresh explicit token expiry themselves. Network failures
+      // must not invalidate the map session used by other requests.
     }
 
     const elapsed = Date.now() - startedAt;
@@ -14241,15 +14349,24 @@ function azobssVerifiedLotCheckout(rawItem, productType, negeri, itemCode) {
   return { ...payload, variant: pricing.variant, amount: pricing.amount, downloadUrl };
 }
 
+// v1747: refresh only the generation that was rejected, never a newer session.
+async function azobssRefreshMapAuth1747(rejected, timeoutMs) {
+  if (azobssJupemMapAuthPending) return azobssJupemMapAuthPending;
+  const current = azobssJupemMapAuthCache;
+  if (rejected && current.token && current.cookie && current.expiresAt > Date.now() &&
+      (current.token !== rejected.token || current.cookie !== rejected.cookie)) return current;
+  return azobssGetJupemMapAuth(true, timeoutMs);
+}
+
 async function azobssGetJupemMapAuth(force = false, timeoutMs) {
   const now = Date.now();
+  if (azobssJupemMapAuthPending) return azobssJupemMapAuthPending;
   if (!force && azobssJupemMapAuthCache.token && azobssJupemMapAuthCache.cookie && azobssJupemMapAuthCache.expiresAt > now) {
     return azobssJupemMapAuthCache;
   }
-  if (!force && azobssJupemMapAuthPending) return azobssJupemMapAuthPending;
 
   azobssJupemMapAuthPending = (async () => {
-    const readSignal = timeoutMs ? AbortSignal.timeout(timeoutMs) : null;
+    const readSignal = AbortSignal.timeout(40000); // shared handshake owns its deadline
     const mapUrl = "https://ebiz.jupem.gov.my/PetaInteraktif?no=1&type=bm&c=pt";
     const pageResponse = await fetch(mapUrl, azJupemFetchOptions({
       redirect: "follow",
@@ -14290,19 +14407,20 @@ async function azobssGetJupemMapAuth(force = false, timeoutMs) {
 
     const payload = await tokenResponse.json();
     if (!payload || !payload.success || !payload.token) throw new Error("JUPEM ArcGIS token is unavailable");
-    const expiresInSeconds = Math.max(60, Number(payload.expiresIn) || 600);
+    const expiresInSeconds = Math.max(1, Number(payload.expiresIn) || 600);
     azobssJupemMapAuthCache = {
       token: String(payload.token),
       cookie,
-      expiresAt: Date.now() + Math.max(60 * 1000, (expiresInSeconds * 1000) - 60 * 1000)
+      expiresAt: Date.now() + Math.max(500, expiresInSeconds * 1000 - Math.min(60000, expiresInSeconds * 200))
     };
     return azobssJupemMapAuthCache;
   })();
 
+  const pending = azobssJupemMapAuthPending;
   try {
-    return await azobssJupemMapAuthPending;
+    return await pending;
   } finally {
-    azobssJupemMapAuthPending = null;
+    if (azobssJupemMapAuthPending === pending) azobssJupemMapAuthPending = null;
   }
 }
 
@@ -14326,7 +14444,7 @@ async function azobssResolveJupemPointCoordinates(productId, pointType, forceAut
   const cached = azobssJupemPointLocationCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
-  const auth = await azobssGetJupemMapAuth(forceAuth);
+  const auth = await azobssGetJupemMapAuth(false);
   const layer = normalizedType === "gps" ? "0" : (normalizedType === "bmpiawai" ? "2" : "1");
   const queryUrl = new URL(`https://ebiz.jupem.gov.my/arcgis/rest/services/Geodetik/Produk_Geodetik/MapServer/${layer}/query`);
   queryUrl.search = new URLSearchParams({
@@ -14346,11 +14464,17 @@ async function azobssResolveJupemPointCoordinates(productId, pointType, forceAut
       "Referer": `https://ebiz.jupem.gov.my/PetaInteraktif?no=${encodeURIComponent(id)}&type=${encodeURIComponent(normalizedType)}&c=pt`
     })
   }));
-  if (!queryResponse.ok) throw new Error(`JUPEM coordinate query returned HTTP ${queryResponse.status}`);
+  if (!queryResponse.ok) {
+    if (!forceAuth && [498, 499].includes(queryResponse.status)) {
+      await azobssRefreshMapAuth1747(auth);
+      return azobssResolveJupemPointCoordinates(id, normalizedType, true);
+    }
+    throw new Error(`JUPEM coordinate query returned HTTP ${queryResponse.status}`);
+  }
 
   const payload = await queryResponse.json();
   if (payload && payload.error && !forceAuth && [498, 499].includes(Number(payload.error.code))) {
-    azobssJupemMapAuthCache = { token: "", cookie: "", expiresAt: 0 };
+    await azobssRefreshMapAuth1747(auth);
     return azobssResolveJupemPointCoordinates(id, normalizedType, true);
   }
   const feature = payload && Array.isArray(payload.features) ? payload.features[0] : null;
@@ -14976,7 +15100,7 @@ async function azobssPabmFindPaLotsAtPoint(stateCode, latitude, longitude, force
   const lat = Number(latitude);
   const lng = Number(longitude);
   if (!azobssPabmValidWgs84(lat, lng)) throw new Error('Koordinat WGS84 tidak sah.');
-  const auth = await azobssGetJupemMapAuth(forceAuth);
+  const auth = await azobssGetJupemMapAuth(false);
   const candidates = azobssPabmStateCandidatesAtPoint(stateCode, lat, lng);
 
   try {
@@ -15008,8 +15132,8 @@ async function azobssPabmFindPaLotsAtPoint(stateCode, latitude, longitude, force
     }
     return [];
   } catch (error) {
-    if (!forceAuth && /(?:token|498|499|unauthor)/i.test(String(error && error.message || error))) {
-      azobssJupemMapAuthCache = { token: '', cookie: '', expiresAt: 0 };
+    if (!forceAuth && azobssLotSessionExpired1745(error)) {
+      await azobssRefreshMapAuth1747(auth);
       return azobssPabmFindPaLotsAtPoint(stateCode, lat, lng, true);
     }
     throw error;
@@ -15259,7 +15383,7 @@ async function azobssPabmBenchmarkLiveRows(latitude, longitude, jenis, negeri, f
   const wantedJenis = String(jenis || '1') === '2' ? '2' : '1';
   const layer = wantedJenis === '2' ? '2' : '1';
   const wantedState = azobssCanonicalStateName(negeri);
-  const auth = await azobssGetJupemMapAuth(forceAuth);
+  const auth = await azobssGetJupemMapAuth(false);
   const localRecords = azobssReadStesenRecords().filter((row) => String(row && row.jenis || '1') === wantedJenis);
   const localIndex = new Map(localRecords.map((row) => [String(row.productId || row.id || '').replace(/\D/g, ''), row]).filter(([key]) => key));
   const layerUrl = `https://ebiz.jupem.gov.my/arcgis/rest/services/Geodetik/Produk_Geodetik/MapServer/${layer}`;
@@ -15298,8 +15422,8 @@ async function azobssPabmBenchmarkLiveRows(latitude, longitude, jenis, negeri, f
       if (collected.size >= 24) break;
     }
   } catch (error) {
-    if (!forceAuth && /(?:token|498|499|unauthor)/i.test(String(error && error.message || error))) {
-      azobssJupemMapAuthCache = { token: '', cookie: '', expiresAt: 0 };
+    if (!forceAuth && azobssLotSessionExpired1745(error)) {
+      await azobssRefreshMapAuth1747(auth);
       return azobssPabmBenchmarkLiveRows(latitude, longitude, wantedJenis, negeri, true);
     }
     throw error;
@@ -25592,10 +25716,13 @@ async function handler(req, res) {
         const xmax = xmin + tileSize;
         const ymax = world - (tileY * tileSize);
         const ymin = ymax - tileSize;
-        // One refreshed-session retry; parallel tiles share the existing auth promise.
+        const tileKey = `${zoom}/${tileX}/${tileY}|${layerIds.join(",")}`;
+        const tile = await azLotTileRead1747(tileKey, async () => {
+        let auth = null;
+        try {
         for (let attempt = 0; attempt < 2; attempt += 1) {
           tileStep = "map-session"; tileHttp = null; tileArcgis = null;
-          const auth = await azobssGetJupemMapAuth(false);
+          if (!auth) auth = await azobssGetJupemMapAuth(false);
           tileStep = "tile-export";
           const exportUrl = new URL("https://ebiz.jupem.gov.my/arcgis/rest/services/Kadaster/Produk_Kadaster/MapServer/export");
           exportUrl.search = new URLSearchParams({
@@ -25621,9 +25748,7 @@ async function handler(req, res) {
             try { tileArcgis = Number(JSON.parse(imageBuffer.toString("utf8"))?.error?.code) || null; } catch (_) {}
           }
           if (attempt === 0 && azobssLotTileAuthRejected(imageResponse.status, contentType, imageBuffer)) {
-            if (azobssJupemMapAuthCache.token === auth.token) {
-              azobssJupemMapAuthCache = { token: "", cookie: "", expiresAt: 0 };
-            }
+            auth = await azobssRefreshMapAuth1747(auth);
             continue;
           }
           const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -25631,16 +25756,28 @@ async function handler(req, res) {
               imageBuffer.length < 33 || !imageBuffer.subarray(0, 8).equals(pngSignature)) {
             throw new Error("JUPEM map tile is unavailable.");
           }
-          return send(res, 200, imageBuffer, "image/png", { "Cache-Control": "public, max-age=300" });
+          return {buffer: imageBuffer, empty: await azLotTileEmpty1747(imageBuffer)};
         }
         throw new Error("JUPEM map session could not be refreshed.");
+        } catch (error) {
+          error.tileStep1747 = tileStep;
+          error.tileHttp1747 = tileHttp;
+          error.tileArcgis1747 = tileArcgis;
+          throw error;
+        }
+        });
+        return send(res, 200, tile.buffer, "image/png", {
+          "Cache-Control": tile.empty === false ? "public, max-age=120" : "no-store",
+          "X-AZOBSS-Tile-Content": tile.empty === true ? "transparent" : tile.empty === false ? "visible" : "unknown"
+        });
       } catch (error) {
         const candidateCode = String(error?.cause?.code || error?.code || error?.name || "Error");
         const failureCode = /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(candidateCode) ? candidateCode : "Error";
-        const upstreamHttp = Number(error?.httpStatus) || tileHttp || null;
-        const arcgisCode = Number(error?.arcgisCode) || tileArcgis || null;
-        console.warn("JUPEM lot map tile failed:", { release: 1746, step: tileStep, upstreamHttp, arcgisCode, failureCode });
-        return send(res, 502, "", "image/png", {
+        tileStep = error?.tileStep1747 || (failureCode === "AZ_LOT_TILE_BUSY" ? "tile-queue" : tileStep);
+        const upstreamHttp = Number(error?.httpStatus) || error?.tileHttp1747 || tileHttp || null;
+        const arcgisCode = Number(error?.arcgisCode) || error?.tileArcgis1747 || tileArcgis || null;
+        console.warn("JUPEM lot map tile failed:", { release: 1747, step: tileStep, upstreamHttp, arcgisCode, failureCode });
+        return send(res, failureCode === "AZ_LOT_TILE_BUSY" ? 503 : 502, "", "image/png", {
           "Cache-Control": "no-store",
           "X-AZOBSS-Tile-Failure": `${tileStep}; http=${upstreamHttp || "-"}; arcgis=${arcgisCode || "-"}; code=${failureCode}`
         });
@@ -25651,7 +25788,7 @@ async function handler(req, res) {
       return send(res, 200, JSON.stringify({
         ok: true,
         version: 7,
-        release: 1746,
+        release: 1747,
         exportMode: AZOBSS_LOT_GP_EXPORT_MODE,
         clipLayerAoiExport: true,
         exactBoundaryClip: false,
@@ -25830,8 +25967,8 @@ async function handler(req, res) {
               : (error.message || "Pilihan Lot Kadaster tidak dapat diproses."));
         const diagnostic = azLotFailureDetails1745(error);
         const diagnosticId = crypto.randomBytes(6).toString("hex");
-        console.error("JUPEM lot selection failed:", { release: 1746, diagnosticId, stage, ...diagnostic });
-        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1746, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
+        console.error("JUPEM lot selection failed:", { release: 1747, diagnosticId, stage, ...diagnostic });
+        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1747, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
       }
     }
 
