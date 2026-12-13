@@ -563,6 +563,7 @@
         status: response.status,
         terminal: data.terminal === true,
         stage: data.stage || "",
+        diagnosticId: /^[a-f0-9]{12}$/.test(String(data.diagnosticId || '')) ? data.diagnosticId : '',
         submissionUncertain: data.submissionUncertain === true
       });
     }
@@ -2178,7 +2179,7 @@
               message = `Pelayan kadaster gagal menyemak kawasan ini. Tekan ${routeApplyButton.textContent} untuk cuba lagi.`;
             }
           }
-          setStatus(status, message, 'error');
+          setStatus(status, message + (error.diagnosticId ? ` (Rujukan: ${error.diagnosticId})` : ''), 'error');
         } finally {
           if (estimateController === controller) estimateController = null;
         }
@@ -2632,7 +2633,7 @@
           const processingLotCount = Math.max(1, Number(estimate.lotCount || 1));
           const processingTiming = getLotProcessingTiming(processingLotCount);
           let prepared = resumablePreparation;
-          let processingJobStatus = prepared?.jobStatus || 'esriJobSubmitted';
+          let processingJobStatus = prepared?.jobStatus || '';
           let reconnecting = false;
           let submitting = !prepared;
           const updateProcessingUi = () => {
@@ -2640,8 +2641,8 @@
             const elapsedText = elapsedSeconds >= 60
               ? `${Math.floor(elapsedSeconds / 60)}m ${String(elapsedSeconds % 60).padStart(2, '0')}s`
               : `${elapsedSeconds}s`;
-            const currentJobStatus = String(processingJobStatus || 'esriJobSubmitted').replace(/^esriJob/i, '') || 'Submitted';
-            const stage = submitting ? 'Menyemak pilihan & menghantar kerja…' : prepared?.ready
+            const currentJobStatus = submitting ? 'Menyemak pilihan' : (String(processingJobStatus || '').replace(/^esriJob/i, '') || 'Status belum tersedia');
+            const stage = submitting ? 'Mengesahkan lot pilihan…' : prepared?.ready
               ? 'Menambah lot ke troli…'
               : lotJobSucceeded(processingJobStatus) ? 'Menyemak fail ZIP…' : '';
             const progress = lotProcessingProgress(processingJobStatus, elapsedSeconds, processingTiming);
@@ -2655,7 +2656,7 @@
               reconnecting
             });
             if (stage) {
-              const detail = submitting ? 'Mengesahkan pilihan sebelum penyediaan fail.' : prepared?.ready ? 'Fail ZIP disahkan.' : 'Pemprosesan peta selesai. Menunggu fail ZIP disahkan.';
+              const detail = submitting ? 'Belum menerima pengesahan kerja daripada server.' : prepared?.ready ? 'Fail ZIP disahkan.' : 'Pemprosesan peta selesai. Menunggu fail ZIP disahkan.';
               const retryText = reconnecting ? ' • Menyambung semula semakan yang sama' : '';
               setStatus(status, `${stage} ${processingLotCount.toLocaleString('ms-MY')} lot.\n${detail} • Berlalu ${elapsedText}${retryText}`, 'loading');
               return;
@@ -2678,6 +2679,9 @@
           if (!token) throw new Error('Sesi log masuk tidak tersedia. Sila log masuk semula.');
           if (!prepared) {
             const lotCapabilities = await getJson('/api/jupem-lot-selection/capabilities', token, signal);
+            if (Number(lotCapabilities.release || 0) < 1745) {
+              throw new Error('Backend peta belum dikemas kini. Admin perlu deploy Render v1745 atau lebih baharu.');
+            }
             if (Number(lotCapabilities.version || 0) < 7 || String(lotCapabilities.exportMode || '') !== 'natural-exact-aoi-line-selected-lots-v928' || !lotCapabilities.naturalLotGeometry || !lotCapabilities.strictReferenceIntersection || !lotCapabilities.positiveAreaReferenceIntersection || !lotCapabilities.excludesBoundaryOnlyTouches || (!Number.isFinite(Number(lotCapabilities.referenceInsetToleranceM)) || Number(lotCapabilities.referenceInsetToleranceM) < 0.5) || !lotCapabilities.exactVisibleLineCrossing || !lotCapabilities.exactSelectedFeatureSetExport || !lotCapabilities.exactSelectedLotAoi || !lotCapabilities.envelopeAoiDisabled) {
               throw new Error('Backend Lot Kadaster masih versi lama. Redeploy Render menggunakan v928 supaya lot luar hanya dipilih apabila garisan rujukan benar-benar melintasinya dan AOI eksport tidak lagi menarik lot jiran.');
             }
@@ -2805,7 +2809,7 @@
           }
           if (!settled) {
             const stageLabel = error.stage === 'estimate' ? 'Semakan lot: ' : error.stage === 'gp_submit' ? 'Penyediaan fail: ' : '';
-            setStatus(status, stageLabel + (error.message || 'Server peta tidak dapat menyediakan pilihan ini.'), 'error');
+            setStatus(status, stageLabel + (error.message || 'Server peta tidak dapat menyediakan pilihan ini.') + (error.diagnosticId ? ` (Rujukan: ${error.diagnosticId})` : ''), 'error');
           }
         } finally {
           operationController = null;

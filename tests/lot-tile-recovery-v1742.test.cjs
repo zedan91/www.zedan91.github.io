@@ -82,5 +82,5 @@ test('front-end uses adjacent scope only on selected states and keeps selection 
   assert.match(front,/layer\.setUrl\(url, true\)/);
   assert.match(front,/cadastralTileStates\.delete\(event\.tile\)/);
   assert.match(front,/azobss-lot-map|jupem-lot-map/);
-  assert.match(fs.readFileSync(path.join(root,'PA-BM/index.html'),'utf8'),/azobss-lot-selection-map\.js\?v=1744/);
+  assert.match(fs.readFileSync(path.join(root,'PA-BM/index.html'),'utf8'),/azobss-lot-selection-map\.js\?v=1745/);
 });
