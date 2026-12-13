@@ -224,6 +224,10 @@
       .az-lot-map-status.is-loading{border-color:#b97713;color:#ffe0a3;background:#2a2118}
       .az-lot-map-status.is-error{border-color:#c44949;color:#ffb7b7;background:#2b171d}
       .az-lot-map-status.is-success{border-color:#12855c;color:#74f5b7;background:#102b27}
+      .az-lot-tile-health{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:11px;line-height:1.3;color:#b9d6ee}
+      .az-lot-tile-health span{flex:1;min-width:0}
+      .az-lot-tile-health span[data-error="true"]{color:#ffc58a}
+      .az-lot-tile-health button{border:1px solid #405574;background:#15233a;color:#d9e8ff;border-radius:5px;padding:4px 6px;font-size:10px;cursor:pointer;white-space:nowrap}
       .az-lot-map-summary{display:grid;grid-template-columns:1fr auto;gap:0;border:1px solid #30445f;border-radius:6px;overflow:hidden;background:#142238}
       .az-lot-map-summary dt,.az-lot-map-summary dd{margin:0;padding:9px 10px;border-bottom:1px solid rgba(148,163,184,.16);font-size:13px}
       .az-lot-map-summary dt{color:#aebed4}.az-lot-map-summary dd{text-align:right;font-weight:800;color:#fff}
@@ -604,6 +608,9 @@
       let jupemRefreshTimer = null;
       let jupemViewportSettleTimer = null;
       const jupemTileRetryCounts = new WeakMap();
+      const cadastralTileStates = new Map();
+      let cadastralTileStatusTimer = null;
+      let cadastralReloadSerial = 0;
       let selectedGeometry = null;
       let estimate = null;
       let estimateController = null;
@@ -640,6 +647,7 @@
             </div>
             <aside class="az-lot-map-side">
               <p class="az-lot-map-status" role="status" aria-live="polite">${isDirectLotFocus ? 'Sedang memaparkan lot yang dipilih. Carian dan alat pilihan kawasan masih boleh digunakan.' : 'Zum masuk dan lukis kawasan, atau import laluan daripada fail KML/KMZ.'}</p>
+              <div class="az-lot-tile-health"><span data-cadastral-tile-status role="status" aria-live="polite">Memuatkan lapisan kadaster...</span><button type="button" data-cadastral-reload title="Muat semula lapisan Lot Kadaster">Muat semula</button></div>
               <dl class="az-lot-map-summary">
                 <dt>Jumlah lot</dt><dd data-lot-count>-</dd>
                 <dt>Keluasan pilihan</dt><dd data-lot-area>-</dd>
@@ -713,6 +721,8 @@
       const coordinateFeedback = modal.querySelector('.az-lot-coordinate-feedback');
       const locationResultsNode = modal.querySelector('.az-lot-location-results');
       const status = modal.querySelector('.az-lot-map-status');
+      const cadastralTileStatus = modal.querySelector('[data-cadastral-tile-status]');
+      const cadastralReloadButton = modal.querySelector('[data-cadastral-reload]');
       const addButton = modal.querySelector('.az-lot-map-add');
       const resetButton = modal.querySelector('.az-lot-map-reset');
       const circleShapeButton = modal.querySelector('[data-reference-shape="circle"]');
@@ -1503,6 +1513,41 @@
         coordinateInput.setAttribute('aria-invalid', message && state === 'error' ? 'true' : 'false');
       }
 
+      function cadastralTileUrl(product, state, layerMode = '') {
+        const adjacent = ['10', '14', '16'].includes(String(state));
+        return `${BACKEND_BASE}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(product)}&negeri=${encodeURIComponent(state)}${adjacent ? '&scope=adjacent' : ''}${layerMode ? '&layerMode=' + encodeURIComponent(layerMode) : ''}&v=1742${cadastralReloadSerial ? '&_azreload=' + cadastralReloadSerial : ''}`;
+      }
+
+      function scheduleCadastralTileStatus() {
+        if (settled || !cadastralTileStatus) return;
+        if (cadastralTileStatusTimer) window.clearTimeout(cadastralTileStatusTimer);
+        cadastralTileStatusTimer = window.setTimeout(() => {
+          cadastralTileStatusTimer = null;
+          if (settled || !map || !cadastralTileStatus) return;
+          const visible = jupemLayer && map.hasLayer(jupemLayer);
+          const minZoom = Number(config.minSelectionZoom || 13);
+          const states = [...cadastralTileStates.values()];
+          const errors = states.filter(value => value === 'error').length;
+          const pending = states.filter(value => value === 'loading').length;
+          const loaded = states.filter(value => value === 'loaded').length;
+          let message = 'Memuatkan lapisan kadaster...';
+          if (!visible) message = 'Lapisan Lot Kadaster dimatikan.';
+          else if (map.getZoom() < minZoom) message = 'Zum masuk untuk melihat Lot Kadaster.';
+          else if (errors) message = loaded ? 'Sebahagian tile gagal. Cuba muat semula.' : 'Tile server peta gagal. Cuba muat semula.';
+          else if (pending) message = 'Memuatkan lapisan kadaster...';
+          else if (loaded) message = 'Tile diterima. Jika lot tidak kelihatan, zum masuk atau semak lokasi.';
+          cadastralTileStatus.textContent = message;
+          cadastralTileStatus.dataset.error = String(Boolean(visible && errors && map.getZoom() >= minZoom));
+        }, 180);
+      }
+
+      function trackPrimaryCadastralTiles(layer) {
+        layer.on('tileloadstart', event => { cadastralTileStates.set(event.tile, 'loading'); scheduleCadastralTileStatus(); });
+        layer.on('tileload', event => { cadastralTileStates.set(event.tile, 'loaded'); scheduleCadastralTileStatus(); });
+        layer.on('tileerror', event => { cadastralTileStates.set(event.tile, 'error'); scheduleCadastralTileStatus(); });
+        layer.on('tileunload', event => { cadastralTileStates.delete(event.tile); scheduleCadastralTileStatus(); });
+      }
+
       function refreshJupemOverlay(delay = 100, forceReload = true) {
         if (jupemRefreshTimer) window.clearTimeout(jupemRefreshTimer);
         jupemRefreshTimer = window.setTimeout(() => {
@@ -1516,8 +1561,16 @@
             // for the ACTIVE state only. This halves tile traffic and avoids the
             // expensive scope=all request that previously rendered every state's
             // cadastral layer for every tile.
-            if (jupemLotsLayer && typeof jupemLotsLayer.setUrl === 'function') jupemLotsLayer.setUrl(`${BACKEND_BASE}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(productCode)}&negeri=${encodeURIComponent(activeStateCode)}`, false);
-            if (earthSecondaryLayer && typeof earthSecondaryLayer.setUrl === 'function') earthSecondaryLayer.setUrl(`${BACKEND_BASE}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(earthSecondaryProduct)}&negeri=${encodeURIComponent(activeStateCode)}&layerMode=lots`, false);
+            // setUrl(..., true) prevents a duplicate redraw before our explicit redraw.
+            const pairs = [
+              [jupemLotsLayer, cadastralTileUrl(productCode, activeStateCode)],
+              [earthSecondaryLayer, cadastralTileUrl(earthSecondaryProduct, activeStateCode, 'lots')]
+            ];
+            pairs.forEach(([layer, url]) => {
+              if (!layer || layer._url === url) return;
+              layer.setUrl(url, true);
+              if (!forceReload && map.hasLayer(layer)) layer.redraw();
+            });
           } catch (_) {}
           [jupemLotsLayer, jupemSheetsLayer, earthSecondaryLayer].forEach((layer) => {
             if (!layer || !map.hasLayer(layer)) return;
@@ -1529,6 +1582,7 @@
           try { if (cadastreFocusLayer) cadastreFocusLayer.bringToFront(); } catch (_) {}
           try { drawnItems.bringToFront(); } catch (_) {}
           try { if (coordinateMarker) coordinateMarker.bringToFront(); } catch (_) {}
+          scheduleCadastralTileStatus();
         }, Math.max(0, Number(delay) || 0));
       }
 
@@ -1536,10 +1590,10 @@
         const tile = event && event.tile;
         if (!tile || !tile.src) return;
         const previous = Number(jupemTileRetryCounts.get(tile) || 0);
-        if (previous >= 4) return;
+        if (previous >= 2) return;
         const attempt = previous + 1;
         jupemTileRetryCounts.set(tile, attempt);
-        const delay = [350, 800, 1600, 2800][attempt - 1] || 2800;
+        const delay = [1500, 3500][attempt - 1] + Math.floor(Math.random() * 450);
         window.setTimeout(() => {
           if (settled || !tile || !tile.isConnected || !tile.src) return;
           try {
@@ -1939,6 +1993,8 @@
         clearCadastreFocus();
         if (jupemRefreshTimer) window.clearTimeout(jupemRefreshTimer);
         if (jupemViewportSettleTimer) window.clearTimeout(jupemViewportSettleTimer);
+        if (cadastralTileStatusTimer) window.clearTimeout(cadastralTileStatusTimer);
+        cadastralTileStates.clear();
         locationSearchSerial += 1;
         document.removeEventListener('keydown', onDocumentKeyDown);
         try { window.removeEventListener('resize', applyV951CompactLayout); } catch (_) {}
@@ -2263,7 +2319,7 @@
         // v1118: request ONE composite JUPEM tile (lot + sheet) for the active
         // state. Previously the browser requested separate lot/sheet tiles and
         // the lot URL used scope=all, multiplying ArcGIS export work during zoom.
-        jupemLotsLayer = window.L.tileLayer(`${BACKEND_BASE}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(productCode)}&negeri=${encodeURIComponent(stateCode)}`, {
+        jupemLotsLayer = window.L.tileLayer(cadastralTileUrl(productCode, stateCode), {
           minZoom: Number(config.minSelectionZoom || 13),
           maxZoom: 20,
           opacity: 1,
@@ -2276,9 +2332,9 @@
         jupemSheetsLayer = null;
         jupemLotsLayer.on('tileerror', retryFailedJupemTile);
         jupemLotsLayer.on('tileload', markJupemTileLoaded);
+        trackPrimaryCadastralTiles(jupemLotsLayer);
         jupemLayer = window.L.layerGroup([jupemLotsLayer]).addTo(map);
-        const selectedStateLabel = stateName || config.negeri || 'Negeri Dipilih';
-        window.L.control.layers(null, { [`Lot Kadaster & Garisan Syit ${selectedStateLabel}`]: jupemLayer }, { collapsed: false }).addTo(map);
+        window.L.control.layers(null, { 'Lot Kadaster & Garisan Syit': jupemLayer }, { collapsed: false }).addTo(map);
 
         // v1108: Lot Kadaster / C3 gets the same Earth experience as BM/SBM.
         // Keep the current cadastral product and add the complementary NDCDB/C3
@@ -2297,7 +2353,7 @@
             if (!map.hasLayer(earthLayer)) earthLayer.addTo(map);
             if (typeof earthLayer.bringToBack === 'function') earthLayer.bringToBack();
             if (!earthSecondaryLayer) {
-              earthSecondaryLayer = window.L.tileLayer(`${BACKEND_BASE}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(earthSecondaryProduct)}&negeri=${encodeURIComponent(activeStateCode)}&layerMode=lots`, { minZoom:Number(config.minSelectionZoom || 13), maxZoom:20, opacity:0.7, updateWhenIdle:true, updateWhenZooming:false, updateInterval:250, keepBuffer:1, attribution:'Data Kadaster' });
+              earthSecondaryLayer = window.L.tileLayer(cadastralTileUrl(earthSecondaryProduct, activeStateCode, 'lots'), { minZoom:Number(config.minSelectionZoom || 13), maxZoom:20, opacity:0.7, updateWhenIdle:true, updateWhenZooming:false, updateInterval:250, keepBuffer:1, attribution:'Data Kadaster' });
               earthSecondaryLayer.on('tileerror', retryFailedJupemTile);
               earthSecondaryLayer.on('tileload', markJupemTileLoaded);
             }
@@ -2390,9 +2446,18 @@
           setStatus(status, 'Pilihan dipadam. Lukis kawasan baharu.', '');
         });
         map.on('overlayadd', (event) => {
-          if (event && event.layer === jupemLayer) refreshJupemOverlay(80, false);
+          if (event && event.layer === jupemLayer) { refreshJupemOverlay(80, false); scheduleCadastralTileStatus(); }
         });
-        map.on('zoomend moveend', () => settleJupemViewport(220));
+        map.on('overlayremove', scheduleCadastralTileStatus);
+        map.on('zoomend moveend', () => { settleJupemViewport(220); scheduleCadastralTileStatus(); });
+        cadastralReloadButton?.addEventListener('click', () => {
+          if (!map || settled || !jupemLayer) return;
+          cadastralReloadSerial = Date.now();
+          cadastralReloadButton.disabled = true;
+          window.setTimeout(() => { if (!settled) cadastralReloadButton.disabled = false; }, 3500);
+          if (!map.hasLayer(jupemLayer)) map.addLayer(jupemLayer);
+          refreshJupemOverlay(0, true);
+        });
         window.setTimeout(() => {
           map.invalidateSize();
           refreshJupemOverlay(80, false);

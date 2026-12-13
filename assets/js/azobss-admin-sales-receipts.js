@@ -1,3 +1,4 @@
+import { canCreatePO } from '/assets/js/azobss-po-v1741.mjs';
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
@@ -672,6 +673,7 @@ function manualCalc(items=[],extras={}){
 function normalizeManual(id,x={}){
   const fallbackItems=[{category:x.category||'other',name:x.productName||x.itemName||'Item',qty:num(x.quantity)||1,unitPrice:num(x.unitPrice||x.price||x.gross),unitCost:num(x.unitCost||x.productCost)}];
   const c=manualCalc(Array.isArray(x.items)&&x.items.length?x.items:fallbackItems,x);
+  if(Array.isArray(x.items))c.items=c.items.map((item,i)=>({...item,bundleType:x.items[i]?.bundleType||'',specs:Array.isArray(x.items[i]?.specs)?x.items[i].specs:[],bundleComponents:Array.isArray(x.items[i]?.bundleComponents)?x.items[i].bundleComponents:[],supplierSku:x.items[i]?.supplierSku||x.items[i]?.sku||'',unit:x.items[i]?.unit||'',optionLabel:x.items[i]?.optionLabel||''}));
   const categories=[...new Set(c.items.map(i=>i.category))];
   const status=normalizeStatus(x.status);const legacyNo=String(x.documentNo||x.quotationNo||x.receiptNo||x.invoiceNo||'').trim();
   const quotationNo=String(x.quotationNo||(isQuotationStatus(status)?deriveQuotationNo(legacyNo||('AZQ-'+id.slice(0,8).toUpperCase())):''));
@@ -691,7 +693,7 @@ function normalizeWebsite(id,x={},sourceName='purchaseLogs'){
   const status=normalizeStatus(x.status||x.paymentStatus,x.paid===true);
   const gross=clampMoney(extractAmount(x));
   const paBmSalesItems=jupemSalesItems(x,gross);
-  const genericItems=!paBmSalesItems.length&&Array.isArray(x.items)?x.items.map(item=>({category:String(item?.category||'computer-it'),name:String(item?.name||item?.productName||'PC / Hardware'),qty:Math.max(1,num(item?.qty||item?.quantity||1)||1),unitPrice:clampMoney(item?.unitPrice||item?.price||0),unitCost:clampMoney(item?.unitCost||item?.cost||0),serialNumber:String(item?.serialNumber||'').trim(),warrantyUntil:String(item?.warrantyUntil||'').slice(0,10)})).filter(item=>item.name):[];
+  const genericItems=!paBmSalesItems.length&&Array.isArray(x.items)?x.items.map(item=>({bundleType:item?.bundleType||'',bundleComponents:Array.isArray(item?.bundleComponents)?item.bundleComponents:[],optionLabel:item?.optionLabel||'',procurementCategory:String(item?.category||detectCategory(x)),specs:Array.isArray(item?.specs)?item.specs:[],supplierSku:item?.supplierSku||item?.sku||'',unit:item?.unit||'',category:String(item?.category||'computer-it'),name:String(item?.name||item?.productName||'PC / Hardware'),qty:Math.max(1,num(item?.qty||item?.quantity||1)||1),unitPrice:clampMoney(item?.unitPrice||item?.price||0),unitCost:clampMoney(item?.unitCost||item?.cost||0),serialNumber:String(item?.serialNumber||'').trim(),warrantyUntil:String(item?.warrantyUntil||'').slice(0,10)})).filter(item=>item.name):[];
   const items=paBmSalesItems.length?paBmSalesItems:(genericItems.length?genericItems:[{category:detectCategory(x),name:productName(x),qty:1,unitPrice:gross,unitCost:0}]);
   const categories=[...new Set(items.map(i=>i.category||'other'))];
   const category=paBmSalesItems.length?'pabm':(categories.length===1?categories[0]:detectCategory(x));
@@ -984,6 +986,7 @@ function renderTable(){
       const nextSent=r.receiptSent===true?'0':'1';
       actions.push(iconActionButton(r.receiptSent===true?'deliverysent':'delivery',r.receiptSent===true?'Mark receipt as NOT SENT':'Mark receipt as SENT',`data-sr-receipt-sent-toggle="${rowId}" data-sr-next-sent="${nextSent}"`));
     }
+    if(canCreatePO(r))actions.push(`<button class="az-sr-icon-btn po" type="button" title="Create Purchase Order" aria-label="Create Purchase Order" data-sr-create-po="${rowId}">PO</button>`);
     if(r.editable)actions.push(iconActionButton('edit',`Edit ${label}`,`data-sr-edit="${rowId}"`));
     actions.push(iconActionButton('delete',`Delete ${label}`,`data-sr-delete-row="${rowId}"`));
     const paid=isRecognizedPayment(r.status);
@@ -1263,6 +1266,8 @@ function syncFormDocumentMode(initial=false){
   }
 }
 function openForm(row=null){
+  const poButton=el('salesReceiptCreatePO');
+  if(poButton){poButton.hidden=!canCreatePO(row);poButton.dataset.srCreatePo=row?.id||'';}
   editingMode=row?.source==='website'?'website':'manual';
   editingWebsiteRowId=editingMode==='website'?String(row?.id||''):'';
   editingAutoTargetKey=editingMode==='website'?autoInvoiceEditKey(row):'';
@@ -2155,8 +2160,19 @@ function selectSalesReceiptView(view){
   document.dispatchEvent(new CustomEvent('azobss:sales-receipts-view',{detail:{view}}));
 }
 function clearFilters(){salesReceiptDocView='all';selectSalesReceiptView('all');['salesReceiptSearch','salesReceiptFrom','salesReceiptTo'].forEach(id=>{if(el(id))el(id).value=''});if(el('salesReceiptCategory'))el('salesReceiptCategory').value='all';if(el('salesReceiptStatus'))el('salesReceiptStatus').value='all';if(el('salesReceiptSource'))el('salesReceiptSource').value='all';if(el('salesReceiptPaymentFilter'))el('salesReceiptPaymentFilter').value='all';if(el('salesReceiptSort'))el('salesReceiptSort').value='newest';currentPage=1;applyFilters()}
+async function createPoFromReceipt(button){
+  const row=findRow(button.dataset.srCreatePo);
+  if(!canCreatePO(row))return notify('Only saved paid hardware receipts can create a purchase order.',true);
+  if(!window.AZOBSSBusinessOps?.openFromReceipt)return notify('Purchase Orders is loading. Refresh the Admin page and retry.',true);
+  if(button.disabled)return;
+  button.disabled=true;
+  try{await window.AZOBSSBusinessOps.openFromReceipt(row);}
+  catch(error){notify(error?.message||'Purchase order could not be prepared.',true);}
+  finally{button.disabled=false;}
+}
 function bind(){
   if(window.__azSalesReceiptsBound)return;window.__azSalesReceiptsBound=true;
+  document.addEventListener('click',e=>{const po=e.target.closest('[data-sr-create-po]');if(po){e.preventDefault();createPoFromReceipt(po);}});
   ['salesReceiptSearch','salesReceiptCategory','salesReceiptStatus','salesReceiptSource','salesReceiptPaymentFilter','salesReceiptSort','salesReceiptFrom','salesReceiptTo'].forEach(id=>el(id)?.addEventListener(id==='salesReceiptSearch'?'input':'change',()=>{currentPage=1;applyFilters()}));
   el('salesReceiptNewQuotation')?.addEventListener('click',openQuotationForm);el('salesReceiptNew')?.addEventListener('click',()=>openForm());el('salesReceiptRefresh')?.addEventListener('click',()=>loadData({force:true}));el('salesReceiptExport')?.addEventListener('click',exportCsv);el('salesReceiptClearFilters')?.addEventListener('click',clearFilters);el('salesReceiptPrev')?.addEventListener('click',()=>{if(currentPage>1){currentPage--;renderTable()}});el('salesReceiptNext')?.addEventListener('click',()=>{const p=Math.ceil(visibleRows.length/PAGE_SIZE);if(currentPage<p){currentPage++;renderTable()}});
   el('salesReceiptDocViews')?.addEventListener('click',e=>{

@@ -528,7 +528,144 @@
     else if(docType==='payment') note='Payment Record linked to the stated invoice. Final Receipt is issued when the invoice is fully paid.';
     text(commands,note,MARGIN_X,821,{size:7.2,color:[100,116,139]});
   }
+
+  function buildPurchaseOrderPages(row){
+    const pages=[]; let commands,y=0;
+    const gray=[71,85,105], dark=[15,23,42], pale=[248,250,252], border=[203,213,225], orange=[146,64,14];
+    const buyer=row.buyer||{}, blind=row.blindShipping===true||row.shipToMode==='external';
+    function page(first=false){
+      commands=createPage();pages.push(commands);drawHeader(commands,row,!first,'purchase-order');y=116;
+      if(!first)text(commands,documentNumber(row,'purchase-order'),MARGIN_X,y,{size:8,bold:true,color:gray});
+      if(blind)text(commands,'BLIND SHIPPING',MARGIN_X+CONTENT_W,y,{size:8,bold:true,align:'right',color:orange});
+      if(blind||!first)y+=12;
+    }
+    function ensure(h){if(y+h>BOTTOM_LIMIT)page();}
+    function section(label,value,isBlind=false){
+      const lines=wrapText(clean(value)||'-',CONTENT_W-16,8,false);
+      let first=true;
+      for(let i=0;i<lines.length;){
+        ensure(28);
+        const count=Math.max(1,Math.min(lines.length-i,Math.floor((BOTTOM_LIMIT-y-17)/9.5)));
+        const h=17+count*9.5;
+        fillRect(commands,MARGIN_X,y,CONTENT_W,h,isBlind?[255,251,235]:pale);strokeRect(commands,MARGIN_X,y,CONTENT_W,h,isBlind?[217,119,6]:border,.6);
+        text(commands,label+(first?'':' (continued)'),MARGIN_X+8,y+10,{size:7.5,bold:true,color:isBlind?orange:gray});
+        for(let j=0;j<count;j++)text(commands,lines[i+j],MARGIN_X+8,y+20+j*9.5,{size:8,color:dark});
+        y+=h+4;i+=count;first=false;
+      }
+    }
+    page(true);
+    const defaultAddress='Tingkat 1, 30-1B, Jalan Pinggiran 2/2, Pinggiran Batu Caves, 68100 Batu Caves, Selangor';
+    const columns=[
+      {title:'BUYER / BILL TO',rows:[buyer.name||'AZOBSS ENTERPRISE','SSM: '+(buyer.brn||'202603287983 (CT0171167-W)'),buyer.address||defaultAddress,'Phone: '+(buyer.phone||'011-3560 0723'),'Email: '+(buyer.email||'zedan9107@gmail.com'),'PIC: '+(buyer.pic||'AHMAD ZAIDAN BIN OMAR')]},
+      {title:'VENDOR / SUPPLIER',rows:[row.supplierName||row.partyName||'-',row.partyBrn?'SSM: '+row.partyBrn:'',row.partyAddress||'',row.partyPhone?'Phone: '+row.partyPhone:'',row.partyEmail?'Email: '+row.partyEmail:'',row.supplierPic?'PIC: '+row.supplierPic:''].filter(Boolean)},
+      {title:'SHIP TO / DELIVER TO',rows:[row.shipToName||(row.shipToMode==='external'?'Recipient to confirm':buyer.name||'AZOBSS ENTERPRISE'),row.shipTo||(row.shipToMode==='external'?'Address to confirm':buyer.address||defaultAddress),row.shipToPhone?'Phone: '+row.shipToPhone:'',row.shipToMode==='external'?'Direct delivery':'AZOBSS premises'].filter(Boolean)}
+    ];
+    const gap=6,w=(CONTENT_W-gap*2)/3;
+    const colLines=columns.map(col=>col.rows.flatMap((v,i)=>wrapText(v,w-14,8,i===0).map(l=>({l,bold:i===0}))));
+    const boxH=20+Math.max(...colLines.map(v=>v.length))*9.5;
+    columns.forEach((col,i)=>{
+      const x=MARGIN_X+i*(w+gap);
+      fillRect(commands,x,y,w,boxH,pale);strokeRect(commands,x,y,w,boxH,border,.6);
+      fillRect(commands,x,y,w,14,[226,232,240]);
+      text(commands,col.title,x+7,y+10,{size:7.3,bold:true,color:gray});
+      colLines[i].forEach((v,j)=>text(commands,v.l,x+7,y+23+j*9.5,{size:8,bold:v.bold,color:dark}));
+    });
+    y+=boxH+5;
+    const info=[
+      ['PO DATE',formatDateTime(documentDateTime(row,'purchase-order'))],
+      ['DELIVERY / VALID UNTIL',(clean(row.deliveryDate)||'To confirm')+' / '+(clean(row.validUntil)||'-')],
+      ['PAYMENT TERMS',row.paymentTerms||'To agree'],
+      ['SHIPPING METHOD',row.shippingMethod||'To confirm'],
+      ['STATUS',clean(row.status||'draft').toUpperCase()]
+    ];
+    const infoW=CONTENT_W/info.length, infoLines=info.map(([k,v])=>wrapText(v,infoW-10,7.5,false));
+    const ih=19+Math.max(...infoLines.map(l=>l.length))*9;
+    ensure(ih+5);
+    info.forEach(([label],i)=>{const x=MARGIN_X+i*infoW;fillRect(commands,x,y,infoW,ih,pale);strokeRect(commands,x,y,infoW,ih,border,.5);text(commands,label,x+5,y+10,{size:6.8,bold:true,color:gray});infoLines[i].forEach((l,j)=>text(commands,l,x+5,y+20+j*9,{size:7.5,color:dark}));});
+    y+=ih+5;
+    // Supplier reference only; internal receipt reference is never passed to this renderer.
+    if(clean(row.reference))section('SUPPLIER REFERENCE',row.reference);
+    const widths=[25,262,47,52,59,CONTENT_W-445],headers=['NO.','DESCRIPTION / SPECIFICATIONS','SKU','QTY / UNIT','UNIT COST','AMOUNT'];
+    const xs=[MARGIN_X];widths.forEach(w=>xs.push(xs[xs.length-1]+w));
+    function tableHead(){
+      fillRect(commands,MARGIN_X,y,CONTENT_W,19,[226,232,240]);strokeRect(commands,MARGIN_X,y,CONTENT_W,19,border,.6);
+      headers.forEach((h,i)=>text(commands,h,xs[i]+widths[i]/2,y+13,{size:7,bold:true,align:'center',color:gray}));
+      y+=19;
+    }
+    ensure(60);tableHead();
+    const itemRows=Array.isArray(row.items)?row.items:[];
+    itemRows.forEach((item,i)=>{
+      const group=['assembled','components'].includes(item.fulfilment);
+      const description=wrapText(clean(item.name)||'-',widths[1]-14,9.5,true).map(l=>({l,size:9.5,bold:true}));
+      const add=(value,size=8,bold=false)=>wrapText(value,widths[1]-14,size,bold).forEach(l=>description.push({l,size,bold}));
+      if(group){
+        add(item.fulfilment==='assembled'?'FULLY ASSEMBLED & TESTED PC - supply complete set':'COMPONENTS ONLY - no assembly required',8,true);
+        add('Components per set:',7.5,true);
+        const components=Array.isArray(item.components)?item.components:[];
+        for(const c of components){
+          let l=(clean(c.name)||'-')+' x '+formatQty(number(c.qty))+' '+(clean(c.unit)||'pcs');
+          if(clean(c.sku))l+=' | SKU: '+clean(c.sku);
+          if(item.showComponentCosts)l+=' | '+(number(c.unitPrice)>0?money(number(c.unitPrice))+'/unit':'TBC');
+          add(l);
+        }
+        if(!components.length)add('Component list to confirm.');
+        if(item.showComponentCosts)add('Component prices for reference only; included in set cost.',7.5);
+      }
+      const sku=wrapText(clean(item.sku)||'-',widths[2]-8,7.4,false);
+      const unit=wrapText(formatQty(number(item.qty))+' '+(group?'set':clean(item.unit)||'pcs'),widths[3]-8,7.6,false);
+      const max=Math.max(description.length,sku.length,unit.length);
+      const height=n=>Math.max(22,n*10+9);
+      // Keep a complete group together whenever it fits on a fresh page.
+      const freshSpace=BOTTOM_LIMIT-116-12-19;
+      // Keep the last complete item with the financial summary when possible.
+      if(i===itemRows.length-1&&height(max)+81<=freshSpace&&y+height(max)+81>BOTTOM_LIMIT){page();tableHead();}
+      if(height(max)<=freshSpace&&y+height(max)>BOTTOM_LIMIT){page();tableHead();}
+      let offset=0;
+      while(offset<max){
+        if(y+22>BOTTOM_LIMIT){page();tableHead();}
+        const count=Math.min(max-offset,Math.floor((BOTTOM_LIMIT-y-9)/10));
+        if(count<1||y+height(count)>BOTTOM_LIMIT){page();tableHead();continue;}
+        const h=height(count);
+        strokeRect(commands,MARGIN_X,y,CONTENT_W,h,border,.5);
+        xs.slice(1,-1).forEach(x=>line(commands,x,y,x,y+h,border,.5));
+        text(commands,String(i+1)+(offset?'*':''),xs[0]+widths[0]/2,y+14,{size:7.5,bold:true,align:'center'});
+        if(!offset){
+          const pending=number(item.unitPrice)<=0&&clean(row.status).toLowerCase()==='draft';
+          text(commands,pending?'TBC':money(number(item.unitPrice)),xs[5]-5,y+14,{size:8,align:'right'});
+          text(commands,pending?'TBC':money(Math.round(number(item.qty)*number(item.unitPrice)*100)/100),xs[6]-5,y+14,{size:8,bold:true,align:'right'});
+        }
+        description.slice(offset,offset+count).forEach((v,j)=>text(commands,v.l,xs[1]+6,y+12+j*10,{size:v.size,bold:v.bold,color:dark}));
+        [[sku,2,7.4],[unit,3,7.6]].forEach(([lines,c,size])=>lines.slice(offset,offset+count).forEach((l,j)=>text(commands,l,xs[c]+4,y+12+j*10,{size,color:dark})));
+        y+=h;offset+=count;
+      }
+    });
+    y+=6;
+    const totals=[['Subtotal',number(row.subtotal??itemRows.reduce((sum,i)=>sum+number(i.qty)*number(i.unitPrice),0))],['Discount',-number(row.discount)],['Shipping / handling',number(row.shippingCharge)],['SST ('+number(row.taxRate)+'%)',number(row.tax)],['GRAND TOTAL (MYR)',number(row.gross)]];
+    const totalH=9+totals.length*13;
+    ensure(totalH+6);
+    const tx=PAGE_W-MARGIN_X-230;
+    fillRect(commands,tx,y,230,totalH,pale);strokeRect(commands,tx,y,230,totalH,border,.7);
+    totals.forEach(([label,value],i)=>{
+      const final=i===totals.length-1;
+      text(commands,label,tx+8,y+12+i*13,{size:final?9:8,bold:final,color:gray});
+      text(commands,value<0?'- '+money(-value):money(value),tx+222,y+12+i*13,{size:final?11:8.5,bold:true,align:'right',color:dark});
+    });
+    y+=totalH+5;
+    if(clean(row.status).toLowerCase()==='draft'&&itemRows.some(i=>number(i.unitPrice)<=0))section('DRAFT - PRICES NOT CONFIRMED','TBC items are excluded from the amount above. Do not treat this draft as a confirmed payable amount.');
+    if(itemRows.some(i=>i.fulfilment==='assembled'))section('ASSEMBLY INSTRUCTIONS','For each fully assembled PC set, assemble all specified components, perform cable management and functional testing before dispatch. Confirm any assembly fee with AZOBSS before proceeding.');
+    if(blind)section('BLIND SHIPPING - SPECIAL INSTRUCTIONS','Do NOT include dealer invoices, receipts, price tags or dealer promotional flyers in the parcel. Send dealer invoices separately to AZOBSS ENTERPRISE. Use a plain packing slip or an AZOBSS delivery order only if authorized. Retain legally required shipping documents and warranty information.',true);
+    if(clean(row.deliveryTerms))section('DELIVERY / CANCELLATION / RETURN TERMS',row.deliveryTerms);
+    if(clean(row.notes))section('NOTES',row.notes);
+    ensure(48);
+    text(commands,'AUTHORIZED BY / BUYER',MARGIN_X,y+9,{size:7.5,bold:true,color:gray});
+    line(commands,MARGIN_X,y+25,MARGIN_X+200,y+25,border,.7);
+    text(commands,clean(row.authorizedBy||buyer.pic)||'-',MARGIN_X,y+36,{size:8.5,bold:true});
+    text(commands,buyer.position||'Business Owner',MARGIN_X,y+46,{size:7.5,color:gray});
+    text(commands,'Signature / Company stamp',MARGIN_X+CONTENT_W-8,y+36,{size:7.5,align:'right',color:gray});
+    pages.forEach((p,i)=>addFooter(p,i+1,pages.length,row,'purchase-order'));return pages;
+  }
   function buildPages(row,type){
+    if(normalizeDocumentType(type)==='purchase-order')return buildPurchaseOrderPages(row);
     const docType=normalizeDocumentType(type); const pages=[]; let commands=createPage(); pages.push(commands);
     drawHeader(commands,row,false,docType); drawInfoBox(commands,row,docType);
     const items=normalizedItems(row,docType);

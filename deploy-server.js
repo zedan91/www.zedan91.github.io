@@ -12341,6 +12341,46 @@ function azobssGetAllLotMapLayerIdsByType(productCode, layerType) {
     .sort((left, right) => left - right);
 }
 
+
+// v1742: show the adjacent Selangor / WP Kuala Lumpur layers near their shared
+// border, without changing the chosen state's selection, pricing or export.
+function azobssLotTileLayerIds(config, layerMode, showAllStates, adjacent, zoom, tileX, tileY) {
+  if (showAllStates) {
+    return layerMode === "sheets" || layerMode === "lots"
+      ? azobssGetAllLotMapLayerIdsByType(config.product, layerMode)
+      : azobssGetAllLotMapLayerIds(config.product);
+  }
+  const configs = [config];
+  if (adjacent && zoom >= 13 && ["10", "14", "16"].includes(config.state)) {
+    const count = Math.pow(2, zoom);
+    const lat = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / count))) * 180 / Math.PI;
+    const west = tileX / count * 360 - 180;
+    const east = (tileX + 1) / count * 360 - 180;
+    const north = lat(tileY);
+    const south = lat(tileY + 1);
+    // Restrict extra exports to the WP KL bounding box plus a small border.
+    // Bounds are display hints only, never a jurisdiction or purchase decision.
+    const [[minLat, minLon], [maxLat, maxLon]] = AZOBSS_JUPEM_LOT_BOUNDS["14"];
+    const margin = 0.025;
+    if (east >= minLon - margin && west <= maxLon + margin &&
+        north >= minLat - margin && south <= maxLat + margin) {
+      configs.push(azobssGetLotMapConfig(config.product, config.state === "10" ? "14" : "10"));
+    }
+  }
+  return [...new Set(configs.flatMap(row => layerMode === "sheets" ? [row.sheetLayer]
+    : layerMode === "lots" ? [row.lotLayer] : [row.lotLayer, row.sheetLayer]))];
+}
+
+// ArcGIS can return HTTP 200 with a JSON error rather than a PNG.
+function azobssLotTileAuthRejected(status, contentType, body) {
+  if ([401, 403, 498, 499].includes(status)) return true;
+  if (!/json|text/i.test(contentType)) return false;
+  try {
+    const payload = JSON.parse(body.toString("utf8"));
+    return [401, 403, 498, 499].includes(Number(payload?.error?.code));
+  } catch (_) { return false; }
+}
+
 function azobssNormalizeLotPolygon(value) {
   const geometry = value && value.geometry ? value.geometry : value;
   const sourceRings = geometry && Array.isArray(geometry.rings) ? geometry.rings : [];
@@ -25372,13 +25412,7 @@ async function handler(req, res) {
         );
         const showAllStates = /^(?:1|true|all)$/i.test(String(parsed.query.allStates || parsed.query.scope || ""));
         const layerMode = String(parsed.query.layerMode || "").trim().toLowerCase();
-        const layerIds = showAllStates
-          ? (layerMode === "sheets" || layerMode === "lots"
-            ? azobssGetAllLotMapLayerIdsByType(config.product, layerMode)
-            : azobssGetAllLotMapLayerIds(config.product))
-          : (layerMode === "sheets"
-            ? [config.sheetLayer]
-            : (layerMode === "lots" ? [config.lotLayer] : [config.lotLayer, config.sheetLayer]));
+        const adjacent = String(parsed.query.scope || "").toLowerCase() === "adjacent";
         const zoom = Number(lotTileMatch[1]);
         const tileX = Number(lotTileMatch[2]);
         const tileY = Number(lotTileMatch[3]);
@@ -25387,39 +25421,49 @@ async function handler(req, res) {
         }
         const tileCount = Math.pow(2, zoom);
         if (tileX < 0 || tileY < 0 || tileX >= tileCount || tileY >= tileCount) throw new Error("Invalid map tile.");
+        const layerIds = azobssLotTileLayerIds(config, layerMode, showAllStates, adjacent, zoom, tileX, tileY);
         const world = 20037508.342789244;
         const tileSize = (world * 2) / tileCount;
         const xmin = -world + (tileX * tileSize);
         const xmax = xmin + tileSize;
         const ymax = world - (tileY * tileSize);
         const ymin = ymax - tileSize;
-        const auth = await azobssGetJupemMapAuth(false);
-        const exportUrl = new URL("https://ebiz.jupem.gov.my/arcgis/rest/services/Kadaster/Produk_Kadaster/MapServer/export");
-        exportUrl.search = new URLSearchParams({
-          bbox: [xmin, ymin, xmax, ymax].join(","),
-          bboxSR: "3857",
-          imageSR: "3857",
-          size: "256,256",
-          layers: `show:${layerIds.join(",")}`,
-          format: "png32",
-          transparent: "true",
-          dpi: "96",
-          f: "image",
-          token: auth.token
-        }).toString();
-        const imageResponse = await fetch(exportUrl, azJupemFetchOptions({
-          redirect: "follow",
-          signal: AbortSignal.timeout(25000),
-          headers: azobssJupemBaseHeaders({
-            "Accept": "image/png,image/*,*/*",
-            "Cookie": auth.cookie,
-            "Referer": "https://ebiz.jupem.gov.my/PetaInteraktif"
-          })
-        }));
-        const contentType = String(imageResponse.headers.get("content-type") || "").toLowerCase();
-        if (!imageResponse.ok || !contentType.includes("image/")) throw new Error("JUPEM map tile is unavailable.");
-        const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-        return send(res, 200, imageBuffer, contentType || "image/png", { "Cache-Control": "public, max-age=300" });
+        // One refreshed-session retry; parallel tiles share the existing auth promise.
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const auth = await azobssGetJupemMapAuth(false);
+          const exportUrl = new URL("https://ebiz.jupem.gov.my/arcgis/rest/services/Kadaster/Produk_Kadaster/MapServer/export");
+          exportUrl.search = new URLSearchParams({
+            bbox: [xmin, ymin, xmax, ymax].join(","),
+            bboxSR: "3857", imageSR: "3857", size: "256,256",
+            layers: `show:${layerIds.join(",")}`,
+            format: "png32", transparent: "true", dpi: "96", f: "image",
+            token: auth.token
+          }).toString();
+          const imageResponse = await fetch(exportUrl, azJupemFetchOptions({
+            redirect: "follow",
+            signal: AbortSignal.timeout(25000),
+            headers: azobssJupemBaseHeaders({
+              "Accept": "image/png,image/*,*/*",
+              "Cookie": auth.cookie,
+              "Referer": "https://ebiz.jupem.gov.my/PetaInteraktif"
+            })
+          }));
+          const contentType = String(imageResponse.headers.get("content-type") || "").toLowerCase();
+          const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+          if (attempt === 0 && azobssLotTileAuthRejected(imageResponse.status, contentType, imageBuffer)) {
+            if (azobssJupemMapAuthCache.token === auth.token) {
+              azobssJupemMapAuthCache = { token: "", cookie: "", expiresAt: 0 };
+            }
+            continue;
+          }
+          const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+          if (!imageResponse.ok || !contentType.includes("image/png") ||
+              imageBuffer.length < 33 || !imageBuffer.subarray(0, 8).equals(pngSignature)) {
+            throw new Error("JUPEM map tile is unavailable.");
+          }
+          return send(res, 200, imageBuffer, "image/png", { "Cache-Control": "public, max-age=300" });
+        }
+        throw new Error("JUPEM map session could not be refreshed.");
       } catch (error) {
         console.warn("JUPEM lot map tile failed:", error && (error.message || error));
         return send(res, 502, "", "image/png", { "Cache-Control": "no-store" });

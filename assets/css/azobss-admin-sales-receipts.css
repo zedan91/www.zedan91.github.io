@@ -801,3 +801,7 @@
 .az-sr-summary:not([open]) [data-summary-hide],
 .az-sr-summary[open] [data-summary-show] { display:none!important }
 .az-sr-summary[open] .az-sr-kpis { margin-top:12px }
+
+.az-sr-icon-btn.po{background:#6d28d9!important;border-color:#a78bfa!important;color:#fff!important;font-size:10px;font-weight:900}
+#salesReceiptCreatePO[hidden]{display:none!important}
+#salesReceiptCreatePO{margin-right:auto;background:#6d28d9;color:white}
