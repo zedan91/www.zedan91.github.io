@@ -561,7 +561,9 @@
       throw Object.assign(new Error(data.error || 'Pilihan tidak dapat diproses.'), {
         retryable: data.retryable === true || legacyTransient,
         status: response.status,
-        terminal: data.terminal === true
+        terminal: data.terminal === true,
+        stage: data.stage || "",
+        submissionUncertain: data.submissionUncertain === true
       });
     }
     return data;
@@ -616,6 +618,7 @@
       let estimateController = null;
       let operationController = null;
       let resumablePreparation = null;
+      let prepareRequestId = null;
       let activeStateCode = stateCode;
       let activeStateName = stateName || config.negeri;
 
@@ -721,6 +724,18 @@
       const coordinateFeedback = modal.querySelector('.az-lot-coordinate-feedback');
       const locationResultsNode = modal.querySelector('.az-lot-location-results');
       const status = modal.querySelector('.az-lot-map-status');
+      const retryEstimateButton = document.createElement('button');
+      retryEstimateButton.type = 'button';
+      retryEstimateButton.textContent = 'Cuba Semula Kiraan';
+      retryEstimateButton.hidden = true;
+      retryEstimateButton.className = 'az-lot-map-retry-estimate';
+      retryEstimateButton.style.cssText = 'width:100%;margin:5px 0;padding:7px;border:1px solid #47647e;border-radius:5px;background:#20344a;color:white;cursor:pointer';
+      status.insertAdjacentElement('afterend', retryEstimateButton);
+      retryEstimateButton.addEventListener('click', () => {
+        if (selectedGeometry && !operationController && !estimateController) {
+          estimateGeometry(selectedGeometry, selectionSource || 'manual');
+        }
+      });
       const cadastralTileStatus = modal.querySelector('[data-cadastral-tile-status]');
       const cadastralReloadButton = modal.querySelector('[data-cadastral-reload]');
       const addButton = modal.querySelector('.az-lot-map-add');
@@ -2087,6 +2102,8 @@
         estimate = null;
         selectionSource = null;
         resumablePreparation = null;
+        prepareRequestId = null;
+        retryEstimateButton.hidden = true;
         addButton.disabled = true;
         setAddButtonDefault();
         countNode.textContent = '-';
@@ -2150,7 +2167,10 @@
           setStatus(status, `${formatNumber(estimate.lotCount, 0)} lot disahkan.${stateNotice}${sourceNotice} Harga berdasarkan saiz kawasan pilihan. ${timingLabel}: ${lotProcessingRangeText(processingTiming)}.`, 'success');
         } catch (error) {
           if (estimateController !== controller || error?.name === 'AbortError') return;
-          clearSummary();
+          // Preserve geometry and source; the explicit retry does not redraw anything.
+          estimate = null;
+          addButton.disabled = true;
+          retryEstimateButton.hidden = false;
           let message = error.message || 'Kawasan pilihan tidak dapat disemak.';
           if (source === 'corridor' || source === 'imported-area') {
             message = message.replace(/Sila tekan semula (?:Sediakan & Tambah ke Troli|butang pilihan lot)\./i, `Tekan ${routeApplyButton.textContent} untuk cuba lagi.`);
@@ -2592,7 +2612,8 @@
         }
         if (!selectedGeometry || !estimate || addButton.disabled) return;
         const preparedGeometry = selectedGeometry;
-        const preparedStateCode = activeStateCode;
+        const preparedStateCode = estimate.requestedStateCode || activeStateCode;
+        if (!prepareRequestId) prepareRequestId = crypto.randomUUID();
         const preparedMode = selectionSource === 'reference' && !referenceVertices ? 'reference' : 'manual';
         routeTools.disabled = true;
         const referenceHandles = [...referenceResizeHandles, ...referenceVertexHandles];
@@ -2613,13 +2634,14 @@
           let prepared = resumablePreparation;
           let processingJobStatus = prepared?.jobStatus || 'esriJobSubmitted';
           let reconnecting = false;
+          let submitting = !prepared;
           const updateProcessingUi = () => {
             const elapsedSeconds = Math.max(0, Math.round((Date.now() - processingStartedAt) / 1000));
             const elapsedText = elapsedSeconds >= 60
               ? `${Math.floor(elapsedSeconds / 60)}m ${String(elapsedSeconds % 60).padStart(2, '0')}s`
               : `${elapsedSeconds}s`;
             const currentJobStatus = String(processingJobStatus || 'esriJobSubmitted').replace(/^esriJob/i, '') || 'Submitted';
-            const stage = prepared?.ready
+            const stage = submitting ? 'Menyemak pilihan & menghantar kerja…' : prepared?.ready
               ? 'Menambah lot ke troli…'
               : lotJobSucceeded(processingJobStatus) ? 'Menyemak fail ZIP…' : '';
             const progress = lotProcessingProgress(processingJobStatus, elapsedSeconds, processingTiming);
@@ -2633,7 +2655,7 @@
               reconnecting
             });
             if (stage) {
-              const detail = prepared?.ready ? 'Fail ZIP disahkan.' : 'Pemprosesan peta selesai. Menunggu fail ZIP disahkan.';
+              const detail = submitting ? 'Mengesahkan pilihan sebelum penyediaan fail.' : prepared?.ready ? 'Fail ZIP disahkan.' : 'Pemprosesan peta selesai. Menunggu fail ZIP disahkan.';
               const retryText = reconnecting ? ' • Menyambung semula semakan yang sama' : '';
               setStatus(status, `${stage} ${processingLotCount.toLocaleString('ms-MY')} lot.\n${detail} • Berlalu ${elapsedText}${retryText}`, 'loading');
               return;
@@ -2659,12 +2681,28 @@
             if (Number(lotCapabilities.version || 0) < 7 || String(lotCapabilities.exportMode || '') !== 'natural-exact-aoi-line-selected-lots-v928' || !lotCapabilities.naturalLotGeometry || !lotCapabilities.strictReferenceIntersection || !lotCapabilities.positiveAreaReferenceIntersection || !lotCapabilities.excludesBoundaryOnlyTouches || (!Number.isFinite(Number(lotCapabilities.referenceInsetToleranceM)) || Number(lotCapabilities.referenceInsetToleranceM) < 0.5) || !lotCapabilities.exactVisibleLineCrossing || !lotCapabilities.exactSelectedFeatureSetExport || !lotCapabilities.exactSelectedLotAoi || !lotCapabilities.envelopeAoiDisabled) {
               throw new Error('Backend Lot Kadaster masih versi lama. Redeploy Render menggunakan v928 supaya lot luar hanya dipilih apabila garisan rujukan benar-benar melintasinya dan AOI eksport tidak lagi menarik lot jiran.');
             }
-            prepared = await postJson('/api/jupem-lot-selection/prepare', {
+            const preparePayload = {
               productCode,
               stateCode: preparedStateCode,
               geometry: preparedGeometry,
-              selectionMode: preparedMode
-            }, token, signal);
+              selectionMode: preparedMode,
+              requestId: prepareRequestId
+            };
+            for (let attempt = 0; ; attempt += 1) {
+              try {
+                prepared = await postJson('/api/jupem-lot-selection/prepare', preparePayload, token, signal);
+                break;
+              } catch (error) {
+                // Only retry automatically when the server confirms failure in the read stage.
+                // A missing response is ambiguous; keep the same request ID for manual recovery.
+                const delay = ESTIMATE_RETRY_DELAYS_MS[attempt];
+                if (signal.aborted || error.stage !== 'estimate' || !error.retryable || error.submissionUncertain || delay === undefined) throw error;
+                reconnecting = true;
+                updateProcessingUi();
+                await new Promise(resolveDelay => window.setTimeout(resolveDelay, delay));
+                if (signal.aborted) throw new DOMException('Operasi dibatalkan.', 'AbortError');
+              }
+            }
             if (String(prepared.exportMode || '') !== 'natural-exact-aoi-line-selected-lots-v928' || !prepared.naturalLotGeometry || !prepared.positiveAreaReferenceIntersection || !prepared.excludesBoundaryOnlyTouches || (!Number.isFinite(Number(prepared.referenceInsetToleranceM)) || Number(prepared.referenceInsetToleranceM) < 0.5) || !prepared.exactVisibleLineCrossing || !prepared.exactSelectedLotAoi || !prepared.envelopeAoiDisabled) {
               throw new Error('Kaedah eksport Lot Kadaster belum menggunakan pemilihan garisan tepat + AOI lot terpilih natural v928.');
             }
@@ -2674,6 +2712,7 @@
 
             resumablePreparation = prepared;
           }
+          submitting = false;
           processingJobStatus = prepared.jobStatus || processingJobStatus;
           updateProcessingUi();
           const deadline = Date.now() + LOT_STATUS_WAIT_MS;
@@ -2700,6 +2739,8 @@
               if (signal.aborted) throw error;
               if (error.terminal || error.status === 400) {
                 resumablePreparation = null;
+                // Only a confirmed terminal job failure permits a new submission.
+                if (error.terminal) prepareRequestId = null;
                 throw error;
               }
               if (error.name !== 'TimeoutError' && error.name !== 'TypeError' && !error.retryable && !(error.status >= 500)) throw error;
@@ -2758,7 +2799,14 @@
           addButton.disabled = false;
           setAddButtonDefault();
           if (resumablePreparation) addButton.textContent = 'Sambung Semakan';
-          if (!settled) setStatus(status, error.message || 'Server peta tidak dapat menyediakan pilihan ini.', 'error');
+          else if (error.submissionUncertain) {
+            addButton.disabled = true;
+            addButton.textContent = 'Status penghantaran belum disahkan';
+          }
+          if (!settled) {
+            const stageLabel = error.stage === 'estimate' ? 'Semakan lot: ' : error.stage === 'gp_submit' ? 'Penyediaan fail: ' : '';
+            setStatus(status, stageLabel + (error.message || 'Server peta tidak dapat menyediakan pilihan ini.'), 'error');
+          }
         } finally {
           operationController = null;
           routeTools.disabled = false;

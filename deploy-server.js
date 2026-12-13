@@ -5438,6 +5438,78 @@ async function azobssUpdatePaBmPurchaseLogsForOrder(order, status = "pending", e
   return { ok: updated > 0, updated };
 }
 
+
+// v1743: retry only before sending attachment headers or charging download quota.
+// A successful range probe/readiness cache does not guarantee the next full GET.
+async function azobssOpenLotZipStream(directUrl) {
+  const delays = [0, 750, 2000];
+  let lastError;
+  for (let attempt = 0; attempt < delays.length; attempt++) {
+    if (delays[attempt]) await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+    let upstream, reader;
+    const initialAbort = new AbortController();
+    const timer = setTimeout(() => initialAbort.abort(), 20000);
+    try {
+      upstream = await fetch(directUrl, azJupemFetchOptions({
+        method: "GET",
+        redirect: "follow",
+        signal: AbortSignal.any([initialAbort.signal, AbortSignal.timeout(15 * 60 * 1000)]),
+        headers: azobssJupemBaseHeaders({
+          "Accept": "application/zip,application/x-zip-compressed,application/octet-stream,*/*",
+          "Accept-Encoding": "identity",
+          "Accept-Language": "ms-MY,ms;q=0.9,en-US;q=0.8,en;q=0.7",
+          "Referer": "https://ebiz.jupem.gov.my/"
+        })
+      }));
+      if (!upstream || upstream.status !== 200 || !upstream.body) {
+        const error = new Error("Unexpected upstream response");
+        error.code = "LOT_ZIP_HTTP_" + String(upstream && upstream.status || 0);
+        throw error;
+      }
+      const finalUrl = String(upstream.url || directUrl);
+      const contentType = String(upstream.headers.get("content-type") || "").toLowerCase();
+      if (/\/Home\/LogMasuk(?:[/?#]|$)/i.test(finalUrl) || contentType.includes("text/html") || contentType.includes("application/json")) {
+        const error = new Error("Non-ZIP response");
+        error.code = "LOT_ZIP_NON_FILE";
+        throw error;
+      }
+      reader = upstream.body.getReader();
+      const chunks = [];
+      let bytes = 0;
+      // A network chunk is not guaranteed to contain the entire four-byte signature.
+      while (bytes < 4) {
+        const part = await reader.read();
+        if (part.done) break;
+        if (part.value && part.value.length) {
+          const chunk = Buffer.from(part.value);
+          chunks.push(chunk);
+          bytes += chunk.length;
+        }
+      }
+      const firstBuffer = Buffer.concat(chunks, bytes);
+      if (!azobssBufferIsZip(firstBuffer)) {
+        const error = new Error("Invalid ZIP signature");
+        error.code = "LOT_ZIP_BAD_SIGNATURE";
+        throw error;
+      }
+      return { upstream, reader, firstBuffer };
+    } catch (error) {
+      lastError = error;
+      // Do not log URLs, credentials, cookies or raw response bodies.
+      const code = String(error && (error.code || error.cause && error.cause.code || error.name) || "UNKNOWN").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+      console.warn("NDCDB ZIP open failed:", { attempt: attempt + 1, code });
+      try {
+        initialAbort.abort();
+        if (reader) await reader.cancel();
+        else if (upstream && upstream.body) await upstream.body.cancel();
+      } catch (_) {}
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError || new Error("Lot ZIP unavailable");
+}
+
 function azobssPaBmDownloadError(res, status, message) {
   return send(res, status, JSON.stringify({ ok: false, error: message }, null, 2), "application/json");
 }
@@ -13012,6 +13084,63 @@ async function azobssEstimateLotSelection(productCode, stateCode, rawGeometry, o
   };
 }
 
+
+// v1744: bounded, short-lived estimate cache; only exact normalized selections match.
+const azLotEstimateCache1744 = new Map();
+const azLotPrepareCache1744 = new Map();
+function azLotSelectionKey1744(product, state, geometry, mode) {
+  return crypto.createHash("sha256").update(JSON.stringify([
+    product, state, azobssNormalizeLotPolygon(geometry), azobssLotReferenceSelectionMode(mode)
+  ])).digest("hex");
+}
+async function azLotEstimateCached1744(key, compute, refreshAuth) {
+  const now = Date.now();
+  for (const [k, entry] of azLotEstimateCache1744) {
+    if (entry.expires <= now) azLotEstimateCache1744.delete(k);
+  }
+  const hit = azLotEstimateCache1744.get(key);
+  if (hit) return { ...hit.value, auth: await refreshAuth() };
+  const value = await compute();
+  const { auth, ...snapshot } = value;
+  // Bound heap usage; large selections still use the existing exact estimate path.
+  if (JSON.stringify(snapshot).length <= 1000000) {
+    while (azLotEstimateCache1744.size >= 8) azLotEstimateCache1744.delete(azLotEstimateCache1744.keys().next().value);
+    azLotEstimateCache1744.set(key, { value: snapshot, expires: Date.now() + 120000 });
+  }
+  return value;
+}
+function azLotPrepareOnce1744(key, task) {
+  if (!key) return task();
+  const now = Date.now();
+  for (const [k, entry] of azLotPrepareCache1744) {
+    if (!entry.pending && entry.expires <= now) azLotPrepareCache1744.delete(k);
+  }
+  const existing = azLotPrepareCache1744.get(key);
+  if (existing) return existing.promise;
+  if (azLotPrepareCache1744.size >= 128) {
+    const error = new Error("Server peta sibuk. Sila cuba semula sebentar lagi.");
+    error.lotStage = "queue";
+    throw error;
+  }
+  const entry = { pending: true, expires: Infinity, promise: null };
+  entry.promise = Promise.resolve().then(task).then(result => {
+    entry.pending = false;
+    entry.expires = Date.now() + 10 * 60 * 1000;
+    return result;
+  }, error => {
+    entry.pending = false;
+    if (error.lotSubmitUncertain) {
+      // Never resubmit automatically when the provider may already have accepted the POST.
+      entry.expires = Date.now() + 10 * 60 * 1000;
+    } else {
+      azLotPrepareCache1744.delete(key);
+    }
+    throw error;
+  });
+  azLotPrepareCache1744.set(key, entry);
+  return entry.promise;
+}
+
 const AZOBSS_LOT_GP_EXPORT_MODE = "natural-exact-aoi-line-selected-lots-v928";
 const azobssLotGpClipLayerCache = new Map();
 
@@ -13112,7 +13241,7 @@ function azobssLotGpNaturalAreaOfInterest(estimate) {
   };
 }
 
-async function azobssSubmitLotGpJob(estimate) {
+async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
   const serviceUrl = `https://ebiz.jupem.gov.my/arcgis/rest/services/${estimate.config.gp}`;
   let auth = estimate.auth;
   let lastError = null;
@@ -13156,6 +13285,7 @@ async function azobssSubmitLotGpJob(estimate) {
           ];
       let candidateError = null;
       for (const candidate of candidates) {
+        let dispatched = false;
         try {
           const submitBody = new URLSearchParams({
             f: "json",
@@ -13164,6 +13294,7 @@ async function azobssSubmitLotGpJob(estimate) {
             Area_of_Interest: JSON.stringify(areaOfInterest),
             Feature_Format: "Shapefile - SHP - .shp"
           });
+          dispatched = true;
           const submitResponse = await fetch(`${serviceUrl}/submitJob`, azJupemFetchOptions({
             method: "POST",
             redirect: "follow",
@@ -13179,12 +13310,15 @@ async function azobssSubmitLotGpJob(estimate) {
           if (!submitResponse.ok) {
             const responseError = new Error(`JUPEM GP returned HTTP ${submitResponse.status}.`);
             responseError.status = submitResponse.status;
+            responseError.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(submitResponse.status);
             throw responseError;
           }
           const submitted = await submitResponse.json();
           if (submitted.error || !submitted.jobId) {
             const detail = submitted && submitted.error && (submitted.error.message || submitted.error.details && submitted.error.details.join(' '));
-            throw new Error(detail || "JUPEM did not return a job ID.");
+            const rejection = new Error(detail || "JUPEM did not return a job ID.");
+            rejection.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(Number(submitted?.error?.code));
+            throw rejection;
           }
           return {
             jobId: String(submitted.jobId),
@@ -13198,13 +13332,18 @@ async function azobssSubmitLotGpJob(estimate) {
             fastExactFeatureSet: preferExactSelectedFeatureSet && candidate.kind === 'exact-selected-feature-set-fast-v1269'
           };
         } catch (error) {
+          if (safeSubmit && dispatched && !error.lotExplicitRejection) {
+            error.lotSubmitUncertain = true;
+            throw error;
+          }
           candidateError = error;
-          console.warn(`JUPEM natural lot export input ${candidate.kind} failed:`, error && (error.message || error));
+          console.warn(`JUPEM natural lot export input ${candidate.kind} failed:`, safeSubmit ? (error.status || error.code || error.name || "Error") : error && (error.message || error));
         }
       }
       throw candidateError || new Error("JUPEM natural lot export input was rejected.");
     } catch (error) {
       lastError = error;
+      if (safeSubmit && error.lotSubmitUncertain) throw error;
       const status = Number(error && error.status || 0);
       if (status >= 400 && status < 500 && status !== 401 && status !== 403 && status !== 408 && status !== 429) break;
     }
@@ -25499,6 +25638,7 @@ async function handler(req, res) {
     if ((pathname === "/api/jupem-lot-selection/estimate" || pathname === "/api/jupem-lot-selection/prepare") && req.method === "POST") {
       const preparing = pathname.endsWith("/prepare");
       if (azRateLimitOrSend(req, res, preparing ? "jupem-lot-prepare" : "jupem-lot-estimate", preparing ? 8 : 30, 10 * 60 * 1000)) return;
+      let prepareOwner = "";
       try {
         if (preparing) {
           const identity = await azCommissionIdentityFromRequest(req);
@@ -25506,12 +25646,26 @@ async function handler(req, res) {
           if ((!identity || !identity.uid) && !localRequest) {
             return send(res, 401, JSON.stringify({ ok: false, error: "Sila log masuk sebelum menyediakan pembelian Lot Kadaster." }), "application/json");
           }
+          prepareOwner = String(identity?.uid || "local");
         }
         const bodyText = await readBody(req);
         const body = JSON.parse(bodyText || "{}");
         const productCode = cleanLotProduct(body.produk || body.product || body.productCode || body.productType);
         const requestedStateCode = cleanLotStateCode(body.negeri || body.state || body.stateCode);
-        const estimate = await azobssEstimateLotSelection(productCode, requestedStateCode, body.geometry, { selectionMode: body.selectionMode || body.selectionSource });
+        const mode = body.selectionMode || body.selectionSource;
+        const key = azLotSelectionKey1744(productCode, requestedStateCode, body.geometry, mode);
+        const requestId = /^[a-zA-Z0-9_-]{16,80}$/.test(String(body.requestId || "")) ? String(body.requestId) : "";
+        const prepareKey = preparing && requestId ? JSON.stringify([prepareOwner, requestId, key]) : "";
+        const execute = async () => {
+        let estimate;
+        try {
+          estimate = await azLotEstimateCached1744(key,
+            () => azobssEstimateLotSelection(productCode, requestedStateCode, body.geometry, { selectionMode: mode }),
+            () => azobssReadLotDataWithRetry((ms) => azobssGetJupemMapAuth(false, ms), "map session", 40000));
+        } catch (error) {
+          error.lotStage = "estimate";
+          throw error;
+        }
         const stateCode = estimate.config.state;
         const publicResult = {
           productCode,
@@ -25529,9 +25683,16 @@ async function handler(req, res) {
           requestedStateCode: estimate.requestedStateCode,
           stateAutoDetected: estimate.stateAutoDetected
         };
-        if (!preparing) return send(res, 200, JSON.stringify({ ok: true, ...publicResult }), "application/json");
+        if (!preparing) return { status: 200, data: { ok: true, ...publicResult } };
 
-        const job = await azobssSubmitLotGpJob(estimate);
+        let job;
+        try {
+          job = await azobssSubmitLotGpJob(estimate, true);
+        } catch (error) {
+          error.lotStage = "gp_submit";
+          throw error;
+        }
+        try {
         const downloadUrl = azobssLotDownloadUrl(productCode, job.jobId, stateCode);
         const initialJobStatus = String(job.jobStatus || "esriJobSubmitted");
         // 569: even an immediately succeeded ArcGIS job is not considered downloadable
@@ -25579,7 +25740,7 @@ async function handler(req, res) {
           expiresAtMs: Date.now() + AZOBSS_LOT_SELECTION_CHECKOUT_TTL_MS
         };
         const selectionToken = azobssCreateLotSelectionToken(selectionPayload);
-        return send(res, jobReady ? 200 : 202, JSON.stringify({
+        return { status: jobReady ? 200 : 202, data: {
           ok: true,
           ready: jobReady,
           preparing: !jobReady,
@@ -25607,17 +25768,29 @@ async function handler(req, res) {
           selectionToken,
           message: jobReady ? "Fail Lot Kadaster telah berjaya disediakan." : "Tengah Proses...",
           filename: `${publicResult.productType}-${job.jobId}.zip`
-        }), "application/json", { "Cache-Control": "no-store" });
+        } };
+        } catch (error) {
+          // A job already exists; do not silently dispatch another if response construction fails.
+          error.lotStage = "prepare_response";
+          error.lotSubmitUncertain = true;
+          throw error;
+        }
+        };
+        const result = preparing ? await azLotPrepareOnce1744(prepareKey, execute) : await execute();
+        return send(res, result.status, JSON.stringify(result.data), "application/json", { "Cache-Control": "no-store" });
       } catch (error) {
-        const retryable = azobssLotReadRetryable(error);
+        const retryable = !error.lotSubmitUncertain && azobssLotReadRetryable(error);
+        const stage = error.lotStage || "validation";
         const retryButton = preparing ? "Sediakan & Tambah ke Troli" : "butang pilihan lot";
-        const message = error && (error.name === "AbortError" || error.name === "TimeoutError")
+        const message = error.lotSubmitUncertain
+          ? "Status penghantaran kerja belum dapat disahkan. Jangan hantar kerja baharu; hubungi admin jika masih gagal."
+          : error && (error.name === "AbortError" || error.name === "TimeoutError")
           ? "Sambungan server peta mengambil masa terlalu lama. Sila cuba lagi."
           : (retryable
               ? `Sambungan server peta terputus sementara. Sila tekan semula ${retryButton}.`
               : (error.message || "Pilihan Lot Kadaster tidak dapat diproses."));
-        console.error("JUPEM lot selection failed:", error && (error.stack || error.message || error));
-        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable }), "application/json");
+        console.error("JUPEM lot selection failed:", stage, error?.cause?.code || error?.code || error?.name || "Error", error?.status || error?.httpStatus || error?.arcgisCode || "");
+        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain) }), "application/json");
       }
     }
 
@@ -26696,51 +26869,17 @@ if (pathname === "/api/pa-bm-download" && req.method === "GET") {
 
     const directUrl = directReady.directUrl;
 
-    // v1090: proxy/stream the ready JUPEM ZIP through this attachment endpoint.
-    // This lets AZOBSS control the browser filename while keeping the ZIP streamed
-    // directly to the browser (no full ZIP buffering in frontend JavaScript).
-    let upstream;
+    // v1743: the range probe may succeed but the full GET can still fail.
+    // Retry opening and checking the source stream before touching the quota.
+    let upstream, reader, firstBuffer;
     try {
-      upstream = await fetch(directUrl, azJupemFetchOptions({
-        method: "GET",
-        redirect: "follow",
-        signal: AbortSignal.timeout(15 * 60 * 1000),
-        headers: azobssJupemBaseHeaders({
-          "Accept": "application/zip,application/x-zip-compressed,application/octet-stream,*/*",
-          "Accept-Language": "ms-MY,ms;q=0.9,en-US;q=0.8,en;q=0.7",
-          "Referer": "https://ebiz.jupem.gov.my/"
-        })
-      }));
+      ({ upstream, reader, firstBuffer } = await azobssOpenLotZipStream(directUrl));
     } catch (error) {
-      console.error("NDCDB ZIP upstream fetch failed:", error && (error.stack || error.message || error));
-      return azobssPaBmDownloadError(res, 502, "ZIP Lot Kadaster tidak dapat dimuat turun dari server sumber sekarang. Kuota download tidak digunakan.");
-    }
-
-    if (!upstream || !upstream.ok || !upstream.body) {
-      try { if (upstream && upstream.body && typeof upstream.body.cancel === "function") await upstream.body.cancel(); } catch (_) {}
-      return azobssPaBmDownloadError(res, 502, "ZIP Lot Kadaster tidak tersedia dari server sumber. Kuota download tidak digunakan.");
-    }
-
-    const finalUrl = String(upstream.url || directUrl);
-    const contentType = String(upstream.headers.get("content-type") || "").toLowerCase();
-    const looksLogin = /\/Home\/LogMasuk(?:[/?#]|$)/i.test(finalUrl);
-    if (looksLogin || contentType.includes("text/html")) {
-      try { if (typeof upstream.body.cancel === "function") await upstream.body.cancel(); } catch (_) {}
-      return azobssPaBmDownloadError(res, 502, "Server sumber mengembalikan halaman log masuk, bukan ZIP. Kuota download tidak digunakan.");
-    }
-
-    const reader = upstream.body.getReader();
-    let firstPart;
-    try {
-      firstPart = await reader.read();
-    } catch (error) {
-      try { await reader.cancel(); } catch (_) {}
-      return azobssPaBmDownloadError(res, 502, "ZIP Lot Kadaster gagal dibaca dari server sumber. Kuota download tidak digunakan.");
-    }
-    const firstBuffer = firstPart && firstPart.value ? Buffer.from(firstPart.value) : Buffer.alloc(0);
-    if (firstPart.done || !firstBuffer.length || !azobssBufferIsZip(firstBuffer)) {
-      try { await reader.cancel(); } catch (_) {}
-      return azobssPaBmDownloadError(res, 502, "Fail yang diterima daripada server sumber bukan ZIP Lot Kadaster yang sah. Kuota download tidak digunakan.");
+      // Next request must recheck readiness rather than reuse the stale success.
+      const readyKey = azobssLotDirectReadyKey(productCode, stateCode, jobId);
+      const cachedReady = azobssLotDirectReadyCache.get(readyKey);
+      if (cachedReady && cachedReady.result === directReady) azobssLotDirectReadyCache.delete(readyKey);
+      return azobssPaBmDownloadError(res, 502, "ZIP Lot Kadaster tidak dapat dimuat turun selepas percubaan semula. Sila cuba lagi. Kuota download tidak digunakan.");
     }
 
     try {
@@ -26759,7 +26898,8 @@ if (pathname === "/api/pa-bm-download" && req.method === "GET") {
       "Access-Control-Expose-Headers": "Content-Disposition"
     });
     const contentLength = String(upstream.headers.get("content-length") || "").trim();
-    if (/^\d+$/.test(contentLength)) headers["Content-Length"] = contentLength;
+    const contentEncoding = String(upstream.headers.get("content-encoding") || "").trim().toLowerCase();
+    if ((!contentEncoding || contentEncoding === "identity") && /^\d+$/.test(contentLength)) headers["Content-Length"] = contentLength;
     res.writeHead(200, headers);
 
     try {
