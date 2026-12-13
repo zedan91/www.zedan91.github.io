@@ -294,13 +294,62 @@ function azGetJupemMapHandshakeDispatcher() {
     azJupemMapHandshakeDispatcher = new Agent({
       connections: 2, pipelining: 1,
       connect: {
-        timeout: 10000, autoSelectFamily: true, autoSelectFamilyAttemptTimeout: 250,
+        timeout: 15000, family: 4, autoSelectFamily: false,
         rejectUnauthorized: String(process.env.AZOBSS_STRICT_JUPEM_TLS || "") === "1"
       }
     });
     return azJupemMapHandshakeDispatcher;
   } catch (_) { return null; }
 }
+
+// v1749: one bounded, credential-free native HTTPS probe from the Render runtime.
+// This is independent of Undici and never changes the application's TLS policy.
+function azJupemNetworkProbe1749(https = require("node:https"), timeoutMs = 25000) {
+  return new Promise(resolve => {
+    const started = Date.now();
+    const result = {release: 1749, family: 4, tlsValidation: "strict", phase: "dns", http: null};
+    let done = false, req, timer;
+    const finish = (code = null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      result.elapsedMs = Date.now() - started;
+      result.code = code && /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(code) ? code : (code ? "Error" : null);
+      resolve(result);
+    };
+    try {
+      req = https.get("https://ebiz.jupem.gov.my/PetaInteraktif?no=1&type=bm&c=pt", {
+        family: 4, autoSelectFamily: false, agent: false, rejectUnauthorized: true,
+        headers: {Accept: "text/html"}
+      }, res => {
+        result.phase = "http";
+        result.http = res.statusCode;
+        finish();
+        res.destroy();
+      });
+      req.on("socket", socket => {
+        socket.once("lookup", (err, address, family) => {
+          result.dnsMs = Date.now() - started;
+          if (!err) { result.dnsFamily = family; result.phase = "tcp"; }
+        });
+        socket.once("connect", () => {
+          result.tcpMs = Date.now() - started; result.phase = "tls";
+        });
+        socket.once("secureConnect", () => {
+          result.tlsMs = Date.now() - started; result.phase = "http";
+        });
+      });
+      req.on("error", err => finish(err.code || err.name || "Error"));
+      timer = setTimeout(() => {
+        finish("ETIMEDOUT");
+        req.destroy();
+      }, timeoutMs);
+    } catch (err) {
+      finish(err.code || err.name || "Error");
+    }
+  });
+}
+
 function azJupemFetchOptions(options = {}, purpose = "") {
   const out = Object.assign({}, options);
   const dispatcher = (purpose === "map-handshake" ? azGetJupemMapHandshakeDispatcher() : null) || azGetJupemDispatcher();
@@ -14458,7 +14507,7 @@ async function azobssGetJupemMapAuth(force = false, timeoutMs) {
         error.mapSessionStep = step;
         const code = String(error?.cause?.code || error?.code || error?.name || "Error");
         console.warn("JUPEM map handshake failed:", {
-          release: 1748, step, attempt: attempt + 1,
+          release: 1749, step, attempt: attempt + 1,
           elapsedMs: Date.now() - started,
           failureCode: /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(code) ? code : "Error",
           upstreamHttp: Number(error?.httpStatus) || null
@@ -14467,7 +14516,7 @@ async function azobssGetJupemMapAuth(force = false, timeoutMs) {
           await new Promise(resolve => setTimeout(resolve, 700));
           continue;
         }
-        azMapHandshakeFailure1748 = {error, until: Date.now() + 3000};
+        azMapHandshakeFailure1748 = {error, until: Date.now() + (azMapHandshakeTransport1748(error) ? 20000 : 3000)};
         throw error;
       }
     }
@@ -25836,7 +25885,7 @@ async function handler(req, res) {
         const upstreamHttp = Number(error?.httpStatus) || error?.tileHttp1747 || tileHttp || null;
         const arcgisCode = Number(error?.arcgisCode) || error?.tileArcgis1747 || tileArcgis || null;
         const sessionStep = ["page", "token"].includes(error?.mapSessionStep) ? error.mapSessionStep : null;
-        console.warn("JUPEM lot map tile failed:", { release: 1748, step: tileStep, sessionStep, upstreamHttp, arcgisCode, failureCode });
+        console.warn("JUPEM lot map tile failed:", { release: 1749, step: tileStep, sessionStep, upstreamHttp, arcgisCode, failureCode });
         if (res.destroyed || res.writableEnded) return;
         return send(res, failureCode === "AZ_LOT_TILE_BUSY" ? 503 : 502, "", "image/png", {
           "Cache-Control": "no-store",
@@ -25849,7 +25898,7 @@ async function handler(req, res) {
       return send(res, 200, JSON.stringify({
         ok: true,
         version: 7,
-        release: 1748,
+        release: 1749,
         exportMode: AZOBSS_LOT_GP_EXPORT_MODE,
         clipLayerAoiExport: true,
         exactBoundaryClip: false,
@@ -26028,8 +26077,8 @@ async function handler(req, res) {
               : (error.message || "Pilihan Lot Kadaster tidak dapat diproses."));
         const diagnostic = azLotFailureDetails1745(error);
         const diagnosticId = crypto.randomBytes(6).toString("hex");
-        console.error("JUPEM lot selection failed:", { release: 1748, diagnosticId, stage, ...diagnostic });
-        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1748, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
+        console.error("JUPEM lot selection failed:", { release: 1749, diagnosticId, stage, ...diagnostic });
+        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1749, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
       }
     }
 
@@ -27901,6 +27950,15 @@ server.on("error", (error) => {
 });
 
 server.listen(SERVER_PORT, HOST, () => {
+  // One probe per process start; no public diagnostic endpoint.
+  if (String(process.env.AZOBSS_JUPEM_NETWORK_PROBE || "1") !== "0") {
+    setTimeout(() => {
+      azJupemNetworkProbe1749().then(report => {
+        console.log("JUPEM network probe v1749:", JSON.stringify(report));
+      }).catch(() => console.warn("JUPEM network probe v1749: internal error"));
+    }, 3000).unref();
+  }
+
   // Durable Liyabudun email/issuance retries resume after a backend restart.
   const retrySolatTime=()=>solatTimeCommerce.drainPending().catch(()=>console.warn('Liyabudun pending queue will retry later.'));
   setTimeout(retrySolatTime,10000).unref();

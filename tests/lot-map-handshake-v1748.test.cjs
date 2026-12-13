@@ -45,7 +45,7 @@ test('failure cooldown prevents a stampede, then permits new normal handshake',a
  const {c,counts,advance}=fixture(2);
  await assert.rejects(c.azobssGetJupemMapAuth(),e=>e.mapSessionStep==='page');
  await assert.rejects(c.azobssGetJupemMapAuth(),e=>e.mapSessionStep==='page');
- assert.deepEqual(counts(),[2,0]);advance(3100);
+ assert.deepEqual(counts(),[2,0]);advance(20100);
  assert.equal((await c.azobssGetJupemMapAuth()).token,'new');assert.deepEqual(counts(),[3,1]);
 });
 test('HTTP access denial is not retried or bypassed',async()=>{
@@ -54,7 +54,7 @@ test('HTTP access denial is not retried or bypassed',async()=>{
  assert.deepEqual(counts(),[1,1]);assert.equal(c.azobssJupemMapAuthCache.token,'');
 });
 test('tile version updated and handshake phase included in diagnostic',()=>{
- assert.match(front,/&v=1748/);
+ assert.match(front,/&v=1749/);
  assert.match(src,/sessionStep = \["page", "token"\]/);
  assert.match(src,/job\.queuedAt > 60000/);
  assert.match(src,/purpose === "map-handshake"/);
