@@ -275,11 +275,15 @@ const { Readable } = require("stream");
 
 let azJupemInsecureDispatcher = null;
 function azGetJupemDispatcher() {
-  if (String(process.env.AZOBSS_STRICT_JUPEM_TLS || "") === "1") return null;
   if (azJupemInsecureDispatcher) return azJupemInsecureDispatcher;
   try {
     const { Agent } = require("undici");
-    azJupemInsecureDispatcher = new Agent({ connect: { rejectUnauthorized: false } });
+    // Use the same proven IPv4 transport settings as map handshake for existing JUPEM requests.
+    // Preserve the existing scoped TLS policy; strict mode still verifies certificates.
+    azJupemInsecureDispatcher = new Agent({ connect: {
+      timeout: 15000, family: 4, autoSelectFamily: false,
+      rejectUnauthorized: String(process.env.AZOBSS_STRICT_JUPEM_TLS || "") === "1"
+    } });
     return azJupemInsecureDispatcher;
   } catch (err) {
     console.warn("AZOBSS JUPEM scoped TLS dispatcher unavailable:", err && (err.message || err));
@@ -307,7 +311,7 @@ function azGetJupemMapHandshakeDispatcher() {
 function azJupemNetworkProbe1749(https = require("node:https"), timeoutMs = 25000) {
   return new Promise(resolve => {
     const started = Date.now();
-    const result = {release: 1749, family: 4, tlsValidation: "strict", phase: "dns", http: null};
+    const result = {release: 1750, family: 4, tlsValidation: "strict", phase: "dns", http: null};
     let done = false, req, timer;
     const finish = (code = null) => {
       if (done) return;
@@ -348,6 +352,18 @@ function azJupemNetworkProbe1749(https = require("node:https"), timeoutMs = 2500
       finish(err.code || err.name || "Error");
     }
   });
+}
+
+function azJupemTransportFailure1750(error) {
+  const rawCode = String(error?.cause?.code || error?.code || error?.name || "Error");
+  return {
+    release: 1750,
+    failureCode: /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(rawCode) ? rawCode : "Error",
+    upstreamHttp: Number(error?.httpStatus) || null,
+    arcgisCode: Number(error?.arcgisCode) || null,
+    sessionStep: ["page", "token"].includes(error?.mapSessionStep) ? error.mapSessionStep : null,
+    invalidParameters: /invalid or missing input parameters/i.test(String(error?.message || ""))
+  };
 }
 
 function azJupemFetchOptions(options = {}, purpose = "") {
@@ -14133,7 +14149,7 @@ async function azobssEnsureJupemLotDirectReady(productCode, stateCode, jobId, op
           return { ready: true, directUrl, jobStatus: "esriJobSucceeded", registered: false, probe: initialProbe, recoveredFromDirectZip: true };
         }
       } catch (error) {
-        console.warn("JUPEM direct ZIP pre-status probe failed:", error && (error.message || error));
+        console.warn("JUPEM direct ZIP pre-status probe failed:", JSON.stringify(azJupemTransportFailure1750(error)));
       }
     }
 
@@ -14506,12 +14522,12 @@ async function azobssGetJupemMapAuth(force = false, timeoutMs) {
       } catch (error) {
         error.mapSessionStep = step;
         const code = String(error?.cause?.code || error?.code || error?.name || "Error");
-        console.warn("JUPEM map handshake failed:", {
-          release: 1749, step, attempt: attempt + 1,
+        console.warn("JUPEM map handshake failed:", JSON.stringify({
+          release: 1750, step, attempt: attempt + 1,
           elapsedMs: Date.now() - started,
           failureCode: /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(code) ? code : "Error",
           upstreamHttp: Number(error?.httpStatus) || null
-        });
+        }));
         if (attempt === 0 && azMapHandshakeTransport1748(error) && Date.now() + 1500 < deadline) {
           await new Promise(resolve => setTimeout(resolve, 700));
           continue;
@@ -25885,7 +25901,7 @@ async function handler(req, res) {
         const upstreamHttp = Number(error?.httpStatus) || error?.tileHttp1747 || tileHttp || null;
         const arcgisCode = Number(error?.arcgisCode) || error?.tileArcgis1747 || tileArcgis || null;
         const sessionStep = ["page", "token"].includes(error?.mapSessionStep) ? error.mapSessionStep : null;
-        console.warn("JUPEM lot map tile failed:", { release: 1749, step: tileStep, sessionStep, upstreamHttp, arcgisCode, failureCode });
+        console.warn("JUPEM lot map tile failed:", JSON.stringify({ release: 1750, step: tileStep, sessionStep, upstreamHttp, arcgisCode, failureCode, zoom: Number(lotTileMatch[1]) }));
         if (res.destroyed || res.writableEnded) return;
         return send(res, failureCode === "AZ_LOT_TILE_BUSY" ? 503 : 502, "", "image/png", {
           "Cache-Control": "no-store",
@@ -25898,7 +25914,7 @@ async function handler(req, res) {
       return send(res, 200, JSON.stringify({
         ok: true,
         version: 7,
-        release: 1749,
+        release: 1750,
         exportMode: AZOBSS_LOT_GP_EXPORT_MODE,
         clipLayerAoiExport: true,
         exactBoundaryClip: false,
@@ -26077,8 +26093,8 @@ async function handler(req, res) {
               : (error.message || "Pilihan Lot Kadaster tidak dapat diproses."));
         const diagnostic = azLotFailureDetails1745(error);
         const diagnosticId = crypto.randomBytes(6).toString("hex");
-        console.error("JUPEM lot selection failed:", { release: 1749, diagnosticId, stage, ...diagnostic });
-        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1749, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
+        console.error("JUPEM lot selection failed:", { release: 1750, diagnosticId, stage, ...diagnostic });
+        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1750, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
       }
     }
 
@@ -26901,7 +26917,7 @@ if (pathname === "/api/pa-bm-download" && req.method === "GET") {
         openUrl: requestedLotFormat === "original" ? directUrl : ""
       }), "application/json", { "Cache-Control": "no-store" });
     } catch (error) {
-      console.warn("NDCDB readiness check failed:", error && (error.message || error));
+      console.warn("NDCDB readiness check failed:", JSON.stringify(azJupemTransportFailure1750(error)));
       const terminalStatus = azobssLotTerminalJobStatus(error && error.jobStatus);
       if (terminalStatus || error && (error.code === "AZOBSS_JUPEM_JOB_TERMINAL" || error.terminal === true)) {
         // v1152: stale/expired GP jobs are terminal, not "still processing".
@@ -27954,8 +27970,8 @@ server.listen(SERVER_PORT, HOST, () => {
   if (String(process.env.AZOBSS_JUPEM_NETWORK_PROBE || "1") !== "0") {
     setTimeout(() => {
       azJupemNetworkProbe1749().then(report => {
-        console.log("JUPEM network probe v1749:", JSON.stringify(report));
-      }).catch(() => console.warn("JUPEM network probe v1749: internal error"));
+        console.log("JUPEM network probe v1750:", JSON.stringify(report));
+      }).catch(() => console.warn("JUPEM network probe v1750: internal error"));
     }, 3000).unref();
   }
 

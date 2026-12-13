@@ -34,12 +34,12 @@ test('page ETIMEDOUT recovers with one shared retry',async()=>{
  const {c,counts,warnings}=fixture(1);
  const [a,b]=await Promise.all([c.azobssGetJupemMapAuth(),c.azobssGetJupemMapAuth()]);
  assert.equal(a,b);assert.equal(a.token,'new');assert.deepEqual(counts(),[2,1]);
- assert.equal(warnings[0][1].step,'page');assert.equal(warnings[0][1].failureCode,'ETIMEDOUT');
+ assert.equal(JSON.parse(warnings[0][1]).step,'page');assert.equal(JSON.parse(warnings[0][1]).failureCode,'ETIMEDOUT');
 });
 test('token transport failure restarts normal handshake once',async()=>{
  const {c,counts,warnings}=fixture(0,1);
  assert.equal((await c.azobssGetJupemMapAuth()).token,'new');
- assert.deepEqual(counts(),[2,2]);assert.equal(warnings[0][1].step,'token');
+ assert.deepEqual(counts(),[2,2]);assert.equal(JSON.parse(warnings[0][1]).step,'token');
 });
 test('failure cooldown prevents a stampede, then permits new normal handshake',async()=>{
  const {c,counts,advance}=fixture(2);
@@ -54,7 +54,7 @@ test('HTTP access denial is not retried or bypassed',async()=>{
  assert.deepEqual(counts(),[1,1]);assert.equal(c.azobssJupemMapAuthCache.token,'');
 });
 test('tile version updated and handshake phase included in diagnostic',()=>{
- assert.match(front,/&v=1749/);
+ assert.match(front,/&v=1750/);
  assert.match(src,/sessionStep = \["page", "token"\]/);
  assert.match(src,/job\.queuedAt > 60000/);
  assert.match(src,/purpose === "map-handshake"/);
