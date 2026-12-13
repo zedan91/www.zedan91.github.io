@@ -12570,35 +12570,16 @@ async function azobssReadLotDataWithRetry(read, step, timeoutMs) {
   }
 }
 
-// v1745: refresh only explicitly expired/missing ArcGIS sessions; never bypass access denial.
+// Identify explicit session rejection; do not mutate shared auth from estimate reads.
 function azobssLotSessionExpired1745(error) {
   return [498, 499].includes(Number(error?.arcgisCode)) || [498, 499].includes(Number(error?.httpStatus));
 }
-async function azobssRefreshLotSession1745(previous, remainingMs) {
-  if (azobssJupemMapAuthCache.token === previous?.token) {
-    azobssJupemMapAuthCache = { token: "", cookie: "", expiresAt: 0 };
-  }
-  return azobssGetJupemMapAuth(false, remainingMs);
-}
-async function azobssQueryLotData(layerUrl, params, auth, step, timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let activeAuth = auth;
-  let refreshed = false;
-  try {
-    return await azobssReadLotDataWithRetry(async (remainingMs) => {
-      try {
-        return await azobssJupemArcGisJson(`${layerUrl}/query`, params, activeAuth, remainingMs);
-      } catch (error) {
-        if (!azobssLotSessionExpired1745(error) || refreshed || Date.now() >= deadline) throw error;
-        refreshed = true;
-        activeAuth = await azobssRefreshLotSession1745(activeAuth, Math.max(1, deadline - Date.now()));
-        return await azobssJupemArcGisJson(`${layerUrl}/query`, params, activeAuth, Math.max(1, deadline - Date.now()));
-      }
-    }, step, timeoutMs);
-  } catch (error) {
-    error.lotReadStep = step;
-    throw error;
-  }
+function azobssQueryLotData(layerUrl, params, auth, step, timeoutMs = 30000) {
+  return azobssReadLotDataWithRetry(
+    (remainingMs) => azobssJupemArcGisJson(`${layerUrl}/query`, params, auth, remainingMs),
+    step,
+    timeoutMs
+  );
 }
 
 async function azobssQueryLotObjectIds(config, geometry, auth) {
@@ -13107,7 +13088,7 @@ async function azobssEstimateLotSelection(productCode, stateCode, rawGeometry, o
   const { variant, amount } = pricing;
   return {
     config,
-    auth: azobssJupemMapAuthCache.token && azobssJupemMapAuthCache.expiresAt > Date.now() ? azobssJupemMapAuthCache : auth,
+    auth,
     geometry,
     strictSelectionGeometry,
     selectionMode,
@@ -25587,6 +25568,7 @@ async function handler(req, res) {
     const lotTileMatch = pathname.match(/^\/api\/jupem-lot-map\/tile\/(\d+)\/(\d+)\/(\d+)\.png$/);
     if (lotTileMatch && req.method === "GET") {
       if (azRateLimitOrSend(req, res, "jupem-lot-map-tile", 500, 60 * 1000)) return;
+      let tileStep = "validation", tileHttp = null, tileArcgis = null;
       try {
         const config = azobssGetLotMapConfig(
           parsed.query.produk || parsed.query.product || parsed.query.type,
@@ -25612,7 +25594,9 @@ async function handler(req, res) {
         const ymin = ymax - tileSize;
         // One refreshed-session retry; parallel tiles share the existing auth promise.
         for (let attempt = 0; attempt < 2; attempt += 1) {
+          tileStep = "map-session"; tileHttp = null; tileArcgis = null;
           const auth = await azobssGetJupemMapAuth(false);
+          tileStep = "tile-export";
           const exportUrl = new URL("https://ebiz.jupem.gov.my/arcgis/rest/services/Kadaster/Produk_Kadaster/MapServer/export");
           exportUrl.search = new URLSearchParams({
             bbox: [xmin, ymin, xmax, ymax].join(","),
@@ -25630,8 +25614,12 @@ async function handler(req, res) {
               "Referer": "https://ebiz.jupem.gov.my/PetaInteraktif"
             })
           }));
+          tileHttp = imageResponse.status;
           const contentType = String(imageResponse.headers.get("content-type") || "").toLowerCase();
           const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+          if (/json|text/i.test(contentType) && imageBuffer.length <= 65536) {
+            try { tileArcgis = Number(JSON.parse(imageBuffer.toString("utf8"))?.error?.code) || null; } catch (_) {}
+          }
           if (attempt === 0 && azobssLotTileAuthRejected(imageResponse.status, contentType, imageBuffer)) {
             if (azobssJupemMapAuthCache.token === auth.token) {
               azobssJupemMapAuthCache = { token: "", cookie: "", expiresAt: 0 };
@@ -25647,8 +25635,15 @@ async function handler(req, res) {
         }
         throw new Error("JUPEM map session could not be refreshed.");
       } catch (error) {
-        console.warn("JUPEM lot map tile failed:", error && (error.message || error));
-        return send(res, 502, "", "image/png", { "Cache-Control": "no-store" });
+        const candidateCode = String(error?.cause?.code || error?.code || error?.name || "Error");
+        const failureCode = /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(candidateCode) ? candidateCode : "Error";
+        const upstreamHttp = Number(error?.httpStatus) || tileHttp || null;
+        const arcgisCode = Number(error?.arcgisCode) || tileArcgis || null;
+        console.warn("JUPEM lot map tile failed:", { release: 1746, step: tileStep, upstreamHttp, arcgisCode, failureCode });
+        return send(res, 502, "", "image/png", {
+          "Cache-Control": "no-store",
+          "X-AZOBSS-Tile-Failure": `${tileStep}; http=${upstreamHttp || "-"}; arcgis=${arcgisCode || "-"}; code=${failureCode}`
+        });
       }
     }
 
@@ -25656,7 +25651,7 @@ async function handler(req, res) {
       return send(res, 200, JSON.stringify({
         ok: true,
         version: 7,
-        release: 1745,
+        release: 1746,
         exportMode: AZOBSS_LOT_GP_EXPORT_MODE,
         clipLayerAoiExport: true,
         exactBoundaryClip: false,
@@ -25835,8 +25830,8 @@ async function handler(req, res) {
               : (error.message || "Pilihan Lot Kadaster tidak dapat diproses."));
         const diagnostic = azLotFailureDetails1745(error);
         const diagnosticId = crypto.randomBytes(6).toString("hex");
-        console.error("JUPEM lot selection failed:", { release: 1745, diagnosticId, stage, ...diagnostic });
-        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1745, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
+        console.error("JUPEM lot selection failed:", { release: 1746, diagnosticId, stage, ...diagnostic });
+        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1746, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
       }
     }
 

@@ -82,5 +82,13 @@ test('front-end uses adjacent scope only on selected states and keeps selection 
   assert.match(front,/layer\.setUrl\(url, true\)/);
   assert.match(front,/cadastralTileStates\.delete\(event\.tile\)/);
   assert.match(front,/azobss-lot-map|jupem-lot-map/);
-  assert.match(fs.readFileSync(path.join(root,'PA-BM/index.html'),'utf8'),/azobss-lot-selection-map\.js\?v=1745/);
+  assert.match(fs.readFileSync(path.join(root,'PA-BM/index.html'),'utf8'),/azobss-lot-selection-map\.js\?v=1746/);
+});
+
+test('tile failures expose safe stage and upstream HTTP/ArcGIS status, never raw body',async()=>{
+ const x=await runRoute([{status:502,type:'text/html',body:Buffer.from('private-body')}]);
+ assert.equal(x.result.headers['X-AZOBSS-Tile-Failure'],'tile-export; http=502; arcgis=-; code=Error');
+ const y=await runRoute([{status:200,type:'application/json',body:Buffer.from('{"error":{"code":500,"message":"private-body"}}')}]);
+ assert.equal(y.result.headers['X-AZOBSS-Tile-Failure'],'tile-export; http=200; arcgis=500; code=Error');
+ assert.equal(JSON.stringify(y.result).includes('private-body'),false);
 });

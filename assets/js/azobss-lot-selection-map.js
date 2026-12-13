@@ -2679,8 +2679,8 @@
           if (!token) throw new Error('Sesi log masuk tidak tersedia. Sila log masuk semula.');
           if (!prepared) {
             const lotCapabilities = await getJson('/api/jupem-lot-selection/capabilities', token, signal);
-            if (Number(lotCapabilities.release || 0) < 1745) {
-              throw new Error('Backend peta belum dikemas kini. Admin perlu deploy Render v1745 atau lebih baharu.');
+            if (Number(lotCapabilities.release || 0) < 1746) {
+              throw new Error('Backend peta belum dikemas kini. Admin perlu deploy Render v1746 atau lebih baharu.');
             }
             if (Number(lotCapabilities.version || 0) < 7 || String(lotCapabilities.exportMode || '') !== 'natural-exact-aoi-line-selected-lots-v928' || !lotCapabilities.naturalLotGeometry || !lotCapabilities.strictReferenceIntersection || !lotCapabilities.positiveAreaReferenceIntersection || !lotCapabilities.excludesBoundaryOnlyTouches || (!Number.isFinite(Number(lotCapabilities.referenceInsetToleranceM)) || Number(lotCapabilities.referenceInsetToleranceM) < 0.5) || !lotCapabilities.exactVisibleLineCrossing || !lotCapabilities.exactSelectedFeatureSetExport || !lotCapabilities.exactSelectedLotAoi || !lotCapabilities.envelopeAoiDisabled) {
               throw new Error('Backend Lot Kadaster masih versi lama. Redeploy Render menggunakan v928 supaya lot luar hanya dipilih apabila garisan rujukan benar-benar melintasinya dan AOI eksport tidak lagi menarik lot jiran.');
