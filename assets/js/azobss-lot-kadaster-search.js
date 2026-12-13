@@ -243,18 +243,13 @@
       }
 
       const controller = new AbortController();
-      let timeout = window.setTimeout(() => controller.abort(), 90000);
+      const timeout = window.setTimeout(() => controller.abort(), 90000);
       searchButton.disabled = true;
       setLotStatus(`Sedang mencari lot ${lotNo}. Sila tunggu...`, 'checking');
       try {
         try {
           allRows = await fetchOfficialResults(productCode, stateCode, lotNo, controller.signal);
         } catch (officialError) {
-          controller.signal.throwIfAborted();
-          window.clearTimeout(timeout);
-          setLotStatus('', '');
-          await window.AZOBSSRenderWake?.wait(statusEl, { signal: controller.signal });
-          timeout = window.setTimeout(() => controller.abort(), 30000);
           allRows = await fetchFallbackResults(productCode, state, lotNo, controller.signal);
         }
         allRows = allRows.map((record, index) => ({ ...record, _sourceIndex: index }));
@@ -303,7 +298,6 @@
           focusButton.setAttribute('aria-busy', 'true');
           try {
             await window.azobssOpenLotFocusMap({
-              wakeAnchor: focusButton,
               mapUrl: focusButton.dataset.lotMapUrl || '',
               objectId: focusButton.dataset.lotObjectId || '',
               lotNo: focusButton.dataset.lotNumber || '',

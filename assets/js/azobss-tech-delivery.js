@@ -31,9 +31,7 @@
       Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180
       ?{latitude:Number(p.latitude),longitude:Number(p.longitude)}:null;
   }
-  const pickupLocation='<div id="azTechPickup" class="span-2" hidden><div data-az-pickup-location>'+locationCard()+'</div>';
-  const pickupCheckout=pickupLocation+'<small>Kami akan maklumkan apabila pesanan sedia diambil di kedai.</small></div>';
-  const checkout=pickupLocation+
+  const checkout='<div id="azTechPickup" class="span-2" hidden><div data-az-pickup-location>'+locationCard()+'</div>'+
     '<label class="az-tech-pickup-slot">Cadangan waktu pengambilan (waktu Malaysia)<input id="azTechPickupSlot" type="datetime-local"></label>'+
     '<small>AZOBSS akan mengesahkan waktu pengambilan selepas menyemak pesanan.</small></div>'+
     '<div id="azTechDelivery" class="span-2 az-tech-location" hidden>'+
@@ -72,31 +70,10 @@
       const match=radios.find(r=>r.value===draft.method);
       if(match)match.checked=true;
       if(typeof draft.address==='string')address.value=draft.address;
-      if(pickupSlot&&typeof draft.pickupSlot==='string')pickupSlot.value=draft.pickupSlot;
-      if(delivery)savedPins.set(root,validPin(draft));
+      if(typeof draft.pickupSlot==='string')pickupSlot.value=draft.pickupSlot;
+      savedPins.set(root,validPin(draft));
     }
-    const save=()=>{if(!key)return;try{localStorage.setItem(key,JSON.stringify({method:radios.find(r=>r.checked)?.value,address:address.value,pickupSlot:pickupSlot?.value??read()?.pickupSlot,...savedPins.get(root)}));}catch{}};
-    function loadOptions(){
-      config=null;
-      getConfig().then(value=>{
-        if(!root.isConnected)return;
-        const cfg=value;pickup.querySelector('[data-az-pickup-location]').innerHTML=locationCard(cfg.location,true);
-        for(const [kind,enabled] of [['Pickup at AZOBSS',cfg.pickup],['Courier',cfg.delivery]]){
-          const radio=radios.find(r=>r.value===kind);
-          if(radio&&!enabled){radio.disabled=true;radio.closest('label').hidden=true;}
-        }
-        if(radios.some(r=>r.checked&&r.disabled)){const enabled=radios.find(r=>!r.disabled);if(enabled)enabled.checked=true;}
-        if(search)search.hidden=!cfg.places;
-        if(delivery&&cfg.subsidyEnabled)delivery.querySelector('p').textContent='Penghantaran Percuma untuk kawasan dan pesanan terpilih. Kelayakan dan caj akhir disahkan dalam sebut harga.';
-        update();
-      });
-    }
-    if(!delivery){
-      address.addEventListener('input',save);
-      radios.forEach(radio=>radio.addEventListener('change',()=>{update();save();}));
-      loadOptions();
-      return;
-    }
+    const save=()=>{if(!key)return;try{localStorage.setItem(key,JSON.stringify({method:radios.find(r=>r.checked)?.value,address:address.value,pickupSlot:pickupSlot.value,...savedPins.get(root)}));}catch{}};
     const showPin=()=>{
       const value=pin(root),view=get('azTechViewPin');
       get('azTechSavedPin').hidden=!value;
@@ -181,9 +158,21 @@
       action++;stopLocating();results.replaceChildren();link.value='';setPin(null,'');
       locationNotice.textContent='Lokasi dibuang.';useLocation.focus();
     };
-    pickupSlot?.addEventListener('input',save);
+    pickupSlot.addEventListener('input',save);
     radios.forEach(r=>r.addEventListener('change',()=>{action++;stopLocating();update();save();}));
-    loadOptions();
+    config=null;
+    getConfig().then(value=>{
+      if(!root.isConnected)return;
+      const cfg=value;pickup.querySelector('[data-az-pickup-location]').innerHTML=locationCard(cfg.location,true);
+      for(const [kind,enabled] of [['Pickup at AZOBSS',cfg.pickup],['Courier',cfg.delivery]]){
+        const radio=radios.find(r=>r.value===kind);
+        if(radio&&!enabled){radio.disabled=true;radio.closest('label').hidden=true;}
+      }
+      if(radios.some(r=>r.checked&&r.disabled)){const enabled=radios.find(r=>!r.disabled);if(enabled)enabled.checked=true;}
+      search.hidden=!cfg.places;
+      if(cfg.subsidyEnabled)delivery.querySelector('p').textContent='Penghantaran Percuma untuk kawasan dan pesanan terpilih. Kelayakan dan caj akhir disahkan dalam sebut harga.';
+      update();
+    });
     search.onclick=async()=>{
       const term=(query.value.trim()||address.value.trim()).slice(0,160),id=++action,version=addressVersion;
       stopLocating();
@@ -231,13 +220,12 @@
     if(!d)return '';
     if(d.pickupLocation){
       const state=order.status==='completed'?'Selesai':['cancelled','refunded'].includes(order.status)?'Dibatalkan':order.fulfillmentStatus==='ready-for-pickup'?'Sedia diambil':order.paymentStatus==='paid'?'Sedang disediakan':'Menunggu pengesahan';
-      return '<div class="az-pc-shop-note"><strong>Ambil Sendiri · PERCUMA</strong><p>'+esc(order.fulfillmentMessage||state)+'</p>'+
+      return '<div class="az-pc-shop-note"><strong>Ambil Sendiri · PERCUMA</strong><p>'+state+'</p>'+
         (d.pickupConfirmedSlot?'<p>Waktu disahkan: '+esc(d.pickupConfirmedSlot.replace('T',' '))+' (MYT)</p>':d.pickupRequestedSlot?'<p>Waktu dicadangkan: '+esc(d.pickupRequestedSlot.replace('T',' '))+' (MYT) · Menunggu pengesahan</p>':'')+locationCard(d.pickupLocation)+'</div>';
     }
     return '<div class="az-pc-shop-note"><strong>Penghantaran ke Alamat</strong><p>'+esc(d.address)+'</p>'+
       (d.state==='confirmed'?'<p>Caj penghantaran '+(d.charge===0?'PERCUMA':money(d.charge))+
         (d.subsidy>0?' · Penjimatan '+money(d.subsidy):'')+(d.km!=null?' · '+esc(Math.round(d.km*10)/10)+' km perjalanan':'')+'</p>':'<p>Caj penghantaran sedang disemak.</p>')+
-      (order.fulfillmentMessage?'<p>'+esc(order.fulfillmentMessage)+'</p>':'')+
       (d.carrierStatus?'<p>Status Lalamove '+esc(d.carrierStatus)+'</p>':'')+
       (d.trackingUrl?'<a class="az-pc-shop-btn" href="'+esc(d.trackingUrl)+'" target="_blank" rel="noopener noreferrer">Jejak penghantaran</a>':'')+'</div>';
   }
@@ -248,6 +236,6 @@
     try{await navigator.clipboard.writeText(button.dataset.azTechCopy);status.textContent='Disalin.';}
     catch{status.textContent='Salin maklumat ini: '+button.dataset.azTechCopy;}
   });
-  window.AZOBSSTechDelivery={checkout,pickupCheckout,attachCheckout,pin,orderDelivery};
+  window.AZOBSSTechDelivery={checkout,attachCheckout,pin,orderDelivery};
   document.querySelectorAll('[data-tech-location]').forEach(el=>getConfig().then(cfg=>{el.innerHTML=locationCard(cfg.location,true);}));
 }());

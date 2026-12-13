@@ -741,8 +741,7 @@
       return;
     }
 
-    setInlineStatus(externalStatus, '', '');
-    await window.AZOBSSRenderWake?.wait(externalStatus);
+    setInlineStatus(externalStatus, 'Membuka Peta Pilihan PA...', '');
     const L = await loadLeaflet();
     addStyles();
     const ui = createModal(
@@ -1050,8 +1049,7 @@
       return;
     }
 
-    setInlineStatus(externalStatus, '', '');
-    await window.AZOBSSRenderWake?.wait(externalStatus);
+    setInlineStatus(externalStatus, `Membuka Peta Pilihan ${product}...`, '');
     const L = await loadLeaflet();
     addStyles();
     const ui = createModal(
@@ -1646,8 +1644,7 @@
       return;
     }
 
-    setInlineStatus(externalStatus, '', '');
-    await window.AZOBSSRenderWake?.wait(externalStatus);
+    setInlineStatus(externalStatus, 'Membuka Peta Pilihan GPS...', '');
     const L = await loadLeaflet();
     addStyles();
     const ui = createModal(
@@ -1988,16 +1985,9 @@
     const gpsInput = document.getElementById('gpsMapSearchInput');
     const gpsButton = document.getElementById('gpsMapOpenButton');
 
-    const bindOpen = (button, input, open, statusId, label) => {
-      button?.addEventListener('click', async () => {
-        button.disabled = true;
-        try { await open(input?.value); }
-        catch (error) { setInlineStatus(document.getElementById(statusId), error.message || `Peta Pilihan ${label} tidak dapat dibuka.`, 'error'); }
-        finally { button.disabled = false; }
-      });
-    };
-
-    bindOpen(paButton, paInput, openPaMap, 'paMapSearchStatus', 'PA');
+    paButton?.addEventListener('click', () => openPaMap(paInput && paInput.value).catch((error) => {
+      setInlineStatus(document.getElementById('paMapSearchStatus'), error.message || 'Peta Pilihan PA tidak dapat dibuka.', 'error');
+    }));
     paInput?.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
       event.preventDefault();
@@ -2011,14 +2001,18 @@
     }
     bmProduct?.addEventListener('change', syncBenchmarkLabel);
     syncBenchmarkLabel();
-    bindOpen(bmButton, bmInput, openBenchmarkMap, 'benchmarkMapStatus', 'BM/SBM');
+    bmButton?.addEventListener('click', () => openBenchmarkMap(bmInput && bmInput.value).catch((error) => {
+      setInlineStatus(document.getElementById('benchmarkMapStatus'), error.message || 'Peta Pilihan BM/SBM tidak dapat dibuka.', 'error');
+    }));
     bmInput?.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
       event.preventDefault();
       bmButton?.click();
     });
 
-    bindOpen(gpsButton, gpsInput, openGpsMap, 'gpsMapSearchStatus', 'GPS');
+    gpsButton?.addEventListener('click', () => openGpsMap(gpsInput && gpsInput.value).catch((error) => {
+      setInlineStatus(document.getElementById('gpsMapSearchStatus'), error.message || 'Peta Pilihan GPS tidak dapat dibuka.', 'error');
+    }));
     gpsInput?.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
       event.preventDefault();

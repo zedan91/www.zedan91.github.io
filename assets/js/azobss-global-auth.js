@@ -4532,27 +4532,6 @@ try{ window.azobssGetFirebaseAuthHeaders = azobssGetFirebaseAuthHeaders; }catch(
 // AZOBSS v1360 — lightweight synchronous auth identity for paid-access UI cache.
 try{ window.azobssGetCurrentFirebaseUid = function(){ try{return String((auth&&auth.currentUser&&auth.currentUser.uid)||'');}catch(_e){return '';} }; }catch(_e){}
 
-async function azobssGetCheckoutEmail(){
-  const user=auth?.currentUser;
-  if(!user?.uid)return '';
-  const saved=getSavedUser()||{};
-  const profile=saved.uid===user.uid?saved:{};
-  const firstContact=(...values)=>values.map(value=>String(value||'').trim())
-    .find(email=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&!email.toLowerCase().endsWith('@azobss.local'))||'';
-  const email=firstContact(profile.contactEmail,profile.email,profile.authEmail,profile.googleEmail,
-    profile.emailAddress,profile.userEmail,user.email,...(user.providerData||[]).map(provider=>provider.email));
-  if(email)return email;
-  const key=normalizeUsername(profile.usernameKey||profile.username||'');
-  if(!key)return '';
-  try{
-    const mapped=(await getDoc(doc(db,AZOBSS_USERNAME_AUTH_COLLECTION,key))).data();
-    if(mapped?.uid===user.uid&&auth.currentUser?.uid===user.uid)
-      return firstContact(mapped.contactEmail,mapped.email,mapped.authEmail);
-  }catch(_){}
-  return '';
-}
-window.azobssGetCheckoutEmail=azobssGetCheckoutEmail;
-
 // v1268: secure token waiter for classic PA/BM fallbacks. The saved AZOBSS
 // profile/header may render before Firebase Auth finishes hydrating currentUser
 // after a reload/browser restart. Consumers that need an authenticated backend
@@ -6817,13 +6796,16 @@ async function azobssPayPaBmDedicatedFallback1262(event){
         savedAt:Date.now()
       }));
     }catch(_e){}
+    if(status) status.textContent = 'Membuka semula Pending Payment yang sama...';
     window.location.href = resumePaymentUrl;
     return;
   }
 
+  const oldText = btn.textContent || 'Teruskan Pembayaran';
   btn.dataset.azobssCheckoutBusy = '1';
   btn.disabled = true;
-  if(status) status.textContent = '';
+  btn.textContent = 'Menyediakan Pembayaran...';
+  if(status) status.textContent = 'Menyemak sesi log masuk dan menyediakan bil pembayaran...';
 
   try{
     // v1262: this secure fallback is owned by the already-loaded global-auth module.
@@ -6845,8 +6827,6 @@ async function azobssPayPaBmDedicatedFallback1262(event){
     try{ token = await firebaseUser.getIdToken(true); }catch(_e){}
     if(!token){ try{ token = await firebaseUser.getIdToken(false); }catch(_e){} }
     if(!token) throw new Error('Token log masuk pembayaran tidak tersedia. Sila log masuk semula.');
-    await window.AZOBSSRenderWake?.wait(status,{anchor:btn});
-    if(!btn.isConnected || auth.currentUser?.uid !== firebaseUser.uid) return;
 
     const current = getSavedUser() || {};
     const usernameKey = String(current.usernameKey || current.username || current.displayName || '').trim().toLowerCase();
@@ -6906,6 +6886,7 @@ async function azobssPayPaBmDedicatedFallback1262(event){
         savedAt:Date.now()
       }));
     }catch(_e){}
+    if(status) status.textContent = 'Sedang pergi ke ToyyibPay...';
     window.location.href = paymentUrl;
   }catch(error){
     console.error('PA/BM dedicated checkout fallback v1262 failed:', error);
@@ -6914,6 +6895,7 @@ async function azobssPayPaBmDedicatedFallback1262(event){
   }finally{
     btn.dataset.azobssCheckoutBusy = '';
     btn.disabled = false;
+    btn.textContent = oldText;
   }
 }
 
@@ -9612,7 +9594,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1706';
+  var VERSION_TEXT = 'v1646';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

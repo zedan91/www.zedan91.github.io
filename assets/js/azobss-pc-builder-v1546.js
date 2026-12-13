@@ -1,4 +1,4 @@
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./azobss-pc-model-v1537'));else root.AZOBSSPcBuilder1546=factory(root.AZOBSSPcModel);})(typeof window!=='undefined'?window:globalThis,function(model){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AZOBSSPcBuilder1546=api;})(typeof window!=='undefined'?window:globalThis,function(){
  'use strict';
  const categoryMap={'Intel CPUs':'intel-cpu','AMD CPUs':'amd-cpu','Intel Motherboards':'intel-mobo','AMD Motherboards':'amd-mobo','Desktop Memory':'ram','CPU Coolers':'cooler','Cooling':'cooler','Casing':'case','Liquid Cooling':'cooler','Graphics Cards':'gpu','Workstation Graphics':'gpu','Power Supplies':'psu','Cases':'case','SATA SSDs':'ssd','NVMe SSDs':'ssd','Hard Drives':'hdd','Monitor':'monitor','Keyboards':'keyboard','Mice':'mouse','Keyboard & Mouse Combos':'combo','Headsets & Earphones':'headset','Speaker':'speaker','Case Fans':'fans','Routers':'wifi-router','Optical Drives':'optical','Microsoft Software':'software','Security Software':'software','Microphone':'streaming','Wireless Microphones':'streaming','Sound Cards':'streaming'};
  const clean=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
@@ -28,7 +28,7 @@
   if(type){label=label.replace(/\s+[345](?=\s+[—–-])/,'');const gen=(p.specs||[]).join(' ').match(/PCIe\s*([345])\.0/i);if(!clean(label).includes(clean(type)))label+=' · '+type;if(type==='NVMe SSD'&&gen&&!/\bGen\s*[345]\b/i.test(label))label+=' Gen '+gen[1];}
   const variant=String(p.optionLabel||'').trim();
   if(variant&&!/^(?:harga|seunit|default)$/i.test(variant)&&!clean(label).includes(clean(variant)))label+=' · '+variant;
-  return model.intelModelCase(label);
+  return label;
  }
  function categoryFor(p){
   const category=String(p.category||''),name=String(p.name||p.displayName||'');
@@ -46,7 +46,7 @@
   for(const p of live||[]){
    const id=String(p.id),old=merged.get(id);
    if(p.hidden===true||p.priceStatus==='unavailable'||p.availability==='unavailable'){merged.delete(id);continue;}
-   const fresh=!old||(String(p.sourceLatestDate||'')>=String(old.sourceLatestDate||'')&&(p.priceStatus==='live'||Date.parse(p.priceCheckedAt||'')>=Date.parse(old.priceCheckedAt||''))); 
+   const fresh=!old||p.priceStatus==='live'||Date.parse(p.priceCheckedAt||'')>=Date.parse(old.priceCheckedAt||'');
    merged.set(id,{...(old||{}),...(fresh?p:{}),requiresConfirmation:true});
   }
   return [...merged.values()].filter(p=>!hiddenIds.has(String(p.id).toLowerCase())&&!hiddenIds.has(String(p.sourceRecordId||'').toLowerCase())&&p.hidden!==true);
@@ -58,7 +58,7 @@
    if(!c||!p.sourceRecordId||!/^VNP-/.test(String(p.id))||!Number.isFinite(Number(p.price))||Number(p.price)<=0||p.hidden===true)continue;
    c.options.push({id:String(p.id),label:productLabel(p),brand:String(p.brand||'').trim()||'Other',section:String(p.category),
     price:Number(p.price),priceMode:'azobss-selling',sourceRecordId:String(p.sourceRecordId),sourceOptionIndex:Number(p.sourceOptionIndex)||0,
-    priceCheckedAt:String(p.priceCheckedAt||''),sourceStatus:String(p.sourceStatus||''),availability:String(p.availability||'unknown'),specs:Array.isArray(p.specs)?p.specs:[],image:String(p.image||''),requiresConfirmation:true});
+    priceCheckedAt:String(p.priceCheckedAt||''),specs:Array.isArray(p.specs)?p.specs:[],image:String(p.image||''),requiresConfirmation:true});
   }
   for(const c of categories)c.options.sort((a,b)=>a.section.localeCompare(b.section)||a.brand.localeCompare(b.brand)||a.label.localeCompare(b.label));
   return {source:'AZOBSS reference selling prices',categories};

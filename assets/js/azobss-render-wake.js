@@ -62,13 +62,8 @@
     };
     if (controller) opts.signal = controller.signal;
 
-    var countdown = service === 'main' && url.startsWith(MAIN_DEFAULT + '/') && window.AZOBSSRenderWake;
-    var ready = countdown ? countdown.wait() : Promise.resolve(false);
-    return ready.then(function(woke){
-      if (woke) return true;
-      return fetch(url, opts).then(function(res){ return !!(res && res.ok); });
-    }).then(function(ok){
-      if (ok) {
+    return fetch(url, opts).then(function(res){
+      if (res && res.ok) {
         safeSet(keyPrefix(service) + 'success', now());
         return true;
       }

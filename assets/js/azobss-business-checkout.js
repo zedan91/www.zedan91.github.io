@@ -22,35 +22,6 @@
     return request('/api/site/checkout-options' + (section ? '?section=' + encodeURIComponent(section) : ''));
   }
 
-  const methodPreviews = new WeakMap();
-  async function showChipMethods(container, amountSen, getAuth) {
-    if (!container) return;
-    const preview = {};
-    methodPreviews.set(container, preview);
-    container.hidden = true;
-    container.replaceChildren();
-    if (!Number.isSafeInteger(amountSen) || amountSen <= 0) return;
-    try {
-      const data = await request('/api/site/checkout-options?section=pc-build&amountSen=' + amountSen, {
-        headers: await getAuth(), signal: AbortSignal.timeout(10000)
-      });
-      if (!container.isConnected || methodPreviews.get(container) !== preview || !Array.isArray(data.chipMethods)) return;
-      const logos = [
-        [['fpx'], 'FPX', 'fpx'], [['dnqr', 'duitnow_qr'], 'DuitNow QR', 'duitnow-qr'],
-        [['visa'], 'Visa', 'visa'], [['mastercard'], 'Mastercard', 'mastercard']
-      ];
-      for (const [codes, label, file] of logos) {
-        if (!codes.some(code => data.chipMethods.includes(code))) continue;
-        const badge = make('span'), img = make('img');
-        img.src = '/assets/images/checkout-' + file + '.svg';
-        img.alt = label;
-        badge.append(img);
-        container.append(badge);
-      }
-      container.hidden = !container.childElementCount;
-    } catch (_) {}
-  }
-
   let cancelRequest;
   function cancelReturn() {
     if (cancelRequest) return cancelRequest;
@@ -172,26 +143,16 @@
     }));
   }
 
-  async function payInvoice(order, getAuth, method = 'chip') {
-    const response = await request('/api/pc-shop/orders/' + encodeURIComponent(order.orderId) + '/online-payment', {
-      method:'POST', headers:{ ...await getAuth(), 'Content-Type':'application/json' },
-      body:JSON.stringify({ provider:method === 'bank' ? 'toyyibpay' : method })
-    });
-    redirect(response.paymentUrl, method);
-  }
-
   async function mountInvoice(container, order, getAuth) {
     if (!container) return;
-    const status = make('p');
+    const status = make('p', 'Loading payment methods…');
     status.setAttribute('role', 'status');
     container.replaceChildren(status);
     try {
-      await window.AZOBSSRenderWake?.wait(status);
-      if (!container.isConnected) return;
       const settings = await options();
       if (!container.isConnected) return;
-      const methods = order.chipOnly ? (settings.chip ? ['chip'] : []) : available(settings);
-      status.textContent = methods.length ? '' : (order.chipOnly ? 'CHIP belum tersedia. Cuba semula sebentar lagi.' : 'No payment methods are currently available.');
+      const methods = available(settings);
+      status.textContent = methods.length ? '' : 'No payment methods are currently available.';
       for (const method of methods) {
         if (method === 'bank-transfer') {
           const panel = make('details');
@@ -202,33 +163,24 @@
           container.append(panel);
           continue;
         }
-        const chipInvoice = method === 'chip' && order.chipOnly;
-        const button = make('button', chipInvoice ? 'Pay Now' : method === 'chip' ? providers[method] : 'Pay with ' + providers[method]);
+        const button = make('button', method === 'chip' ? providers[method] : 'Pay with ' + providers[method]);
         button.type = 'button';
         button.className = 'az-pc-shop-btn' + (method === 'chip' ? ' primary' : '');
         button.addEventListener('click', async () => {
           button.disabled = true;
-          status.textContent = '';
+          status.textContent = 'Preparing payment…';
           try {
-            await window.AZOBSSRenderWake?.wait(status);
-            if (!container.isConnected) return;
-            await payInvoice(order, getAuth, method);
+            const response = await request('/api/pc-shop/orders/' + encodeURIComponent(order.orderId) + '/online-payment', {
+              method:'POST', headers:{ ...await getAuth(), 'Content-Type':'application/json' },
+              body:JSON.stringify({ provider:method === 'bank' ? 'toyyibpay' : method })
+            });
+            redirect(response.paymentUrl, method);
           } catch (error) {
             status.textContent = error.message;
             button.disabled = false;
           }
         });
-        if (chipInvoice) {
-          const row = make('div'), marks = make('div');
-          row.className = 'az-checkout-invoice-pay';
-          marks.className = 'az-checkout-methods';
-          marks.setAttribute('aria-label', 'Kaedah bayaran CHIP');
-          row.append(button, marks);
-          container.append(row);
-          showChipMethods(marks, Math.round(Number(order.confirmedTotal) * 100), getAuth);
-        } else {
-          container.append(button);
-        }
+        container.append(button);
       }
     } catch (error) {
       status.textContent = error.message;
@@ -257,10 +209,8 @@
       button.className = 'btn';
       button.addEventListener('click', async () => {
         for (const item of controls.querySelectorAll('button')) item.disabled = true;
-        status.textContent = '';
+        status.textContent = 'Preparing payment…';
         try {
-          await window.AZOBSSRenderWake?.wait(status);
-          if (!dialog.open) return;
           const order = await createOrder(method === 'bank' ? 'toyyibpay' : method);
           if (onOrder && await onOrder(order, method) === false) { dialog.close(); return; }
           if (method === 'bank-transfer') {
@@ -280,7 +230,7 @@
     dialog.showModal();
   }
 
-  global.AZOBSSBusinessCheckout = { API, request, options, available, providers, redirect, showBank, digitalBankRequest, payInvoice, mountInvoice, showChipMethods, choose, cancelReturn };
+  global.AZOBSSBusinessCheckout = { API, request, options, available, providers, redirect, showBank, digitalBankRequest, mountInvoice, choose, cancelReturn };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cancelReturn, {once:true});
   else cancelReturn();
 })(window);

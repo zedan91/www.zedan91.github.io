@@ -112,8 +112,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 })();
 </script>
 
-  <script src="/assets/js/azobss-backend-wake-countdown.js?v=1706-c9f8a4b8e85a"></script>
-  <script src="/assets/js/azobss-render-wake.js?v=1705-247ce627bbdc"></script>
+  <script src="/assets/js/azobss-render-wake.js?v=1326"></script>
 
 <link rel="preconnect" href="https://azobss-backend.onrender.com" crossorigin>
 <link rel="dns-prefetch" href="//azobss-backend.onrender.com">
@@ -3288,8 +3287,8 @@ html body .downloads-section{
 
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1713"></script>
-<script src="/assets/js/azobss-business-checkout.js?v=1701-992b81db4cd5"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1575"></script>
+<script src="/assets/js/azobss-business-checkout.js?v=1615"></script>
 </head>
 <body>
 <header aria-label="Carousell style navigation" class="market-sticky-bar">
@@ -7017,7 +7016,7 @@ function normalizeItem(item){
 .az-pin-order-admin-control-1450.is-disabled{opacity:.55}
 </style>
 
-<script src="/assets/js/azobss-global-auth.js?v=1706" type="module"></script><script type="module" src="/assets/js/azobss-live-likes-only.js?v=1400"></script><script src="/assets/js/azobss-pro-ui.js" defer></script>
+<script src="/assets/js/azobss-global-auth.js?v=1646" type="module"></script><script type="module" src="/assets/js/azobss-live-likes-only.js?v=1400"></script><script src="/assets/js/azobss-pro-ui.js" defer></script>
 
 
 <!-- AZOBSS FIX 374: expose expiry helper globally for Buy Now + Admin Test RM1 -->
@@ -7178,8 +7177,6 @@ function normalizeItem(item){
     });
     try {
       const shared = window.AZOBSSBusinessCheckout;
-      await window.AZOBSSRenderWake?.wait(errorBox);
-      if (version !== checkoutOptionsVersion || currentProduct !== product) return;
       const options = await shared.options('software');
       if (version !== checkoutOptionsVersion || currentProduct !== product) return;
       const methods = shared.available(options);
@@ -7288,8 +7285,6 @@ function normalizeItem(item){
       button.setAttribute('aria-busy', 'true');
       if (quantityInput) quantityInput.disabled = true;
       try{
-        await window.AZOBSSRenderWake?.wait(errorBox);
-        if (version !== checkoutOptionsVersion) return;
         const returnUrl = window.location.href.split('#')[0];
         const sourcePage = location.pathname.toLowerCase().includes('cad-tools') ? 'CAD Tools' : 'Software';
         localStorage.setItem('azobss_last_checkout_page', returnUrl);
@@ -7380,8 +7375,6 @@ function normalizeItem(item){
     button.setAttribute('aria-busy', 'true');
     if (quantityInput) quantityInput.disabled = true;
     try{
-      await window.AZOBSSRenderWake?.wait(errorBox);
-      if (version !== checkoutOptionsVersion) return;
       const returnUrl = window.location.href.split('#')[0];
       localStorage.setItem('azobss_last_checkout_page', returnUrl);
       const res = await fetch(API_BASE + '/api/toyyib/create-bill', {

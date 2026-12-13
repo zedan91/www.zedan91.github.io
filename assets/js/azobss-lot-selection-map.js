@@ -12,9 +12,6 @@
   const LEAFLET_DRAW_CSS = 'https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css';
   const CORRIDOR_MODULE = '/assets/js/azobss-lot-corridor.js?v=1620';
   const ESTIMATE_RETRY_DELAYS_MS = [1200, 2400];
-  const LOT_STATUS_RETRY_DELAYS_MS = [2000, 4000, 8000];
-  const LOT_STATUS_WAIT_MS = 10 * 60 * 1000;
-  const lotJobSucceeded = (status) => /^esriJobSucceeded$/i.test(String(status || ''));
   let libraryPromise = null;
   let lotFocusOpenSerial = 0;
   let lotFocusPrefetchController = null;
@@ -129,15 +126,16 @@
     const average = Math.max(10, Number(timing && timing.average || 60));
     let floor = 8;
     if (/execut/.test(status)) floor = 22;
+    if (/succeed/.test(status)) floor = 90;
     const timed = Math.round((elapsed / average) * 82);
-    return Math.min(90, Math.max(floor, timed));
+    return Math.min(95, Math.max(floor, timed));
   }
 
   function lotProcessingRemainingText(elapsedSeconds, timing) {
     const elapsed = Math.max(0, Number(elapsedSeconds || 0));
     const lowRemaining = Math.max(0, Number(timing.low || 0) - elapsed);
     const highRemaining = Math.max(0, Number(timing.high || 0) - elapsed);
-    if (highRemaining <= 0) return 'Melebihi anggaran awal. Pemprosesan masih berjalan.';
+    if (highRemaining <= 0) return 'JUPEM masih memproses • bukan hang, menunggu job selesai';
     if (lowRemaining <= 5) return `Baki anggaran ≤ ${formatProcessingDuration(highRemaining, true)}`;
     return `Baki anggaran ${formatProcessingDuration(lowRemaining, true)}–${formatProcessingDuration(highRemaining, true)}`;
   }
@@ -555,9 +553,7 @@
     if (!response.ok || !data.ok) {
       const legacyTransient = response.status === 502 && /^Sambungan server peta (?:terputus sementara|mengambil masa terlalu lama)/i.test(String(data.error || ''));
       throw Object.assign(new Error(data.error || 'Pilihan tidak dapat diproses.'), {
-        retryable: data.retryable === true || legacyTransient,
-        status: response.status,
-        terminal: data.terminal === true
+        retryable: data.retryable === true || legacyTransient
       });
     }
     return data;
@@ -582,9 +578,6 @@
       try { window.azobssCloseLotSelectionMap(); } catch (_) {}
     }
     addStyles();
-    if (!initialResolvedFocus) {
-      await window.AZOBSSRenderWake?.wait(inputOptions.wakeStatus, { anchor: inputOptions.wakeAnchor });
-    }
     await loadMapLibraries();
     const configResponse = await fetch(`${BACKEND_BASE}/api/jupem-lot-map/config?produk=${encodeURIComponent(productCode)}&negeri=${encodeURIComponent(stateCode)}`, { cache: 'no-store' });
     const config = await configResponse.json().catch(() => ({}));
@@ -608,7 +601,6 @@
       let estimate = null;
       let estimateController = null;
       let operationController = null;
-      let resumablePreparation = null;
       let activeStateCode = stateCode;
       let activeStateName = stateName || config.negeri;
 
@@ -1996,16 +1988,13 @@
         const timing = details.timing || getLotProcessingTiming(lotCount);
         const jobStatus = String(details.jobStatus || 'esriJobSubmitted');
         const progress = lotProcessingProgress(jobStatus, elapsedSeconds, timing);
-        const label = details.stage || `Sedang Diproses... ${progress}%`;
-        const remainingText = details.stage
-          ? (details.reconnecting ? 'Menyambung semula semakan yang sama' : 'Berlalu ' + formatProcessingDuration(elapsedSeconds))
-          : lotProcessingRemainingText(elapsedSeconds, timing);
+        const remainingText = lotProcessingRemainingText(elapsedSeconds, timing);
         addButton.classList.remove('is-cart-success');
         addButton.classList.add('is-processing');
         addButton.disabled = true;
         addButton.setAttribute('aria-busy', 'true');
-        addButton.setAttribute('aria-label', `${label} ${lotCount.toLocaleString('ms-MY')} lot. ${remainingText}.`);
-        addButton.innerHTML = `<span class="az-lot-map-processing-spinner" aria-hidden="true"></span><span class="az-lot-map-processing-main">${label}</span><small class="az-lot-map-processing-sub">${lotCount.toLocaleString('ms-MY')} lot • ${remainingText}</small>`;
+        addButton.setAttribute('aria-label', `Sedang Diproses ${lotCount.toLocaleString('ms-MY')} lot. Progress anggaran ${progress} peratus. ${remainingText}.`);
+        addButton.innerHTML = `<span class="az-lot-map-processing-spinner" aria-hidden="true"></span><span class="az-lot-map-processing-main">Sedang Diproses... ${progress}%</span><small class="az-lot-map-processing-sub">${lotCount.toLocaleString('ms-MY')} lot • ${remainingText}</small>`;
       }
 
       function focusCartPanel() {
@@ -2030,7 +2019,6 @@
         selectedGeometry = null;
         estimate = null;
         selectionSource = null;
-        resumablePreparation = null;
         addButton.disabled = true;
         setAddButtonDefault();
         countNode.textContent = '-';
@@ -2046,12 +2034,10 @@
         selectionSource = source;
         const controller = new AbortController();
         estimateController = controller;
-        setStatus(status, '', '');
+        setStatus(status, 'Menyemak lot dan keluasan syit dalam kawasan pilihan...', 'loading');
         const payload = { productCode, stateCode: activeStateCode, geometry, selectionMode: source === 'reference' && !referenceVertices ? 'reference' : 'manual' };
         const requestEstimate = () => postJson('/api/jupem-lot-selection/estimate', payload, '', controller.signal);
         try {
-          await window.AZOBSSRenderWake?.wait(status, { signal: controller.signal });
-          setStatus(status, 'Menyemak lot dan keluasan syit dalam kawasan pilihan...', 'loading');
           let result;
           for (let attempt = 0; !controller.signal.aborted; attempt += 1) {
             try {
@@ -2535,44 +2521,29 @@
         addButton.disabled = true;
         addButton.classList.remove('is-cart-success');
         addButton.textContent = 'Mendapatkan lot pilihan...';
-        setStatus(status, '', '');
+        setStatus(status, 'Mendapatkan lot pilihan...', 'loading');
         let processingUiTimer = 0;
         try {
           operationController = new AbortController();
-          const signal = operationController.signal;
-          await window.AZOBSSRenderWake?.wait(status, { signal });
           const processingStartedAt = Date.now();
-          const resumed = Boolean(resumablePreparation);
           const processingLotCount = Math.max(1, Number(estimate.lotCount || 1));
           const processingTiming = getLotProcessingTiming(processingLotCount);
-          let prepared = resumablePreparation;
-          let processingJobStatus = prepared?.jobStatus || 'esriJobSubmitted';
-          let reconnecting = false;
+          let processingJobStatus = 'esriJobSubmitted';
+          let prepared = null;
           const updateProcessingUi = () => {
             const elapsedSeconds = Math.max(0, Math.round((Date.now() - processingStartedAt) / 1000));
             const elapsedText = elapsedSeconds >= 60
               ? `${Math.floor(elapsedSeconds / 60)}m ${String(elapsedSeconds % 60).padStart(2, '0')}s`
               : `${elapsedSeconds}s`;
             const currentJobStatus = String(processingJobStatus || 'esriJobSubmitted').replace(/^esriJob/i, '') || 'Submitted';
-            const stage = prepared?.ready
-              ? 'Menambah lot ke troli…'
-              : lotJobSucceeded(processingJobStatus) ? 'Menyemak fail ZIP…' : '';
             const progress = lotProcessingProgress(processingJobStatus, elapsedSeconds, processingTiming);
             const remainingText = lotProcessingRemainingText(elapsedSeconds, processingTiming);
             setAddButtonProcessing({
               lotCount: processingLotCount,
               elapsedSeconds,
               timing: processingTiming,
-              jobStatus: processingJobStatus,
-              stage,
-              reconnecting
+              jobStatus: processingJobStatus
             });
-            if (stage) {
-              const detail = prepared?.ready ? 'Fail ZIP disahkan.' : 'Pemprosesan peta selesai. Menunggu fail ZIP disahkan.';
-              const retryText = reconnecting ? ' • Menyambung semula semakan yang sama' : '';
-              setStatus(status, `${stage} ${processingLotCount.toLocaleString('ms-MY')} lot.\n${detail} • Berlalu ${elapsedText}${retryText}`, 'loading');
-              return;
-            }
             const estimateSource = processingTiming.learned
               ? `Purata ${processingTiming.sampleCount} proses sebelum ini`
               : 'Anggaran awal';
@@ -2589,66 +2560,39 @@
           processingUiTimer = (typeof window.azobssLongSessionInterval === 'function' ? window.azobssLongSessionInterval : window.setInterval)(updateProcessingUi, 1000);
           const token = typeof options.getAuthToken === 'function' ? await options.getAuthToken() : '';
           if (!token) throw new Error('Sesi log masuk tidak tersedia. Sila log masuk semula.');
-          if (!prepared) {
-            const lotCapabilities = await getJson('/api/jupem-lot-selection/capabilities', token, signal);
-            if (Number(lotCapabilities.version || 0) < 7 || String(lotCapabilities.exportMode || '') !== 'natural-exact-aoi-line-selected-lots-v928' || !lotCapabilities.naturalLotGeometry || !lotCapabilities.strictReferenceIntersection || !lotCapabilities.positiveAreaReferenceIntersection || !lotCapabilities.excludesBoundaryOnlyTouches || (!Number.isFinite(Number(lotCapabilities.referenceInsetToleranceM)) || Number(lotCapabilities.referenceInsetToleranceM) < 0.5) || !lotCapabilities.exactVisibleLineCrossing || !lotCapabilities.exactSelectedFeatureSetExport || !lotCapabilities.exactSelectedLotAoi || !lotCapabilities.envelopeAoiDisabled) {
-              throw new Error('Backend Lot Kadaster masih versi lama. Redeploy Render menggunakan v928 supaya lot luar hanya dipilih apabila garisan rujukan benar-benar melintasinya dan AOI eksport tidak lagi menarik lot jiran.');
-            }
-            prepared = await postJson('/api/jupem-lot-selection/prepare', {
-              productCode,
-              stateCode: preparedStateCode,
-              geometry: preparedGeometry,
-              selectionMode: preparedMode
-            }, token, signal);
-            if (String(prepared.exportMode || '') !== 'natural-exact-aoi-line-selected-lots-v928' || !prepared.naturalLotGeometry || !prepared.positiveAreaReferenceIntersection || !prepared.excludesBoundaryOnlyTouches || (!Number.isFinite(Number(prepared.referenceInsetToleranceM)) || Number(prepared.referenceInsetToleranceM) < 0.5) || !prepared.exactVisibleLineCrossing || !prepared.exactSelectedLotAoi || !prepared.envelopeAoiDisabled) {
-              throw new Error('Kaedah eksport Lot Kadaster belum menggunakan pemilihan garisan tepat + AOI lot terpilih natural v928.');
-            }
-            if (!prepared.jobId || !prepared.selectionToken) {
-              throw new Error('ID pilihan Lot Kadaster tidak berjaya diperoleh. Sila cuba semula.');
-            }
-
-            resumablePreparation = prepared;
+          const lotCapabilities = await getJson('/api/jupem-lot-selection/capabilities', token, operationController.signal);
+          if (Number(lotCapabilities.version || 0) < 7 || String(lotCapabilities.exportMode || '') !== 'natural-exact-aoi-line-selected-lots-v928' || !lotCapabilities.naturalLotGeometry || !lotCapabilities.strictReferenceIntersection || !lotCapabilities.positiveAreaReferenceIntersection || !lotCapabilities.excludesBoundaryOnlyTouches || (!Number.isFinite(Number(lotCapabilities.referenceInsetToleranceM)) || Number(lotCapabilities.referenceInsetToleranceM) < 0.5) || !lotCapabilities.exactVisibleLineCrossing || !lotCapabilities.exactSelectedFeatureSetExport || !lotCapabilities.exactSelectedLotAoi || !lotCapabilities.envelopeAoiDisabled) {
+            throw new Error('Backend Lot Kadaster masih versi lama. Redeploy Render menggunakan v928 supaya lot luar hanya dipilih apabila garisan rujukan benar-benar melintasinya dan AOI eksport tidak lagi menarik lot jiran.');
           }
-          processingJobStatus = prepared.jobStatus || processingJobStatus;
+          prepared = await postJson('/api/jupem-lot-selection/prepare', {
+            productCode,
+            stateCode: preparedStateCode,
+            geometry: preparedGeometry,
+            selectionMode: preparedMode
+          }, token, operationController.signal);
+          if (String(prepared.exportMode || '') !== 'natural-exact-aoi-line-selected-lots-v928' || !prepared.naturalLotGeometry || !prepared.positiveAreaReferenceIntersection || !prepared.excludesBoundaryOnlyTouches || (!Number.isFinite(Number(prepared.referenceInsetToleranceM)) || Number(prepared.referenceInsetToleranceM) < 0.5) || !prepared.exactVisibleLineCrossing || !prepared.exactSelectedLotAoi || !prepared.envelopeAoiDisabled) {
+            throw new Error('Kaedah eksport Lot Kadaster belum menggunakan pemilihan garisan tepat + AOI lot terpilih natural v928.');
+          }
+          if (!prepared.jobId || !prepared.selectionToken) {
+            throw new Error('ID pilihan Lot Kadaster tidak berjaya diperoleh. Sila cuba semula.');
+          }
+
+          processingJobStatus = String(prepared.jobStatus || processingJobStatus || 'esriJobSubmitted');
           updateProcessingUi();
-          const deadline = Date.now() + LOT_STATUS_WAIT_MS;
-          let consecutiveErrors = 0;
-          let pollDelay = resumed ? 0 : 2000;
           while (!prepared.ready) {
-            if (Date.now() + pollDelay >= deadline) {
-              throw new Error('Semakan mengambil masa lebih lama. Tekan Sambung Semakan untuk meneruskan kerja yang sama.');
-            }
-            if (pollDelay) await new Promise((resolveDelay) => window.setTimeout(resolveDelay, pollDelay));
-            if (signal.aborted) throw new DOMException('Operasi dibatalkan.', 'AbortError');
-            const remainingMs = deadline - Date.now();
-            if (remainingMs <= 0) {
-              throw new Error('Semakan mengambil masa lebih lama. Tekan Sambung Semakan untuk meneruskan kerja yang sama.');
-            }
+            await new Promise((resolveDelay, rejectDelay) => {
+              const timer = window.setTimeout(resolveDelay, 2000);
+              if (operationController && operationController.signal) {
+                operationController.signal.addEventListener('abort', () => {
+                  window.clearTimeout(timer);
+                  rejectDelay(new DOMException('Operasi dibatalkan.', 'AbortError'));
+                }, { once: true });
+              }
+            });
             const previousPrepared = prepared;
-            let statusUpdate;
-            try {
-              const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(55000, remainingMs))]);
-              statusUpdate = await postJson('/api/jupem-lot-selection/status', {
-                selectionToken: previousPrepared.selectionToken
-              }, token, requestSignal);
-            } catch (error) {
-              if (signal.aborted) throw error;
-              if (error.terminal || error.status === 400) {
-                resumablePreparation = null;
-                throw error;
-              }
-              if (error.name !== 'TimeoutError' && error.name !== 'TypeError' && !error.retryable && !(error.status >= 500)) throw error;
-              const retryDelay = LOT_STATUS_RETRY_DELAYS_MS[consecutiveErrors++];
-              if (retryDelay === undefined) {
-                throw new Error('Semakan belum dapat diselesaikan. Tekan Sambung Semakan untuk mencuba semula kerja yang sama.');
-              }
-              reconnecting = true;
-              pollDelay = retryDelay;
-              updateProcessingUi();
-              continue;
-            }
-            consecutiveErrors = 0;
-            reconnecting = statusUpdate.transient === true;
+            const statusUpdate = await postJson('/api/jupem-lot-selection/status', {
+              selectionToken: previousPrepared.selectionToken
+            }, token, operationController.signal);
             // 570: A temporary 202 response may contain only status fields. Merge it
             // instead of replacing the signed token and trusted selection metadata.
             prepared = {
@@ -2659,12 +2603,10 @@
               productCode: String(statusUpdate.productCode || previousPrepared.productCode || productCode || '').trim(),
               stateCode: String(statusUpdate.stateCode || previousPrepared.stateCode || activeStateCode || '').trim()
             };
-            resumablePreparation = prepared;
             if (!prepared.selectionToken) {
               throw new Error('Token pilihan Lot Kadaster hilang semasa semakan status. Sila cuba semula.');
             }
-            if (!lotJobSucceeded(processingJobStatus)) processingJobStatus = prepared.jobStatus || processingJobStatus;
-            pollDelay = reconnecting ? 8000 : lotJobSucceeded(processingJobStatus) ? 5000 : 2000;
+            processingJobStatus = String(prepared.jobStatus || processingJobStatus || 'esriJobExecuting');
             updateProcessingUi();
           }
 
@@ -2681,8 +2623,7 @@
             ).trim() || confirmationMessage;
           }
           window.clearInterval(processingUiTimer);
-          if (!resumed) rememberLotProcessingDuration(processingLotCount, (Date.now() - processingStartedAt) / 1000);
-          resumablePreparation = null;
+          rememberLotProcessingDuration(processingLotCount, (Date.now() - processingStartedAt) / 1000);
           setAddButtonSuccess();
           setStatus(status, `✓ ${confirmationMessage} Sila cek di Troli anda. Tekan X apabila selesai.`, 'success');
           // Resolve the caller after the cart is updated, but keep the Leaflet
@@ -2692,8 +2633,7 @@
           if (processingUiTimer) window.clearInterval(processingUiTimer);
           addButton.disabled = false;
           setAddButtonDefault();
-          if (resumablePreparation) addButton.textContent = 'Sambung Semakan';
-          if (!settled) setStatus(status, error.message || 'Server peta tidak dapat menyediakan pilihan ini.', 'error');
+          setStatus(status, error.message || 'Server peta tidak dapat menyediakan pilihan ini.', 'error');
         } finally {
           operationController = null;
           routeTools.disabled = false;
@@ -2751,7 +2691,6 @@
     try {
       // Resolve and verify the exact JUPEM geometry before creating Leaflet.
       // Therefore the very first visible map position is already the chosen lot.
-      await window.AZOBSSRenderWake?.wait(null, { anchor: input.wakeAnchor, signal: prefetchController.signal });
       const resolvedFocus = await fetchExactLotFocus(focusInput, productCode, stateCode, prefetchController.signal);
       if (openSerial !== lotFocusOpenSerial) return null;
 

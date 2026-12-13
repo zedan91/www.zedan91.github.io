@@ -127,8 +127,7 @@
       }
       const script = document.createElement('script');
       script.id = 'azobssLotSelectionMapRecovery1267';
-      const primary = document.querySelector('script[src^="/assets/js/azobss-lot-selection-map.js?"]');
-      script.src = primary?.src || '/assets/js/azobss-lot-selection-map.js';
+      script.src = '/assets/js/azobss-lot-selection-map.js?v=1623';
       script.async = true;
       script.addEventListener('load', function () { resolve(window.azobssOpenLotSelectionMap || null); }, { once:true });
       script.addEventListener('error', function () { reject(new Error('Komponen peta pilihan tidak dapat dimuatkan.')); }, { once:true });
@@ -240,7 +239,7 @@
     }
     button.dataset.azLotMapOpening1267 = '1';
     button.disabled = true;
-    setLotMapStatus(button, '', '');
+    setLotMapStatus(button, 'Menyediakan peta pilihan Lot Kadaster...', 'checking');
     try {
       const opener = await ensureLotMapApi1267();
       if (typeof opener !== 'function') throw new Error('Komponen peta pilihan tidak dapat dimuatkan. Sila cuba semula.');
@@ -248,7 +247,6 @@
         productCode: productCode,
         stateCode: stateCode,
         stateName: stateName,
-        wakeAnchor: button,
         getAuthToken: getPaBmAuthTokenClassic1268,
         onPrepared: async function (prepared) {
           const result = await addPreparedLotToCart1267(prepared, stateName);
