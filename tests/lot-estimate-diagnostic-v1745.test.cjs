@@ -32,10 +32,10 @@ test('diagnostics allow only known step and clean code; no raw message',()=>{
  const bad=c.azLotFailureDetails1745({lotReadStep:'token=secret',code:'https://secret'});assert.equal(bad.readStep,'');assert.equal(bad.failureCode,'Error');
 });
 test('release and UI distinguish pre-submit from confirmed job',()=>{
- assert.match(src,/version: 7,\s*release: 1747/);
- assert.match(front,/Number\(lotCapabilities.release \|\| 0\) < 1747/);
+ assert.match(src,/version: 7,\s*release: 1748/);
+ assert.match(front,/Number\(lotCapabilities.release \|\| 0\) < 1748/);
  assert.match(front,/let processingJobStatus = prepared\?\.jobStatus \|\| ''/);
  assert.match(front,/Belum menerima pengesahan kerja daripada server/);
- assert.match(html,/azobss-lot-selection-map\.js\?v=1747/);
+ assert.match(html,/azobss-lot-selection-map\.js\?v=1748/);
  assert.match(src,/diagnosticId, \.\.\.diagnostic/);
 });

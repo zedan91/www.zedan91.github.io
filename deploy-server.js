@@ -286,9 +286,24 @@ function azGetJupemDispatcher() {
     return null;
   }
 }
-function azJupemFetchOptions(options = {}) {
+let azJupemMapHandshakeDispatcher = null;
+function azGetJupemMapHandshakeDispatcher() {
+  if (azJupemMapHandshakeDispatcher) return azJupemMapHandshakeDispatcher;
+  try {
+    const { Agent } = require("undici");
+    azJupemMapHandshakeDispatcher = new Agent({
+      connections: 2, pipelining: 1,
+      connect: {
+        timeout: 10000, autoSelectFamily: true, autoSelectFamilyAttemptTimeout: 250,
+        rejectUnauthorized: String(process.env.AZOBSS_STRICT_JUPEM_TLS || "") === "1"
+      }
+    });
+    return azJupemMapHandshakeDispatcher;
+  } catch (_) { return null; }
+}
+function azJupemFetchOptions(options = {}, purpose = "") {
   const out = Object.assign({}, options);
-  const dispatcher = azGetJupemDispatcher();
+  const dispatcher = (purpose === "map-handshake" ? azGetJupemMapHandshakeDispatcher() : null) || azGetJupemDispatcher();
   if (dispatcher) out.dispatcher = dispatcher;
   return out;
 }
@@ -12468,7 +12483,8 @@ function azLotTileDrain1747() {
     const job = azLotTileQueue1747.shift();
     azLotTileActive1747++;
     Promise.resolve().then(() => {
-      if (Date.now() - job.queuedAt > 15000) throw Object.assign(new Error("Map tile queue expired."), {code:"AZ_LOT_TILE_BUSY"});
+      if (Date.now() - job.queuedAt > 60000) throw Object.assign(new Error("Map tile queue expired."), {code:"AZ_LOT_TILE_BUSY"});
+      if (!job.isNeeded()) throw Object.assign(new Error("Map tile request was closed."), {code:"AZ_LOT_TILE_BUSY"});
       return job.run();
     }).then(job.resolve, job.reject).finally(() => {
       azLotTileActive1747--;
@@ -12489,24 +12505,31 @@ function azLotTileCachePut1747(key, value) {
     azLotTileCache1747.delete(oldest);
   }
 }
-function azLotTileRead1747(key, run) {
+function azLotTileRead1747(key, run, isNeeded = () => true) {
   const hit = azLotTileCache1747.get(key);
   if (hit && hit.expires > Date.now()) return Promise.resolve(hit.value);
   if (hit) {
     azLotTileCacheBytes1747 -= hit.value.buffer.length;
     azLotTileCache1747.delete(key);
   }
-  if (azLotTilePending1747.has(key)) return azLotTilePending1747.get(key);
+  if (azLotTilePending1747.has(key)) {
+    const pending = azLotTilePending1747.get(key);
+    pending.watchers.add(isNeeded);
+    return pending;
+  }
   if (azLotTileQueue1747.length >= AZ_LOT_TILE_MAX_QUEUE1747) {
     return Promise.reject(Object.assign(new Error("Map tile queue busy."), {code:"AZ_LOT_TILE_BUSY"}));
   }
+  const watchers = new Set([isNeeded]);
   const pending = new Promise((resolve, reject) => {
-    azLotTileQueue1747.push({run, resolve, reject, queuedAt:Date.now()});
+    azLotTileQueue1747.push({run, resolve, reject, queuedAt:Date.now(),
+      isNeeded: () => [...watchers].some(check => check())});
     azLotTileDrain1747();
   }).then(value => {
     azLotTileCachePut1747(key, value);
     return value;
   }).finally(() => azLotTilePending1747.delete(key));
+  pending.watchers = watchers;
   azLotTilePending1747.set(key, pending);
   return pending;
 }
@@ -12612,6 +12635,7 @@ function azLotFailureDetails1745(error) {
   const code = String(error?.cause?.code || error?.code || error?.name || "Error");
   return {
     readStep: allowedSteps.includes(step) ? step : "",
+    sessionStep: ["page", "token"].includes(error?.mapSessionStep) ? error.mapSessionStep : null,
     upstreamHttp: Number(error?.httpStatus) || null,
     arcgisCode: Number(error?.arcgisCode) || null,
     failureCode: /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(code) ? code : "Error"
@@ -14358,67 +14382,101 @@ async function azobssRefreshMapAuth1747(rejected, timeoutMs) {
   return azobssGetJupemMapAuth(true, timeoutMs);
 }
 
+// v1748: distinguish transport failures from authentication rejection; no
+// alternate credentials or endpoint bypass. One shared handshake, bounded retry.
+let azMapHandshakeFailure1748 = null;
+function azMapHandshakeTransport1748(error) {
+  const code = String(error?.cause?.code || error?.code || "");
+  return error?.name === "TimeoutError" ||
+    /^(ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT|UND_ERR_BODY_TIMEOUT|UND_ERR_SOCKET)$/.test(code);
+}
 async function azobssGetJupemMapAuth(force = false, timeoutMs) {
   const now = Date.now();
   if (azobssJupemMapAuthPending) return azobssJupemMapAuthPending;
   if (!force && azobssJupemMapAuthCache.token && azobssJupemMapAuthCache.cookie && azobssJupemMapAuthCache.expiresAt > now) {
     return azobssJupemMapAuthCache;
   }
-
+  if (azMapHandshakeFailure1748 && azMapHandshakeFailure1748.until > now) {
+    throw azMapHandshakeFailure1748.error;
+  }
   azobssJupemMapAuthPending = (async () => {
-    const readSignal = AbortSignal.timeout(40000); // shared handshake owns its deadline
-    const mapUrl = "https://ebiz.jupem.gov.my/PetaInteraktif?no=1&type=bm&c=pt";
-    const pageResponse = await fetch(mapUrl, azJupemFetchOptions({
-      redirect: "follow",
-      signal: readSignal || AbortSignal.timeout(20000),
-      headers: azobssJupemBaseHeaders({
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Referer": "https://ebiz.jupem.gov.my/"
-      })
-    }));
-    if (!pageResponse.ok) {
-      throw Object.assign(new Error(`JUPEM map session returned HTTP ${pageResponse.status}`), { httpStatus: pageResponse.status });
+    const deadline = Date.now() + 40000;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let step = "page";
+      const started = Date.now();
+      try {
+        const mapUrl = "https://ebiz.jupem.gov.my/PetaInteraktif?no=1&type=bm&c=pt";
+        step = "page";
+        const pageResponse = await fetch(mapUrl, azJupemFetchOptions({
+          redirect: "follow",
+          signal: AbortSignal.timeout(Math.max(1, Math.min(16000, deadline - Date.now()))),
+          headers: azobssJupemBaseHeaders({
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Referer": "https://ebiz.jupem.gov.my/"
+          })
+        }, "map-handshake"));
+        if (!pageResponse.ok) {
+          throw Object.assign(new Error(`JUPEM map session returned HTTP ${pageResponse.status}`), { httpStatus: pageResponse.status });
+        }
+
+        const cookie = azobssExtractCookieHeader(pageResponse.headers);
+        const html = await pageResponse.text();
+        const csrfMatch = html.match(/<input[^>]+name=["']__RequestVerificationToken["'][^>]+value=["']([^"']+)["']/i);
+        if (!cookie || !csrfMatch || !csrfMatch[1]) throw new Error("JUPEM map session token is unavailable");
+
+        const csrf = decodeHtmlEntities(csrfMatch[1]);
+        const body = new URLSearchParams({ __RequestVerificationToken: csrf });
+        step = "token";
+        const tokenResponse = await fetch("https://ebiz.jupem.gov.my/PetaInteraktif/GetArcGISToken", azJupemFetchOptions({
+          method: "POST",
+          redirect: "follow",
+          signal: AbortSignal.timeout(Math.max(1, Math.min(16000, deadline - Date.now()))),
+          headers: azobssJupemBaseHeaders({
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "Cookie": cookie,
+            "Referer": mapUrl,
+            "X-CSRF-TOKEN": csrf,
+            "X-Requested-With": "XMLHttpRequest"
+          }),
+          body: body.toString()
+        }, "map-handshake"));
+        if (!tokenResponse.ok) {
+          throw Object.assign(new Error(`JUPEM map token returned HTTP ${tokenResponse.status}`), { httpStatus: tokenResponse.status });
+        }
+
+        const payload = await tokenResponse.json();
+        if (!payload || !payload.success || !payload.token) throw new Error("JUPEM ArcGIS token is unavailable");
+        const expiresInSeconds = Math.max(1, Number(payload.expiresIn) || 600);
+        azobssJupemMapAuthCache = {
+          token: String(payload.token),
+          cookie,
+          expiresAt: Date.now() + Math.max(500, expiresInSeconds * 1000 - Math.min(60000, expiresInSeconds * 200))
+        };
+        return azobssJupemMapAuthCache;
+      } catch (error) {
+        error.mapSessionStep = step;
+        const code = String(error?.cause?.code || error?.code || error?.name || "Error");
+        console.warn("JUPEM map handshake failed:", {
+          release: 1748, step, attempt: attempt + 1,
+          elapsedMs: Date.now() - started,
+          failureCode: /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(code) ? code : "Error",
+          upstreamHttp: Number(error?.httpStatus) || null
+        });
+        if (attempt === 0 && azMapHandshakeTransport1748(error) && Date.now() + 1500 < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 700));
+          continue;
+        }
+        azMapHandshakeFailure1748 = {error, until: Date.now() + 3000};
+        throw error;
+      }
     }
-
-    const cookie = azobssExtractCookieHeader(pageResponse.headers);
-    const html = await pageResponse.text();
-    const csrfMatch = html.match(/<input[^>]+name=["']__RequestVerificationToken["'][^>]+value=["']([^"']+)["']/i);
-    if (!cookie || !csrfMatch || !csrfMatch[1]) throw new Error("JUPEM map session token is unavailable");
-
-    const csrf = decodeHtmlEntities(csrfMatch[1]);
-    const body = new URLSearchParams({ __RequestVerificationToken: csrf });
-    const tokenResponse = await fetch("https://ebiz.jupem.gov.my/PetaInteraktif/GetArcGISToken", azJupemFetchOptions({
-      method: "POST",
-      redirect: "follow",
-      signal: readSignal || AbortSignal.timeout(20000),
-      headers: azobssJupemBaseHeaders({
-        "Accept": "application/json, text/javascript, */*; q=0.01",
-        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-        "Cookie": cookie,
-        "Referer": mapUrl,
-        "X-CSRF-TOKEN": csrf,
-        "X-Requested-With": "XMLHttpRequest"
-      }),
-      body: body.toString()
-    }));
-    if (!tokenResponse.ok) {
-      throw Object.assign(new Error(`JUPEM map token returned HTTP ${tokenResponse.status}`), { httpStatus: tokenResponse.status });
-    }
-
-    const payload = await tokenResponse.json();
-    if (!payload || !payload.success || !payload.token) throw new Error("JUPEM ArcGIS token is unavailable");
-    const expiresInSeconds = Math.max(1, Number(payload.expiresIn) || 600);
-    azobssJupemMapAuthCache = {
-      token: String(payload.token),
-      cookie,
-      expiresAt: Date.now() + Math.max(500, expiresInSeconds * 1000 - Math.min(60000, expiresInSeconds * 200))
-    };
-    return azobssJupemMapAuthCache;
   })();
-
   const pending = azobssJupemMapAuthPending;
   try {
-    return await pending;
+    const auth = await pending;
+    azMapHandshakeFailure1748 = null;
+    return auth;
   } finally {
     if (azobssJupemMapAuthPending === pending) azobssJupemMapAuthPending = null;
   }
@@ -25765,7 +25823,8 @@ async function handler(req, res) {
           error.tileArcgis1747 = tileArcgis;
           throw error;
         }
-        });
+        }, () => !res.destroyed && !res.writableEnded);
+        if (res.destroyed || res.writableEnded) return;
         return send(res, 200, tile.buffer, "image/png", {
           "Cache-Control": tile.empty === false ? "public, max-age=120" : "no-store",
           "X-AZOBSS-Tile-Content": tile.empty === true ? "transparent" : tile.empty === false ? "visible" : "unknown"
@@ -25776,10 +25835,12 @@ async function handler(req, res) {
         tileStep = error?.tileStep1747 || (failureCode === "AZ_LOT_TILE_BUSY" ? "tile-queue" : tileStep);
         const upstreamHttp = Number(error?.httpStatus) || error?.tileHttp1747 || tileHttp || null;
         const arcgisCode = Number(error?.arcgisCode) || error?.tileArcgis1747 || tileArcgis || null;
-        console.warn("JUPEM lot map tile failed:", { release: 1747, step: tileStep, upstreamHttp, arcgisCode, failureCode });
+        const sessionStep = ["page", "token"].includes(error?.mapSessionStep) ? error.mapSessionStep : null;
+        console.warn("JUPEM lot map tile failed:", { release: 1748, step: tileStep, sessionStep, upstreamHttp, arcgisCode, failureCode });
+        if (res.destroyed || res.writableEnded) return;
         return send(res, failureCode === "AZ_LOT_TILE_BUSY" ? 503 : 502, "", "image/png", {
           "Cache-Control": "no-store",
-          "X-AZOBSS-Tile-Failure": `${tileStep}; http=${upstreamHttp || "-"}; arcgis=${arcgisCode || "-"}; code=${failureCode}`
+          "X-AZOBSS-Tile-Failure": `${tileStep}; http=${upstreamHttp || "-"}; arcgis=${arcgisCode || "-"}; code=${failureCode}${sessionStep ? "; session=" + sessionStep : ""}`
         });
       }
     }
@@ -25788,7 +25849,7 @@ async function handler(req, res) {
       return send(res, 200, JSON.stringify({
         ok: true,
         version: 7,
-        release: 1747,
+        release: 1748,
         exportMode: AZOBSS_LOT_GP_EXPORT_MODE,
         clipLayerAoiExport: true,
         exactBoundaryClip: false,
@@ -25967,8 +26028,8 @@ async function handler(req, res) {
               : (error.message || "Pilihan Lot Kadaster tidak dapat diproses."));
         const diagnostic = azLotFailureDetails1745(error);
         const diagnosticId = crypto.randomBytes(6).toString("hex");
-        console.error("JUPEM lot selection failed:", { release: 1747, diagnosticId, stage, ...diagnostic });
-        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1747, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
+        console.error("JUPEM lot selection failed:", { release: 1748, diagnosticId, stage, ...diagnostic });
+        return send(res, /invalid|missing|outside|unsupported|tidak ditemui|tiada lot|melebihi/i.test(message) ? 400 : 502, JSON.stringify({ ok: false, error: message, retryable, stage, submissionUncertain: Boolean(error.lotSubmitUncertain), release: 1748, diagnosticId, ...diagnostic }), "application/json", { "Cache-Control": "no-store" });
       }
     }
 
