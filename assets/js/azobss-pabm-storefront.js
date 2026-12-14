@@ -1095,8 +1095,12 @@ async function proceedToPayment() {
   if (!items.length) return;
   const status = document.getElementById('paBmToyyibStatus');
   if (paymentButton?.disabled) return;
+  if (typeof window.azobssPaBmCheckoutGate1753 === 'function' && !window.azobssPaBmCheckoutGate1753()) return;
+  // v1756: own the busy state before the first await (including auth and cold start).
   if (paymentButton) paymentButton.disabled = true;
-  if (status) status.textContent = '';
+  let handedToVerification = false;
+  window.azobssPaBmCheckoutWait1753?.(true);
+  if (status) status.textContent = 'Menghubungkan server untuk menyediakan pembayaran...';
   try {
     const checkoutToken = await getFreshCheckoutAuthToken();
     if (!checkoutToken) throw new Error('Sesi log masuk pembayaran belum tersedia. Sila log masuk semula.');
@@ -1105,11 +1109,14 @@ async function proceedToPayment() {
       savePaymentCartBackup(items, { orderId: resumable.orderId, billCode: resumable.billCode });
       window.azobssRememberPaBmPending1753?.(resumable.orderId,resumable.billCode);
       window.azobssPaBmCheckoutWait1753?.(false);
+      handedToVerification = true;
       window.azobssVerifyPaBmPending1753?.();
       return;
     }
     await window.AZOBSSRenderWake?.wait(status, { anchor: paymentButton });
+    // Cold start may finish in less than ten seconds. Do not impose a minimum delay.
     await ensureCheckoutBackend(items);
+    if (status) status.textContent = 'Menyediakan bil pembayaran...';
     const response = await postPaBmCheckoutWithAuthRetry(checkoutPayload(items));
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || 'Bil pembayaran tidak dapat dibuat.');
@@ -1144,8 +1151,9 @@ async function proceedToPayment() {
     if (status) status.textContent = error.message || 'Bil pembayaran tidak dapat dibuat.';
     alert(error.message || 'Bil pembayaran tidak dapat dibuat.');
   } finally {
+    // Do not tear down the timer of a pending-bill verification we just started.
+    if (!handedToVerification) window.azobssPaBmCheckoutWait1753?.(false);
     if (paymentButton) {
-      paymentButton.disabled = false;
       renderCart();
     }
   }

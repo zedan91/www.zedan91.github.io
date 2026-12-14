@@ -270,3 +270,11 @@ test('v1755 mismatched backend revision is visible',async()=>{
  const f=fixture({fetch:()=>response({state:'unknown',revision:1754,reason:'gateway_pending_or_unknown'})});await f.check();
  assert.match(f.elements.paBmToyyibStatus.textContent,/BACKEND-VERSION/);assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
 });
+
+test('v1756 cancellation pending gives explicit feedback and retains the original reference',async()=>{
+ const f=fixture({fetch:()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true})});
+ await f.check();f.elements.paBmCloseBill1754.handlers.click();await flush();
+ assert.match(f.elements.paBmToyyibStatus.textContent,/Pembatalan belum disahkan/);
+ assert.match(f.elements.paBmToyyibStatus.textContent,/30–60 saat/);
+ assert.equal(f.pending().billCode,'bill-A');assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+});
