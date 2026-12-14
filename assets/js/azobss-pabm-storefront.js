@@ -1102,17 +1102,10 @@ async function proceedToPayment() {
     if (!checkoutToken) throw new Error('Sesi log masuk pembayaran belum tersedia. Sila log masuk semula.');
     const resumable = resumablePendingCheckout(items);
     if (resumable) {
-      if (resumable.orderId) sessionStorage.setItem('azobss_pa_bm_pending_order_id', resumable.orderId);
-      if (resumable.billCode) sessionStorage.setItem('azobss_pa_bm_pending_bill_code', resumable.billCode);
-      try {
-        localStorage.setItem('azobss_pa_bm_pending_return', JSON.stringify({
-          orderId: resumable.orderId,
-          billCode: resumable.billCode,
-          savedAt: Date.now()
-        }));
-      } catch (_) {}
       savePaymentCartBackup(items, { orderId: resumable.orderId, billCode: resumable.billCode });
-      window.location.href = resumable.paymentUrl;
+      window.azobssRememberPaBmPending1753?.(resumable.orderId,resumable.billCode);
+      window.azobssPaBmCheckoutWait1753?.(false);
+      window.azobssVerifyPaBmPending1753?.();
       return;
     }
     await window.AZOBSSRenderWake?.wait(status, { anchor: paymentButton });
@@ -1478,7 +1471,7 @@ async function init() {
     if (user) setTimeout(() => reconcileEmptyStoredCart().catch(() => {}), 500);
   });
   [1500, 4000].forEach((delay) => setTimeout(() => reconcileEmptyStoredCart().catch(() => {}), delay));
-  [1200, 3500, 7000].forEach((delay) => setTimeout(clearCartAfterPaidReturn, delay));
+  // v1753: global-auth is the single exact payment-return verification owner.
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -6136,13 +6136,21 @@ function azobssSavePaBmPendingReturn(orderId, billCode){
     localStorage.setItem('azobss_pa_bm_pending_return', JSON.stringify({
       orderId: cleanOrderId,
       billCode: cleanBillCode,
+      ownerUid:String(auth?.currentUser?.uid||''),
       savedAt: Date.now()
     }));
   }catch(e){}
 }
+window.azobssRememberPaBmPending1753=azobssSavePaBmPendingReturn;
+window.azobssVerifyPaBmPending1753=()=>azobssCheckPaBmToyyibReturn(true);
 function azobssReadPaBmPendingReturn(){
   let orderId = '';
   let billCode = '';
+  try{
+    const saved=JSON.parse(localStorage.getItem('azobss_pa_bm_pending_return')||'{}');
+    const uid=String(auth?.currentUser?.uid||'');
+    if(uid && saved.ownerUid && saved.ownerUid!==uid)return {orderId:'',billCode:''};
+  }catch(_e){}
   try{
     orderId = sessionStorage.getItem('azobss_pa_bm_pending_order_id') || '';
     billCode = sessionStorage.getItem('azobss_pa_bm_pending_bill_code') || '';
@@ -6151,7 +6159,7 @@ function azobssReadPaBmPendingReturn(){
     try{
       const saved = JSON.parse(localStorage.getItem('azobss_pa_bm_pending_return') || '{}');
       const savedAt = Number(saved.savedAt || 0);
-      if(!savedAt || (Date.now() - savedAt) <= (6 * 60 * 60 * 1000)){
+      if(!savedAt || (Date.now() - savedAt) <= (10 * 24 * 60 * 60 * 1000)){
         orderId = String(saved.orderId || '').trim();
         billCode = String(saved.billCode || '').trim();
       }
@@ -6219,17 +6227,109 @@ function azobssShowPaBmPaymentSuccessPopup(verifiedKey){
 // AZOBSS v1436: a verified payment is terminal; cloud/UI cleanup is best effort.
 const azobssPaBmConfirmed1436 = new Set();
 let azobssPaBmView1436 = null;
+
+// v1753: one state owner; button may be cloned by storefront, so resolve it
+// from the DOM on every render instead of keeping a stale element reference.
+let azobssPaBmWaitTimer1753 = null;
+let azobssPaBmCheckoutBusy1753 = false;
+let azobssPaBmWaitStarted1753 = 0;
+function azobssPaBmButtonWait1753(active){
+  const btn=document.getElementById('payPaBmToyyibButton');
+  if(!btn)return;
+  if(!active){
+    btn.removeAttribute('data-az-pay-wait1752');
+    btn.removeAttribute('data-az-pay-count1752');
+    btn.removeAttribute('aria-busy');
+    if(azobssPaBmWaitTimer1753!==null){clearInterval(azobssPaBmWaitTimer1753);azobssPaBmWaitTimer1753=null;}
+    azobssPaBmWaitStarted1753=0;
+    return;
+  }
+  if(!azobssPaBmWaitStarted1753)azobssPaBmWaitStarted1753=Date.now();
+  const left=Math.max(0,Math.ceil((10000-(Date.now()-azobssPaBmWaitStarted1753))/1000));
+  btn.setAttribute('data-az-pay-wait1752','1');
+  btn.setAttribute('data-az-pay-count1752',left?'('+left+'s)':'');
+  btn.setAttribute('aria-busy','true');
+  btn.disabled=true;
+  const label=left?'Menghubungkan Server...':(azobssPaBmCheckoutBusy1753?'Memproses Pembayaran...':'Menyemak Bayaran...');
+  if(btn.textContent!==label)btn.textContent=label;
+  if(azobssPaBmWaitTimer1753===null)azobssPaBmWaitTimer1753=setInterval(()=>azobssPaBmRefreshStatus1436(),250);
+}
+function azobssPaBmCartRows1753(){
+  try{return window.azobssPaBmCartCore?.read?.() || window.azobssPaBmStoreCart?.read?.() || [];}catch(_){return [];}
+}
+function azobssPaBmCartSignature1753(items){
+  if(!Array.isArray(items)||!items.length)return '';
+  return JSON.stringify(items.map(item=>{
+    const type=String(item.productType||'PA').trim().toUpperCase();
+    let code=String(item.itemCode||item.stationNo||item.productId||'').trim();
+    if(type==='PA')code=code.replace(/^PA/i,'').replace(/\.TIF$/i,'').replace(/[^0-9]/g,'');
+    return [type,code,String(item.negeri||'').trim().toUpperCase(),String(item.variant||'').trim().toUpperCase(),Math.round(Number(item.amount)*100)].join('|');
+  }).sort());
+}
+function azobssPaBmSafeResumeUrl1753(value,billCode){
+  try{
+    const url=new URL(String(value||''));
+    if(url.protocol!=='https:' || !['toyyibpay.com','www.toyyibpay.com'].includes(url.hostname.toLowerCase()) || url.port || url.username || url.password || url.search || url.hash)return '';
+    if(!/^[a-zA-Z0-9_-]+$/.test(String(billCode||'')) || url.pathname!=='/'+encodeURIComponent(billCode))return '';
+    return url.href;
+  }catch(_){return '';}
+}
+function azobssPaBmCanResume1753(view){
+  return !!(view?.resumeUrl && view.cartSignature && view.cartSignature===azobssPaBmCartSignature1753(azobssPaBmCartRows1753()));
+}
+function azobssPaBmCheckoutGate1753(){
+  if(azobssPaBmCheckoutBusy1753)return false;
+  const pending=azobssReadPaBmPendingReturn();
+  if(pending.orderId||pending.billCode || (azobssPaBmView1436 && !azobssPaBmView1436.paid && ['checking','delayed','resume'].includes(azobssPaBmView1436.state))){
+    if(!azobssPaBmView1436?.state)azobssCheckPaBmToyyibReturn(true);
+    return false;
+  }
+  return true;
+}
+window.azobssPaBmCheckoutGate1753=azobssPaBmCheckoutGate1753;
+window.azobssPaBmCheckoutWait1753=function(active){
+  azobssPaBmCheckoutBusy1753=!!active;
+  if(active)azobssPaBmButtonWait1753(true);
+  else{azobssPaBmButtonWait1753(false);azobssPaBmRefreshStatus1436();}
+};
+document.addEventListener('click',function(event){
+  if(!/^\/PA-BM\/?$/i.test(location.pathname||'')||!event.target?.closest?.('#payPaBmToyyibButton'))return;
+  const view=azobssPaBmView1436;
+  const pending=azobssReadPaBmPendingReturn();
+  if(view?.state==='resume' && !view.paid){
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!azobssPaBmCanResume1753(view)){azobssPaBmRefreshStatus1436();return;}
+    // A stale result is checked again before opening an existing bill.
+    if(Date.now()-Number(view.checkedAt||0)>30000){azobssCheckPaBmToyyibReturn(true);return;}
+    const resumeUrl=azobssPaBmSafeResumeUrl1753(view.resumeUrl,view.billCode);
+    if(!resumeUrl)return;
+    view.autoDone=false;view.state='checking';
+    azobssSavePaBmPendingReturn(view.orderId,view.billCode);
+    azobssPaBmVerificationMessage1436('Membuka semula bil asal. Jangan bayar semula jika akaun bank telah didebit.','checking');
+    window.location.href=resumeUrl;
+    return;
+  }
+  if(azobssPaBmCheckoutBusy1753||pending.orderId||pending.billCode|| (view && !view.paid && ['checking','delayed'].includes(view.state))){
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!view?.state)azobssCheckPaBmToyyibReturn(true);
+  }
+},true);
+
 function azobssPaBmSameView1436(view, orderId, billCode){
-  return !!view && !!((orderId && view.orderId === String(orderId)) || (billCode && view.billCode === String(billCode)));
+  return !!view && !(orderId && view.orderId && view.orderId!==String(orderId)) && !(billCode && view.billCode && view.billCode!==String(billCode)) && !!((orderId && view.orderId===String(orderId)) || (billCode && view.billCode===String(billCode)));
 }
 function azobssPaBmBeginView1436(orderId, billCode){
   if(!azobssPaBmSameView1436(azobssPaBmView1436, orderId, billCode)){
-    azobssPaBmView1436 = {orderId:String(orderId || ''),billCode:String(billCode || ''),paid:false,empty:false};
+    azobssPaBmView1436 = {orderId:String(orderId || ''),billCode:String(billCode || ''),paid:false,empty:false,state:'',autoDone:false,ownerUid:String(auth?.currentUser?.uid||'')};
+  } else {
+    if(orderId)azobssPaBmView1436.orderId=String(orderId);
+    if(billCode)azobssPaBmView1436.billCode=String(billCode);
   }
   return azobssPaBmView1436;
 }
 function azobssPaBmShowPaid1436(){
   if(!azobssPaBmView1436?.paid) return false;
+  azobssPaBmButtonWait1753(false);
   const status=document.getElementById('paBmToyyibStatus');
   const message='Pembayaran berjaya. Lihat pembelian anda untuk muat turun. Tidak perlu bayar semula.';
   if(status){status.dataset.paymentState='paid';if(status.textContent!==message)status.textContent=message;}
@@ -6241,22 +6341,48 @@ function azobssPaBmShowPaid1436(){
 }
 function azobssPaBmRefreshStatus1436(){
   if(azobssPaBmShowPaid1436())return true;
-  const state=document.getElementById('paBmToyyibStatus')?.dataset.paymentState;
-  if(azobssPaBmView1436 && ['checking','delayed'].includes(state)){
-    const pay=document.getElementById('payPaBmToyyibButton');
-    if(pay){pay.disabled=true;pay.textContent=state==='delayed'?'Status Belum Disahkan':'Menyemak Bayaran...';}
+  const view=azobssPaBmView1436;
+  const status=document.getElementById('paBmToyyibStatus');
+  const pay=document.getElementById('payPaBmToyyibButton');
+  const retry=document.getElementById('paBmVerifyAgainButton');
+  const purchases=document.getElementById('paBmPaidPurchasesLink');
+  const state=view?.state || status?.dataset.paymentState || '';
+  if(state==='checking' || azobssPaBmCheckoutBusy1753){
+    azobssPaBmButtonWait1753(true);
+    if(retry)retry.hidden=true;
+    if(purchases)purchases.hidden=azobssPaBmCheckoutBusy1753;
+    return true;
+  }
+  azobssPaBmButtonWait1753(false);
+  if(['resume','delayed'].includes(state)){
+    const canResume=state==='resume' && azobssPaBmCanResume1753(view);
+    if(pay){pay.dataset.paymentState=state;pay.disabled=!canResume;pay.textContent=canResume?'Sambung Pembayaran':'Status Belum Disahkan';}
+    if(retry){retry.hidden=false;retry.disabled=false;}
+    if(purchases)purchases.hidden=false;
+    if(status && state==='resume'){
+      const msg=canResume?'Bil asal belum dibayar. Sambung pembayaran yang sama. Jangan bayar semula jika akaun bank telah didebit.':
+        'Bil asal masih belum dibayar tetapi item troli berbeza. Semak semula atau pulihkan item asal sebelum menyambung.';
+      if(status.textContent!==msg)status.textContent=msg;
+    }
+    return true;
   }
   return false;
 }
-function azobssPaBmVerificationMessage1436(message, state){
-  if(azobssPaBmShowPaid1436()) return;
+function azobssPaBmVerificationMessage1436(message,state){
+  if(azobssPaBmShowPaid1436())return;
+  if(azobssPaBmView1436)azobssPaBmView1436.state=state;
   const status=document.getElementById('paBmToyyibStatus');
-  if(status){status.dataset.paymentState=state || '';status.textContent=message;}
-  const retry=document.getElementById('paBmVerifyAgainButton');if(retry)retry.hidden=state!=='delayed';
-  const purchases=document.getElementById('paBmPaidPurchasesLink');if(purchases)purchases.hidden=!['checking','delayed'].includes(state);
+  if(status){status.dataset.paymentState=state||'';if(status.textContent!==message)status.textContent=message;}
+  const retry=document.getElementById('paBmVerifyAgainButton');if(retry)retry.hidden=!['delayed','resume'].includes(state);
+  const purchases=document.getElementById('paBmPaidPurchasesLink');if(purchases)purchases.hidden=!['checking','delayed','resume'].includes(state);
   const pay=document.getElementById('payPaBmToyyibButton');
-  if(pay && ['checking','delayed'].includes(state)){pay.dataset.paymentState=state;pay.disabled=true;pay.textContent=state==='delayed'?'Status Belum Disahkan':'Menyemak Bayaran...';}
-  else if(pay && state==='failed'){pay.dataset.paymentState='failed';pay.textContent='Teruskan Pembayaran';}
+  if(pay)pay.dataset.paymentState=state||'';
+  if(state==='failed'){
+    azobssPaBmButtonWait1753(false);
+    if(pay){pay.disabled=!azobssPaBmCartRows1753().length;pay.textContent=pay.disabled?'Troli Kosong':'Teruskan Pembayaran';}
+    return;
+  }
+  azobssPaBmRefreshStatus1436();
 }
 function azobssPaBmCompletePaid1436(orderId, billCode, source){
   orderId=String(orderId || '').trim();billCode=String(billCode || '').trim();
@@ -6309,8 +6435,8 @@ document.getElementById('paBmVerifyAgainButton')?.addEventListener('click',()=>{
   if(window.__azobssPaBmReturnCheckActive || azobssPaBmShowPaid1436())return;
   window.__azobssPaBmPaymentPollStartedAt=Date.now();window.__azobssPaBmPaymentPollAttempts=0;
   const pending=azobssReadPaBmPendingReturn();
-  if(pending.orderId || pending.billCode || new URLSearchParams(window.location.search).get('orderId'))azobssCheckPaBmToyyibReturn();
-  else azobssRecoverPaBmPaymentFromServer1055(true);
+  if(pending.orderId || pending.billCode || azobssPaBmView1436?.orderId || azobssPaBmView1436?.billCode || new URLSearchParams(window.location.search).get('orderId'))azobssCheckPaBmToyyibReturn(true);
+  else azobssRecoverPaBmPaymentFromServer1055(true).then(()=>azobssCheckPaBmToyyibReturn(true));
 });
 // v1437: use the existing server purchase stream for the exact current order.
 let azobssPaBmServerSnapshot1437 = null;
@@ -6358,7 +6484,7 @@ function azobssResetPaBmPaymentStatusIfIdle(force){
       'Mengesan rujukan pembayaran...',
       'Pembayaran diterima. Menunggu pengesahan ToyyibPay...'
     ];
-    if(force || transient.includes(text) || ['checking','delayed'].includes(status.dataset.paymentState)){
+    if(force || transient.includes(text) || ['checking','delayed','resume'].includes(status.dataset.paymentState)){
       status.dataset.paymentState='';status.textContent='Pergi ke halaman pembayaran';
       const retry=document.getElementById('paBmVerifyAgainButton');if(retry)retry.hidden=true;
       const purchases=document.getElementById('paBmPaidPurchasesLink');if(purchases)purchases.hidden=true;
@@ -6368,82 +6494,90 @@ function azobssResetPaBmPaymentStatusIfIdle(force){
   }catch(e){}
 }
 
-async function azobssCheckPaBmToyyibReturn(){
-  if(window.__azobssPaBmReturnCheckActive)return;
+async function azobssCheckPaBmToyyibReturn(force=false){
+  if(window.__azobssPaBmReturnCheckActive || azobssPaBmCheckoutBusy1753)return;
+  if(!/^\/PA-BM\/?$/i.test(window.location.pathname||''))return;
+  if(Date.now()<Number(window.__azobssPaBmReturnPollingSuppressedUntil||0))return;
+  const params=new URLSearchParams(window.location.search||'');
+  const pending=azobssReadPaBmPendingReturn();
+  const orderId=params.get('orderId')||params.get('order_id')||pending.orderId||'';
+  const billCode=params.get('billCode')||params.get('billcode')||params.get('BillCode')||pending.billCode||'';
+  const key=azobssPaBmReturnKey(orderId,billCode);
+  const callback=params.get('payment')==='return'||params.has('status_id')||params.has('status');
+  if(!key){
+    if(callback)azobssPaBmVerificationMessage1436('Rujukan bayaran belum ditemui. Tekan Semak Semula atau lihat pembelian anda.','delayed');
+    else azobssResetPaBmPaymentStatusIfIdle(false);
+    return;
+  }
+  const view=azobssPaBmBeginView1436(orderId,billCode);
+  if(view.paid){azobssPaBmShowPaid1436();return;}
+  if(azobssPaBmReturnConsumed(key)){
+    azobssClearPaBmPendingReturn();azobssCleanPaBmPaymentReturnUrl();azobssPaBmView1436=null;
+    azobssResetPaBmPaymentStatusIfIdle(true);return;
+  }
+  if(azobssPaBmServerSnapshot1437?.uid===String(auth?.currentUser?.uid||'') && azobssPaBmAcceptServerSnapshot1437(azobssPaBmServerSnapshot1437.snapshot))return;
+  // Focus and pageshow do not restart an endless polling cycle.
+  if(view.autoDone && force!==true)return;
   window.__azobssPaBmReturnCheckActive=true;
-  let shouldRetry=false,retryDelay=1800,view=null;
-  const current=()=>!view || azobssPaBmView1436===view;
+  view.autoDone=true;
+  view.resumeUrl='';view.cartSignature='';
+  azobssPaBmButtonWait1753(false);
+  azobssPaBmVerificationMessage1436('Menghubungkan server untuk mengesahkan bil asal...','checking');
+  let deadline=null;
+  const controller=new AbortController();view.verifyController=controller;
+  const current=()=>azobssPaBmView1436===view && !view.paid && Date.now()>=Number(window.__azobssPaBmReturnPollingSuppressedUntil||0);
   try{
-    if(!/^\/PA-BM\/?$/i.test(window.location.pathname || ''))return;
-    if(Date.now()<Number(window.__azobssPaBmReturnPollingSuppressedUntil || 0)){azobssResetPaBmPaymentStatusIfIdle(true);return;}
-    const params=new URLSearchParams(window.location.search || '');
-    const pending=azobssReadPaBmPendingReturn();
-    const orderId=params.get('orderId') || params.get('order_id') || pending.orderId || '';
-    const billCode=params.get('billCode') || params.get('billcode') || params.get('BillCode') || pending.billCode || '';
-    const returnKey=azobssPaBmReturnKey(orderId,billCode);
-    const callback=params.get('payment')==='return' || params.has('status_id') || params.has('status');
-    if(!returnKey){
-      if(!callback){azobssResetPaBmPaymentStatusIfIdle(false);return;}
-      // Missing references cannot be confirmed by a success-looking URL alone.
-      azobssPaBmVerificationMessage1436('Rujukan bayaran belum ditemui. Semak Senarai Pembelian atau tekan Semak Semula. Jangan bayar semula jika akaun bank telah didebit.','delayed');
-      return;
-    }
-    view=azobssPaBmBeginView1436(orderId,billCode);
-    if(view.paid){azobssPaBmShowPaid1436();return;}
-    if(azobssPaBmServerSnapshot1437?.uid===String(auth?.currentUser?.uid || '') && azobssPaBmAcceptServerSnapshot1437(azobssPaBmServerSnapshot1437.snapshot))return;
-    if(azobssPaBmReturnConsumed(returnKey)){
-      azobssClearPaBmPendingReturn();azobssCleanPaBmPaymentReturnUrl();azobssResetPaBmPaymentStatusIfIdle(true);
-      try{azobssSchedulePurchaseRecordsRefresh('consumed payment return');}catch(_e){}
-      return;
-    }
-    if(window.__azobssPaBmPaymentPollKey!==returnKey){
-      window.__azobssPaBmPaymentPollKey=returnKey;window.__azobssPaBmPaymentPollStartedAt=Date.now();window.__azobssPaBmPaymentPollAttempts=0;
-    }
-    window.__azobssPaBmPaymentPollAttempts=Number(window.__azobssPaBmPaymentPollAttempts || 0)+1;
-    azobssPaBmVerificationMessage1436('Mengesahkan pembayaran...','checking');
-    const controller=new AbortController();view.verifyController=controller;
-    const deadline=setTimeout(()=>controller.abort(),12000);
-    let data;
-    try{
-      const url=azobssGetBackendBaseUrl()+'/api/verify-payment?orderId='+encodeURIComponent(orderId)+'&billCode='+encodeURIComponent(billCode)+'&_='+Date.now();
-      const response=await fetch(url,{cache:'no-store',headers:{'Cache-Control':'no-cache'},signal:controller.signal});
-      if(!response.ok)throw new Error('Payment verification unavailable');
-      data=await response.json();
-    }finally{clearTimeout(deadline);if(view.verifyController===controller)view.verifyController=null;}
+    deadline=setTimeout(()=>controller.abort(),30000);
+    let token='';
+    if(typeof window.azobssWaitForFirebaseAuthToken==='function')token=await window.azobssWaitForFirebaseAuthToken(false,10000).catch(()=>'');
+    if(!token && auth?.currentUser)token=await auth.currentUser.getIdToken(false);
+    if(!token||controller.signal.aborted)throw new Error('Login session not ready');
+    const uid=String(auth?.currentUser?.uid||'');
+    const url=azobssGetBackendBaseUrl()+'/api/pa-bm/payment-status-v1753?orderId='+encodeURIComponent(orderId)+'&billCode='+encodeURIComponent(billCode)+'&_='+Date.now();
+    const response=await fetch(url,{cache:'no-store',headers:{Authorization:'Bearer '+token},signal:controller.signal});
+    const data=await response.json();
     if(!current())return;
-    if(view.paid){azobssPaBmShowPaid1436();return;}
-    const paid=!!(data && (data.paid===true || data.status==='paid' || data.status==='success'));
-    if(paid){azobssPaBmCompletePaid1436(orderId,billCode,'return-verify');return;}
-    const gatewayStatusId=String(params.get('status_id') || '').trim();
-    const failed=gatewayStatusId === '3' || ['failed','cancelled','canceled','rejected','unsuccessful'].includes(String(data?.status || '').toLowerCase()) || ['failed','cancelled','canceled','rejected','unsuccessful'].includes(String(params.get('status') || '').toLowerCase());
-    if(failed){
-      try{window.dispatchEvent(new CustomEvent('azobss:pabm-payment-unpaid',{detail:{orderId,billCode,reason:'failed_or_cancelled'}}));}catch(_e){}
-      azobssMarkPaBmReturnConsumed(returnKey);azobssClearPaBmPendingReturn();azobssCleanPaBmPaymentReturnUrl();
-      azobssPaBmVerificationMessage1436('Pembayaran dibatalkan / tidak berjaya. Item kekal dalam Troli Anda.','failed');
-      try{window.azobssPaBmStoreCart?.render();}catch(_e){}
+    if(uid!==String(auth?.currentUser?.uid||'') || !response.ok || data.ok!==true || Number(data.version)!==1753 ||
+       (orderId && String(data.orderId||'')!==orderId) || (billCode && String(data.billCode||'')!==billCode))
+      throw new Error('Exact payment status unavailable');
+    if(data.state==='paid' && data.paid===true && data.verified===true){
+      azobssPaBmCompletePaid1436(data.orderId,data.billCode,'return-verify-1753');return;
+    }
+    if(data.state==='closed'){
+      // Only the backend's exact, authenticated closed result may release a new checkout.
+      try{window.dispatchEvent(new CustomEvent('azobss:pabm-payment-unpaid',{detail:{orderId,billCode,reason:'verified_closed'}}));}catch(_){}
+      const rows=azobssPaBmCartRows1753().map(row=>{
+        if(String(row.resumeOrderId||'')!==String(data.orderId||''))return row;
+        const copy={...row};
+        ['resumeOrderId','resumeBillCode','resumePaymentUrl','resumeItemCount','resumeCartKey','restoredFromPending'].forEach(k=>delete copy[k]);
+        return copy;
+      });
+      try{window.azobssPaBmStoreCart?.clearPaymentBackup?.();window.azobssPaBmCartCore?.write?.(rows);}catch(_){}
+      azobssMarkPaBmReturnConsumed(key);azobssClearPaBmPendingReturn();azobssCleanPaBmPaymentReturnUrl();
+      azobssPaBmView1436=null;
+      azobssPaBmVerificationMessage1436('Bil asal telah ditutup. Item kekal dalam troli. Teruskan pembayaran apabila bersedia.','failed');
+      try{window.azobssPaBmStoreCart?.render?.();}catch(_){}
       return;
     }
-    const elapsed=Date.now()-Number(window.__azobssPaBmPaymentPollStartedAt || Date.now());
-    shouldRetry=elapsed<120000;
-    retryDelay=Math.min(5000,1200+window.__azobssPaBmPaymentPollAttempts*450);
-    azobssPaBmVerificationMessage1436(shouldRetry
-      ?'Status bayaran sedang disemak. Jangan bayar semula jika akaun bank telah didebit.'
-      :'Semakan mengambil masa lebih lama. Semak Senarai Pembelian atau tekan Semak Semula. Jangan bayar semula jika akaun bank telah didebit.',shouldRetry?'checking':'delayed');
+    if(data.state==='resume'){
+      const resumeUrl=azobssPaBmSafeResumeUrl1753(data.paymentUrl,data.billCode);
+      const signature=azobssPaBmCartSignature1753(data.items);
+      if(resumeUrl&&signature){
+        view.resumeUrl=resumeUrl;view.cartSignature=signature;view.checkedAt=Date.now();
+        azobssSavePaBmPendingReturn(data.orderId,data.billCode);
+        azobssPaBmVerificationMessage1436('Bil asal belum dibayar.','resume');return;
+      }
+    }
+    azobssPaBmVerificationMessage1436('Status bayaran belum dapat disahkan. Tekan Semak Semula. Jangan bayar semula jika akaun bank telah didebit.','delayed');
   }catch(error){
-    if(!current())return;
-    if(view?.paid || azobssPaBmShowPaid1436())return;
-    console.warn('PA/BM payment verification interrupted:',error);
-    const elapsed=Date.now()-Number(window.__azobssPaBmPaymentPollStartedAt || Date.now());
-    shouldRetry=!!view && elapsed<120000;retryDelay=2500;
-    azobssPaBmVerificationMessage1436(shouldRetry
-      ?'Sambungan semakan terganggu. Kami akan cuba semula. Jangan bayar semula jika akaun bank telah didebit.'
-      :'Status bayaran belum dapat disahkan. Semak Senarai Pembelian atau tekan Semak Semula. Jangan bayar semula jika akaun bank telah didebit.',shouldRetry?'checking':'delayed');
+    if(current())azobssPaBmVerificationMessage1436('Sambungan semakan terganggu. Tekan Semak Semula apabila server tersedia. Jangan bayar semula jika akaun bank telah didebit.','delayed');
   }finally{
+    if(deadline!==null)clearTimeout(deadline);
+    if(view.verifyController===controller)view.verifyController=null;
     window.__azobssPaBmReturnCheckActive=false;
-    if(current() && !view?.paid && shouldRetry && Date.now()>=Number(window.__azobssPaBmReturnPollingSuppressedUntil || 0))azobssSchedulePaBmReturnCheck(retryDelay);
+    if(current() && view.state==='checking')azobssPaBmVerificationMessage1436('Status bayaran belum disahkan. Tekan Semak Semula.','delayed');
   }
 }
-
 
 // AZOBSS 1055: PA/BM payment recovery does not depend on the ToyyibPay return tab.
 // After Firebase login is ready, ask the backend to find this user's recent PA/BM order
@@ -6657,6 +6791,9 @@ async function azobssRecoverPaBmPaymentFromServer1055(force){
   try{
     if(!/^\/PA-BM\/?$/i.test(window.location.pathname || '')) return null;
     if(!auth || !auth.currentUser) return null;
+    if(azobssPaBmCheckoutBusy1753 || window.__azobssPaBmReturnCheckActive)return null;
+    const exactPending1753=azobssReadPaBmPendingReturn();
+    if(exactPending1753.orderId || exactPending1753.billCode){azobssCheckPaBmToyyibReturn();return null;}
     const now = Date.now();
     const last = Number(window.__azobssPaBmServerRecoveryLast1055 || 0);
     if(!force && last && (now - last) < 30000) return null;
@@ -6676,6 +6813,8 @@ async function azobssRecoverPaBmPaymentFromServer1055(force){
     if(res.status === 401 || res.status === 403) res = await call(true);
     const data = await res.json().catch(()=>({}));
     if(!res.ok || !data || data.ok !== true) return data || null;
+    const currentPending1753=azobssReadPaBmPendingReturn();
+    if(azobssPaBmCheckoutBusy1753 || currentPending1753.orderId || currentPending1753.billCode)return null;
 
     const recoverableCart1266 = Array.isArray(data.items) && data.items.length > 0
       && (data.cartRecoverable === true || data.serverCartDraft === true)
@@ -6683,15 +6822,17 @@ async function azobssRecoverPaBmPaymentFromServer1055(force){
     if(recoverableCart1266){
       // v1266: restore a server cart even when checkout never created an order yet.
       // Only store a pending-return hint when there is a real resumable payment.
-      if(data.resumeAllowed === true && (data.orderId || data.billCode)) azobssSavePaBmPendingReturn(data.orderId || '', data.billCode || '');
+      if(data.resumeAllowed === true && (data.orderId || data.billCode) && (!azobssPaBmCartRows1753().length || azobssPaBmCartSignature1753(data.items)===azobssPaBmCartSignature1753(azobssPaBmCartRows1753()))) azobssSavePaBmPendingReturn(data.orderId || '', data.billCode || '');
       else if(data.status === 'pending') azobssClearPaBmPendingReturn();
       try{ await azobssRestorePaBmPendingCart1263(data); }catch(_e){}
       try{
         window.dispatchEvent(new CustomEvent('azobss:pabm-pending-order-recovered', { detail:{ order:data, version:1266 } }));
       }catch(_e){}
+      const restoredPending1753=azobssReadPaBmPendingReturn();
+      if(restoredPending1753.orderId || restoredPending1753.billCode)azobssCheckPaBmToyyibReturn();
     }
 
-    if(data.paid){
+    if(data.paid && !azobssPaBmCartRows1753().length){
       const verifiedKey=String(data.orderId || data.billCode || data.receiptNo || '').trim();
       azobssPaBmCompletePaid1436(data.orderId || verifiedKey,data.billCode || '',data.recovered ? 'server-recovery-paid' : 'server-sync-paid');
     }
@@ -6719,6 +6860,18 @@ function azobssInstallPaBmServerRecovery1055(){
   else run(true);
 }
 azobssInstallPaBmServerRecovery1055();
+window.addEventListener('azobss-auth-changed',()=>{
+  const view=azobssPaBmView1436;
+  const uid=String(auth?.currentUser?.uid||'');
+  if(view?.ownerUid && uid && view.ownerUid!==uid){
+    try{view.verifyController?.abort();}catch(_){}
+    azobssPaBmView1436=null;azobssResetPaBmPaymentStatusIfIdle(true);azobssPaBmButtonWait1753(false);return;
+  }
+  if(view && uid && !view.ownerUid)view.ownerUid=uid;
+  if(view && view.state==='delayed' && !view.authRetried1753 && auth?.currentUser){
+    view.authRetried1753=true;azobssCheckPaBmToyyibReturn(true);
+  }
+});
 
 function azobssInstallPaBmPaymentReturnResumeWatch(){
   if(window.__azobssPaBmPaymentReturnResumeWatchInstalled) return;
@@ -6775,7 +6928,7 @@ async function azobssPayPaBmDedicatedFallback1262(event){
   }
   const btn = document.getElementById('payPaBmToyyibButton');
   const status = document.getElementById('paBmToyyibStatus');
-  if(!btn || btn.dataset.azobssCheckoutBusy === '1') return;
+  if(!btn || btn.dataset.azobssCheckoutBusy === '1' || !azobssPaBmCheckoutGate1753()) return;
 
   const readCart = function(){
     try{
@@ -6806,22 +6959,14 @@ async function azobssPayPaBmDedicatedFallback1262(event){
         && Number(item && item.resumeItemCount || 0) === resumeCount;
     });
   if(sameResume){
-    try{
-      azobssSavePaBmPendingReturn(resumeOrderId, resumeBillCode);
-      const current = getSavedUser() || {};
-      const cartOwner = String(current.usernameKey || current.username || current.uid || 'guest').trim();
-      localStorage.setItem('azobss_pabm_payment_cart_backup_v1_' + cartOwner, JSON.stringify({
-        items:items,
-        orderId:resumeOrderId,
-        billCode:resumeBillCode,
-        savedAt:Date.now()
-      }));
-    }catch(_e){}
-    window.location.href = resumePaymentUrl;
+    azobssSavePaBmPendingReturn(resumeOrderId,resumeBillCode);
+    azobssCheckPaBmToyyibReturn(true);
     return;
+
   }
 
   btn.dataset.azobssCheckoutBusy = '1';
+  window.azobssPaBmCheckoutWait1753(true);
   btn.disabled = true;
   if(status) status.textContent = '';
 
@@ -6889,6 +7034,11 @@ async function azobssPayPaBmDedicatedFallback1262(event){
       if(token) response = await send(token);
     }
     const data = await response.json().catch(()=>({}));
+    if(data.pendingRecoveryRequired === true && (data.orderId || data.billCode)){
+      azobssSavePaBmPendingReturn(data.orderId,data.billCode);
+      window.azobssPaBmCheckoutWait1753(false);
+      azobssCheckPaBmToyyibReturn(true);return;
+    }
     if(!response.ok || !data || data.ok === false) throw new Error(data && (data.error || data.message) || 'Bil pembayaran tidak dapat dibuat.');
     const paymentUrl = String(data.paymentUrl || data.url || data.redirectUrl || '').trim();
     if(!paymentUrl) throw new Error('Payment gateway tidak memulangkan pautan pembayaran.');
@@ -6913,7 +7063,8 @@ async function azobssPayPaBmDedicatedFallback1262(event){
     alert(error && error.message ? error.message : 'Bil pembayaran tidak dapat dibuat.');
   }finally{
     btn.dataset.azobssCheckoutBusy = '';
-    btn.disabled = false;
+    window.azobssPaBmCheckoutWait1753(false);
+    if(!azobssPaBmRefreshStatus1436())btn.disabled = !readCart().length;
   }
 }
 
@@ -9612,7 +9763,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1751';
+  var VERSION_TEXT = 'v1753';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

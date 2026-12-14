@@ -17,7 +17,8 @@ test('canonical global auth keeps user purchase lists paid-only', () => {
   assert.match(src, /const recentPurchaseRecords = records\.filter\(r => azobssIsPurchasePaidForDownload\(r\)\)/);
   assert.match(src, /filterPurchaseRows\(recentPurchaseRecords, userSearch\)/);
   assert.match(src, /azobss:pabm-payment-unpaid/);
-  assert.match(src, /gatewayStatusId === '3'/);
+  assert.match(src, /\/api\/pa-bm\/payment-status-v1753/);
+  assert.doesNotMatch(src, /gatewayStatusId === '3'/);
 });
 
 test('cart is backed up before ToyyibPay and restored on unpaid return', () => {

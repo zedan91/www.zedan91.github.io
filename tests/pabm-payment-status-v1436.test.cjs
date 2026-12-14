@@ -2,19 +2,19 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.join(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'assets/js/azobss-global-auth.js'),'utf8');
 const runtime=source.slice(source.indexOf('// AZOBSS v1436:'),source.indexOf('// AZOBSS 1055: PA/BM payment recovery'));
-const response=(data,ok=true)=>({ok,json:async()=>data});
+const response=(data,ok=true)=>({ok,json:async()=>({ok:true,version:1753,orderId:'order-A',billCode:'bill-A',state:data.paid?'paid':'unknown',verified:data.paid===true,...data})});
 const flush=()=>new Promise(setImmediate);
 function fixture(options={}){
  let now=1000000,pending={orderId:'order-A',billCode:'bill-A'},reader=options.fetch||(()=>response({paid:true}));
- const timers=new Map(),events=[],calls=[],consumed=new Set();let timerId=0,clears=0,resets=0;
- const elements={};for(const id of ['paBmToyyibStatus','payPaBmToyyibButton','paBmPaidPurchasesLink','paBmVerifyAgainButton'])elements[id]={dataset:{},hidden:id.includes('Link')||id.includes('Again'),textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}};
+ const timers=new Map(),events=[],calls=[],consumed=new Set();let timerId=0,clears=0,resets=0;const attrs=new Map(),docHandlers={};let cart=[{productType:'PA',itemCode:'123',negeri:'SELANGOR',amount:3}];
+ const elements={};for(const id of ['paBmToyyibStatus','payPaBmToyyibButton','paBmPaidPurchasesLink','paBmVerifyAgainButton'])elements[id]={dataset:{},hidden:id.includes('Link')||id.includes('Again'),textContent:'',handlers:{},setAttribute(k,v){attrs.set(k,v)},removeAttribute(k){attrs.delete(k)},addEventListener(type,fn){this.handlers[type]=fn;}};
  const window={location:{pathname:'/PA-BM/',search:options.search||'',href:'https://example.org/PA-BM/'},listeners:{},addEventListener(type,fn){this.listeners[type]=fn;},dispatchEvent(event){events.push(event);this.listeners[event.type]?.(event);}};
- window.azobssPaBmStoreCart={render(){elements.payPaBmToyyibButton.disabled=false;}};
- const context=vm.createContext({window,document:{getElementById:id=>elements[id]||null},URLSearchParams,AbortController,Set,Promise,
+ window.azobssPaBmStoreCart={read(){return cart},clearPaymentBackup(){},render(){elements.payPaBmToyyibButton.disabled=!cart.length;window.azobssRenderPaBmPaidStatus1436?.();}};window.azobssPaBmCartCore={read:()=>cart,write:rows=>{cart=rows;}};
+ const context=vm.createContext({window,document:{getElementById:id=>elements[id]||null,addEventListener(type,fn){docHandlers[type]=fn;}},location:window.location,URL,URLSearchParams,AbortController,Set,Promise,
   Date:class extends Date{static now(){return now;}},console:{warn(){}},CustomEvent:class{constructor(type,props){this.type=type;this.detail=props.detail;}},
-  setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout(id){timers.delete(id);},
+  setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout(id){timers.delete(id);},setInterval(fn,ms){const id=++timerId;timers.set(id,{fn,ms,interval:true});return id;},clearInterval(id){timers.delete(id);},
   fetch:async(url,opts)=>{calls.push({url,opts});return reader(url,opts);},
-  auth:{currentUser:{uid:'user-A'}},sessionStorage:{setItem(){}},azobssPaBmReturnKey:(o,b)=>o||b,
+  auth:{currentUser:{uid:'user-A',getIdToken:async()=> 'firebase-test-token'}},azobssSavePaBmPendingReturn:(o,b)=>{pending={orderId:o,billCode:b}},sessionStorage:{setItem(){}},azobssPaBmReturnKey:(o,b)=>o||b,
   azobssReadPaBmPendingReturn:()=>({...pending}),azobssClearPaBmPendingReturn(){pending={orderId:'',billCode:''};},
   azobssMarkPaBmReturnConsumed:key=>consumed.add(key),azobssPaBmReturnConsumed:key=>consumed.has(key),
   azobssCleanPaBmPaymentReturnUrl(){window.location.search='';},azobssGetBackendBaseUrl:()=>'https://backend.example.org',
@@ -25,7 +25,7 @@ function fixture(options={}){
   MutationObserver:class{observe(){}}
  });
  vm.runInContext(runtime,context);
- return {context,window,elements,events,calls,timers,consumed,check:()=>context.azobssCheckPaBmToyyibReturn(),complete:(o='order-A',b='bill-A')=>context.azobssPaBmCompletePaid1436(o,b,'test-verified'),setFetch:fn=>reader=fn,setPending:v=>pending=v,pending:()=>pending,advance:ms=>now+=ms,clears:()=>clears,resets:()=>resets};
+ return {context,window,elements,events,calls,timers,consumed,check:(force=false)=>context.azobssCheckPaBmToyyibReturn(force),attrs,docHandlers,setCart:rows=>cart=rows,complete:(o='order-A',b='bill-A')=>context.azobssPaBmCompletePaid1436(o,b,'test-verified'),setFetch:fn=>reader=fn,setPending:v=>pending=v,pending:()=>pending,advance:ms=>now+=ms,clears:()=>clears,resets:()=>resets};
 }
 test('verified paid UI completes immediately while cloud cleanup never settles',{timeout:1000},async()=>{
  const f=fixture({clear:()=>new Promise(()=>{}),reset:()=>new Promise(()=>{})});await f.check();
@@ -49,7 +49,7 @@ test('late response for checkout A cannot clear or change checkout B',async()=>{
  f.setPending({orderId:'order-B',billCode:'bill-B'});f.context.azobssPaBmBeginView1436('order-B','bill-B');f.context.azobssPaBmVerificationMessage1436('Checking B','checking');
  resolve(response({paid:true}));await request;assert.equal(f.clears(),0);assert.equal(f.elements.paBmToyyibStatus.textContent,'Checking B');assert.equal(f.pending().orderId,'order-B');
 });
-test('pending beyond two minutes keeps references and offers retry without an unpaid verdict',async()=>{
+test('unknown status ends automatic checking and keeps references',async()=>{
  const f=fixture({fetch:()=>response({paid:false,status:'pending'})});await f.check();f.timers.delete('retry');f.advance(121000);await f.check();
  assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'delayed');assert.equal(f.elements.paBmVerifyAgainButton.hidden,false);assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
  assert.equal(f.pending().orderId,'order-A');assert.equal(f.consumed.size,0);assert.equal(f.timers.has('retry'),false);assert.equal(f.events.length,0);
@@ -63,18 +63,18 @@ test('legacy cart renders cannot re-enable payment while verification is checkin
   assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
  }
 });
-test('unresponsive fetch is aborted after 12 seconds and remains an unknown payment',async()=>{
+test('unresponsive fetch is aborted after 30 seconds and remains an unknown payment',async()=>{
  const f=fixture({fetch:(_,opts)=>new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>reject(Error('aborted'))))});
- const request=f.check();await flush();const deadline=[...f.timers.values()].find(t=>t.ms===12000);assert.ok(deadline);
+ const request=f.check();await flush();const deadline=[...f.timers.values()].find(t=>t.ms===30000);assert.ok(deadline);
  f.advance(121000);deadline.fn();await request;
  assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'delayed');assert.equal(f.pending().orderId,'order-A');assert.equal(f.clears(),0);assert.equal(f.events.length,0);
 });
 test('HTTP failure or a success-looking callback URL alone cannot mark paid',async()=>{
- const f=fixture({search:'?status_id=1&payment=return',fetch:()=>response({paid:true},false)});await f.check();assert.equal(f.clears(),0);assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'checking');
+ const f=fixture({search:'?status_id=1&payment=return',fetch:()=>response({paid:true},false)});await f.check();assert.equal(f.clears(),0);assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'delayed');
  const pending=fixture({search:'?status_id=1',fetch:()=>response({paid:false,status:'pending'})});await pending.check();assert.equal(pending.clears(),0);
 });
-test('explicit failed payment restores the checkout while trusted paid takes priority',async()=>{
- const f=fixture({fetch:()=>response({paid:false,status:'failed'})});await f.check();assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'failed');assert.equal(f.elements.payPaBmToyyibButton.disabled,false);assert.equal(f.clears(),0);
+test('verified closed bill restores checkout while trusted paid takes priority',async()=>{
+ const f=fixture({fetch:()=>response({paid:false,state:'closed'})});await f.check();assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'failed');assert.equal(f.elements.payPaBmToyyibButton.disabled,false);assert.equal(f.clears(),0);
  assert.equal(f.events.filter(e=>e.type==='azobss:pabm-payment-unpaid').length,1);
  const paid=fixture({search:'?status_id=3',fetch:()=>response({paid:true})});await paid.check();assert.equal(paid.elements.paBmToyyibStatus.dataset.paymentState,'paid');
 });
@@ -86,7 +86,7 @@ test('duplicate confirmation is idempotent and cannot erase a deliberate new car
 test('manual retry only verifies the retained order and then displays success',async()=>{
  const f=fixture({fetch:()=>response({status:'pending'})});await f.check();f.advance(121000);await f.check();f.setFetch(()=>response({paid:true}));
  f.elements.paBmVerifyAgainButton.handlers.click();await flush();assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'paid');
- assert.ok(f.calls.every(c=>c.url.includes('/api/verify-payment?')));assert.ok(f.calls.every(c=>!c.opts.method||c.opts.method==='GET'));
+ assert.ok(f.calls.every(c=>c.url.includes('/api/pa-bm/payment-status-v1753?')));assert.ok(f.calls.every(c=>(!c.opts.method||c.opts.method==='GET') && c.opts.headers.Authorization==='Bearer firebase-test-token'));
 });
 test('complete production modules parse, including the pre-existing mixed ?? / && regression',()=>{
  for(const file of ['azobss-global-auth.js','azobss-pabm-storefront.js']){
@@ -141,4 +141,58 @@ test('purchase link stays on PA/BM despite the root base URL and focuses the lis
  f.elements.userPaPurchasePanel={scrollIntoView(){scrolled=true;},setAttribute(){},focus(){focused=true;}};
  f.elements.paBmPaidPurchasesLink.handlers.click({preventDefault(){prevented=true;}});
  assert.ok(prevented&&scrolled&&focused);
+});
+
+const unpaidRows=[{productType:'PA',itemCode:'123',negeri:'SELANGOR',amount:3}];
+test('verified unpaid open bill permits resuming the original exact bill, not creating a new one',async()=>{
+ const f=fixture({fetch:()=>response({state:'resume',paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows})});
+ await f.check();assert.equal(f.elements.payPaBmToyyibButton.textContent,'Sambung Pembayaran');assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
+ assert.equal(f.pending().orderId,'order-A');assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+ let stopped=0;f.docHandlers.click({target:{closest:()=>true},preventDefault(){},stopImmediatePropagation(){stopped++;}});
+ assert.equal(stopped,1);assert.equal(f.window.location.href,'https://toyyibpay.com/bill-A');
+});
+test('unsafe URL or different cart does not allow resuming old bill',async()=>{
+ const bad=fixture({fetch:()=>response({state:'resume',paymentUrl:'https://toyyibpay.com.evil.org/bill-A',items:unpaidRows})});
+ await bad.check();assert.equal(bad.elements.payPaBmToyyibButton.disabled,true);assert.equal(bad.elements.paBmVerifyAgainButton.hidden,false);
+ const different=fixture({fetch:()=>response({state:'resume',paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows})});
+ different.setCart([{productType:'PA',itemCode:'321',negeri:'SELANGOR',amount:3}]);await different.check();
+ assert.equal(different.elements.payPaBmToyyibButton.disabled,true);assert.equal(different.window.azobssPaBmCheckoutGate1753(),false);
+});
+test('countdown belongs to current button, counts down 10s, and spinner persists until result',async()=>{
+ let resolve;const f=fixture({fetch:()=>new Promise(r=>resolve=r)});const request=f.check();await flush();
+ assert.equal(f.attrs.get('data-az-pay-count1752'),'(10s)');
+ f.advance(3000);f.context.azobssPaBmRefreshStatus1436();assert.equal(f.attrs.get('data-az-pay-count1752'),'(7s)');
+ f.advance(7000);f.context.azobssPaBmRefreshStatus1436();assert.equal(f.attrs.get('data-az-pay-count1752'),'');assert.equal(f.attrs.get('data-az-pay-wait1752'),'1');
+ resolve(response({state:'unknown'}));await request;assert.equal(f.attrs.has('data-az-pay-wait1752'),false);assert.equal(f.elements.paBmVerifyAgainButton.hidden,false);
+});
+test('focus-like repeated checks do not restart after unknown; explicit retry does',async()=>{
+ const f=fixture({fetch:()=>response({state:'unknown'})});await f.check();await f.check();await f.check();assert.equal(f.calls.length,1);
+ await f.check(true);assert.equal(f.calls.length,2);assert.equal(f.pending().billCode,'bill-A');
+});
+test('untrusted cancellation in return URL cannot release pending checkout',async()=>{
+ const f=fixture({search:'?status_id=3',fetch:()=>response({state:'unknown'})});await f.check();
+ assert.equal(f.elements.payPaBmToyyibButton.disabled,true);assert.equal(f.pending().billCode,'bill-A');assert.equal(f.consumed.size,0);
+});
+test('fresh checkout waits without clearing current cart on countdown completion',()=>{
+ const f=fixture();f.window.azobssPaBmCheckoutWait1753(true);assert.equal(f.attrs.get('data-az-pay-count1752'),'(10s)');
+ f.advance(11000);f.context.azobssPaBmRefreshStatus1436();assert.equal(f.attrs.get('data-az-pay-wait1752'),'1');
+ f.window.azobssPaBmCheckoutWait1753(false);assert.equal(f.attrs.has('data-az-pay-wait1752'),false);
+});
+
+const backend=fs.readFileSync(path.join(root,'deploy-server.js'),'utf8');
+const classifier=backend.slice(backend.indexOf('function azToyyibIsPaymentStatusField'),backend.indexOf('async function azVerifyToyyibPaidTransaction'));
+const backendContext=vm.createContext({String,Array});
+vm.runInContext(classifier,backendContext);
+const classify=(rows)=>backendContext.azPaBmClassifyToyyib1753(rows,'bill-A').state;
+test('gateway classifier refuses ambiguous or pending data, preserves failed attempts as same-bill unpaid',()=>{
+ assert.equal(classify([]),'unpaid');assert.equal(classify([{billpaymentStatus:'3'}]),'unpaid');
+ assert.equal(classify([{billpaymentStatus:'2'}]),'unknown');assert.equal(classify([{status:'3'}]),'unknown');
+ assert.equal(classify([{billpaymentStatus:'3'},{billpaymentStatus:'2'}]),'unknown');
+ assert.equal(classify([{billpaymentStatus:'1',billCode:'wrong'}]),'unknown');assert.equal(classify({error:'timeout'}),'unknown');
+ assert.equal(classify([{billpaymentStatus:'3'},{billpaymentStatus:'1'}]),'paid');
+});
+test('exact recovery endpoint requires authenticated owner and exact supplied order references',()=>{
+ assert.match(backend,/pathname === "\/api\/pa-bm\/payment-status-v1753"/);
+ assert.match(backend,/String\(order\.user\?\.uid \|\| order\.uid \|\| ""\) !== String\(identity\.uid\)/);
+ assert.match(backend,/priorBill1753/);
 });

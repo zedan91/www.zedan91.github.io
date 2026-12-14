@@ -8482,6 +8482,8 @@ body.pa-bm-page.pabm-owner-admin #purchaseSummaryList .az-purchase-detail-test-d
 #azPaBmWaitHelp1752[hidden],#azPaBmReload1752[hidden]{display:none!important}
 #azPaBmWaitHelp1752{font-size:12px;line-height:1.5;color:inherit;margin:9px 0;text-align:center}
 #azPaBmReload1752{display:block;width:100%;margin:8px auto 0;padding:10px 8px;border:1px solid #43857d;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+#paBmVerifyAgainButton[hidden],#paBmPaidPurchasesLink[hidden]{display:none!important}
+#paBmVerifyAgainButton:not([hidden]){display:block!important;visibility:visible!important}
 </style>
 </head>
 <body class="pa-bm-page" id="top">
@@ -9297,11 +9299,6 @@ body.pa-bm-page.pabm-owner-admin #purchaseSummaryList .az-purchase-detail-test-d
           <div class="pabm-payment-followup">
             <a id="paBmPaidPurchasesLink" href="/PA-BM/#userPaPurchasePanel" hidden>Lihat pembelian &amp; muat turun</a>
             <button id="paBmVerifyAgainButton" type="button" hidden>Semak Semula Status Bayaran</button>
-          </div>
-          <div id="azPaBmWaitHelp1752" hidden>
-            Semakan mengambil masa lebih lama. Status bayaran masih belum disahkan.
-            Jangan bayar semula jika akaun telah didebit.
-            <button id="azPaBmReload1752" type="button" hidden>Muat Semula &amp; Semak Status</button>
           </div>
           <div class="toyyibpay-method-logos" aria-label="FPX Online Banking">
             <span class="toyyibpay-method-fpx">FPX</span>
@@ -13069,7 +13066,7 @@ body.az-pabm-download-active #userPaPurchaseList .user-pa-download[data-busy="1"
 })();
 
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1751" type="module"></script><script src="/assets/js/azobss-pro-ui.js" defer></script>
+<script src="/assets/js/azobss-global-auth.js?v=1753" type="module"></script><script src="/assets/js/azobss-pro-ui.js" defer></script>
 
 <script>
 (function(){
@@ -15952,7 +15949,7 @@ body:not(.pa-bm-page) button{
 <script src="/assets/js/azobss-lot-selection-map.js?v=1750" defer></script>
 <script src="/assets/js/azobss-pabm-map-search.js?v=1705-854cef05d232" defer></script>
 <script src="/assets/js/azobss-pabm-early-bridge.js?v=1705-b810ccc5c09c"></script>
-<script type="module" src="/assets/js/azobss-pabm-storefront.js?v=1705-b3f7ef8f9320"></script>
+<script type="module" src="/assets/js/azobss-pabm-storefront.js?v=1753"></script>
 <script src="/assets/js/azobss-pabm-result-layout.js?v=3" defer></script>
 <script src="/assets/js/azobss-pa-search.js?v=1705-82d6e518da30" defer></script>
 <script src="/assets/js/azobss-lot-kadaster-search.js?v=1705-3e5547ed3401" defer></script>
@@ -16135,7 +16132,7 @@ body.pa-bm-page.pabm-owner-admin #purchaseSummaryList .az-purchase-detail-test-d
 @media (prefers-reduced-motion:reduce){.azobss-btn-spinner-v1146{animation-duration:1s!important}}
 </style>
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
-  <script defer src="/assets/js/azobss-pabm-payment-wait-v1752.js?v=1752"></script>
+
 </body>
 </html>
 <script>
