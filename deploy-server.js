@@ -3709,7 +3709,7 @@ function azToyyibPaidStatusValue(value, fieldName = "") {
 function azToyyibTxPaid(tx = {}) {
   if (!tx || typeof tx !== "object") return false;
   const negativeFields = [tx.billpaymentStatus, tx.billPaymentStatus, tx.billpayment_status, tx.paymentStatus, tx.payment_status, tx.transaction_status, tx.transactionStatus, tx.transaction_status_id];
-  if (negativeFields.some(v => ["0", "2", "3", "cancel", "cancelled", "canceled", "failed", "fail", "unpaid", "pending", "processing", "void", "expired", "declined", "rejected"].includes(String(v ?? "").trim().toLowerCase()))) return false;
+  if (negativeFields.some(v => ["0", "2", "3", "4", "cancel", "cancelled", "canceled", "failed", "fail", "unpaid", "pending", "processing", "void", "expired", "declined", "rejected"].includes(String(v ?? "").trim().toLowerCase()))) return false;
   const fields = [
     ["billpaymentStatus", tx.billpaymentStatus],
     ["billPaymentStatus", tx.billPaymentStatus],
@@ -3734,7 +3734,7 @@ function azToyyibTxReference(tx = {}, fallback = "") {
 function azPaBmClassifyToyyib1753(result, billCode) {
   if (!Array.isArray(result)) return { state:"unknown" };
   if (result.length === 0) return { state:"unpaid" };
-  let paidTx = null, unresolved = false;
+  let paidTx = null, unresolved = false, pending = false;
   for (const tx of result) {
     if (!tx || typeof tx !== "object" || Array.isArray(tx)) { unresolved = true; continue; }
     const ref = String(tx.billCode || tx.billcode || tx.BillCode || tx.bill_code || "").trim();
@@ -3742,11 +3742,12 @@ function azPaBmClassifyToyyib1753(result, billCode) {
     if (azToyyibTxPaid(tx)) { paidTx = tx; continue; }
     const statuses = [tx.billpaymentStatus,tx.billPaymentStatus,tx.billpayment_status,tx.paymentStatus,tx.payment_status,tx.transaction_status,tx.transactionStatus,tx.transaction_status_id]
       .map(v=>String(v ?? "").trim().toLowerCase()).filter(Boolean);
+    if (statuses.some(v=>["2","4","pending","processing"].includes(v))) pending = true;
     // A failed payment attempt is not proof the underlying bill has been closed.
     if (!statuses.length || !statuses.every(v=>["3","failed","fail","cancelled","canceled","declined","rejected","unsuccessful"].includes(v))) unresolved = true;
   }
   if (paidTx) return {state:"paid",tx:paidTx};
-  return {state:unresolved?"unknown":"unpaid"};
+  return {state:unresolved?"unknown":"unpaid",reason:unresolved?(pending?"gateway_pending":"gateway_response_unknown"):undefined};
 }
 
 // v1754: ToyyibPay may return plain-text "No data found!" for bills
@@ -23421,7 +23422,7 @@ async function handler(req, res) {
 
     // v1753: authenticated, exact-order PA/BM return status. Never trust URL status_id.
     if (pathname === "/api/pa-bm/payment-status-v1753" && ["GET","POST"].includes(req.method)) {
-      const reply = (code,body) => send(res,code,JSON.stringify({version:1753,revision:1754,...body}),"application/json",{"Cache-Control":"no-store"});
+      const reply = (code,body) => send(res,code,JSON.stringify({version:1753,revision:1755,...body}),"application/json",{"Cache-Control":"no-store"});
       try {
         if (azRateLimitOrSend(req,res,"pa-bm-payment-status-v1753",30,60*1000)) return;
         const identity = await azCommissionIdentityFromRequest(req);
@@ -23456,10 +23457,14 @@ async function handler(req, res) {
         }
         const status = String(order.status || "").toLowerCase();
         const noPaymentRecorded = ["unpaid","no-record"].includes(outcome.state);
-        if (!noPaymentRecorded || status === "paid" || order.superseded || order.autoDuplicateSuperseded)
-          return reply(200,{ok:true,state:"unknown",reason:"gateway_pending_or_unknown",...refs});
-        if (order.paBmGatewayClosed1754 === true && status === "void")
+        if (status === "paid" || order.superseded || order.autoDuplicateSuperseded)
+          return reply(200,{ok:true,state:"unknown",reason:"order_requires_review",...refs});
+        if (order.paBmGatewayClosed1754 === true && status === "void" && noPaymentRecorded)
           return reply(200,{ok:true,state:"closed",...refs});
+        // v1755: an ambiguous/pending read must not hide the cancellation action.
+        // Only an exact owned bill may be submitted to the provider's inactiveBill
+        // endpoint. This is NOT permission to create a replacement: require positive
+        // deactivation AND a fresh unambiguous unpaid read and durable closure.
         if (req.method === "POST") {
           // Explicit customer cancellation only. ToyyibPay must positively
           // deactivate the bill (its API refuses in-flight transactions).
@@ -23468,7 +23473,7 @@ async function handler(req, res) {
           const inactiveMessage = String(inactive?.result || "").trim();
           if (!((inactive?.status === "success" && inactiveMessage === "Bill status changed to inactive") ||
                 (inactive?.status === "failed" && inactiveMessage === "Bill is inactive")))
-            return reply(200,{ok:true,state:"unknown",reason:"gateway_not_closed",...refs});
+            return reply(200,{ok:true,state:"unknown",reason:inactiveMessage === "Bill has pending transaction process"?"gateway_pending":"gateway_not_closed",canClose:true,...refs});
           const after = await azPaBmQueryTransactions1754(refs.billCode);
           order = await azReloadPremiumOrder(order);
           if (knownPaid(order)) return reply(200,{ok:true,state:"paid",paid:true,verified:true,...refs});
@@ -23478,7 +23483,7 @@ async function handler(req, res) {
             return reply(200,{ok:true,state:"unknown",reason:"paid_sync_pending",...refs});
           }
           if (!["unpaid","no-record"].includes(after.state) || String(order.status || "").toLowerCase() === "paid")
-            return reply(200,{ok:true,state:"unknown",reason:"gateway_pending_or_unknown",...refs});
+            return reply(200,{ok:true,state:"unknown",reason:after.reason || "gateway_pending_or_unknown",canClose:true,...refs});
           const closedOrder = {...order,status:"void",paymentStatus:"void",paBmGatewayClosed1754:true,paBmGatewayClosedAt1754:new Date().toISOString()};
           // Require durable persistence before authorizing another bill.
           const persisted = await azPersistPremiumOrder(closedOrder);
@@ -23486,6 +23491,8 @@ async function handler(req, res) {
           upsertPremiumOrder(closedOrder);
           return reply(200,{ok:true,state:"closed",...refs});
         }
+        if (!noPaymentRecorded)
+          return reply(200,{ok:true,state:"unknown",reason:outcome.reason || "gateway_pending_or_unknown",canClose:true,...refs});
         // Only a recorded closed/expired bill beyond its configured 3-day
         // lifetime may release the cart for a NEW checkout.
         const created = azAutomaticCheckoutCreatedMs(order);

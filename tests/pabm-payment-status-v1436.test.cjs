@@ -239,9 +239,34 @@ test('explicit inactive response and recheck plus durable persistence release ch
  assert.equal(out.data.state,'closed');assert.equal(out.deactivations,1);assert.equal(out.persisted,1);assert.equal(out.order.paBmGatewayClosed1754,true);
  const failed=await gatewayFixture({method:'POST',queries:[{state:'unpaid'},{state:'unpaid'}],persist:false});assert.equal(failed.data.state,'unknown');
 });
-test('pending or wrong owner does not deactivate; payment discovered after deactivation wins',async()=>{
- const pending=await gatewayFixture({method:'POST',queries:[{state:'unknown'}]});assert.equal(pending.data.state,'unknown');assert.equal(pending.deactivations,0);
+test('pending refuses closure at gateway; wrong owner cannot deactivate; paid wins',async()=>{
+ const pending=await gatewayFixture({method:'POST',queries:[{state:'unknown',reason:'gateway_pending'}],inactive:{status:'failed',result:'Bill has pending transaction process'}});assert.equal(pending.data.state,'unknown');assert.equal(pending.data.canClose,true);assert.equal(pending.deactivations,1);assert.equal(pending.persisted,0);
  const other=await gatewayFixture({method:'POST',owner:'other'});assert.equal(other.data.code,404);assert.equal(other.deactivations,0);
  const refused=await gatewayFixture({method:'POST',inactive:{status:'failed',result:'Bill has pending transaction process'}});assert.equal(refused.data.state,'unknown');assert.equal(refused.persisted,0);
  const paid=await gatewayFixture({method:'POST',queries:[{state:'unpaid'},{state:'paid',tx:{}}]});assert.equal(paid.data.state,'paid');assert.equal(paid.persisted,0);
+});
+
+test('v1755 pending read exposes cancellation without authorizing checkout',async()=>{
+ const out=await gatewayFixture({queries:[{state:'unknown',reason:'gateway_pending'}]});
+ assert.equal(out.data.revision,1755);assert.equal(out.data.canClose,true);assert.equal(out.data.state,'unknown');assert.equal(out.persisted,0);
+ const f=fixture({fetch:()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true})});
+ await f.check();assert.equal(f.elements.paBmCloseBill1754.hidden,false);assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
+ assert.match(f.elements.paBmToyyibStatus.textContent,/TP-PENDING/);assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+ f.setFetch(()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true}));
+ f.elements.paBmCloseBill1754.handlers.click();await flush();
+ assert.equal(f.elements.paBmCloseBill1754.hidden,false);assert.equal(f.pending().billCode,'bill-A');
+});
+test('v1755 ambiguous initial query can only release after provider closes AND clean recheck',async()=>{
+ const safe=await gatewayFixture({method:'POST',queries:[{state:'unknown'},{state:'no-record'}]});
+ assert.equal(safe.data.state,'closed');assert.equal(safe.persisted,1);
+ const unsafe=await gatewayFixture({method:'POST',queries:[{state:'unknown'},{state:'unknown',reason:'gateway_pending'}]});
+ assert.equal(unsafe.data.state,'unknown');assert.equal(unsafe.data.canClose,true);assert.equal(unsafe.persisted,0);
+});
+test('v1755 classifier explicitly recognizes both pending status codes',()=>{
+ for(const status of ['2','4'])assert.equal(backendContext.azPaBmClassifyToyyib1753([{billpaymentStatus:status}],'bill-A').reason,'gateway_pending');
+ assert.equal(backendContext.azPaBmClassifyToyyib1753([{billpaymentStatus:'1',transactionStatus:'4'}],'bill-A').state,'unknown');
+});
+test('v1755 mismatched backend revision is visible',async()=>{
+ const f=fixture({fetch:()=>response({state:'unknown',revision:1754,reason:'gateway_pending_or_unknown'})});await f.check();
+ assert.match(f.elements.paBmToyyibStatus.textContent,/BACKEND-VERSION/);assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
 });
