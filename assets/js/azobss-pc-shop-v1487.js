@@ -673,7 +673,7 @@ async function openCheckout(intent='quote',itemsOverride=null,customSelection=nu
      if(error.code==='AZOBSS_TIMEOUT')error.code='checkout_session_timeout';
      throw error;
    });
-   const status=checkoutPage.querySelector('[role="status"]');
+   const status=checkoutPage.querySelector('[data-checkout-wake-status]');
    const wake=window.AZOBSSRenderWake?.wait(status,{
      waiting:'Sila tunggu. Checkout sedang disediakan.',
      stillWaiting:'Checkout akan dibuka secara automatik apabila pelayan sedia.'
@@ -684,6 +684,8 @@ async function openCheckout(intent='quote',itemsOverride=null,customSelection=nu
    owner=currentCustomerUid();
  }
  if(owner!==currentCustomerUid())return;
+ const pendingPhase=checkoutPage?.querySelector('[data-checkout-phase]');
+ if(pendingPhase)pendingPhase.textContent='Checking previous orders and cart items.';
  const pendingCheck=hub?.refreshTechCheckouts?.();
  if(checkoutPage){
    // The local pending invoice remains available if a background refresh stalls.
@@ -700,6 +702,8 @@ async function openCheckout(intent='quote',itemsOverride=null,customSelection=nu
    const page='/checkout/?order='+encodeURIComponent(pending.id)+'&document=invoice';
    location.replace(page);return true;
  }
+ const backendPhase=checkoutPage?.querySelector('[data-checkout-phase]');
+ if(backendPhase)backendPhase.textContent='Connecting to the checkout server.';
  const state=checkoutPage?await waitForCheckoutBackend(owner):await checkBackend(false);
  if(owner!==currentCustomerUid()||checkoutPage&&!state.ready)return;
  if(items.some(item=>item.bundleType==='custom-pc')&&!state.capabilities?.customPcBundleCart)throw Error('Backend Custom PC belum dikemas kini. Sila cuba semula selepas deploy.');

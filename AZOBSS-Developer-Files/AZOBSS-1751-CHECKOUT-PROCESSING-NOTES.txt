@@ -1,0 +1,3 @@
+v1751 — based on uploaded v1750.
+Checkout preflight: animated spinner, Processing checkout..., phase messages, and an estimated 03:00 countdown (not a payment timer or guaranteed completion time). Existing Render wake next-check message remains separate. On expiry the UI reports delayed processing without inventing a completion time. Timers stop on settle or panel removal; existing retry and cart retention remain. No payment/backend/Lot Kadaster logic changed. Root package and admin badge aligned at v1751; checkout asset cache keys updated.
+Verification: targeted 22/22 pass. Full suite v1751 787/803 pass, 16 existing failures; baseline v1750 775/799 pass, 24 failures under same runtime. No new failing test names. Production checkout/payment not exercised.
