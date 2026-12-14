@@ -3749,6 +3749,20 @@ function azPaBmClassifyToyyib1753(result, billCode) {
   return {state:unresolved?"unknown":"unpaid"};
 }
 
+// v1754: ToyyibPay may return plain-text "No data found!" for bills
+// without transactions. Requery public status, which does not require a secret.
+function azPaBmNoTransactionsText1754(value) {
+  return typeof value === "string" && /^no data found!?$/i.test(value.trim());
+}
+async function azPaBmQueryTransactions1754(billCode) {
+  const result = await postToyyib("getBillTransactions",{billCode},{signal:AbortSignal.timeout(12000)});
+  const outcome = azPaBmClassifyToyyib1753(result,billCode);
+  // No record is NOT proof of bill closure. It only allows a trusted, existing
+  // fixed-price bill to be resumed; replacement requires positive deactivation.
+  if (azPaBmNoTransactionsText1754(result)) return {state:"no-record"};
+  return outcome;
+}
+
 async function azVerifyToyyibPaidTransaction(order = {}) {
   const billCode = cleanPremiumText(order.billCode || order.billcode || "", 100);
   if (!billCode) return { paid:false, reason:"missing_bill_code" };
@@ -6817,7 +6831,7 @@ async function azRecoverPaBmPaymentForIdentity(req, identity = {}) {
     const resumeAllowed = resumableStatuses.has(originalStatus) && !!draftPaymentUrl;
     const recoveredOrderId = cleanPremiumText((draftOrder && draftOrder.orderId) || serverDraft.orderId || '',160);
     const recoveredBillCode = cleanPremiumText((draftOrder && draftOrder.billCode) || serverDraft.billCode || '',120);
-    const hasPaymentOrder = !!(recoveredOrderId || recoveredBillCode);
+    const hasPaymentOrder = draftOrder?.paBmGatewayClosed1754 !== true && !!(recoveredOrderId || recoveredBillCode);
     return {
       ok:true,
       recovered:true,
@@ -6826,8 +6840,8 @@ async function azRecoverPaBmPaymentForIdentity(req, identity = {}) {
       // a valid recoverable cart and must be restored after a full browser close.
       status:hasPaymentOrder ? 'pending' : 'cart',
       originalStatus:originalStatus || (hasPaymentOrder ? 'pending' : 'cart'),
-      orderId:recoveredOrderId,
-      billCode:recoveredBillCode,
+      orderId:hasPaymentOrder ? recoveredOrderId : '',
+      billCode:hasPaymentOrder ? recoveredBillCode : '', 
       invoiceNo:cleanPremiumText((draftOrder && draftOrder.invoiceNo) || '',180),
       paymentUrl:resumeAllowed ? draftPaymentUrl : '',
       amountSen:Number((draftOrder && draftOrder.amountSen) || 0),
@@ -6849,6 +6863,7 @@ async function azRecoverPaBmPaymentForIdentity(req, identity = {}) {
   for (const original of rows.slice(0, 12)) {
     let order = await azReloadPremiumOrder(original);
     const status = String(order.status || order.paymentStatus || "").trim().toLowerCase();
+    if (order.paBmGatewayClosed1754 === true && status === "void") continue;
     const verifiedAlready = !!(order.toyyibVerifiedAt || order.paymentVerificationSource === "toyyibpay-api" || order.paymentVerificationSource === "toyyibpay-api-recovery");
 
     if (status === "paid" && verifiedAlready) {
@@ -23059,7 +23074,7 @@ async function handler(req, res) {
             const created=azAutomaticCheckoutCreatedMs(row);
             const status=String(row.status || row.paymentStatus || "").toLowerCase();
             if(created>0 && Date.now()-created>10*86400000)return false;
-            return !(["expired","void"].includes(status) && created>0 && Date.now()-created>3*86400000);
+            return !(row.paBmGatewayClosed1754 === true && status === "void") && !(["expired","void"].includes(status) && created>0 && Date.now()-created>3*86400000);
           });
           if(priorBill1753){
             return send(res,409,JSON.stringify({ok:false,pendingRecoveryRequired:true,orderId:priorBill1753.orderId || "",billCode:priorBill1753.billCode || "",
@@ -23405,12 +23420,12 @@ async function handler(req, res) {
 
 
     // v1753: authenticated, exact-order PA/BM return status. Never trust URL status_id.
-    if (pathname === "/api/pa-bm/payment-status-v1753" && req.method === "GET") {
-      const reply = (code,body) => send(res,code,JSON.stringify({version:1753,...body}),"application/json",{"Cache-Control":"no-store"});
+    if (pathname === "/api/pa-bm/payment-status-v1753" && ["GET","POST"].includes(req.method)) {
+      const reply = (code,body) => send(res,code,JSON.stringify({version:1753,revision:1754,...body}),"application/json",{"Cache-Control":"no-store"});
       try {
         if (azRateLimitOrSend(req,res,"pa-bm-payment-status-v1753",30,60*1000)) return;
         const identity = await azCommissionIdentityFromRequest(req);
-        if (!identity?.uid) return reply(401,{ok:false,state:"unknown"});
+        if (!identity?.uid) return reply(401,{ok:false,state:"unknown",reason:"auth_required"});
         const orderId = cleanPremiumText(parsed.query.orderId || "",160);
         const billCode = cleanPremiumText(parsed.query.billCode || "",100);
         if (!orderId && !billCode) return reply(400,{ok:false,state:"unknown"});
@@ -23418,17 +23433,16 @@ async function handler(req, res) {
         if (!order || !isPaBmPremiumOrder(order) || isPublicPaPremiumOrder(order) ||
             String(order.user?.uid || order.uid || "") !== String(identity.uid) ||
             (orderId && String(order.orderId || "") !== orderId) ||
-            (billCode && String(order.billCode || "") !== billCode)) return reply(404,{ok:false,state:"unknown"});
+            (billCode && String(order.billCode || "") !== billCode)) return reply(404,{ok:false,state:"unknown",reason:"reference_not_found"});
         const refs = {orderId:String(order.orderId || ""),billCode:String(order.billCode || "")};
-        if (!refs.billCode || !/^[a-zA-Z0-9_-]+$/.test(refs.billCode)) return reply(200,{ok:true,state:"unknown",...refs});
+        if (!refs.billCode || !/^[a-zA-Z0-9_-]+$/.test(refs.billCode) || !String(order.paymentMethod || "toyyibpay").toLowerCase().includes("toyyib")) return reply(200,{ok:true,state:"unknown",reason:"invalid_bill",...refs});
         const knownPaid = o => String(o.status || "").toLowerCase()==="paid" &&
           !!(o.toyyibVerifiedAt || ["toyyibpay-api","toyyibpay-api-recovery"].includes(o.paymentVerificationSource));
         if (knownPaid(order)) {
           if (!order.paBmPaidSyncedAt) await azFinalizePaidOrderOnce(order,req,{verified:true,paymentMethod:"toyyibpay",verificationSource:"toyyibpay-api-recovery"});
           return reply(200,{ok:true,state:"paid",paid:true,verified:true,...refs});
         }
-        const result = await postToyyib("getBillTransactions",{billCode:refs.billCode,userSecretKey:TOYYIB_SECRET_KEY || ""},{signal:AbortSignal.timeout(18000)});
-        const outcome = azPaBmClassifyToyyib1753(result,refs.billCode);
+        const outcome = await azPaBmQueryTransactions1754(refs.billCode);
         if (outcome.state === "paid") {
           order = await azFinalizePaidOrderOnce(order,req,{verified:true,paymentMethod:"toyyibpay",verificationSource:"toyyibpay-api",toyyibTransaction:outcome.tx,paymentReference:azToyyibTxReference(outcome.tx,order.paymentReference || "")});
           if (String(order?.status || "").toLowerCase() !== "paid") return reply(200,{ok:true,state:"unknown",...refs});
@@ -23441,23 +23455,52 @@ async function handler(req, res) {
           return reply(200,{ok:true,state:"paid",paid:true,verified:true,...refs});
         }
         const status = String(order.status || "").toLowerCase();
-        if (outcome.state !== "unpaid" || status === "paid" || order.superseded || order.autoDuplicateSuperseded)
-          return reply(200,{ok:true,state:"unknown",...refs});
+        const noPaymentRecorded = ["unpaid","no-record"].includes(outcome.state);
+        if (!noPaymentRecorded || status === "paid" || order.superseded || order.autoDuplicateSuperseded)
+          return reply(200,{ok:true,state:"unknown",reason:"gateway_pending_or_unknown",...refs});
+        if (order.paBmGatewayClosed1754 === true && status === "void")
+          return reply(200,{ok:true,state:"closed",...refs});
+        if (req.method === "POST") {
+          // Explicit customer cancellation only. ToyyibPay must positively
+          // deactivate the bill (its API refuses in-flight transactions).
+          if (!TOYYIB_SECRET_KEY) return reply(503,{ok:false,state:"unknown",reason:"gateway_configuration",...refs});
+          const inactive = await postToyyib("inactiveBill",{secretKey:TOYYIB_SECRET_KEY,billCode:refs.billCode},{signal:AbortSignal.timeout(10000)});
+          const inactiveMessage = String(inactive?.result || "").trim();
+          if (!((inactive?.status === "success" && inactiveMessage === "Bill status changed to inactive") ||
+                (inactive?.status === "failed" && inactiveMessage === "Bill is inactive")))
+            return reply(200,{ok:true,state:"unknown",reason:"gateway_not_closed",...refs});
+          const after = await azPaBmQueryTransactions1754(refs.billCode);
+          order = await azReloadPremiumOrder(order);
+          if (knownPaid(order)) return reply(200,{ok:true,state:"paid",paid:true,verified:true,...refs});
+          if (after.state === "paid") {
+            order = await azFinalizePaidOrderOnce(order,req,{verified:true,paymentMethod:"toyyibpay",verificationSource:"toyyibpay-api",toyyibTransaction:after.tx,paymentReference:azToyyibTxReference(after.tx,order.paymentReference || "")});
+            if (String(order?.status || "").toLowerCase() === "paid") return reply(200,{ok:true,state:"paid",paid:true,verified:true,...refs});
+            return reply(200,{ok:true,state:"unknown",reason:"paid_sync_pending",...refs});
+          }
+          if (!["unpaid","no-record"].includes(after.state) || String(order.status || "").toLowerCase() === "paid")
+            return reply(200,{ok:true,state:"unknown",reason:"gateway_pending_or_unknown",...refs});
+          const closedOrder = {...order,status:"void",paymentStatus:"void",paBmGatewayClosed1754:true,paBmGatewayClosedAt1754:new Date().toISOString()};
+          // Require durable persistence before authorizing another bill.
+          const persisted = await azPersistPremiumOrder(closedOrder);
+          if (!persisted?.ok) return reply(503,{ok:false,state:"unknown",reason:"closure_not_saved",...refs});
+          upsertPremiumOrder(closedOrder);
+          return reply(200,{ok:true,state:"closed",...refs});
+        }
         // Only a recorded closed/expired bill beyond its configured 3-day
         // lifetime may release the cart for a NEW checkout.
         const created = azAutomaticCheckoutCreatedMs(order);
-        if (["expired","void"].includes(status) && created>0 && Date.now()-created>3*86400000)
+        if (outcome.state==="unpaid" && ["expired","void"].includes(status) && created>0 && Date.now()-created>3*86400000)
           return reply(200,{ok:true,state:"closed",...refs});
         if (!["pending","unpaid","new","created","processing","failed","cancelled","canceled","declined","rejected"].includes(status) ||
-            !created || Date.now()-created>=3*86400000) return reply(200,{ok:true,state:"unknown",...refs});
+            !created || Date.now()-created>=3*86400000) return reply(200,{ok:true,state:"unknown",reason:"bill_not_resumable",canClose:true,...refs});
         const items = (Array.isArray(order.paBmItems)?order.paBmItems:[]).map(item=>({
           productType:item.productType,itemCode:item.itemCode,negeri:item.negeri,variant:item.variant || "",amount:Number(item.amount)
         }));
-        if (!items.length) return reply(200,{ok:true,state:"unknown",...refs});
-        return reply(200,{ok:true,state:"resume",...refs,items,paymentUrl:`${TOYYIB_BASE_URL}/${encodeURIComponent(refs.billCode)}`});
+        if (!items.length) return reply(200,{ok:true,state:"unknown",reason:"order_items_missing",canClose:true,...refs});
+        return reply(200,{ok:true,state:"resume",...refs,items,canClose:true,noRecord:outcome.state==="no-record",paymentUrl:`${TOYYIB_BASE_URL}/${encodeURIComponent(refs.billCode)}`});
       } catch (err) {
         console.warn("PA/BM exact payment status v1753:",err?.message || err);
-        return reply(503,{ok:false,state:"unknown"});
+        return reply(503,{ok:false,state:"unknown",reason:"gateway_or_server_error"});
       }
     }
 
