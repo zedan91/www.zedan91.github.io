@@ -8460,6 +8460,29 @@ body.pa-bm-page.pabm-owner-admin #purchaseSummaryList .az-purchase-detail-test-d
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1713"></script>
+<style id="az-pabm-wait1752">/* v1752 payment wait visual only */
+#payPaBmToyyibButton[data-az-pay-wait1752="1"] {
+  display:flex!important; align-items:center!important; justify-content:center!important;
+  gap:8px!important; flex-wrap:wrap; min-height:48px;
+}
+#payPaBmToyyibButton[data-az-pay-wait1752="1"]::before {
+  content:""!important; display:inline-block!important; flex:0 0 17px;
+  width:17px;height:17px;box-sizing:border-box;
+  border:2px solid rgba(255,255,255,.35);border-top-color:#fff;
+  border-radius:50%;animation:azPaBmWaitSpin1752 .75s linear infinite!important;
+}
+#payPaBmToyyibButton[data-az-pay-wait1752="1"]::after {
+  content:attr(data-az-pay-count1752)!important;
+  font-size:.83em;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+@keyframes azPaBmWaitSpin1752 {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce) {
+ #payPaBmToyyibButton[data-az-pay-wait1752="1"]::before{animation-duration:1.5s!important}
+}
+#azPaBmWaitHelp1752[hidden],#azPaBmReload1752[hidden]{display:none!important}
+#azPaBmWaitHelp1752{font-size:12px;line-height:1.5;color:inherit;margin:9px 0;text-align:center}
+#azPaBmReload1752{display:block;width:100%;margin:8px auto 0;padding:10px 8px;border:1px solid #43857d;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+</style>
 </head>
 <body class="pa-bm-page" id="top">
 <nav class="azobss-topbar azobss-topbar-carousel" hidden="" id="azobssTopbar">
@@ -9274,6 +9297,11 @@ body.pa-bm-page.pabm-owner-admin #purchaseSummaryList .az-purchase-detail-test-d
           <div class="pabm-payment-followup">
             <a id="paBmPaidPurchasesLink" href="/PA-BM/#userPaPurchasePanel" hidden>Lihat pembelian &amp; muat turun</a>
             <button id="paBmVerifyAgainButton" type="button" hidden>Semak Semula Status Bayaran</button>
+          </div>
+          <div id="azPaBmWaitHelp1752" hidden>
+            Semakan mengambil masa lebih lama. Status bayaran masih belum disahkan.
+            Jangan bayar semula jika akaun telah didebit.
+            <button id="azPaBmReload1752" type="button" hidden>Muat Semula &amp; Semak Status</button>
           </div>
           <div class="toyyibpay-method-logos" aria-label="FPX Online Banking">
             <span class="toyyibpay-method-fpx">FPX</span>
@@ -16107,6 +16135,7 @@ body.pa-bm-page.pabm-owner-admin #purchaseSummaryList .az-purchase-detail-test-d
 @media (prefers-reduced-motion:reduce){.azobss-btn-spinner-v1146{animation-duration:1s!important}}
 </style>
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
+  <script defer src="/assets/js/azobss-pabm-payment-wait-v1752.js?v=1752"></script>
 </body>
 </html>
 <script>
