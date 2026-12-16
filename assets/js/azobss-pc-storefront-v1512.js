@@ -8,16 +8,71 @@ const useGroups={office:'Office',drone:'Drones',nas:'NAS & Servers',workstation:
 const storeName=p=>window.AZOBSSPcModel?.stores?.[p.storeId]||p.storeName||p.storeId||'Other';
 let sharedFocused='';
 const PAGE_SIZE=24;let page=1,lastFilter='',rows=[],actions={},bound=false;
-const HUB_GROUPS=new Set(['all','prebuilt','components','accessories']);
+const HUB_GROUPS=new Set(['all','prebuilt','laptops','components','accessories']);
 function hubGroupFromUrl(href){
  const section=new URL(href).searchParams.get('section');
  return HUB_GROUPS.has(section)?section:'all';
 }
 let hubGroup=hubGroupFromUrl(window.location?.href||'https://www.azobss.com/PC-Build/');
 const COMPONENT_CATEGORIES=new Set(['CPU','Motherboard','RAM','SSD','Hard Drive','Power Supply','Cooling','Casing','Case','GPU','Intel CPUs','AMD CPUs','Desktop Memory','Laptop Memory','Sound Cards','Optical Drives','CPU Coolers','Liquid Cooling','Cases','Case Fans','SATA SSDs','NVMe SSDs','External SSDs','Hard Drives','Portable Hard Drives','Desktop External Drives','Power Supplies','Intel Motherboards','AMD Motherboards','Graphics Cards','Workstation Graphics','NAS & Servers','NAS Enclosures']);
-function productGroup(p){if(p.type==='custom-pc')return 'custom';if(window.AZOBSSPcModel?.category(p)==='NAS & Servers')return 'components';if(['prebuilt','components','accessories'].includes(p.catalogGroup))return p.catalogGroup;if(p.type==='laptop'||p.type==='desktop'||/WORKSTATION PC PACKAGE/i.test(p.name||''))return 'prebuilt';return COMPONENT_CATEGORIES.has(p.category)?'components':'accessories';}
+function productGroup(p){if(p.type==='custom-pc')return 'custom';if(isLaptop(p))return 'laptops';if(window.AZOBSSPcModel?.category(p)==='NAS & Servers')return 'components';if(['prebuilt','components','accessories'].includes(p.catalogGroup))return p.catalogGroup;if(p.type==='laptop'||p.type==='desktop'||/WORKSTATION PC PACKAGE/i.test(p.name||''))return 'prebuilt';return COMPONENT_CATEGORIES.has(p.category)?'components':'accessories';}
+
+function isLaptop(p={}){return String(p.type||'').toLowerCase()==='laptop'||/^(?:laptops?|notebooks?|2-in-1 \/ Convertible)$/i.test(String(p.category||''));}
+function isNbLaptop(p={}){return isLaptop(p)&&(/^nb-plaza-p\d+$/i.test(String(p.id||''))||window.AZOBSSPcModel?.storeKey?.(p)==='nb-plaza'||p.storeId==='nb-plaza');}
+const deviceFilterState={cpu:'all',gpu:'all',ram:'all',storage:'all',screen:'all'};
+const deviceFacetLabels={cpu:{intel:'Intel',amd:'AMD',apple:'Apple',qualcomm:'Qualcomm'},gpu:{integrated:'Integrated',nvidia:'NVIDIA',amd:'AMD',intel:'Intel Arc (dedicated)',apple:'Apple',qualcomm:'Qualcomm'}};
+const deviceFields=(p,pattern)=>(p.specs||[]).filter(s=>typeof s==='string'&&pattern.test(s)).map(s=>s.split(/:\s*/).slice(1).join(': ')).filter(Boolean).join(' | ');
+function deviceCpu(p){
+ const specific=deviceFields(p,/^(?:CPU(?:\s*\/\s*Processor)?|Processor)\s*:/i),name=String(p.name||'');
+ const text=(specific||name).replace(/[®™]/g,'');
+ if(/\b(?:apple\s+(?:m[1-9]\b|a\d+)|apple silicon|macbook|m[1-9]\s+(?:pro|max|ultra)\s+chip)\b/i.test(text))return 'apple';
+ if(/\b(?:qualcomm|snapdragon|sd\s*x[2-9]?\s*(?:elite|plus|e\d+)|sd\s*x[2-9])\b/i.test(text))return 'qualcomm';
+ if(/\b(?:ryzen|athlon|threadripper|amd\s+(?:r[3579]|a\d)|r[3579]\s*[- ]?\d{3,4}(?:[a-z]+)?|ryzen\s+ai|ai\s+[579]\s+\d{3})\b/i.test(text))return 'amd';
+ if(/\b(?:intel|core\s+(?:ultra|i[3579]|[3579])|i[3579]\s*[- ]?\d{4,5}|(?:cu|c)[3579]\s*[- ]?\d{3}|celeron|pentium|xeon)\b/i.test(text))return 'intel';
+ return '';
+}
+function deviceGpu(p){
+ const specific=deviceFields(p,/^(?:GPU|Graphic(?:s| Card| Cards)?|Graphics? Processor|Grafik)\s*:/i),name=String(p.name||'');
+ const text=(specific||name).replace(/[®™]/g,'');
+ if(/\b(?:geforce|rtx\s*(?:pro\s*)?\d{3,4}(?:\s*ti)?|gtx\s*\d{3,4}|quadro|nvidia)\b/i.test(text)&&!/\b(?:no|without)\s+(?:dedicated\s+)?(?:nvidia|gpu)\b/i.test(text))return 'nvidia';
+ if(/\b(?:radeon\s+(?:rx\s*)?[456789]\d{3}|rx\s*[456789]\d{3}|radeon\s+pro)\b/i.test(text))return 'amd';
+ if(/\b(?:intel\s+arc\s+[ab]\s*\d{3}|arc\s+[ab]\s*\d{3})\b/i.test(text))return 'intel';
+ if(/\b(?:integrated|onboard|on-board|igpu|uma|uhd|iris\s*xe|intel\s+(?:arc|graphics)|radeon\s+(?:graphics|[6789]\d{2}m)|amd\s+radeon\s+graphics)\b/i.test(text))return 'integrated';
+ if(/\b(?:apple\s+gpu|apple\s+m[1-9]|macbook)\b/i.test(text))return 'apple';
+ if(/\b(?:adreno|qualcomm|snapdragon)\b/i.test(text))return 'qualcomm';
+ // Do not treat an Intel CPU or AMD CPU name as a GPU specification.
+ if(/\([^)]*,\s*(?:intel|ati|amd)\s*,\s*(?:w11|windows)/i.test(name))return 'integrated';
+ return '';
+}
+function deviceCapacity(p,kind){
+ const field=kind==='ram'?/^(?:RAM|Memory|RAM \/ Memory)\s*:/i:/^(?:Storage|Storan|SSD|Hard Drive)\s*:/i;
+ const specs=(p.specs||[]).filter(s=>typeof s==='string'&&field.test(s)&&!/\b(?:supports? up to|max(?:imum)?|slots? only|not included|optional)\b/i.test(s));
+ for(const spec of specs){const m=spec.match(/\b(\d+(?:\.\d+)?)\s*(GB|TB)\b/i);if(m){const n=Number(m[1])*(m[2].toUpperCase()==='TB'?1024:1);if(kind==='ram'?n>=4&&n<=256:n>=64)return String(n);}}
+ const name=String(p.name||'');
+ const m=kind==='ram'?name.match(/\b(4|8|12|16|24|32|48|64|96|128|192|256)\s*GB\b(?=\s*(?:DDR|LPDDR|RAM|,\s*\d))/i):name.match(/\b(128|256|500|512|1000|1024|2000|2048|1|2|4|8)\s*(GB|TB)\b(?=\s*(?:SSD|NVMe|HDD|,))/i);
+ if(!m)return '';const n=Number(m[1])*(m[2]?.toUpperCase()==='TB'?1024:1);return kind==='storage'&&n<64?'':String(n);
+}
+function deviceScreen(p){
+ const t=deviceFields(p,/^(?:Display(?: Screen(?: \/ Design \/ Resolution)?)?|Screen(?: Size)?)\s*:/i)+' '+String(p.name||'');
+ const m=t.match(/\b(1[0-9](?:\.\d+)?)\s*(?:["”″]|''|inch(?:es)?|in\b)/i);return m?String(Math.floor(Number(m[1]))):'';
+}
+function deviceValue(p,k){return k==='cpu'?deviceCpu(p):k==='gpu'?deviceGpu(p):k==='screen'?deviceScreen(p):deviceCapacity(p,k);}
+function deviceLabel(k,v){if(deviceFacetLabels[k])return deviceFacetLabels[k][v]||v;if(k==='screen')return v+'" class';return Number(v)>=1024?(Number(v)/1024)+'TB':v+'GB';}
+function deviceMatches(p){return Object.entries(deviceFilterState).every(([k,v])=>v==='all'||deviceValue(p,k)===v);}
+function resetDeviceFilters(){for(const k of Object.keys(deviceFilterState))deviceFilterState[k]='all';}
+function renderDeviceFilters(eligible,isDevice){
+ const root=document.getElementById('azDeviceFilters');if(!root)return;
+ root.hidden=!isDevice;
+ if(!isDevice){root.innerHTML='';return;}
+ const keys=hubGroup==='laptops'?['cpu','gpu','ram','storage','screen']:['cpu','gpu','ram','storage'];
+ const options={};for(const k of keys){options[k]=[...new Set(eligible.map(p=>deviceValue(p,k)).filter(Boolean))].sort((a,b)=>['cpu','gpu'].includes(k)?deviceLabel(k,a).localeCompare(deviceLabel(k,b)):Number(a)-Number(b));if(!options[k].includes(deviceFilterState[k]))deviceFilterState[k]='all';}if(hubGroup!=='laptops')deviceFilterState.screen='all';
+ const chips=(k,title)=>`<div class="az-device-facet"><span class="az-device-label">${title}</span><div class="az-device-chips">${['all',...options[k]].map(v=>`<button type="button" data-device-facet="${k}" data-device-value="${esc(v)}" aria-pressed="${deviceFilterState[k]===v}">${esc(v==='all'?'All':deviceLabel(k,v))}</button>`).join('')}</div></div>`;
+ const select=(k,title)=>`<label class="az-device-select"><span>${title}</span><select data-device-select="${k}" aria-label="${title}">${['all',...options[k]].map(v=>`<option value="${esc(v)}"${deviceFilterState[k]===v?' selected':''}>${esc(v==='all'?'All':deviceLabel(k,v))}</option>`).join('')}</select></label>`;
+ root.innerHTML=chips('cpu','CPU')+chips('gpu','GPU')+select('ram','RAM')+select('storage','Storage')+(hubGroup==='laptops'?select('screen','Screen'):'')+'<button class="az-device-reset" type="button" data-device-reset>Reset filters</button>'+(hubGroup==='laptops'&&eligible.some(p=>p.nbLaptopReferenceOnly)?'<div class="az-device-note">Harga bertarikh lama ialah rujukan sahaja. Stok dan harga akhir disahkan melalui sebut harga.</div>':'');
+}
+
 function syncHubNav(){document.querySelectorAll('[data-pc-hub-group]').forEach(a=>{if(a.dataset.pcHubGroup===hubGroup)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
-function setHubGroup(group){if(!HUB_GROUPS.has(group))return;hubGroup=group;page=1;const u=new URL(location.href);u.searchParams.set('section',group);u.searchParams.delete('model');u.searchParams.delete('catalog');u.searchParams.delete('q');u.hash='';history.replaceState(null,'',u);for(const id of ['azPcShopCategory','azPcShopBrand','azPcShopStore','azPcShopUse']){const e=document.getElementById(id);if(e)e.value='all';}const q=document.getElementById('azPcShopSearch');if(q)q.value='';syncHubNav();draw();}
+function setHubGroup(group){if(!HUB_GROUPS.has(group))return;hubGroup=group;page=1;resetDeviceFilters();const u=new URL(location.href);u.searchParams.set('section',group);u.searchParams.delete('model');u.searchParams.delete('catalog');u.searchParams.delete('q');u.hash='';history.replaceState(null,'',u);for(const id of ['azPcShopCategory','azPcShopBrand','azPcShopStore','azPcShopUse']){const e=document.getElementById(id);if(e)e.value='all';}const q=document.getElementById('azPcShopSearch');if(q)q.value='';syncHubNav();draw();}
 function manufacturerLink(p){try{const u=new URL(p.specSourceUrl||'');if(u.protocol==='https:'&&/(?:^|\.)(?:intel\.com|amd\.com|asus\.com|gigabyte\.com|msi\.com|tp-link\.com|logitech\.com|epson\.com(?:\.(?:my|sg|br|ph|mt))?|brother\.com\.my|canon|dlink\.com|totolink\.tw|sony\.com|sony\.co\.jp|sony\.jp|audio-technica\.co\.jp|creative\.com|razer\.com|logitechg\.com|netgear\.com|dji\.com|synology\.com|synologydownload\.com|ugreen\.com|kingston\.com|samsung\.com|seagate\.com|westerndigital\.com|coolermaster\.com|deepcool\.com|arctic\.de|corsair\.com|nzxt\.com|tryxzone\.com|tcomastech\.com|invasion\.com\.my)$/.test(u.hostname))return `<a class="az-store-spec-source" href="${esc(u.href)}" target="_blank" rel="noopener">Manufacturer specifications ↗</a>`;}catch(_){}return '';}
 function matchesSearch(p,q){if(!q)return true;const clean=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');const category=displayCategory(p);const hay=clean([p.name,p.displayName,p.category,category,category==='Graphics Cards'?'GPU':'',brand(p),...(actions.isAdmin?.()===true?[storeName(p)]:[]),...(p.specs||[])].join(' '));return q.split(/\s+/).filter(Boolean).every(s=>hay.includes(clean(s)));}
 const prebuiltCategories=['Laptop','2-in-1 / Convertible','Desktop PC','All-in-One PC','Mini PC'];
@@ -44,29 +99,30 @@ function categoryOptions(values){
  return groups.filter(([,names])=>names.length).map(([label,names])=>
   `<optgroup label="${esc(label)}">${names.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('')}</optgroup>`).join('');
 }
-const prebuiltUses={office:'Office & Productivity',creator:'Creator',workstation:'Workstation',gaming:'Gaming'};
+const prebuiltUses={office:'Office / Study',gaming:'Gaming',creator:'Creator / 3D',workstation:'Workstation / AI'};
 function prebuiltCategory(p){
  const name=String(p.name||p.displayName||'');
- if(p.type==='laptop'||p.category==='Laptop')return /\b(?:2[ -]in[ -]1|convertible|Surface Pro|x360|[a-z0-9]+\s+Flip)\b/i.test(name)?prebuiltCategories[1]:prebuiltCategories[0];
+ if(isLaptop(p))return /\b(?:2[ -]in[ -]1|convertible|Surface Pro|x360|[a-z0-9]+\s+Flip)\b/i.test(name)?prebuiltCategories[1]:prebuiltCategories[0];
  if(/\b(?:all[ -]in[ -]one|AIO)\b/i.test(name))return prebuiltCategories[3];
  if(/^Mini PCs?$/i.test(p.category)||/\bmini PC\b/i.test(name))return prebuiltCategories[4];
  return prebuiltCategories[2];
 }
 function displayCategory(p){
- return productGroup(p)==='prebuilt'?prebuiltCategory(p):window.AZOBSSPcModel?.storefrontCategory?.(p)||p.category;
+ return ['prebuilt','laptops'].includes(productGroup(p))?prebuiltCategory(p):window.AZOBSSPcModel?.storefrontCategory?.(p)||p.category;
 }
 function matchesPrebuiltUse(p,use){
- const name=String(p.name||p.displayName||'');
- const group=window.AZOBSSPcModel?.useGroup(p);
- if(use==='gaming')return Boolean(group?.startsWith('gaming-')||/\bgaming\b/i.test(name));
- if(use==='creator')return /\b(?:ProArt|Creator|Content Creation)\b/i.test(name);
- if(use==='workstation')return group==='workstation'||/\bworkstation\b/i.test(name);
- return group==='office'||p.category==='Office PCs'||/\b(?:office|business|productivity|JOI IDEA)\b/i.test(name);
+ const name=String(p.name||p.displayName||''),specs=(p.specs||[]).join(' '),group=window.AZOBSSPcModel?.useGroup(p),gpu=deviceGpu(p),ram=Number(deviceCapacity(p,'ram'))||0;
+ const dedicated=['nvidia','amd','intel'].includes(gpu),gaming=Boolean(group?.startsWith('gaming-')||/\b(?:gaming|ROG|TUF|Legion|LOQ|Nitro|Predator|OMEN|Victus|Cyborg|Katana|Raider|Crosshair|AORUS)\b/i.test(name));
+ const work=group==='workstation'||/\b(?:workstation|ThinkPad\s+P\d|Precision\s+\d|ZBook|RTX\s+PRO|Quadro)\b/i.test(name+' '+specs);
+ if(use==='gaming')return gaming||dedicated&&!work;
+ if(use==='creator')return /\b(?:ProArt|Creator|Content Creation|MacBook Pro|Studio)\b/i.test(name)||dedicated&&ram>=16;
+ if(use==='workstation')return work||dedicated&&ram>=32&&/\b(?:RTX\s*(?:[345]0[789]0|PRO)|Radeon\s+Pro)\b/i.test(name+' '+specs);
+ return group==='office'||p.category==='Office PCs'||/\b(?:office|business|productivity|ThinkPad|ThinkBook|Latitude|EliteBook|ProBook|Vivobook|Aspire|IdeaPad|Modern|MacBook Air|Surface|NUC|Mini PC)\b/i.test(name)||isLaptop(p)&&['integrated','apple','qualcomm'].includes(gpu)&&!gaming&&!work;
 }
 function brand(p){
  if(p.type==='custom-pc')return 'AZOBSS';
  const title=String(p.name||p.displayName||'');
- if(productGroup(p)==='prebuilt'){
+ if(['prebuilt','laptops'].includes(productGroup(p))){
   if(/\bMicrosoft\s+Surface\b/i.test(title))return 'MICROSOFT';
   if(/\bJOI\s+(?:IDEA|GAMING\s+PC)\b/i.test(title))return 'JOI';
  }
@@ -104,14 +160,14 @@ function productShareNotice(p){
 function card(p){
  const custom=p.type==='custom-pc';
  const date=String(p.priceCheckedAt||'').slice(0,10);
- const status=p.sourceRecordId&&/^VNP-/.test(String(p.id))?(p.sourceStatus==='previous'?'Harga rujukan lama · '+date+' · Perlu pengesahan':('Harga rujukan '+date+' · Stok perlu disahkan')):'Reference price · Supplier stock confirmation required';
+ const status=p.nbLaptopReferenceOnly?'Harga rujukan lama · '+date+' · Sebut harga sahaja':p.sourceRecordId&&/^VNP-/.test(String(p.id))?(p.sourceStatus==='previous'?'Harga rujukan lama · '+date+' · Perlu pengesahan':('Harga rujukan '+date+' · Stok perlu disahkan')):'Reference price · Supplier stock confirmation required';
  const specs=facts(p);
  const shareNotice=productShareNotice(p);
  const share='<button class="az-store-share" type="button" '+(shareNotice?'disabled ':'')+'title="'+esc(shareNotice||'Share product')+'" aria-label="Share '+esc(title(p))+'" data-store-share="'+esc(p.id)+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 12l8-5m-8 5 8 5"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>';
- const compare=!custom&&actions.isAdmin?.()===true?'<button type="button" class="az-store-details" data-store-compare="'+esc(p.id)+'">Compare suppliers</button>':'';
+ const compare=!custom&&!isLaptop(p)&&actions.isAdmin?.()===true?'<button type="button" class="az-store-details" data-store-compare="'+esc(p.id)+'">Compare suppliers</button>':'';
  const photoNote=p.imageCaption||(p.imageKind==='series'?'Series photo':'');
 
- return `<article class="az-store-product${custom?' az-store-custom':''}" data-store-product="${esc(p.id)}">${p.photoUnavailable?'<div class="az-store-photo is-unavailable">':`<button class="az-store-photo" type="button" data-store-image="${esc(p.id)}" aria-label="${custom?'Lihat butiran ':'Enlarge photo of '}${esc(title(p))}">`}<img src="${esc(p.image)}" alt="${p.photoUnavailable?'Model photo pending':esc(p.imageAlt||title(p))}" width="640" height="640" loading="lazy" decoding="async">${p.photoUnavailable?'<span class="az-store-photo-note">Photo pending</span></div>':(photoNote?`<span class="az-store-photo-note">${esc(photoNote)}</span></button>`:'</button>')}<div class="az-store-product-copy"><div class="az-store-category">${esc(displayCategory(p))} <span>${esc(brand(p))}</span></div><div class="az-store-name"><h3>${esc(title(p))}</h3>${share}</div>${actions.isAdmin?.()===true?`<small class="az-store-supplier">${esc(storeName(p))}</small>`:''}<ul>${specs.slice(0,4).map(s=>`<li>${esc(s)}</li>`).join('')}</ul><button type="button" class="az-store-details" data-store-details="${esc(p.id)}">Specifications &amp; details ↗</button>${compare}<div class="az-store-price">${productPrice(p)}</div><div class="az-store-stock">${esc(status)}</div>${adminSourceMetadata(p)}<div class="az-store-actions"><button type="button" data-store-add="${esc(p.id)}">＋ Add to Cart</button><button type="button" class="primary" data-store-buy="${esc(p.id)}">Buy Now</button></div></div></article>`;
+ return `<article class="az-store-product${custom?' az-store-custom':''}" data-store-product="${esc(p.id)}">${p.photoUnavailable?'<div class="az-store-photo is-unavailable">':`<button class="az-store-photo" type="button" data-store-image="${esc(p.id)}" aria-label="${custom?'Lihat butiran ':'Enlarge photo of '}${esc(title(p))}">`}<img src="${esc(p.image)}" alt="${p.photoUnavailable?'Model photo pending':esc(p.imageAlt||title(p))}" width="640" height="640" loading="lazy" decoding="async">${p.photoUnavailable?'<span class="az-store-photo-note">Photo pending</span></div>':(photoNote?`<span class="az-store-photo-note">${esc(photoNote)}</span></button>`:'</button>')}<div class="az-store-product-copy"><div class="az-store-category">${esc(displayCategory(p))} <span>${esc(brand(p))}</span></div><div class="az-store-name"><h3>${esc(title(p))}</h3>${share}</div>${actions.isAdmin?.()===true?`<small class="az-store-supplier">${esc(storeName(p))}</small>`:''}<ul>${specs.slice(0,4).map(s=>`<li>${esc(s)}</li>`).join('')}</ul><button type="button" class="az-store-details" data-store-details="${esc(p.id)}">Specifications &amp; details ↗</button>${compare}<div class="az-store-price">${productPrice(p)}</div><div class="az-store-stock">${esc(status)}</div>${adminSourceMetadata(p)}<div class="az-store-actions"><button type="button" data-store-add="${esc(p.id)}">＋ Add to Cart</button><button type="button" class="primary" data-store-buy="${esc(p.id)}">${p.nbLaptopReferenceOnly?'Request quote':'Buy Now'}</button></div></div></article>`;
 }
 function listRow(p){
  const id=esc(p.id),name=esc(title(p));
@@ -121,7 +177,7 @@ function listRow(p){
   : '<button class="az-store-list-photo" type="button" data-store-image="'+id+'" aria-label="'+(p.type==='custom-pc'?'Lihat butiran ':'Enlarge photo of ')+name+'">'+img+'</button>';
  return '<article class="az-store-product az-store-list-row'+(p.type==='custom-pc'?' az-store-custom':'')+'" data-store-product="'+id+'">'+photo+
   '<div class="az-store-list-identity"><span class="az-store-category">'+esc(displayCategory(p))+'</span><h3>'+name+'</h3></div>'+
-  '<div class="az-store-price">'+productPrice(p)+'</div><button type="button" class="az-store-details" data-store-details="'+id+'">Specifications &amp; details ↗</button></article>';
+  '<div class="az-store-price">'+productPrice(p)+(p.nbLaptopReferenceOnly?'<small class="az-device-old-price">Reference '+esc(String(p.priceCheckedAt||'').slice(0,10))+'</small>':'')+'</div><button type="button" class="az-store-details" data-store-details="'+id+'">Specifications &amp; details ↗</button></article>';
 }
 function shareProduct(p,button){
  const notice=productShareNotice(p);
@@ -157,7 +213,7 @@ function details(p,trigger){
  const specRows=verified.map(spec=>'<li>'+esc(spec)+'</li>').join('');
  const description=intelModelCase(p.description).trim();
 
- const root=actions.modal(title(p),`<div class="az-store-detail"><img ${custom?'class="az-store-custom-preview" ':''}src="${esc(p.image)}" alt="${esc(p.imageAlt||title(p))}"><div><span class="az-store-category">${esc(p.category)}</span><h3>${esc(title(p))}</h3><div class="az-store-price">${productPrice(p)}</div>${adminSourceMetadata(p)}${description?'<p>'+esc(description)+'</p>':''}<h4>Specifications</h4><dl class="az-store-facts">${modelFacts.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')}</dl>${manufacturerLink(p)}${specRows?'<ul>'+specRows+'</ul>':'<p>Detailed specifications are awaiting confirmation for this model.</p>'}<div class="az-store-actions"><button type="button" data-detail-add>＋ Add to Cart</button><button type="button" class="primary" data-detail-buy>Buy Now</button></div></div></div>`);
+ const root=actions.modal(title(p),`<div class="az-store-detail"><img ${custom?'class="az-store-custom-preview" ':''}src="${esc(p.image)}" alt="${esc(p.imageAlt||title(p))}"><div><span class="az-store-category">${esc(p.category)}</span><h3>${esc(title(p))}</h3><div class="az-store-price">${productPrice(p)}</div>${p.nbLaptopReferenceOnly?'<p class="az-device-old-price">Harga rujukan lama · '+esc(String(p.priceCheckedAt||'').slice(0,10))+' · Sebut harga sahaja</p>':''}${adminSourceMetadata(p)}${description?'<p>'+esc(description)+'</p>':''}<h4>Specifications</h4><dl class="az-store-facts">${modelFacts.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')}</dl>${manufacturerLink(p)}${specRows?'<ul>'+specRows+'</ul>':'<p>Detailed specifications are awaiting confirmation for this model.</p>'}<div class="az-store-actions"><button type="button" data-detail-add>＋ Add to Cart</button><button type="button" class="primary" data-detail-buy>${p.nbLaptopReferenceOnly?'Request quote':'Buy Now'}</button></div></div></div>`);
  const buttons=root.querySelector('.az-store-actions');
  const extra=document.createElement('div');
  extra.className='az-store-detail-actions';
@@ -165,7 +221,7 @@ function details(p,trigger){
  share.type='button';share.className='az-store-details';share.textContent='Share product';share.disabled=!!productShareNotice(p);share.title=productShareNotice(p);
  share.onclick=()=>shareProduct(p,share);
  extra.append(share);
- if(!custom&&actions.isAdmin?.()===true){
+ if(!custom&&!isLaptop(p)&&actions.isAdmin?.()===true){
   const compare=document.createElement('button');
   compare.type='button';compare.className='az-store-details';compare.textContent='Compare suppliers';
   compare.onclick=()=>compareProduct(p);
@@ -179,7 +235,7 @@ function details(p,trigger){
  root.querySelector('[data-detail-buy]')?.addEventListener('click',()=>actions.add(selected(),true));
 }
 function render(next,callbacks){
- rows=next.map(p=>({...p,category:window.AZOBSSPcModel?.category(p)||p.category,storeId:window.AZOBSSPcModel?.storeKey(p)||p.storeId}));actions=callbacks;window.AZOBSSPcVisibility?.setRows(rows,actions.isAdmin?.());syncHubNav();
+ rows=next.filter(p=>!isLaptop(p)||isNbLaptop(p)).map(p=>({...p,category:window.AZOBSSPcModel?.category(p)||p.category,storeId:window.AZOBSSPcModel?.storeKey(p)||p.storeId}));actions=callbacks;window.AZOBSSPcVisibility?.setRows(rows,actions.isAdmin?.());syncHubNav();
  const grid=document.querySelector('#azPcShopGrid');if(!grid)return;
  const toolbar=document.querySelector('.az-pc-shop-toolbar');
  if(!document.querySelector('#azPcShopBrand')){
@@ -189,6 +245,7 @@ function render(next,callbacks){
    toolbar.insertAdjacentHTML('beforebegin','<div id="azStoreControls"></div>');
    const controls=toolbar.previousElementSibling;
    controls.append(toolbar);
+   controls.insertAdjacentHTML('beforeend','<div id="azDeviceFilters" class="az-device-filters" aria-label="PC and laptop specification filters" hidden></div>');
    controls.insertAdjacentHTML('beforeend',controlsMarkup);
   }else{
    grid.insertAdjacentHTML('beforebegin',controlsMarkup);
@@ -230,7 +287,10 @@ function render(next,callbacks){
    if(hardware&&controls.getBoundingClientRect().top>hardware.getBoundingClientRect().top+1)
     hardware.scrollIntoView({block:'start',behavior:'instant'});
   });
-  window.addEventListener('popstate',()=>{hubGroup=hubGroupFromUrl(location.href);page=1;syncHubNav();draw();});
+  window.addEventListener('popstate',()=>{hubGroup=hubGroupFromUrl(location.href);page=1;resetDeviceFilters();syncHubNav();draw();});
+  const devices=document.getElementById('azDeviceFilters');
+  devices?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-device-reset')){resetDeviceFilters();for(const id of ['azPcShopCategory','azPcShopBrand','azPcShopStore','azPcShopUse','azPcShopSort']){const select=document.getElementById(id);if(select)select.value=id==='azPcShopSort'?'recommended':'all';}const q=document.getElementById('azPcShopSearch');if(q)q.value='';const u=new URL(location.href);u.searchParams.delete('model');u.searchParams.delete('q');u.hash='';history.replaceState(null,'',u);page=1;draw();}else if(Object.hasOwn(deviceFilterState,b.dataset.deviceFacet)){deviceFilterState[b.dataset.deviceFacet]=b.dataset.deviceValue;page=1;draw();}});
+  devices?.addEventListener('change',e=>{const k=e.target.dataset.deviceSelect;if(Object.hasOwn(deviceFilterState,k)){deviceFilterState[k]=e.target.value;page=1;draw();}});
   document.querySelector('#az-pc-hardware-shop').addEventListener('click',e=>{
    const button=e.target.closest('button');
    if(!button){
@@ -293,10 +353,11 @@ function draw(){
  const q=(document.querySelector('#azPcShopSearch')?.value||'').trim().toLowerCase();
  let cat=document.querySelector('#azPcShopCategory')?.value||'all',b=document.querySelector('#azPcShopBrand')?.value||'all';const sort=document.querySelector('#azPcShopSort')?.value||'recommended';
  const u=new URL(location.href),priceList=u.searchParams.get('catalog')==='pricelist',model=u.searchParams.get('model')||(/^#VNP-/.test(u.hash)?u.hash.slice(1):'');
- if(model){const target=rows.find(p=>matchesProduct(p,model));if(target){const group=target.type==='custom-pc'?'all':productGroup(target);if(hubGroup!==group){hubGroup=group;page=1;syncHubNav();u.searchParams.set('section',group);history.replaceState(null,'',u);}}}
- const isPrebuilt=hubGroup==='prebuilt';
+ if(model){const target=rows.find(p=>matchesProduct(p,model));if(target){const group=target.type==='custom-pc'?'all':productGroup(target);if(hubGroup!==group){hubGroup=group;page=1;resetDeviceFilters();syncHubNav();}if(u.searchParams.get('section')!==group){u.searchParams.set('section',group);history.replaceState(null,'',u);}}}
+ const isPrebuilt=hubGroup==='prebuilt'||hubGroup==='laptops';
  const groupRows=rows.filter(p=>(hubGroup==='all'||productGroup(p)===hubGroup)&&(!priceList||!!p.sourceRecordId));
  const eligible=groupRows.filter(p=>!window.AZOBSSPcVisibility||window.AZOBSSPcVisibility.visible(p,actions.isAdmin?.()));
+ renderDeviceFilters(eligible,isPrebuilt);
  const categories=new Set(eligible.map(displayCategory).filter(Boolean));
  // Category is the parent facet. Rebuild brands only after validating it, so
  // unrelated manufacturers cannot leak in from another category or hub group.
@@ -332,8 +393,8 @@ function draw(){
  const uses=isPrebuilt?Object.entries(prebuiltUses).filter(([id])=>eligible.some(p=>matchesPrebuiltUse(p,id))):
   Object.entries(useGroups).filter(([id])=>groupKeys.has(id)||id==='drone'&&['accessories','all'].includes(hubGroup));
  const use=populate(useSelect,uses,'All uses');
- const filter=JSON.stringify([q,cat,b,sort,hubGroup,priceList,model,store,use]);if(filter!==lastFilter){page=1;lastFilter=filter;}
- let result=eligible.filter(p=>(!model||matchesProduct(p,model))&&(model||(cat==='all'||displayCategory(p)===cat)&&(b==='all'||brand(p)===b))&&(model||(store==='all'||p.storeId===store)&&(use==='all'||(isPrebuilt?matchesPrebuiltUse(p,use):window.AZOBSSPcModel?.useGroup(p)===use)))&&(model||matchesSearch(p,q)));
+ const filter=JSON.stringify([q,cat,b,sort,hubGroup,priceList,model,store,use,isPrebuilt?deviceFilterState:null]);if(filter!==lastFilter){page=1;lastFilter=filter;}
+ let result=eligible.filter(p=>(!model||matchesProduct(p,model))&&(model||(cat==='all'||displayCategory(p)===cat)&&(b==='all'||brand(p)===b))&&(model||(store==='all'||p.storeId===store)&&(use==='all'||(isPrebuilt?matchesPrebuiltUse(p,use):window.AZOBSSPcModel?.useGroup(p)===use)))&&(model||matchesSearch(p,q))&&(model||!isPrebuilt||deviceMatches(p)));
  const priority={laptop:0,desktop:1,'custom-pc':1,hardware:2};
  const categoryRank=p=>window.AZOBSSPcModel?.rank(p)??8;
  result.sort(sort==='recommended'?(a,b)=>(priority[a.type]??2)-(priority[b.type]??2)||(hubGroup==='components'?categoryRank(a)-categoryRank(b):0)||a.price-b.price:sort==='price-desc'?(a,b)=>b.price-a.price:sort==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>a.price-b.price);
@@ -366,5 +427,5 @@ function draw(){
 }
 window.addEventListener?.('azobss:pc-visibility-change',draw);
 window.addEventListener?.('azobss:source-prices-change',()=>{if(rows.length)draw();});
-window.AZOBSSPcStorefront={render};Object.assign(window.AZOBSSPcStorefront,{productGroup,setHubGroup});
+window.AZOBSSPcStorefront={render};Object.assign(window.AZOBSSPcStorefront,{productGroup,setHubGroup,isLaptop,isNbLaptop,deviceCpu,deviceGpu,deviceCapacity,deviceScreen,matchesPrebuiltUse});
 })();

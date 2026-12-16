@@ -1,0 +1,18 @@
+{
+  "PC-Build/index.html": {
+    "before": "7016a6ee549c910fcbdff4e55a1d80d69be98339cdb247a5edd2ff4f4f66a437",
+    "after": "e8e72604156f277f077301e62d865b5d0a4f051fa8f40c1c18e9ac335026c672"
+  },
+  "assets/js/azobss-pc-storefront-v1512.js": {
+    "before": "30ecf98ea978c952b415c0f8a218d1855784850170f680699214da3dccd00538",
+    "after": "67836f5bd61796db1cb9df110c67d59bb2b2cc648fa360d8fab2ca36645219fb"
+  },
+  "assets/js/azobss-pc-shop-v1487.js": {
+    "before": "25fcf8c6fe94fab1e599b9a74b863346abdf72d86cb0744a267e08999032c53d",
+    "after": "8242d896c786686a1e3ef039cbf2fc5e387c4dffab1fa0dc68fb2fe981619e3c"
+  },
+  "assets/css/azobss-pc-storefront-v1512.css": {
+    "before": "547c85d7873d4cdedce86e3e27162c2121229600926b30fdaf4de9c9d5fcfeaf",
+    "after": "88d8d2aa3ab543e7bf476c981abad4b2def284e5ee39b8732f03ffd766d3f261"
+  }
+}

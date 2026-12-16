@@ -1,0 +1,18 @@
+PASS NB-only and 24-item pagination
+PASS old reference/quote-only labels
+cpu {"intel":121,"amd":47,"qualcomm":13,"apple":4}
+gpu {"integrated":73,"nvidia":95,"qualcomm":13,"apple":4}
+ram {"8":24,"16":114,"24":8,"32":33,"48":1,"64":5}
+storage {"256":3,"512":127,"1024":47,"2048":7,"4096":1}
+screen {"13":16,"14":51,"15":49,"16":61,"17":2,"18":6}
+PASS combined AMD and NVIDIA
+PASS RAM
+PASS brand
+PASS use
+PASS sorting
+PASS desktop-only with no screen filter
+PASS component isolation
+PASS other laptop suppliers excluded from all
+PASS direct link
+PASS visibility
+PASS all targeted tests
