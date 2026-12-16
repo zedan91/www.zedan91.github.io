@@ -1,18 +1,14 @@
-PASS NB-only and 24-item pagination
-PASS old reference/quote-only labels
-cpu {"intel":121,"amd":47,"qualcomm":13,"apple":4}
-gpu {"integrated":73,"nvidia":95,"qualcomm":13,"apple":4}
-ram {"8":24,"16":114,"24":8,"32":33,"48":1,"64":5}
-storage {"256":3,"512":127,"1024":47,"2048":7,"4096":1}
-screen {"13":16,"14":51,"15":49,"16":61,"17":2,"18":6}
-PASS combined AMD and NVIDIA
-PASS RAM
-PASS brand
-PASS use
-PASS sorting
-PASS desktop-only with no screen filter
-PASS component isolation
-PASS other laptop suppliers excluded from all
-PASS direct link
-PASS visibility
-PASS all targeted tests
+test_in_stock (__main__.Tests.test_in_stock) ... ok
+test_listing (__main__.Tests.test_listing) ... ok
+test_markup (__main__.Tests.test_markup) ... ok
+test_no_oos_price (__main__.Tests.test_no_oos_price) ... ok
+test_oos (__main__.Tests.test_oos) ... ok
+test_scoped_merge (__main__.Tests.test_scoped_merge) ... ok
+test_unknown (__main__.Tests.test_unknown) ... ok
+test_variant (__main__.Tests.test_variant) ... ok
+test_wrong_id (__main__.Tests.test_wrong_id) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.021s
+
+OK
