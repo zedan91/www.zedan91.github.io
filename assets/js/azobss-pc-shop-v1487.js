@@ -67,6 +67,13 @@ function applyLocalProductImage(raw){
  if(!/^nb-plaza-p\d+$/i.test(String(p.id||''))||String(p.type||'').toLowerCase()!=='laptop')return p;
  const snapshot=presentationById.get(String(p.id))||{};
  for(const key of ['officePackage','officeLabel','officeEvidence','listingImageUrl'])if(snapshot[key]!==undefined)p[key]=snapshot[key];
+ const clean=snapshot.nbCleanPhotoOnly===true?snapshot:(p.nbCleanPhotoOnly===true?p:null);
+ if(clean){
+  const valid=x=>typeof x==='string'&&/^\/PC-Build\/images\/(?:shop|gallery-v1537)\/[a-f0-9]{24}\.webp$/.test(x);
+  const photos=[...new Set([clean.image,...(Array.isArray(clean.images)?clean.images:[])].filter(valid))];
+  const photo=photos[0]||'/assets/images/pc-product-unavailable.svg';
+  return {...p,nbCleanPhotoOnly:true,image:photo,images:photos,listingImageUrl:'',imageUrl:photo,imageFallback:'',sourceImage:photo,photoUnavailable:!photos.length,localImageVerified:true,imageKind:photos.length?'model':'unavailable',imagePolicy:'nb-clean-photo-only',imageCrop:'full-image',imageCaption:clean.imageCaption||'',imageAlt:clean.imageAlt||p.name};
+ }
  const fallback=nbListingPhoto(p.listingImageUrl);
  if(fallback){
   p.listingImageUrl=fallback;

@@ -177,7 +177,7 @@ function officeBadges(p){
 }
 function prepareNbPhoto(img,p){
  if(!img||!isNbLaptop(p))return;
- const source=nbPhotoUrl(p.listingImageUrl);
+ const source=p.nbCleanPhotoOnly===true?'':nbPhotoUrl(p.listingImageUrl);
  const mask=nbPromoMasks[p.image];
  let observer;
  const apply=()=>{
