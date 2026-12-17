@@ -40,7 +40,7 @@ async function authHeaders(force=false){try{if(typeof window.azobssGetFirebaseAu
 async function requireLogin(){try{if(window.AZOBSSCustomerSession1546)return await window.AZOBSSCustomerSession1546.headers();const h=await authHeaders(false);if(h.Authorization)return h;const token=await window.azobssWaitForFirebaseAuthToken?.(false,12000);if(token)return{Authorization:'Bearer '+token};throw Object.assign(Error('Please sign in to continue.'),{code:'login_required'});}catch(e){if(e.code==='login_required'){const btn=document.querySelector('[data-auth-open="login"],#siteSignInButton');if(btn)btn.click();toast('Sila login untuk menghantar permintaan atau melihat My Requests.');}else toast(e.message||'Unable to verify your session. Please retry.');throw e;}}
 function localImageNameKey(v){return String(v||'').toLowerCase().replace(/&amp;/g,'&').replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim()}
 function localImageUrlKey(v){try{const u=new URL(String(v||''),location.origin);u.search='';u.hash='';return u.toString()}catch(_e){return String(v||'')}}
-function applyLocalProductImage(raw){
+function applyLocalProductImageBase(raw){
  const p={...(raw||{})},m=window.AZOBSS_PC_LOCAL_HARDWARE_IMAGES||{};
  const edited=m.byId?.[String(p.id||'')];if(m.version==='1509'&&/^\/PC-Build\/images\/products\/[a-zA-Z0-9._-]+\.webp$/.test(String(edited||''))){p.image=edited;p.photoUnavailable=false;p.localImageVerified=true;return p;}
  const media=window.AZOBSS_PC_MEDIA_1537?.byId?.[String(p.id||p.productId||'')];if(media){if(media.name)p.name=media.name;if(media.displayName)p.displayName=media.displayName;if(media.brand)p.brand=media.brand;if(media.specs?.length){p.specs=media.specs;p.specSourceUrl=media.specSourceUrl||p.specSourceUrl;}if(media.image){p.image=media.image;p.images=media.images;p.imageKind=media.imageKind||p.imageKind;p.photoUnavailable=false;p.localImageVerified=true;return p;}}
@@ -57,6 +57,23 @@ function applyLocalProductImage(raw){
  }
  if(local){p.image=local;p.imageUrl=local;p.imageFallback='';p.sourceImage=local;p.mediaVerified=true;p.localImageLocked=true;p.imageType='exact-hardware-image-local-v1505'}
  else {p.image='';p.imageUrl='';p.imageFallback='';p.sourceImage='';p.mediaVerified=false;p.localImageLocked=true;p.imageType='hardware-local-image-missing-v1505'}
+ return p;
+}
+function nbListingPhoto(value){
+ try{const u=new URL(String(value||''));return u.protocol==='https:'&&u.hostname==='cdn.nbplaza.com.my'&&/^\/img\/p\/(?:\d\/)+\d+-home_default\.jpg$/.test(u.pathname)&&!u.search&&!u.hash?u.href:'';}catch(_){return '';}
+}
+function applyLocalProductImage(raw){
+ const p=applyLocalProductImageBase(raw);
+ if(!/^nb-plaza-p\d+$/i.test(String(p.id||''))||String(p.type||'').toLowerCase()!=='laptop')return p;
+ const snapshot=presentationById.get(String(p.id))||{};
+ for(const key of ['officePackage','officeLabel','officeEvidence','listingImageUrl'])if(snapshot[key]!==undefined)p[key]=snapshot[key];
+ const fallback=nbListingPhoto(p.listingImageUrl);
+ if(fallback){
+  p.listingImageUrl=fallback;
+  if(!p.image||p.photoUnavailable===true||p.image==='/assets/images/pc-product-unavailable.svg'){
+   p.image=fallback;p.photoUnavailable=false;p.localImageVerified=false;p.imageKind='supplier-listing';p.imagePolicy='nbplaza-listing-fallback';
+  }
+ }
  return p;
 }
 function normalizedItem(raw){return{productId:String(raw?.productId||raw?.id||''),name:String(raw?.name||'Item'),category:String(raw?.category||'PC / Hardware'),qty:Math.max(1,Number(raw?.qty||1)||1),unitPrice:Math.max(0,Number(raw?.unitPrice??raw?.price)||0),image:String(raw?.image||''),priceMode:String(raw?.priceMode||'azobss-selling'),priceStatus:String(raw?.priceStatus||'snapshot'),priceCheckedAt:String(raw?.priceCheckedAt||raw?.sourceCheckedAt||''),requiresConfirmation:raw?.requiresConfirmation===true||String(raw?.priceStatus||'snapshot')!=='live',itemType:String(raw?.itemType||raw?.type||'hardware'),sourceName:String(raw?.sourceName||raw?.storeName||''),sourceUrl:String(raw?.sourceUrl||''),specs:Array.isArray(raw?.specs)?raw.specs:(Array.isArray(raw?.parts)?raw.parts.map(x=>Array.isArray(x)?`${x[0]}: ${x[1]}`:String(x)):[])}}
@@ -197,7 +214,7 @@ async function loadStorefrontSnapshot(){
  const files=['pc-shop-storefront-v1512.json','viewnet-storefront-v1526.json'];
  const loaded=new Map();
  await Promise.allSettled(files.map(async file=>{
-  const response=await fetch('/PC-Build/'+file+(file==='viewnet-storefront-v1526.json'?'?v=1707':'?v=1653'),{signal:AbortSignal.timeout(8000)});
+  const response=await fetch('/PC-Build/'+file+(file==='viewnet-storefront-v1526.json'?'?v=1707':'?v=20261217-nb-media1'),{signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw Error('Storefront snapshot unavailable');
   const data=await response.json();
   if(!Array.isArray(data.products))throw Error('Invalid storefront snapshot');
