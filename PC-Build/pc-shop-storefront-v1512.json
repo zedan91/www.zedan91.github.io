@@ -175799,9 +175799,9 @@
         "Office (as listed): H&S+M365",
         "Spesifikasi daripada tajuk penyenaraian; semak konfigurasi sebenar sebelum pesanan."
       ],
-      "image": "/assets/images/pc-product-unavailable.svg",
+      "image": "/PC-Build/images/shop/9d9228a955e7cb0b9dc60947.webp",
       "localImageVerified": true,
-      "photoUnavailable": true,
+      "photoUnavailable": false,
       "imageCrop": "full-image",
       "available": false,
       "availability": "unknown",
@@ -175820,7 +175820,13 @@
       "listingImageUrl": "https://cdn.nbplaza.com.my/img/p/7/1/0/9/0/71090-home_default.jpg",
       "officePackage": "included",
       "officeLabel": "Office Included · Version to confirm",
-      "officeEvidence": "listing-or-retained-model-specification"
+      "officeEvidence": "listing-or-retained-model-specification",
+      "images": [
+        "/PC-Build/images/shop/9d9228a955e7cb0b9dc60947.webp",
+        "/PC-Build/images/shop/b5662baa4be26285d7db29ac.webp"
+      ],
+      "nbCleanPhotoOnly": true,
+      "imageKind": "model"
     },
     {
       "id": "nb-plaza-p15888",
@@ -178409,9 +178415,9 @@
         "Office (as listed): HS",
         "Spesifikasi daripada tajuk penyenaraian; semak konfigurasi sebenar sebelum pesanan."
       ],
-      "image": "/assets/images/pc-product-unavailable.svg",
+      "image": "/PC-Build/images/shop/1dc12b7b10ebc1d6934af4ff.webp",
       "localImageVerified": true,
-      "photoUnavailable": true,
+      "photoUnavailable": false,
       "imageCrop": "full-image",
       "available": false,
       "availability": "unknown",
@@ -178430,7 +178436,14 @@
       "listingImageUrl": "https://cdn.nbplaza.com.my/img/p/6/9/7/3/4/69734-home_default.jpg",
       "officePackage": "included",
       "officeLabel": "Office Included · Version to confirm",
-      "officeEvidence": "listing-or-retained-model-specification"
+      "officeEvidence": "listing-or-retained-model-specification",
+      "images": [
+        "/PC-Build/images/shop/1dc12b7b10ebc1d6934af4ff.webp",
+        "/PC-Build/images/shop/6d8d20a6dcd98999430d0bad.webp",
+        "/PC-Build/images/shop/fc5a651b66cbef4308021ac9.webp"
+      ],
+      "nbCleanPhotoOnly": true,
+      "imageKind": "model"
     },
     {
       "id": "nb-plaza-p15627",
@@ -178449,9 +178462,9 @@
         "Office (as listed): HS",
         "Spesifikasi daripada tajuk penyenaraian; semak konfigurasi sebenar sebelum pesanan."
       ],
-      "image": "/assets/images/pc-product-unavailable.svg",
+      "image": "/PC-Build/images/shop/fc5a651b66cbef4308021ac9.webp",
       "localImageVerified": true,
-      "photoUnavailable": true,
+      "photoUnavailable": false,
       "imageCrop": "full-image",
       "available": false,
       "availability": "unknown",
@@ -178470,7 +178483,14 @@
       "listingImageUrl": "https://cdn.nbplaza.com.my/img/p/6/9/6/9/7/69697-home_default.jpg",
       "officePackage": "included",
       "officeLabel": "Office Included · Version to confirm",
-      "officeEvidence": "listing-or-retained-model-specification"
+      "officeEvidence": "listing-or-retained-model-specification",
+      "images": [
+        "/PC-Build/images/shop/fc5a651b66cbef4308021ac9.webp",
+        "/PC-Build/images/shop/6d8d20a6dcd98999430d0bad.webp",
+        "/PC-Build/images/shop/1dc12b7b10ebc1d6934af4ff.webp"
+      ],
+      "nbCleanPhotoOnly": true,
+      "imageKind": "model"
     },
     {
       "id": "nb-plaza-p15626",
@@ -178490,9 +178510,9 @@
         "Office (as listed): HS+M365",
         "Spesifikasi daripada tajuk penyenaraian; semak konfigurasi sebenar sebelum pesanan."
       ],
-      "image": "/assets/images/pc-product-unavailable.svg",
+      "image": "/PC-Build/images/shop/9b54f02f70a91fcdfa2812e6.webp",
       "localImageVerified": true,
-      "photoUnavailable": true,
+      "photoUnavailable": false,
       "imageCrop": "full-image",
       "available": false,
       "availability": "unknown",
@@ -178511,7 +178531,12 @@
       "listingImageUrl": "https://cdn.nbplaza.com.my/img/p/6/9/6/8/6/69686-home_default.jpg",
       "officePackage": "included",
       "officeLabel": "Office Included · Version to confirm",
-      "officeEvidence": "listing-or-retained-model-specification"
+      "officeEvidence": "listing-or-retained-model-specification",
+      "images": [
+        "/PC-Build/images/shop/9b54f02f70a91fcdfa2812e6.webp"
+      ],
+      "nbCleanPhotoOnly": true,
+      "imageKind": "model"
     },
     {
       "id": "nb-plaza-p15625",
@@ -182921,9 +182946,9 @@
         "Office (as listed): HS+M365",
         "Spesifikasi daripada tajuk penyenaraian; semak konfigurasi sebenar sebelum pesanan."
       ],
-      "image": "/assets/images/pc-product-unavailable.svg",
+      "image": "/PC-Build/images/shop/92adae269fa149d9bf0821a6.webp",
       "localImageVerified": true,
-      "photoUnavailable": true,
+      "photoUnavailable": false,
       "imageCrop": "full-image",
       "available": false,
       "availability": "unknown",
@@ -182942,7 +182967,14 @@
       "listingImageUrl": "https://cdn.nbplaza.com.my/img/p/5/1/7/2/6/51726-home_default.jpg",
       "officePackage": "included",
       "officeLabel": "Office Included · Version to confirm",
-      "officeEvidence": "listing-or-retained-model-specification"
+      "officeEvidence": "listing-or-retained-model-specification",
+      "images": [
+        "/PC-Build/images/shop/92adae269fa149d9bf0821a6.webp",
+        "/PC-Build/images/shop/d9b736b10ad92faa0838a022.webp",
+        "/PC-Build/images/shop/42c7c0f836d078ee51c510c4.webp"
+      ],
+      "nbCleanPhotoOnly": true,
+      "imageKind": "model"
     },
     {
       "id": "nb-plaza-p13090",

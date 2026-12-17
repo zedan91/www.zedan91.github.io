@@ -230,7 +230,7 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 <a href="/PC-Build/Build-Sendiri/" data-pc-hub-build aria-current="page">Build PC</a>
 </nav>
 <section class="hero"><div class="crumb"><a href="/PC-Build/">PC Build</a><span>›</span><strong>Build PC</strong></div><h1>Build <span>PC</span></h1><p>Select PC components at AZOBSS reference selling prices. Stock and final quote are confirmed before payment.</p><div class="info-row"><span class="pill">29 kategori hardware & aksesori</span><span class="pill compat-lock-pill">🔒 Compatibility Lock aktif</span><span class="pill live" id="catalogStatus">Catalog: memuat…</span><span class="pill" id="updatedStatus">Rujukan: —</span><button type="button" id="builderRetry" hidden>Cuba muat semula</button></div></section>
-<link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1736">
+<link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1761">
 <link rel="stylesheet" href="/assets/css/azobss-custom-pc-photo-masks-v1728.css?v=1735">
 <section id="azCustomPc" hidden aria-label="AZOBSS Custom PCs"><div class="az-custom-title"><div><h2>Choose your Custom PC</h2><p>Choose a configuration for office work, gaming, 3D creation or professional workloads. Compare the included components and select any upgrades you need.</p></div><span id="azCustomDate" class="az-custom-meta">Loading prices…</span></div><form id="azCustomFilters" class="az-custom-filters" aria-label="Custom PC filters">
   <fieldset class="az-custom-filter-group">
@@ -247,6 +247,8 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
     <label><input type="radio" name="gpu" value="integrated"><span>Integrated</span></label>
   </fieldset>
   <div class="az-custom-filter-selects">
+    <label id="azCustomRamLabel" hidden>RAM<select name="ram"><option value="all">All</option></select></label>
+    <label id="azCustomStorageLabel" hidden>Storage<select name="storage"><option value="all">All</option></select></label>
     <label>Use<select name="use">
       <option value="all">All</option><option value="office">Office</option><option value="gaming">Gaming</option>
       <option value="creator">Creator / 3D</option><option value="workstation">Workstation / AI</option>
@@ -397,8 +399,31 @@ const customFilters=$('#azCustomFilters');
 customFilters?.addEventListener?.('change',renderCustomProfiles);
 customFilters?.addEventListener?.('reset',()=>requestAnimationFrame(renderCustomProfiles));
 
+function customProfileCapacity(profile,kind){
+ const entries=(profile.entries||[]).filter(e=>kind==='ram'?e.cat==='ram':['ssd','hdd'].includes(e.cat));
+ if(!entries.length)return '';
+ let total=0;
+ for(const e of entries){
+  const explicit=(e.p.specs||[]).find(s=>/^Capacity\s*:/i.test(s));
+  const text=explicit||String(e.p.label||'');
+  const m=text.match(/\b(\d+(?:\.\d+)?)\s*(GB|TB)\b/i);
+  if(!m||!Number(e.qty))return '';
+  total+=Number(m[1])*(m[2].toUpperCase()==='TB'?1024:1)*Number(e.qty);
+ }
+ return String(total);
+}
+function syncCustomCapacityOptions(profiles){
+ for(const [kind,id] of [['ram','azCustomRamLabel'],['storage','azCustomStorageLabel']]){
+  const label=document.getElementById(id),select=label.querySelector('select'),previous=select.value;
+  const values=[...new Set(profiles.map(p=>customProfileCapacity(p,kind)).filter(Boolean))].sort((a,b)=>Number(a)-Number(b));
+  label.hidden=!values.length;
+  select.innerHTML='<option value="all">All</option>'+values.map(v=>`<option value="${esc(v)}">${Number(v)>=1024?Number(v)/1024+'TB':v+'GB'}</option>`).join('');
+  select.value=values.includes(previous)?previous:'all';
+ }
+}
 function customFilterProfiles(profiles){
- const {cpu,gpu,use,sort}=Object.fromEntries(new FormData(customFilters));
+ syncCustomCapacityOptions(profiles);
+ const {cpu,gpu,use,sort,ram,storage}=Object.fromEntries(new FormData(customFilters));
  const filtered=profiles.filter(profile=>{
   const cpuType=profile.parts.find(([category])=>category==='amd-cpu'||category==='intel-cpu')?.[0]?.split('-')[0];
   const graphics=profile.entries.find(entry=>entry.cat==='gpu')?.p;
@@ -406,11 +431,11 @@ function customFilterProfiles(profiles){
   const gpuType=/\b(?:nvidia|geforce|quadro|rtx|gtx)/i.test(gpuName)?'nvidia'
    :/\b(?:amd|radeon|rx\s*\d)/i.test(gpuName)?'amd'
    :profile.parts.some(([category])=>category==='gpu')?'unknown':'integrated';
-  return (cpu==='all'||cpu===cpuType)&&(gpu==='all'||gpu===gpuType)&&(use==='all'||use===profile.use);
+  return (cpu==='all'||cpu===cpuType)&&(gpu==='all'||gpu===gpuType)&&(use==='all'||use===profile.use)&&(ram==='all'||ram===customProfileCapacity(profile,'ram'))&&(storage==='all'||storage===customProfileCapacity(profile,'storage'));
  });
  if(sort==='name')filtered.sort((a,b)=>a.title.localeCompare(b.title,'en'));
  if(sort==='price-desc')filtered.sort((a,b)=>(b.total??-Infinity)-(a.total??-Infinity)||a.title.localeCompare(b.title,'en'));
- $('#azCustomReset').hidden=cpu==='all'&&gpu==='all'&&use==='all'&&sort==='price-asc';
+ $('#azCustomReset').hidden=cpu==='all'&&gpu==='all'&&use==='all'&&sort==='price-asc'&&ram==='all'&&storage==='all';
  $('#azCustomCount').textContent=filtered.length+(filtered.length===1?' configuration':' configurations');
  return filtered;
 }

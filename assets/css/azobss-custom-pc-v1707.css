@@ -588,3 +588,6 @@ html:has(.az-custom-product-dialog[open]) { overflow: hidden; }
   .az-custom-dialog-actions input { width: 100%; padding-inline: 4px; }
   .az-custom-dialog-actions button { padding-inline: 3px; font-size: 11px; }
 }
+
+/* v1761: absent capacity facets must not take up space. */
+.az-custom-filter-selects label[hidden]{display:none!important}

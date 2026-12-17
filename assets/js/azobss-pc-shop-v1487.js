@@ -67,9 +67,12 @@ function applyLocalProductImage(raw){
  if(!/^nb-plaza-p\d+$/i.test(String(p.id||''))||String(p.type||'').toLowerCase()!=='laptop')return p;
  const snapshot=presentationById.get(String(p.id))||{};
  for(const key of ['officePackage','officeLabel','officeEvidence','listingImageUrl'])if(snapshot[key]!==undefined)p[key]=snapshot[key];
- const clean=snapshot.nbCleanPhotoOnly===true?snapshot:(p.nbCleanPhotoOnly===true?p:null);
+ // v1758: approved local NB photo wins over a stale backend placeholder or old supplier image.
+ const sameModel=localImageNameKey(snapshot.name)===localImageNameKey(raw?.name)&&!!snapshot.name;
+ const approvedLocal=sameModel&&snapshot.localImageVerified===true&&snapshot.photoUnavailable===false&&!blockedProductImages.has(snapshot.image)&&/^\/PC-Build\/images\/shop\/[a-f0-9]{24}\.webp$/.test(String(snapshot.image||''));
+ const clean=approvedLocal?snapshot:(sameModel&&snapshot.nbCleanPhotoOnly===true?snapshot:(p.nbCleanPhotoOnly===true?p:null));
  if(clean){
-  const valid=x=>typeof x==='string'&&/^\/PC-Build\/images\/(?:shop|gallery-v1537)\/[a-f0-9]{24}\.webp$/.test(x);
+  const valid=x=>typeof x==='string'&&!blockedProductImages.has(x)&&/^\/PC-Build\/images\/(?:shop|gallery-v1537)\/[a-f0-9]{24}\.webp$/.test(x);
   const photos=[...new Set([clean.image,...(Array.isArray(clean.images)?clean.images:[])].filter(valid))];
   const photo=photos[0]||'/assets/images/pc-product-unavailable.svg';
   return {...p,nbCleanPhotoOnly:true,image:photo,images:photos,listingImageUrl:'',imageUrl:photo,imageFallback:'',sourceImage:photo,photoUnavailable:!photos.length,localImageVerified:true,imageKind:photos.length?'model':'unavailable',imagePolicy:'nb-clean-photo-only',imageCrop:'full-image',imageCaption:clean.imageCaption||'',imageAlt:clean.imageAlt||p.name};
@@ -221,7 +224,7 @@ async function loadStorefrontSnapshot(){
  const files=['pc-shop-storefront-v1512.json','viewnet-storefront-v1526.json'];
  const loaded=new Map();
  await Promise.allSettled(files.map(async file=>{
-  const response=await fetch('/PC-Build/'+file+(file==='viewnet-storefront-v1526.json'?'?v=1707':'?v=20261217-nb-media1'),{signal:AbortSignal.timeout(8000)});
+  const response=await fetch('/PC-Build/'+file+(file==='viewnet-storefront-v1526.json'?'?v=1707':'?v=20261217-nb-media3'),{signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw Error('Storefront snapshot unavailable');
   const data=await response.json();
   if(!Array.isArray(data.products))throw Error('Invalid storefront snapshot');

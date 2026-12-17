@@ -1,0 +1,76 @@
+{
+  "baseline": "(1759)-AZOBSS-FULL-WEBSITE-NBPLAZA-MULTISOURCE.zip",
+  "active": 330,
+  "local_photos": 236,
+  "pending": 94,
+  "new_entries": [
+    {
+      "id": "nb-plaza-p15628",
+      "name": "Asus VivoBook Go 15 E1504F-ABQ030WSP/ E1504F-ABQ031WSP/ E1504F-ABQ032WSP 15.6'' FHD Laptop ( R3 30, 8GB, 512GB, W11, HS)",
+      "match": "same-chassis-colors",
+      "sourceCatalogId": "emarque-v53066659627288",
+      "sourceUrl": "https://emarque.co/products/asus-vivobook-go-15-productivity-laptop-e1504f-abq080wsp-abq081wsp-abq082wsp?variant=53066659627288",
+      "official": "https://www.asus.com/my/laptops/for-home/vivobook/vivobook-go-15-e1504f/",
+      "modelEvidence": "https://www.khorbrothers.net/collections/pc-laptops/products/asus-vivobook-go-15-e1504f-abq030wsp-e1504f-abq031wsp-e1504f-abq032wsp-15-6-fhd-laptop-r3-30-8gb-512gb-w11-hs-",
+      "images": [
+        "/PC-Build/images/shop/1dc12b7b10ebc1d6934af4ff.webp",
+        "/PC-Build/images/shop/6d8d20a6dcd98999430d0bad.webp",
+        "/PC-Build/images/shop/fc5a651b66cbef4308021ac9.webp"
+      ]
+    },
+    {
+      "id": "nb-plaza-p15627",
+      "name": "ASUS Vivobook Go 15 E1504F-ABQ040WSP/ E1504F-ABQ041WSP/ E1504F-ABQ042WSP 15.6\" FHD Laptop (R3 30, 8GB, 256GB,W11, HS)",
+      "match": "same-chassis-colors",
+      "sourceCatalogId": "emarque-v53066659627288",
+      "sourceUrl": "https://emarque.co/products/asus-vivobook-go-15-productivity-laptop-e1504f-abq080wsp-abq081wsp-abq082wsp?variant=53066659627288",
+      "official": "https://www.asus.com/my/laptops/for-home/vivobook/vivobook-go-15-e1504f/",
+      "modelEvidence": "https://ralik.my/collections/asus-laptop",
+      "images": [
+        "/PC-Build/images/shop/fc5a651b66cbef4308021ac9.webp",
+        "/PC-Build/images/shop/6d8d20a6dcd98999430d0bad.webp",
+        "/PC-Build/images/shop/1dc12b7b10ebc1d6934af4ff.webp"
+      ]
+    },
+    {
+      "id": "nb-plaza-p15626",
+      "name": "ASUS Vivobook Go 14 E1404F-ABQ140WSP / E1404F-ABQ142WSP 14\" FHD Laptop (R3 30, 8GB, 256GB, AMD, W11, HS+M365)",
+      "match": "same-chassis-black",
+      "sourceCatalogId": "brightstar-v45593504219183",
+      "sourceUrl": "https://brightstarcomp.com/products/asus-vivobook-go-14-productivity-laptop-e1404f-aeb080wsp-aeb082wsp?variant=45593504219183",
+      "official": "https://www.asus.com/my/laptops/for-home/vivobook/vivobook-go-14-e1404f/",
+      "modelEvidence": "https://www.khorbrothers.net/collections/pc-laptops/products/asus-vivobook-go-14-e1404f-abq140wsp-e1404f-abq142wsp-14-fhd-laptop-r3-30-8gb-256gb-amd-w11-hs-m365-",
+      "images": [
+        "/PC-Build/images/shop/9b54f02f70a91fcdfa2812e6.webp"
+      ]
+    },
+    {
+      "id": "nb-plaza-p13187",
+      "name": "Asus Vivobook 16 A1607C-AMB223WS 16'' WUXGA Laptop Cool Silver ( CU5-225H, 16GB, 512GB SSD, Intel, W11, HS+M365 )",
+      "match": "exact-sku-silver",
+      "sourceCatalogId": "emarque-v53052645835032",
+      "sourceUrl": "https://emarque.co/products/asus-vivobook-16-productivity-laptop-a1607c-amb222ws-amb223ws?variant=53052645835032",
+      "official": "https://shop.asus.com/my/asus-vivobook-16-a1607c.html",
+      "modelEvidence": "https://shop.asus.com/my/asus-vivobook-16-a1607c-amb223ws.html",
+      "images": [
+        "/PC-Build/images/shop/92adae269fa149d9bf0821a6.webp",
+        "/PC-Build/images/shop/d9b736b10ad92faa0838a022.webp",
+        "/PC-Build/images/shop/42c7c0f836d078ee51c510c4.webp"
+      ]
+    },
+    {
+      "id": "nb-plaza-p15896",
+      "name": "HP 15-fc0850AU / 15-fc0925AU 15.6\" FHD Laptop ( R7-7730U, 8GB, 512GB SSD, ATI, W11, H&S+M365 )",
+      "match": "same-chassis-gold-silver",
+      "sourceCatalogId": "all-it-v49414325305572",
+      "sourceUrl": "https://www.allithypermarket.com.my/products/hp-15-fc0878au-15-fc0880au-laptop-ryzen5-7530u-8gb-ddr4-512gb-ssd-15-6fhd?variant=49414325305572",
+      "official": "https://www.hp.com/my-en/shop/hp-laptop-15-fc0850au-e8wf0pa.html",
+      "modelEvidence": "https://www.hp.com/my-en/shop/hp-laptop-15-fc0925au-e8wf1pa.html",
+      "images": [
+        "/PC-Build/images/shop/9d9228a955e7cb0b9dc60947.webp",
+        "/PC-Build/images/shop/b5662baa4be26285d7db29ac.webp"
+      ]
+    }
+  ],
+  "note": "Actual local files reused from other catalogue sellers; 1 exact SKU and 4 same-chassis entries. External image file transfer did not work; no deployment performed. All non-image product fields unchanged."
+}
