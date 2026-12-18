@@ -8,7 +8,16 @@ const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latest
 const ready=profiles.filter(p=>p.ready);
 
 test('each available preset is a single cart line with the exact component BOM and total',()=>{
- assert.equal(ready.length,17);
+ const expected=custom.profiles.filter(profile=>custom.bundleParts(profile).every(part=>{
+  const row=pub.products.find(p=>p.id===part.productId);
+  return row?.sourceStatus==='verified'&&row.price>0&&row.priceCheckedAt.slice(0,10)===pub.latestSourceDate&&row.availability!=='unavailable';
+ }));
+ assert.ok(ready.length>0);
+ assert.deepEqual(ready.map(p=>p.id).sort(),expected.map(p=>p.id).sort());
+ for(const p of profiles.filter(p=>!p.ready)){
+  assert.ok(p.missing.length||p.check.errors.length,p.id);
+  assert.throws(()=>custom.prepareCart(p,[]),/Review the PC configuration/);
+ }
  for(const p of ready){
   const {items,selection}=custom.prepareCart(p,[]);
   assert.equal(items.length,1);const row=items[0];

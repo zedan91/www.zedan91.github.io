@@ -10,7 +10,10 @@ const page = fs.readFileSync(path.join(root, 'PC-IT-Services/index.html'), 'utf8
 test('v1311 package version', () => assert.ok(Number(String(pkg.version||'').split('.').pop()) >= 1311));
 
 test('Upgrade & Parts keeps canonical deep-link href and a real target', () => {
-  assert.match(nav, /makeLink\('\/Upgrade-Parts\/'/);
+  assert.match(nav, /makeLink\('\/PC-Build\/'/);
+  assert.match(page,/href="\/PC-Build\/\?section=components">Lihat Harga &amp; Upgrade<\/a>/);
+  const legacy=fs.readFileSync(path.join(root,'Upgrade-Parts/index.html'),'utf8');
+  assert.match(legacy,/location\.replace\(next\.href\)/);
   assert.match(page, /id="upgrade-parts"/);
 });
 

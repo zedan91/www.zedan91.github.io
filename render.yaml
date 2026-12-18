@@ -38,6 +38,10 @@ services:
         - Sound-Effects/catalog-7210.json
       ignoredPaths: []
     envVars:
+      - key: AZOBSS_DOCUMENT_BUCKET
+        sync: false
+      - key: AZOBSS_DOCUMENT_MAX_MB
+        value: "12"
       - key: CHIP_CHECKOUT_ENABLED
         sync: false
       - key: CHIP_API_KEY

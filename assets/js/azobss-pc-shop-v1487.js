@@ -42,16 +42,17 @@ function localImageNameKey(v){return String(v||'').toLowerCase().replace(/&amp;/
 function localImageUrlKey(v){try{const u=new URL(String(v||''),location.origin);u.search='';u.hash='';return u.toString()}catch(_e){return String(v||'')}}
 function applyLocalProductImageBase(raw){
  const p={...(raw||{})},m=window.AZOBSS_PC_LOCAL_HARDWARE_IMAGES||{};
- const edited=m.byId?.[String(p.id||'')];if(m.version==='1509'&&/^\/PC-Build\/images\/products\/[a-zA-Z0-9._-]+\.webp$/.test(String(edited||''))){p.image=edited;p.photoUnavailable=false;p.localImageVerified=true;return p;}
- const media=window.AZOBSS_PC_MEDIA_1537?.byId?.[String(p.id||p.productId||'')];if(media){if(media.name)p.name=media.name;if(media.displayName)p.displayName=media.displayName;if(media.brand)p.brand=media.brand;if(media.specs?.length){p.specs=media.specs;p.specSourceUrl=media.specSourceUrl||p.specSourceUrl;}if(media.image){p.image=media.image;p.images=media.images;p.imageKind=media.imageKind||p.imageKind;p.photoUnavailable=false;p.localImageVerified=true;return p;}}
  const presentation=typeof presentationById!=='undefined'?presentationById.get(String(p.id||'')):null;
- if(presentation){p.displayName=presentation.displayName||p.displayName;p.specs=presentation.specs||p.specs;if(presentation.replacedImage===p.image){p.image=presentation.image;p.photoUnavailable=presentation.photoUnavailable;}if(presentation.photoUnavailable&&p.image===presentation.image)p.photoUnavailable=true;}
+ const conflictingModel=presentation&&/^nb-plaza-p\d+$/i.test(String(p.id||''))&&localImageNameKey(presentation.name)!==localImageNameKey(raw?.name);
+ const edited=conflictingModel?null:m.byId?.[String(p.id||'')];if(m.version==='1509'&&/^\/PC-Build\/images\/products\/[a-zA-Z0-9._-]+\.webp$/.test(String(edited||''))){p.image=edited;p.photoUnavailable=false;p.localImageVerified=true;return p;}
+ const media=conflictingModel?null:window.AZOBSS_PC_MEDIA_1537?.byId?.[String(p.id||p.productId||'')];if(media){if(media.name)p.name=media.name;if(media.displayName)p.displayName=media.displayName;if(media.brand)p.brand=media.brand;if(media.specs?.length){p.specs=media.specs;p.specSourceUrl=media.specSourceUrl||p.specSourceUrl;}if(media.image){p.image=media.image;p.images=media.images;p.imageKind=media.imageKind||p.imageKind;p.photoUnavailable=false;p.localImageVerified=true;return p;}}
+ if(presentation&&!conflictingModel){p.displayName=presentation.displayName||p.displayName;p.specs=presentation.specs||p.specs;if(presentation.replacedImage===p.image){p.image=presentation.image;p.photoUnavailable=presentation.photoUnavailable;}if(presentation.photoUnavailable&&p.image===presentation.image)p.photoUnavailable=true;}
  if(typeof blockedProductImages!=='undefined'&&blockedProductImages.has(p.image)){p.image='/assets/images/pc-product-unavailable.svg';p.photoUnavailable=true;}
  if(p.photoUnavailable===true){p.image='/assets/images/pc-product-unavailable.svg';p.localImageVerified=true;return p;}
  if(p.category==='Case')p.category='Casing';
  if(p.localImageVerified===true&&/^\/PC-Build\/images\/shop\/[a-f0-9]{24}\.webp$/.test(String(p.image||'')))return p;
  let local='';
- if(m.ready===true){
+ if(!conflictingModel&&m.ready===true){
    for(const id of [String(p.id||''),String(p.productId||'')]){if(id&&m.byId?.[id]){local=m.byId[id];break}}
    if(!local){const n=localImageNameKey(p.name);if(n)local=m.byName?.[n]||''}
  }
@@ -66,9 +67,14 @@ function applyLocalProductImage(raw){
  const p=applyLocalProductImageBase(raw);
  if(!/^nb-plaza-p\d+$/i.test(String(p.id||''))||String(p.type||'').toLowerCase()!=='laptop')return p;
  const snapshot=presentationById.get(String(p.id))||{};
- for(const key of ['officePackage','officeLabel','officeEvidence','listingImageUrl'])if(snapshot[key]!==undefined)p[key]=snapshot[key];
- // v1758: approved local NB photo wins over a stale backend placeholder or old supplier image.
+ // Approved local NB images and listing metadata must belong to the same exact model.
  const sameModel=localImageNameKey(snapshot.name)===localImageNameKey(raw?.name)&&!!snapshot.name;
+ if(sameModel){
+  for(const key of ['officePackage','officeLabel','officeEvidence','listingImageUrl'])if(snapshot[key]!==undefined)p[key]=snapshot[key];
+ }
+ const edited=window.AZOBSS_PC_LOCAL_HARDWARE_IMAGES;
+ const override=sameModel&&edited?.version==='1509'&&edited.byId?.[String(p.id)]===p.image&&!blockedProductImages.has(p.image)&&/^\/PC-Build\/images\/products\/[a-zA-Z0-9._-]+\.webp$/.test(p.image);
+ if(override)return {...p,nbCleanPhotoOnly:true,images:[p.image],listingImageUrl:'',imageUrl:p.image,imageFallback:'',sourceImage:p.image,imageKind:'model'};
  const approvedLocal=sameModel&&snapshot.localImageVerified===true&&snapshot.photoUnavailable===false&&!blockedProductImages.has(snapshot.image)&&/^\/PC-Build\/images\/shop\/[a-f0-9]{24}\.webp$/.test(String(snapshot.image||''));
  const clean=approvedLocal?snapshot:(sameModel&&snapshot.nbCleanPhotoOnly===true?snapshot:(p.nbCleanPhotoOnly===true?p:null));
  if(clean){

@@ -10,7 +10,11 @@ test('v1488 PC Build hero is compact and keeps important status/actions',()=>{
   assert.match(html,/\.hero p\{max-width:1040px[^}]*font-size:13px/);
   assert.match(html,/\.status\{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px\}/);
   assert.match(html,/\.hero-build-btn\{height:36px/);
-  assert.match(html,/Build Sendiri Lengkap/);
-  assert.match(html,/Build dipaparkan:/);
+  assert.match(html,/<h1 class="az-pc-sr-only">Tech Products<\/h1>/);
+  assert.match(html,/href="\/PC-Build\/Build-Sendiri\/" data-pc-hub-build>Build PC<\/a>/);
+  assert.match(html,/data-pc-hub-group="components">Components<\/a>/);
+  assert.match(html,/data-pc-hub-group="accessories">Accessories<\/a>/);
+  assert.match(html,/id="azPcPricelistDownload"/);
+  assert.match(html,/PC Builds live: menyemak/);
   assert.doesNotMatch(html,/Kegagalan sync sementara tidak membuang pilihan/);
 });

@@ -1,0 +1,32 @@
+name: Business document backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azobss-business-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      AZOBSS_BACKUP_SCHEDULER_URL: ${{ secrets.AZOBSS_BACKUP_SCHEDULER_URL }}
+      AZOBSS_BACKUP_SCHEDULER_KEY: ${{ secrets.AZOBSS_BACKUP_SCHEDULER_KEY }}
+    steps:
+      - if: ${{ env.AZOBSS_BACKUP_SCHEDULER_URL != '' && env.AZOBSS_BACKUP_SCHEDULER_KEY != '' }}
+        uses: actions/checkout@v4
+      - if: ${{ env.AZOBSS_BACKUP_SCHEDULER_URL != '' && env.AZOBSS_BACKUP_SCHEDULER_KEY != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - if: ${{ env.AZOBSS_BACKUP_SCHEDULER_URL != '' && env.AZOBSS_BACKUP_SCHEDULER_KEY != '' }}
+        run: node scripts/document-backup-scheduled.cjs
+      - if: ${{ env.AZOBSS_BACKUP_SCHEDULER_URL == '' || env.AZOBSS_BACKUP_SCHEDULER_KEY == '' }}
+        run: echo "Document backup scheduler is not configured."

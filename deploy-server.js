@@ -10067,7 +10067,7 @@ function azSecurityHeaders(extra = {}) {
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": azCorsOrigin(),
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, Range, If-Range, x-admin-key, x-api-key, x-azobss-api-key, X-AZOBSS-Filename, X-AZOBSS-Document-No",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Range, If-Range, x-admin-key, x-api-key, x-azobss-api-key, X-AZOBSS-Filename, X-AZOBSS-Document-No, X-AZOBSS-Document-Metadata",
     "Access-Control-Expose-Headers": "Content-Disposition, Content-Length, Content-Type, X-AZOBSS-Browser-Fallback, X-AZOBSS-Open-Url, X-AZOBSS-Filename, Retry-After, X-AZOBSS-Tile-Failure, X-AZOBSS-Tile-Content",
     "Access-Control-Max-Age": "600",
     "X-Content-Type-Options": "nosniff",
@@ -10131,6 +10131,46 @@ function send(res, status, body, type = "text/plain; charset=utf-8", extraHeader
 
   res.end(body);
 }
+
+const {createDocumentManager} = require('./lib/azobss-document-manager');
+const {createBackupRoute} = require('./lib/azobss-document-backup.cjs');
+const {createErpRoute} = require('./lib/azobss-erp-route.cjs');
+const documentManagerOptions = {
+  authenticate: async (token) => {
+    if (!initFirebaseAdmin()) return null;
+    try {
+      const identity = await firebaseAdmin.auth().verifyIdToken(token, true);
+      return azIdentityTrustedForBackendAdmin({uid:identity.uid, authEmail:identity.email_verified === true ? identity.email : ''}) ? identity : null;
+    } catch {
+      return null;
+    }
+  },
+  getDb: getAzobssBackendDb,
+  getBucket: () => {
+    const name = String(process.env.AZOBSS_DOCUMENT_BUCKET || '').trim();
+    return name && firebaseAdminReady ? firebaseAdmin.storage().bucket(name) : null;
+  },
+  documentId: () => require('firebase-admin/firestore').FieldPath.documentId(),
+  aggregate: {
+    count: () => require('firebase-admin/firestore').AggregateField.count(),
+    sum: (field) => require('firebase-admin/firestore').AggregateField.sum(field)
+  },
+  inspectImage: async (bytes) => {
+    const image = require('sharp')(bytes,{limitInputPixels:24_000_000, failOn:'warning'});
+    const {format, pages} = await image.metadata();
+    if (pages > 1) throw new Error('Animated images are unsupported.');
+    await image.stats();
+    return format;
+  },
+  rateLimit: azRateLimitOrSend,
+  json: (res, code, data) => send(res,code,JSON.stringify(data),'application/json; charset=utf-8',
+    {'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}),
+  securityHeaders: azSecurityHeaders,
+  maxBytes: Math.floor(Math.min(25,Math.max(1,Number(process.env.AZOBSS_DOCUMENT_MAX_MB) || 12))) * 1024 * 1024
+};
+const documentManager = createDocumentManager(documentManagerOptions);
+const documentBackup = createBackupRoute({...documentManagerOptions,types:require('firebase-admin/firestore')});
+const documentErp = createErpRoute({...documentManagerOptions,documentManager});
 
 function readBody(req) {
 
@@ -10278,6 +10318,8 @@ function mimeType(filePath) {
     ".html": "text/html",
     ".css": "text/css",
     ".js": "application/javascript",
+    ".mjs": "application/javascript",
+    ".wasm": "application/wasm",
     ".json": "application/json",
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -22170,6 +22212,12 @@ async function handler(req, res) {
 
     // =========================
 
+    if (pathname === '/api/admin/document-manager' || pathname.startsWith('/api/admin/document-manager/')) {
+      if (pathname.startsWith('/api/admin/document-manager/backup/')) return await documentBackup(req,res,parsed);
+      if (pathname.startsWith('/api/admin/document-manager/erp/')) return await documentErp(req,res,parsed);
+      return await documentManager(req,res,parsed);
+    }
+
     if (pathname === '/api/pc-diagnostics' && req.method === 'POST') {
       if (azRateLimitOrSend(req,res,'pc-diagnostic-upload',10,60*60*1000)) return;
       try {
@@ -27981,7 +28029,9 @@ const filePath =
       200,
       data,
       mimeType(filePath),
-      azStaticCacheHeaders(filePath)
+      {...azStaticCacheHeaders(filePath),
+        ...(/^\/admin\/(?:index\.html)?$/.test(pathname) ?
+          {'Permissions-Policy':'camera=(self), microphone=(), geolocation=()'} : {})}
     );
 
   } catch (err) {

@@ -1,0 +1,68 @@
+.dm-erp-panel {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #34506b;
+  border-radius: 12px;
+  background: #142233;
+}
+.dm-erp-panel > summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+.dm-erp-toolbar, .dm-erp-fields, .dm-erp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 9px;
+  margin: 10px 0;
+}
+.dm-erp-fields label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.dm-erp-panel label input, .dm-erp-panel select, .dm-erp-panel textarea,
+.dm-erp-panel input[readonly] {
+  width: 100%;
+  box-sizing: border-box;
+  color: #edf6ff;
+  background: #0d1724;
+  border: 1px solid #45647e;
+  border-radius: 7px;
+  padding: 8px;
+  color-scheme: dark;
+}
+.dm-erp-panel input[readonly] {
+  max-width: 15rem;
+}
+.dm-erp-panel form, .dm-erp-panel article, .dm-erp-panel fieldset {
+  padding: 11px;
+  margin: 10px 0;
+  min-width: 0;
+  border: 1px solid #34506b;
+  border-radius: 9px;
+}
+.dm-erp-panel h4, .dm-erp-panel p {
+  margin: 0 0 7px;
+  overflow-wrap: anywhere;
+}
+.dm-erp-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .86rem;
+}
+.dm-erp-panel th, .dm-erp-panel td {
+  padding: 7px;
+  border-bottom: 1px solid #34506b;
+  text-align: left;
+}
+.dm-erp-table {
+  overflow: auto;
+}
+.dm-erp-panel [data-error="true"] {
+  color: #ffb8ae;
+}
+.dm-erp-panel [hidden] {
+  display: none !important;
+}

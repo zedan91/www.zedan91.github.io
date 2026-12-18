@@ -30,6 +30,6 @@ test('v1493 clear snapshot prices remain displayable and route checkout into Pri
     assert.ok(Number(p.snapshotPrice)>0,p.id);assert.equal(p.snapshotPriceClear,true,p.id);
   }
   const runtime=fs.readFileSync(path.join(root,'lib/azobss-pc-shop-runtime.js'),'utf8');
-  assert.match(runtime,/snapshotCheckoutToPriceConfirmation: true/);assert.match(runtime,/priceConfirmationRequired = intent === 'quote' \|\| items\.some/);assert.match(runtime,/resolveBuildItem/);
+  assert.match(runtime,/snapshotCheckoutToPriceConfirmation: true/);assert.match(runtime,/const intent = 'quote'/);assert.match(runtime,/priceConfirmationRequired:true, shippingConfirmationRequired, priceConfirmed:false/);assert.match(runtime,/resolveBuildItem/);
   assert.ok(d.products.some(p=>p.sourceListUrl),'NB Plaza listing fallback missing');
 });

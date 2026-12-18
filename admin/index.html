@@ -1955,6 +1955,7 @@ body[data-dashboard-page="admin"] .topbar{
 <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1644">
 <link rel="stylesheet" href="/assets/css/azobss-admin-service-workspace.css?v=1641">
 <link rel="stylesheet" href="/assets/css/azobss-admin-finance.css?v=1616">
+<link rel="stylesheet" href="/assets/css/azobss-finance-operations.css?v=1766">
 <link rel="stylesheet" href="/assets/css/azobss-admin-business-ops-v1461.css?v=1741">
 
 <style id="az770-admin-service-bookings-style">
@@ -2552,6 +2553,9 @@ body[data-dashboard-page="admin"] .topbar{
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1713"></script>
 <link rel="stylesheet" href="/assets/css/azobss-admin-pc-diagnostics.css?v=1597">
+<link rel="stylesheet" href="/assets/css/azobss-document-manager.css?v=1765">
+<link rel="stylesheet" href="/assets/css/azobss-document-backup.css?v=1767">
+<link rel="stylesheet" href="/assets/css/azobss-document-erp.css?v=1768">
 </head>
 
 <style id="az-admin-sidebar-narrow-1169">
@@ -2964,6 +2968,7 @@ body[data-dashboard-page="admin"] .topbar{
       <div class="nav-group">Main</div>
       <button data-tab="businessfinance">Business Finance</button>
       <button data-tab="salesreceipts" class="active">🧾 Sales &amp; Receipts <span id="adminPaymentAlertBadge" class="az-nav-badge" hidden>0</span></button>
+      <button data-tab="documentmanager">Document Manager</button>
       <button data-tab="users">👥 Users</button>
       <button data-tab="overview">📊 Dashboard</button>
       <div class="nav-group">Support &amp; Sales</div>
@@ -2996,6 +3001,212 @@ body[data-dashboard-page="admin"] .topbar{
     </div>
 
     <div id="adminQueryAlert" class="az-admin-query-alert" aria-live="polite"></div>
+
+    <section id="documentmanager" class="section" aria-labelledby="dm-heading">
+  <header class="dm-header">
+    <div><h2 id="dm-heading">Document Manager</h2><p>Scan, upload and find private business records.</p></div>
+    <div class="dm-actions">
+      <button class="btn" id="dm-scan" type="button" disabled>Scan Document</button>
+      <button class="btn gray" id="dm-upload" type="button" disabled>Upload Documents</button>
+      <button class="btn gray" id="dm-folder" type="button" disabled>Create Folder</button>
+    </div>
+  </header>
+  <p id="dm-notice" class="dm-note" role="status">Checking access…</p>
+  <button class="btn gray" id="dm-retry" type="button" hidden>Retry connection</button>
+  <div id="dm-workspace" hidden>
+    <dl id="dm-summary" class="dm-summary">
+      <div><dt>Total documents</dt><dd id="dm-total">—</dd></div>
+      <div><dt>Added this month</dt><dd id="dm-month">—</dd></div>
+      <div><dt>Original file storage</dt><dd id="dm-bytes">—</dd></div>
+    </dl>
+    <details id="dm-backup-panel" class="dm-backup-panel">
+      <summary>Backup, exports &amp; reports</summary>
+      <div class="dm-backup-grid">
+        <section>
+          <h3>Google Drive backup</h3>
+          <p data-backup-status role="status">Check backup status.</p>
+          <p data-backup-storage></p>
+          <div class="dm-actions">
+            <button class="btn" type="button" data-backup-start="incremental">Backup now</button>
+            <button class="btn gray" type="button" data-backup-start="full">Full backup</button>
+            <button class="btn gray" type="button" data-backup-continue hidden>Continue backup</button>
+            <button class="btn gray" type="button" data-backup-discover>Find Drive backups</button>
+            <button class="btn gray" type="button" data-backup-refresh>Refresh</button>
+          </div>
+          <div data-backup-runs></div>
+        </section>
+        <section>
+          <h3>Export documents</h3>
+          <form data-backup-export class="dm-backup-form">
+            <label>Category / folder<select name="folder"><option value="">All folders</option></select></label>
+            <label>Supplier<input name="supplier" maxlength="96"></label>
+            <label>From<input name="from" type="date"></label>
+            <label>To<input name="to" type="date"></label>
+            <label>Document status<select name="receiptState"><option value="">All</option><option value="processed">Receipt processed</option><option value="unprocessed">Receipt not processed</option></select></label>
+            <label>Selected document IDs <small>Optional, separated by commas</small><textarea name="selected" rows="2"></textarea></label>
+            <button class="btn" type="submit">Download documents ZIP</button>
+          </form>
+        </section>
+        <section>
+          <h3>Business reports</h3>
+          <form data-backup-report class="dm-backup-form">
+            <label>Report<select name="kind">
+              <option value="all">All business reports</option><option value="expenses">Expenses</option>
+              <option value="purchases">Supplier purchases</option><option value="sales">Registered sales</option>
+              <option value="profit">Profit and loss</option><option value="bank">Bank reconciliation</option>
+              <option value="stock">Stock purchased</option><option value="warranty">Warranty and RMA</option>
+              <option value="assets">Business assets</option><option value="tax">Tax supporting documents</option>
+            </select></label>
+            <label>Month or year<input name="period" placeholder="YYYY-MM or YYYY" pattern="[0-9]{4}(-[0-9]{2})?" required></label>
+            <label>Format<select name="format"><option value="pdf">PDF</option><option value="csv">CSV</option><option value="xlsx">Excel</option></select></label>
+            <button class="btn" type="submit">Download report</button>
+          </form>
+        </section>
+      </div>
+      <p data-backup-message role="status" aria-live="polite"></p>
+    </details>
+    <details id="dm-erp-panel" class="dm-erp-panel">
+      <summary>ERP integrations &amp; business management</summary>
+      <div class="dm-erp-toolbar">
+        <label>Module <select data-erp-view>
+          <option value="gmail">Gmail supplier documents</option>
+          <option value="invoice">MyInvois sandbox</option>
+          <option value="supplier">Supplier directory</option>
+          <option value="po">Purchase orders</option>
+          <option value="analytics">Supplier &amp; financial analytics</option>
+          <option value="reminder">Business reminders</option>
+          <option value="ocr">Advanced receipt review</option>
+        </select></label>
+        <button class="btn gray" type="button" data-erp-reload>Refresh</button>
+      </div>
+      <p data-erp-status role="status" aria-live="polite"></p>
+      <div data-erp-work></div>
+      <div data-erp-records></div>
+      <button class="btn gray" type="button" data-erp-next hidden>Next records</button>
+    </details>
+    <form id="dm-search" class="dm-tools">
+      <label>Search title or file name<input name="q" type="search" maxlength="32" placeholder="e.g. Viewnet"></label>
+      <label>Folder<select name="folder" id="dm-filter"></select></label>
+      <button class="btn gray" type="submit">Search</button>
+      <button class="btn gray" type="reset">Clear</button>
+      <label>View<select id="dm-layout"><option value="list">List</option><option value="grid">Grid</option></select></label>
+    </form>
+    <p id="dm-list-status" class="dm-note" role="status"></p>
+    <ul id="dm-list" class="dm-list"></ul>
+    <button class="btn gray" id="dm-more" type="button" hidden>Load more</button>
+  </div>
+
+  <dialog id="dm-intake" class="dm-dialog" aria-labelledby="dm-intake-title">
+    <header class="dm-header"><h3 id="dm-intake-title">Upload Documents</h3><button class="btn gray" type="button" data-dm-close aria-label="Close upload">×</button></header>
+    <div id="dm-camera" hidden>
+      <video id="dm-video" muted autoplay playsinline hidden></video>
+      <div class="dm-actions">
+        <button class="btn gray" type="button" id="dm-capture" hidden>Capture photo</button>
+        <label class="dm-file">Use phone camera<input id="dm-native-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+      </div>
+    </div>
+    <label class="dm-file" id="dm-drop">Choose files or drop them here<input id="dm-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv" multiple></label>
+    <p id="dm-file-limits" class="dm-note"></p>
+    <label>Save to<select id="dm-destination"></select></label>
+    <ul id="dm-queue" class="dm-queue"></ul>
+    <p id="dm-upload-status" class="dm-note" role="status"></p>
+    <progress id="dm-progress" max="100" hidden></progress>
+    <footer class="dm-actions">
+      <button id="dm-save" class="btn" type="button" disabled>Save documents</button>
+      <button id="dm-cancel" class="btn gray" type="button" hidden>Cancel upload</button>
+    </footer>
+  </dialog>
+
+  <dialog id="dm-new-folder" class="dm-dialog" aria-labelledby="dm-folder-title">
+    <form id="dm-folder-form">
+      <header class="dm-header"><h3 id="dm-folder-title">Create Folder</h3><button class="btn gray" type="button" data-dm-close aria-label="Close folder form">×</button></header>
+      <label>Parent folder<select name="parentId" id="dm-parent"></select></label>
+      <label>Folder name<input name="name" maxlength="72" required autocomplete="off"></label>
+      <p id="dm-folder-status" class="dm-note" role="status"></p>
+      <button class="btn" type="submit">Create folder</button>
+    </form>
+  </dialog>
+
+  <dialog id="dm-viewer" class="dm-dialog dm-viewer" aria-labelledby="dm-file-title">
+    <header class="dm-header"><h3 id="dm-file-title"></h3><button class="btn gray" type="button" data-dm-close aria-label="Close viewer">×</button></header>
+    <p id="dm-file-info" class="dm-note"></p>
+    <div id="dm-preview" class="dm-preview"></div>
+    <details id="dm-receipt" hidden>
+      <summary>Receipt OCR &amp; crop</summary>
+      <form id="dm-receipt-form">
+        <div class="dm-actions">
+          <label id="dm-receipt-page-label">PDF page<input name="page" type="number" value="1" min="1" step="1" required></label>
+          <button id="dm-receipt-run" class="btn" type="button">Run OCR</button>
+          <button id="dm-receipt-crop" class="btn gray" type="button">Auto crop</button>
+          <button id="dm-receipt-export" class="btn gray" type="button" disabled>Download cropped copy</button>
+        </div>
+        <div id="dm-receipt-preview" class="dm-receipt-preview"></div>
+        <details class="dm-crop-controls">
+          <summary>Adjust crop margins</summary>
+          <div class="dm-receipt-fields">
+            <label>Left (%)<input name="cropLeft" type="number" min="0" max="86" step="0.01" value="0"></label>
+            <label>Top (%)<input name="cropTop" type="number" min="0" max="86" step="0.01" value="0"></label>
+            <label>Right (%)<input name="cropRight" type="number" min="0" max="86" step="0.01" value="0"></label>
+            <label>Bottom (%)<input name="cropBottom" type="number" min="0" max="86" step="0.01" value="0"></label>
+          </div>
+        </details>
+        <div class="dm-receipt-fields">
+          <label>Supplier<input name="supplier" maxlength="96" autocomplete="off"></label>
+          <label>Receipt / invoice number<input name="reference" maxlength="48" autocomplete="off"></label>
+          <label>Date<input name="date" type="date"></label>
+          <label>Total<input name="amount" inputmode="decimal" maxlength="15" placeholder="0.00" pattern="[0-9]{1,12}[.][0-9]{2}"></label>
+          <label>Currency<input name="currency" maxlength="3" pattern="[A-Za-z]{3}" placeholder="MYR"></label>
+        </div>
+        <label>Receipt text<textarea name="text" rows="5" maxlength="12000"></textarea></label>
+        <label class="dm-rename-choice"><input name="rename" type="checkbox" checked> Use suggested file name</label>
+        <p id="dm-receipt-name" class="dm-note"></p>
+        <label class="dm-rename-choice"><input name="autoCategory" type="checkbox" checked> Auto-file uncategorized receipts</label>
+        <button id="dm-receipt-save" class="btn" type="submit">Save receipt</button>
+        <p id="dm-receipt-status" class="dm-note" role="status"></p>
+      </form>
+    </details>
+    <details id="dm-insights">
+      <summary>Category, duplicates &amp; links</summary>
+      <p id="dm-insights-status" class="dm-note" role="status"></p>
+      <div id="dm-suggested-category" class="dm-insights-category"></div>
+      <h4>Duplicates</h4>
+      <p id="dm-duplicate-status" class="dm-note"></p>
+      <ul id="dm-duplicate-list" class="dm-insights-list"></ul>
+      <h4>Linked records</h4>
+      <p id="dm-linked-status" class="dm-note"></p>
+      <ul id="dm-linked-records" class="dm-insights-list"></ul>
+      <form id="dm-relation-search" class="dm-tools">
+        <label>Record type<select name="type">
+          <option value="sales">Sales &amp; Receipts</option>
+          <option value="order">Website order</option>
+          <option value="service">Service booking</option>
+          <option value="document">Document Manager</option>
+        </select></label>
+        <label>Reference or document search<input name="q" maxlength="120" minlength="2" required autocomplete="off"></label>
+        <button class="btn gray" type="submit">Find related records</button>
+      </form>
+      <p id="dm-relation-search-status" class="dm-note" role="status"></p>
+      <ul id="dm-relation-results" class="dm-insights-list"></ul>
+    </details>
+    <details id="dm-metadata">
+      <summary>Edit document details</summary>
+      <form class="dm-tools" id="dm-metadata-form">
+        <label>Title<input name="title" maxlength="180" required autocomplete="off"></label>
+        <label>Folder<select name="folder" id="dm-edit-folder"></select></label>
+        <button class="btn gray" type="submit">Save details</button>
+      </form>
+      <p id="dm-edit-status" class="dm-note" role="status"></p>
+    </details>
+    <p id="dm-view-status" class="dm-note" role="status"></p>
+    <footer class="dm-actions">
+      <button id="dm-prev-page" class="btn gray" type="button" hidden>Previous page</button><span id="dm-page"></span>
+      <button id="dm-next-page" class="btn gray" type="button" hidden>Next page</button>
+      <button id="dm-zoom" class="btn gray" type="button" hidden>Zoom in</button>
+      <button id="dm-copy-id" class="btn gray" type="button">Copy document ID</button>
+      <button id="dm-download" class="btn" type="button" disabled>Download original</button>
+    </footer>
+  </dialog>
+</section>
 
     <section id="pcdiagnostics" class="section">
       <h2>PC Diagnostic Reports</h2>
@@ -3693,6 +3904,25 @@ body[data-dashboard-page="admin"] .topbar{
         </div>
         <button class="btn gray" type="button" data-tab="salesreceipts">Sales &amp; Receipts</button>
       </header>
+      <details class="finance-card finance-ops" id="finance-operations">
+        <summary>Purchases, expenses, stock and warranty</summary>
+        <div class="finance-ops-toolbar">
+          <label>View <select data-ops-view>
+            <option value="purchase">Supplier purchases</option>
+            <option value="expense">Expenses</option>
+            <option value="stock">Stock</option>
+            <option value="sale">Sales and stock issues</option>
+            <option value="warranty">Warranty and RMA</option>
+            <option value="allocation">Bank matching</option>
+            <option value="profit">Net profit review</option>
+          </select></label>
+          <button class="btn gray" type="button" data-ops-reload>Refresh</button>
+        </div>
+        <p class="finance-ops-status" data-ops-status role="status"></p>
+        <div data-ops-work></div>
+        <div data-ops-records></div>
+        <button class="btn gray" type="button" data-ops-next hidden>Next records</button>
+      </details>
       <div class="finance-grid">
         <section class="finance-card">
           <h3>Bank connection</h3>
@@ -3814,6 +4044,7 @@ body[data-dashboard-page="admin"] .topbar{
           <div class="finance-actions">
             <button type="submit" class="btn green">Save review</button>
             <button type="button" class="btn gray" data-finance-match>Find matching sale</button>
+            <button type="button" class="btn gray" data-finance-allocate>Allocate to records</button>
           </div>
         </form>
         <form data-finance-document>
@@ -8911,6 +9142,7 @@ async function loadDebtsLoans(){if(!azDebtState)azDebtState=azDebtReadLocal()||a
 
 async function initSection(id){
   azAdminClearQueryErrors();
+  if(id==='documentmanager')return window.azDocumentManager?.load();
   if(id==='overview')return loadOverview();
   if(id==='users'){ return loadRegisteredUsersAdmin(); }
   if(id==='online')return loadOnline();
@@ -9202,8 +9434,18 @@ const azAdminAuthWatchdog = setTimeout(() => {
 
 onAuthStateChanged(auth, async user => {
   try{
+    if(currentUser?.uid !== user?.uid) {
+      window.azDocumentManager?.reset();
+      window.azFinanceOperations?.reset();
+      window.azDocumentBackup?.reset();
+      window.azDocumentErp?.reset();
+    }
     currentUser = user;
     if(!user){
+      window.azDocumentManager?.reset();
+      window.azFinanceOperations?.reset();
+      window.azDocumentBackup?.reset();
+      window.azDocumentErp?.reset();
       azAdminAuthResolved = true;
       clearTimeout(azAdminAuthWatchdog);
       const st=$('#loginState');
@@ -9223,6 +9465,10 @@ onAuthStateChanged(auth, async user => {
 
     // Owner email may pass even if profile lookup is slow.
     if(!isAdminUser()){
+      window.azDocumentManager?.reset();
+      window.azFinanceOperations?.reset();
+      window.azDocumentBackup?.reset();
+      window.azDocumentErp?.reset();
       azAdminAuthResolved = true;
       clearTimeout(azAdminAuthWatchdog);
       const st2=$('#loginState');
@@ -9239,7 +9485,7 @@ onAuthStateChanged(auth, async user => {
     let az1192Target='salesreceipts';
     try{
       const requested=String(new URL(location.href).searchParams.get('tab')||'').trim().toLowerCase();
-      const allowed=new Set(['salesreceipts','users','overview','support','servicebookings','pcdiagnostics','notifications','commissions','salesstaffapps','subscriptions','membership','softwarekeys','activity','exports','systemhealth','maintenance','settings','online','staffroles','auditlogs','payments','purchases','adminalerts','frontendcheck','sitereport']);
+      const allowed=new Set(['salesreceipts','documentmanager','users','overview','support','servicebookings','pcdiagnostics','notifications','commissions','salesstaffapps','subscriptions','membership','softwarekeys','activity','exports','systemhealth','maintenance','settings','online','staffroles','auditlogs','payments','purchases','adminalerts','frontendcheck','sitereport']);
       if(allowed.has(requested)) az1192Target=requested;
     }catch(_e){}
     const targetBtn=[...document.querySelectorAll('[data-tab="'+az1192Target+'"]')][0];
@@ -9263,7 +9509,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1751"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1770"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -10824,7 +11070,8 @@ document.addEventListener('click', async function(e){
 <!-- AZOBSS PATCH 760: Sales & Receipts default; Overview manual-load only -->
 <script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1648"></script>
 <script defer src="/assets/js/azobss-admin-business-checkout.js?v=1738"></script>
-<script defer src="/assets/js/azobss-admin-finance.js?v=1616"></script>
+<script defer src="/assets/js/azobss-admin-finance.js?v=1766"></script>
+<script defer src="/assets/js/azobss-finance-operations.js?v=1766"></script>
 <script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1741" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1577"></script>
@@ -11206,6 +11453,9 @@ document.addEventListener('click', async function(e){
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
   <script defer src="/assets/js/azobss-pc-diagnostic-filters.js?v=1597"></script>
 <script defer src="/assets/js/azobss-admin-pc-diagnostics.js?v=1597"></script>
+<script defer src="/assets/js/azobss-document-manager.js?v=1768"></script>
+<script defer src="/assets/js/azobss-document-backup.js?v=1769"></script>
+<script defer src="/assets/js/azobss-document-erp.js?v=1768"></script>
       <dialog id="salesReceiptChipLinkDialog" aria-labelledby="salesReceiptChipLinkTitle" class="card" style="width:min(92vw,460px);color:#f8fafc;background:#0f172a">
         <h2 id="salesReceiptChipLinkTitle">Create a CHIP Payment Link</h2>
         <p>Invoice <strong data-chip-invoice-number></strong></p>

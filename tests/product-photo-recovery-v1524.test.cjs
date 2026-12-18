@@ -13,14 +13,31 @@ test('the four reported Intel CPUs and two Lenovo laptops have locally served re
  }
 });
 test('current presentation recovers a stale missing-photo API response without altering commerce fields',()=>{
- const source=read('assets/js/azobss-pc-shop-v1487.js'),code=source.slice(source.indexOf('function applyLocalProductImage('),source.indexOf('function normalizedItem('));
+ const source=read('assets/js/azobss-pc-shop-v1487.js'),code=source.slice(source.indexOf('function localImageNameKey('),source.indexOf('function normalizedItem('));
  const card=store.products.find(p=>p.id==='nb-plaza-p14138');
- const ctx={window:{},presentationById:new Map([[card.id,card]]),blockedProductImages:new Set(store.blockedImagePaths)};
+ const ctx={URL,window:{},presentationById:new Map([[card.id,card]]),blockedProductImages:new Set(store.blockedImagePaths)};
  vm.createContext(ctx);vm.runInContext(code+';this.present=applyLocalProductImage;',ctx);
- const old={id:card.id,image:'/assets/images/pc-product-unavailable.svg',photoUnavailable:true,localImageVerified:true,name:'Original order identity',price:2045,available:false,requiresConfirmation:true};
+ const old={id:card.id,image:'/assets/images/pc-product-unavailable.svg',photoUnavailable:true,localImageVerified:true,name:card.name,type:'laptop',price:2045,available:false,requiresConfirmation:true};
  const result=ctx.present(old);assert.equal(result.image,card.image);assert.equal(result.photoUnavailable,false);for(const key of ['id','name','price','available','requiresConfirmation'])assert.equal(result[key],old[key]);assert.equal(old.photoUnavailable,true);
- // A separately approved admin image remains authoritative.
- const custom={...old,image:'/PC-Build/images/shop/'+'a'.repeat(24)+'.webp',photoUnavailable:false};assert.equal(ctx.present(custom).image,custom.image);
+ // A conflicting model must never inherit the reviewed product photo.
+ const conflicting={...old,name:'Different exact laptop model'};
+ assert.equal(ctx.present(conflicting).photoUnavailable,true);
+ assert.equal(ctx.present(conflicting).image,old.image);
+ assert.equal(ctx.present(conflicting).officePackage,undefined);
+ assert.equal(ctx.present(conflicting).specs,undefined);
+ // A stale supplier photo for the same exact product is replaced by the reviewed photo.
+ const outdated={...old,image:'/PC-Build/images/shop/'+'a'.repeat(24)+'.webp',photoUnavailable:false};
+ assert.equal(ctx.present(outdated).image,card.image);
+ // An explicit admin image for the same confirmed model remains authoritative.
+ const edited='/PC-Build/images/products/reviewed-fixture.webp';
+ ctx.window.AZOBSS_PC_LOCAL_HARDWARE_IMAGES={version:'1509',ready:true,byId:{[card.id]:edited}};
+ ctx.window.AZOBSS_PC_MEDIA_1537={byId:{[card.id]:{specs:['Model-specific fixture detail']}}};
+ const reviewed=ctx.present(old);
+ assert.equal(reviewed.image,edited);
+ assert.deepEqual(Array.from(reviewed.images),[edited]);
+ assert.equal(reviewed.listingImageUrl,'');
+ assert.equal(ctx.present(conflicting).image,old.image);
+ assert.equal(ctx.present(conflicting).specs,undefined);
 });
 test('missing model photos remain honest and the zoom viewer has no helper caption',()=>{
  assert.equal(upgrade.some(p=>p.imageKind==='example'),false);

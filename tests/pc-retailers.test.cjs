@@ -15,7 +15,8 @@ test('retailer catalog keeps 111 clear-price choices and uses exact live mapping
 test('main PC-Build has one retailer data owner and fetches combined clear-price/live builds from backend',()=>{
  assert.match(main,/const BUILD_API='https:\/\/azobss-backend\.onrender\.com\/api\/pc-shop\/builds'/);
  assert.match(main,/loadRetailerLiveBuilds/);
- assert.match(main,/harga sumber jelas/i);
+ assert.match(main,/loadCanonicalRetailerJson\(\);setTimeout\(\(\)=>loadRetailerLiveBuilds\(\),350\)/);
+ assert.match(main,/priceStatus:live\?'live':'snapshot'/);
  assert.doesNotMatch(main,/azobss-pc-retailers\.js/);
  assert.doesNotMatch(builder,/azobss-pc-retailers\.js/);
 });

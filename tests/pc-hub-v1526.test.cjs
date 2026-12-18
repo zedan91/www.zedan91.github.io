@@ -63,28 +63,29 @@ test('legacy model links stay within the canonical hub and retain their model, s
  const anchor={};let redirected='';const loc=new URL('https://www.azobss.com/Upgrade-Parts/?q=14100#VNP-fixture');loc.replace=u=>redirected=u;
  vm.runInNewContext(code,{URL,location:loc,document:{getElementById:()=>anchor}});const next=new URL(redirected);assert.equal(next.pathname,'/PC-Build/');assert.equal(next.searchParams.get('q'),'14100');assert.equal(next.searchParams.get('section'),'components');assert.equal(next.searchParams.get('catalog'),'pricelist');assert.equal(next.hash,'#VNP-fixture');assert.equal(anchor.href,next.href);
 });
-test('the four hub sections filter the same products and restore all brands/categories after leaving a pricelist model link',()=>{
- const els=new Map();function el(id){if(!els.has(id))els.set(id,{value:'all',innerHTML:'',textContent:'',listeners:{},classList:{add(){}},get options(){return [...this.innerHTML.matchAll(/<option value="([^"]+)"/g)].map(m=>({value:m[1]}));},addEventListener(k,fn){this.listeners[k]=fn;},insertAdjacentHTML(){},scrollIntoView(){}});return els.get(id);}
+test('the five hub sections filter the same products and restore all brands/categories after leaving a pricelist model link',()=>{
+ const els=new Map();function el(id){if(!els.has(id))els.set(id,{value:'all',innerHTML:'',textContent:'',listeners:{},classList:{add(){}},get options(){return [...this.innerHTML.matchAll(/<option value="([^"]+)"/g)].map(m=>({value:m[1]}));},addEventListener(k,fn){this.listeners[k]=fn;},insertAdjacentHTML(){},scrollIntoView(){},querySelectorAll(){return []}});return els.get(id);}
  const location=new URL('https://www.azobss.com/PC-Build/?section=components&catalog=pricelist&model=VNP-fixture');
  const context={URL,Date,Intl,location,history:{replaceState(_a,_b,url){location.href=String(url);}},document:{getElementById:el,querySelector:s=>el(s.replace(/^#/,'')),querySelectorAll:()=>[],addEventListener(){}},window:{location,addEventListener(){}}};
  el('azPcShopSearch').value='';el('azPcShopSort').value='recommended';vm.runInNewContext(fs.readFileSync(path.join(root,'assets/js/azobss-pc-storefront-v1512.js'),'utf8'),context);
  const p=(id,name,group,category)=>({id,name,type:group==='prebuilt'?'laptop':'hardware',catalogGroup:group,category,brand:'Fixture',price:100,image:'/photo.webp',specs:['Capacity: 16GB']});
- const rows=[{...p('VNP-fixture--0','Exact CPU','components','Intel CPUs'),sourceRecordId:'VNP-fixture'},p('ram','Memory','components','RAM'),{...p('keyboard','Keyboard','accessories','Keyboards'),sourceRecordId:'VNP-keyboard'},p('laptop','Laptop','prebuilt','Laptop')];
+ const rows=[{...p('VNP-fixture--0','Exact CPU','components','Intel CPUs'),sourceRecordId:'VNP-fixture'},p('ram','Memory','components','RAM'),{...p('keyboard','Keyboard','accessories','Keyboards'),sourceRecordId:'VNP-keyboard'},p('nb-plaza-p123','Laptop','prebuilt','Laptop')];
  const app=context.window.AZOBSSPcStorefront;app.render(rows,{});assert.match(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.match(el('azPcShopGrid').innerHTML,/az-store-price">RM\s*100</);assert.doesNotMatch(el('azPcShopGrid').innerHTML,/>Memory<|>Keyboard<|>Laptop</);
  location.href='https://www.azobss.com/PC-Build/?section=components&catalog=pricelist#VNP-keyboard';app.render(rows,{});assert.match(el('azPcShopGrid').innerHTML,/>Keyboard</);assert.doesNotMatch(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.equal(location.searchParams.get('section'),'accessories');
  app.setHubGroup('accessories');assert.equal(location.searchParams.has('catalog'),false);assert.equal(location.searchParams.has('model'),false);assert.match(el('azPcShopGrid').innerHTML,/>Keyboard</);assert.doesNotMatch(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.match(el('azPcShopCategory').innerHTML,/Keyboards/);assert.doesNotMatch(el('azPcShopCategory').innerHTML,/Intel CPUs/);
- app.setHubGroup('components');assert.match(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.match(el('azPcShopGrid').innerHTML,/>Memory</);app.setHubGroup('prebuilt');assert.match(el('azPcShopGrid').innerHTML,/>Laptop</);app.setHubGroup('all');assert.match(el('azStoreResults').textContent,/4/);
+ app.setHubGroup('components');assert.match(el('azPcShopGrid').innerHTML,/Exact CPU/);assert.match(el('azPcShopGrid').innerHTML,/>Memory</);app.setHubGroup('prebuilt');assert.doesNotMatch(el('azPcShopGrid').innerHTML,/>Laptop</);app.setHubGroup('laptops');assert.match(el('azPcShopGrid').innerHTML,/>Laptop</);app.setHubGroup('all');assert.match(el('azStoreResults').textContent,/4/);
  const mislabeled=[
-  {...p('surface','Microsoft Surface Pro with Intel Arc','prebuilt','Laptop'),brand:'INTEL'},
+  {...p('nb-plaza-p321','Microsoft Surface Pro with Intel Arc','prebuilt','Laptop'),brand:'INTEL'},
   {...p('joi','RTX 5060 JOI Gaming PC Powered by ASUS','prebuilt','Desktop PC'),type:'desktop',brand:'ASUS'},
   {...p('joi-office','JOI IDEA Desktop PC','prebuilt','Desktop PC'),type:'desktop',brand:'LAIN-LAIN'},
   {...p('gpu','ASUS RTX 5060 Gaming GPU','components','GPU'),brand:'ASUS'}
  ];
  app.render(mislabeled,{});app.setHubGroup('prebuilt');
- assert.deepEqual(el('azPcShopBrand').options.map(o=>o.value),['all','JOI','MICROSOFT']);
+ assert.deepEqual(el('azPcShopBrand').options.map(o=>o.value),['all','JOI']);
  el('azPcShopBrand').value='JOI';el('azPcShopBrand').listeners.change();
  assert.match(el('azPcShopGrid').innerHTML,/JOI Gaming PC/);assert.match(el('azPcShopGrid').innerHTML,/JOI IDEA/);
  assert.doesNotMatch(el('azPcShopGrid').innerHTML,/Microsoft Surface|Gaming GPU/);
+ app.setHubGroup('laptops');assert.deepEqual(el('azPcShopBrand').options.map(o=>o.value),['all','MICROSOFT']);
  el('azPcShopBrand').value='MICROSOFT';el('azPcShopBrand').listeners.change();
  assert.match(el('azPcShopGrid').innerHTML,/Microsoft Surface/);assert.doesNotMatch(el('azPcShopGrid').innerHTML,/JOI IDEA/);
 

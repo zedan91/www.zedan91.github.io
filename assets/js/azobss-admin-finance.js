@@ -216,6 +216,7 @@
     details($('[data-finance-original]'),[
       ['Date / time',[original.date,original.time].filter(Boolean).join(' ')],['Bank amount',money(original.amountSen)],
       ['Running balance',money(original.balanceSen)],['Bank reference',original.reference||'—'],['Bank recipient',original.recipient||'—'],
+      ['Allocated to business records',row.operationsAllocatedSen ? money(row.operationsAllocatedSen) : '—'],
       ['Original description',original.description||'—'],['Sales document',sale?[sale.document,sale.method].filter(Boolean).join(' · '):'—']
     ]);
     const category=field(reviewForm,'category');
@@ -264,6 +265,11 @@
   });
   $('[data-finance-add-item]').addEventListener('click',()=>lineItem());
   $('[data-finance-close]').addEventListener('click',()=>dialog.close());
+  $('[data-finance-allocate]')?.addEventListener('click',()=>{
+    if (!selected || !window.azFinanceOperations) return;
+    dialog.close();
+    window.azFinanceOperations.openBank(selected.id);
+  });
   $('[data-finance-match]').addEventListener('click',event=>{
     const row=selected;
     doWork(event.currentTarget,async()=>{

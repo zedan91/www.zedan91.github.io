@@ -1,0 +1,18 @@
+// Merge these matches inside the existing match /databases/{database}/documents block.
+// Verify no broader matching allow statement permits access to these paths.
+match /azBusinessDocuments/{document=**} {
+  allow read, write: if false;
+}
+match /azBusinessDocumentFolders/{document=**} {
+  allow read, write: if false;
+}
+match /azFinanceOperations/{document=**} {
+  allow read, write: if false;
+}
+match /azBusinessBackupRuns/{document=**} {
+  allow read, write: if false;
+}
+match /azBusinessErpRecords/{document=**} {
+  allow read, write: if false;
+}
+

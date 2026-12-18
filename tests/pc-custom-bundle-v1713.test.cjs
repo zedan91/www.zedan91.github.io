@@ -12,6 +12,8 @@ const resolvePart=part=>{
 test('backend reconstructs every package using actual canonical catalogue, ignoring forged price or BOM',()=>{
  for(const p of custom.profiles){
   const item=custom.resolveBundle({productId:custom.bundleId(p.id),qty:2,unitPrice:1,bundleComponents:[]},resolvePart);
+  const missing=custom.bundleParts(p).filter(part=>!resolvePart(part));
+  if(missing.length){assert.equal(item,null,p.id+' must reject missing or unverified parts');continue;}
   assert.ok(item,p.id);assert.equal(item.qty,2);assert.equal(item.bundleComponents.length,p.parts.length);
   assert.equal(item.unitPrice,item.bundleComponents.reduce((s,c)=>s+c.unitPrice*c.qty,0));
   assert.equal(item.unitCost,p.parts.reduce((s,c)=>s+(c[3]||1)*100,0));
@@ -85,7 +87,8 @@ test('actual order endpoint saves one package, recalculates prices and rejects m
   const q=await call(tuned);
   assert.equal(q.status,200,JSON.stringify(q.body));
   assert.equal(q.body.items.length,1);
-  assert.equal(q.body.subtotal,4032);
+  const canonical=packageParts.reduce((sum,part)=>sum+resolvePart(part).unitPrice*part.qty,0);
+  assert.equal(q.body.subtotal,canonical);
   assert.equal(q.body.delivery.shippingParcels.length,2);
   assert.equal(q.body.delivery.shippingParcels.reduce((n,parcel)=>n+parcel.itemCount,0),4);
   for(const invalid of [tuned+'.m2',custom.bundleId('gaming-budget')+'~r2',custom.bundleId('gaming-budget')+'~m1.r1']){

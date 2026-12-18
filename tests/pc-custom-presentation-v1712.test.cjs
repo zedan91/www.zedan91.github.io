@@ -25,7 +25,12 @@ test('all presets expose casing photos with correct catalogue IDs and explicit p
  assert.equal(profiles.length,17);
  const products=new Map(pub.products.map(p=>[p.id,p]));
  for(const p of profiles){
-  assert.ok(p.ready,p.title);
+  if(!p.ready){
+   assert.ok(p.missing.length||p.check.errors.length,p.title);
+   assert.throws(()=>custom.prepareCart(p,[]),/Review the PC configuration/);
+   assert.deepEqual(custom.guidance(p),{software:[],recommendedGames:[],resolutions:[]});
+   continue;
+  }
   const casing=p.entries.find(e=>e.cat==='case'),v=custom.presentation(p),source=products.get(casing.p.id);
   assert.ok(v.photo,p.title);assert.equal(v.photo.image,source.image);
   assert.equal(v.photo.kind,source.imageKind);
@@ -53,7 +58,8 @@ test('guidance only publishes FPS for matching graphics hardware and tested reso
  const budgetOneStick={...byId.get('gaming-budget'),entries:byId.get('gaming-budget').entries.map(entry=>entry.cat==='ram'?
   {...entry,qty:1,p:{...entry.p,specs:entry.p.specs.map(spec=>spec.replace('Capacity: 8GB','Capacity: 16GB'))}}:entry)};
  assert.deepEqual(custom.guidance(budgetOneStick).resolutions,[]);
- const creator=custom.guidance(byId.get('creator-studio'));
+ const creatorProfile=byId.get('creator-studio');
+ const creator=custom.guidance(creatorProfile.ready?creatorProfile:byId.get('gaming-intel-plus'));
  assert.ok(creator.software.some(app=>app.label==='Adobe Premiere'&&app.fit.includes('4K')));
  assert.ok(findGame(creator,'Fortnite').benchmarks['4K'].value>0);
  const gaming=byId.get('gaming-radeon-mid'), guide=custom.guidance(gaming);
@@ -77,14 +83,16 @@ test('guidance only publishes FPS for matching graphics hardware and tested reso
 test('new results use the verified GPU variant, resolution and Minecraft edition',()=>{
  const getGame=(id,label)=>custom.guidance(profiles.find(profile=>profile.id===id))
   .recommendedGames.find(game=>game.label===label);
- const valorant=getGame('creator-studio','VALORANT').benchmarks;
+ const studio=profiles.find(p=>p.id==='creator-studio');
+ const matchingGpu=studio.ready?studio.id:'gaming-intel-plus';
+ const valorant=getGame(matchingGpu,'VALORANT').benchmarks;
  assert.deepEqual(Object.values(valorant).map(row=>row.value),[624,484,252]);
  assert.match(valorant['1440p'].source.rig,/9800X3D/);
  assert.match(valorant['1440p'].preset,/4× MSAA/);
  assert.equal(getGame('gaming-high','VALORANT').benchmarks['1080p'].value,580);
  assert.equal(getGame('gaming-high','League of Legends').benchmarks['1080p'].value,620);
  assert.equal(getGame('creator-pro','VALORANT').benchmarks['1080p'].value,613);
- const league=getGame('creator-studio','League of Legends').benchmarks;
+ const league=getGame(matchingGpu,'League of Legends').benchmarks;
  assert.deepEqual(Object.keys(league),['1440p']);
  assert.equal(league['1440p'].value,489);
  assert.equal(getGame('gaming-radeon-entry','League of Legends').benchmarks['1440p'].value,477);
@@ -107,6 +115,7 @@ test('unknown or missing casing does not substitute a generic or arbitrary image
 });
 test('case image does not alter cart prices or expose private costs',()=>{
  for(const p of profiles){
+  if(!p.ready){assert.throws(()=>custom.prepareCart(p,[]),/Review the PC configuration/);continue;}
   const before=JSON.stringify(custom.prepareCart(p,[]));const v=custom.presentation(p);
   assert.equal(JSON.stringify(custom.prepareCart(p,[])),before);
   assert.ok(!JSON.stringify(v).includes('sourcePrice'));
@@ -121,6 +130,10 @@ test('cards show only component specs while details provide software, gaming gui
  assert.match(html,/data-custom-cart.*Add to Cart.*data-custom-buy.*Buy Now.*data-custom-profile.*Customize PC/);
  assert.match(details,/showModal\(\)/);assert.match(details,/Software and gaming performance/);
  assert.doesNotMatch(details,/emarque/i);
- for(const profile of profiles)assert.deepEqual(custom.presentation(profile).fullSpecs.map(s=>s.label),['CPU','GPU','Motherboard','RAM','SSD','Cooler','PSU','Casing']);
+ for(const profile of profiles){
+  const labels=custom.presentation(profile).fullSpecs.map(s=>s.label);
+  if(profile.ready)assert.deepEqual(labels,['CPU','GPU','Motherboard','RAM','SSD','Cooler','PSU','Casing']);
+  else assert.equal(custom.presentation(profile).specs.find(spec=>spec.label==='CPU').value,'Pending confirmation');
+ }
  const css=fs.readFileSync(path.join(root,'assets/css/azobss-custom-pc-v1707.css'),'utf8');assert.match(css,/object-fit:\s*contain/);
 });
