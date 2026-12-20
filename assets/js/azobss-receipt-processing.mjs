@@ -1,4 +1,4 @@
-import './azobss-receipt-fields.js?v=1774';
+import './azobss-receipt-fields.js?v=1775';
 
 const {fullCrop,extract,suggestedName,validCrop,findPaperCrop} = globalThis.azReceiptFields;
 const maxImageSize = 2200;

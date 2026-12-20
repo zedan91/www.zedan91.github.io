@@ -663,7 +663,7 @@
     if (!state || !event.currentTarget.open || closeReceipt) return;
     const panel = event.currentTarget;
     try {
-      receiptTools ||= import('/assets/js/azobss-receipt-processing.mjs?v=1774');
+      receiptTools ||= import('/assets/js/azobss-receipt-processing.mjs?v=1775');
       const {mountReceipt} = await receiptTools;
       if (preview !== state || !panel.open || closeReceipt) return;
       closeReceipt = mountReceipt({el,source:state,request,onSaved:row => {
