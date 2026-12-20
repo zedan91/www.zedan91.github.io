@@ -48,7 +48,9 @@ function applyVerificationReport(old,report){
   if(r.status==='not_quoted'?(r.price!==null&&(!priceOK(r.price)||r.price!==r.oldPrice)):!priceOK(r.price))fail('Invalid selling price for '+r.id);
   rows.set(r.id,r);
  }
- const dates=report.filter(r=>r.status!=='unverified').map(r=>r.sourceDate);
+ // An already-withdrawn option can remain hidden with its original source date.
+ const historicalWithdrawal=r=>{const o=expected.get(r.id);return r.status==='not_quoted'&&o?.sourceStatus==='not_quoted'&&r.sourceDate===o.sourceDate&&Number(o.price)===0&&(r.price===null||r.price===0);};
+ const dates=report.filter(r=>r.status!=='unverified'&&!historicalWithdrawal(r)).map(r=>r.sourceDate);
  if(!dates.length)fail('No verified source date');
  const latest=dates.reduce((a,b)=>a>b?a:b);
  if(latest<(old.latestSourceDate||old.date)||dates.some(d=>d!==latest))fail('Older or mixed current source dates');
@@ -61,7 +63,7 @@ function applyVerificationReport(old,report){
    if(r.sourceDate>=latest||o.sourceStatus==='not_quoted'||o.price!==r.price||r.sourceDate!==(o.sourceDate||p.sourceDate||old.date))fail('Unverified historical price cannot be changed or restored: '+r.id);
    unverified++;return {...o,sourceStatus:'previous',sourceDate:r.sourceDate};
   }
-  if(r.status==='not_quoted'){notQuoted++;return {...o,price:0,sourceDate:latest,sourceStatus:'not_quoted'};}
+  if(r.status==='not_quoted'){notQuoted++;return {...o,price:0,sourceDate:historicalWithdrawal(r)?r.sourceDate:latest,sourceStatus:'not_quoted'};}
   verified++;if(r.status==='new_verified')newOptions++;
   return {...o,price:r.price,sourceDate:latest,sourceStatus:'verified'};
  })}));
