@@ -117,6 +117,19 @@
       });
     if(existing)for(const input of form.elements) if(input.name && existing[input.name]!==undefined)input.value=existing[input.name];
   }
+  function asset(existing) {
+    const form=makeForm('Business asset register',field('Asset ID','reference','required maxlength="80"')+
+      field('Asset name','name','required maxlength="180"')+field('Category','category','required maxlength="80"')+
+      field('Brand','brand')+field('Model','model')+field('Serial number','serial')+field('Purchase date','date','type="date" required')+
+      field('Purchase cost (RM)','purchaseCost','type="number" min="0" step="0.01" required')+field('Supplier','supplier')+
+      field('Warranty expiry','warrantyExpiry','type="date"')+field('Location','location')+field('Condition','condition')+
+      '<label>Status<select name="status"><option value="active">Active</option><option value="under-repair">Under repair</option><option value="disposed">Disposed</option><option value="archived">Archived</option></select></label>'+
+      field('Supporting document ID','documentId','maxlength="36"')+field('Approved asset expense ID (optional)','expenseId','maxlength="64"')+field('Notes','notes','maxlength="500"'),
+      'Save asset',async(form,page)=>{await save('asset/save',{...values(form),...(existing?{revision:existing.revision}:{})},page);});
+    if(existing){for(const input of form.elements)if(input.name && existing[input.name]!==undefined)input.value=existing[input.name];
+      form.elements.reference.readOnly=true;form.elements.documentId.value=existing.document?.id || '';form.elements.purchaseCost.value=(existing.purchaseCostSen/100).toFixed(2);}
+    else form.elements.date.value=date();
+  }
   function po() {
     const form=makeForm('Create purchase order',field('Supplier record ID','supplierId','required maxlength="64"')+
       field('Purchase order number','reference','required')+field('Order date','date','type="date" required')+
@@ -247,7 +260,8 @@
     const card=node('article');card.append(node('h4',[row.invoiceNo || row.reference || row.name || row.title,row.status,row.date].filter(Boolean).join(' · ')));
     if(Number.isFinite(row.totalSen))detail(card,money(row.totalSen));
     if(row.sender)detail(card,row.sender);
-    if(row.supplier)detail(card,row.supplier);
+    if(typeof row.supplier==='string')detail(card,row.supplier);
+    if(row.kind==='asset'){detail(card,row.category+' · '+[row.brand,row.model,row.serial].filter(Boolean).join(' · '));detail(card,money(row.purchaseCostSen)+' · '+[row.location,row.condition].filter(Boolean).join(' · '));if(row.warrantyExpiry)detail(card,'Warranty expiry '+row.warrantyExpiry);}
     if(row.termsDays!==undefined)detail(card,'Payment terms '+row.termsDays+' days');
     if(row.expectedDate)detail(card,'Expected '+row.expectedDate);
     if(row.reason)detail(card,row.reason);
@@ -255,6 +269,7 @@
     if(row.items)for(const item of row.items)detail(card,item.quantity+' × '+item.sku+' · '+money(item.unitCostSen));
     const group=actions(card);copyId(group,row.id);
     if(row.document)group.append(button('Open document',()=>openDocument(row.document.id)));
+    if(row.kind==='asset')group.append(button('Edit asset',()=>{work.replaceChildren();asset(row);}));
     if(row.kind==='supplier')group.append(button('Edit supplier',()=>{work.replaceChildren();supplier(row);}));
     if(row.kind==='po' && row.status==='pending')group.append(button('Approve',page=>save('po/review',{id:row.id,status:'approved'},page)));
     if(row.kind==='po' && ['pending','approved'].includes(row.status))group.append(button('Cancel order',page=>save('po/review',{id:row.id,status:'cancelled'},page)));
@@ -288,7 +303,7 @@
     return card;
   }
   async function loadRecords(page,after=''){
-    const kind=view.value;if(!['gmail','invoice','supplier','po','reminder'].includes(kind))return;
+    const kind=view.value;if(!['gmail','invoice','supplier','po','reminder','asset'].includes(kind))return;
     const data=await call('records',{kind,...(after?{after}:{})});if(page!==generation)return;
     records.replaceChildren(...(data.records.length?data.records.map(recordCard):[node('p','No records yet.')]));
     cursor=data.next || '';next.hidden=!cursor;
@@ -297,7 +312,7 @@
     const page=++generation;work.replaceChildren();records.replaceChildren();next.hidden=true;say('');
     try{
       settings=await call('status');if(page!==generation)return;
-      ({gmail,invoice,supplier,po,analytics,reminder,ocr})[view.value]();
+      ({gmail,invoice,supplier,asset,po,analytics,reminder,ocr})[view.value]();
       await loadRecords(page);
     }catch(error){if(page===generation)say(error.message,true);}
   }

@@ -10145,6 +10145,15 @@ const documentManagerOptions = {
       return null;
     }
   },
+  authenticateDelegate: async (token,req) => {
+    if (!initFirebaseAdmin()) return null;
+    try {
+      const verified=await firebaseAdmin.auth().verifyIdToken(token,true);
+      const identity=await azCommissionIdentityFromRequest(req);
+      const role=String(identity?.role || '').trim().toLowerCase();
+      return verified.uid===identity?.uid && ['staff','manager'].includes(role)?{uid:verified.uid,role}:null;
+    } catch {return null;}
+  },
   getDb: getAzobssBackendDb,
   getBucket: () => {
     const name = String(process.env.AZOBSS_DOCUMENT_BUCKET || '').trim();

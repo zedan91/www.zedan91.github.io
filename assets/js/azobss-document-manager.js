@@ -5,14 +5,16 @@
   const section = document.getElementById('documentmanager');
   if (!section) return;
   const base = 'https://azobss-backend.onrender.com/api/admin/document-manager';
-  const allowed = /\.(pdf|jpe?g|png|webp|csv|txt)$/i;
+  const allowed = /\.(pdf|jpe?g|png|webp|heic|heif|csv|txt|docx|xlsx)$/i;
   const readable = new Intl.DateTimeFormat('en-MY', {dateStyle:'medium', timeZone:'Asia/Kuala_Lumpur'});
   const ids = ['scan', 'upload', 'folder'];
   const queue = [];
   let folders = [], cursor = '', searchVersion = 0, sessionVersion = 0, loadVersion = 0;
   let maxBytes = 0, cameraVersion = 0, working = false, pendingUpload, stream, preview, pdfLibrary, receiptTools, closeReceipt;
   let insightsTools, closeInsights;
-  let submitQuery = {};
+  let submitQuery = {}, historyCursor = "";
+  const selected = new Set();
+  let scanPdfRequest;
   const number = new Intl.NumberFormat('en-MY');
   const bytes = value => value < 1024 ? value + ' B' :
     value < 1024 * 1024 ? (value / 1024).toFixed(1) + ' KB' : (value / (1024 * 1024)).toFixed(1) + ' MB';
@@ -64,7 +66,7 @@
   }
 
   function renderFolders() {
-    for (const id of ['filter', 'destination', 'parent', 'edit-folder']) {
+    for (const id of ['filter', 'destination', 'parent', 'edit-folder', 'bulk-folder']) {
       const select = el(id);
       const old = select.value;
       const ordered = folders.map(row => new Option(folderTrail(row.id),row.id));
@@ -75,6 +77,35 @@
     }
   }
 
+  function renderPermissionFolders() {
+    const select=el('permission-folders'),old=new Set([...select.selectedOptions].map(option=>option.value));
+    select.replaceChildren(...folders.map(row=>new Option(folderTrail(row.id),row.id,false,old.has(row.id))));
+  }
+  async function loadPermissions() {
+    const session=sessionVersion;
+    try {
+      const {grants}=await request('/permissions');if(session!==sessionVersion)return;
+      const list=el('permission-list');list.replaceChildren();
+      for(const grant of grants){const li=document.createElement('li'),title=document.createElement('strong');
+        title.textContent=grant.uid+' · '+(grant.enabled?'Active':'Revoked');li.append(title);
+        const details=document.createElement('p');details.textContent=grant.folders.map(folderTrail).join(', ')+' · '+grant.rights.join(', ');li.append(details);
+        const edit=document.createElement('button');edit.type='button';edit.className='btn gray';edit.textContent='Edit access';edit.addEventListener('click',()=>{
+          const form=el('permission-form');form.elements.uid.value=grant.uid;for(const option of el('permission-folders').options)option.selected=grant.folders.includes(option.value);
+          for(const name of ['upload','edit'])form.elements[name].checked=grant.rights.includes(name);});li.append(edit);
+        if(grant.enabled){const revoke=document.createElement('button');revoke.type='button';revoke.className='btn gray';revoke.textContent='Revoke';revoke.addEventListener('click',async()=>{
+          if(!window.confirm('Revoke document access for this account?'))return;revoke.disabled=true;try{await post('/permissions',{uid:grant.uid,enabled:false},'PATCH');await loadPermissions();say('permission-status','Access revoked.');}catch(error){say('permission-status',error.message);}finally{revoke.disabled=false;}});li.append(revoke);}
+        list.append(li);
+      }
+      if(!grants.length)say('permission-status','No staff or manager permissions granted.');else say('permission-status','');
+    }catch(error){if(session===sessionVersion)say('permission-status',error.message);}
+  }
+  el('permissions').addEventListener('toggle',event=>{if(event.target.open){renderPermissionFolders();void loadPermissions();}});
+  el('permission-form').addEventListener('submit',async event=>{
+    event.preventDefault();const form=event.currentTarget,button=event.submitter;button.disabled=true;
+    try{const rights=['view',...['upload','edit'].filter(name=>form.elements[name].checked)];const folders=[...el('permission-folders').selectedOptions].map(option=>option.value);
+      await post('/permissions',{uid:form.elements.uid.value.trim(),enabled:true,rights,folders},'PATCH');await loadPermissions();say('permission-status','Access saved.');}
+    catch(error){say('permission-status',error.message);}finally{button.disabled=false;}
+  });
   async function updateSummary(session) {
     try {
       const tally = await request('/summary');
@@ -102,7 +133,7 @@
       for (const id of ids) el(id).disabled = false;
       el('workspace').hidden = false;
       say('notice','');
-      say('file-limits','PDF, JPG, PNG, WEBP, TXT and CSV. Up to ' + bytes(maxBytes) + ' per file.');
+      say('file-limits','PDF, JPG, PNG, WEBP, HEIC, HEIF, TXT, CSV, DOCX and XLSX. Up to ' + bytes(maxBytes) + ' per file.');
       await Promise.all([search(),updateSummary(session)]);
     } catch (error) {
       if (session !== sessionVersion || version !== loadVersion) return;
@@ -115,11 +146,16 @@
 
   function item(row) {
     const li = document.createElement('li');
+    li.dataset.documentId=row.id;
+    const pick=document.createElement('input'); pick.type='checkbox'; pick.checked=selected.has(row.id);
+    pick.setAttribute('aria-label','Select '+row.title); pick.className='dm-pick';
+    pick.addEventListener('change',()=>{if(pick.checked) selected.add(row.id); else selected.delete(row.id); selectionChanged();});
+    li.append(pick);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'dm-document';
     for (const [tag,value] of [
-      ['strong',row.title],
+      ['strong',(row.favorite ? '★ ' : '')+row.title],
       ['span',folderTrail(row.folderId)],
       ['small',readable.format(row.createdAtMs) + ' · ' + bytes(row.size)]
     ]) {
@@ -137,16 +173,18 @@
     const session = sessionVersion;
     const form = el('search');
     if (!append) {
-      submitQuery = {q:form.elements.q.value.trim(), folder:el('filter').value};
+      submitQuery = {q:form.elements.q.value.trim(), folder:el('filter').value,view:el('collection').value};
+      selected.clear();
       cursor = '';
       el('list').replaceChildren();
+      selectionChanged();
     }
     el('more').hidden = true;
     say('list-status','Loading documents…');
     try {
       const {rows,nextCursor} = await post('/search',{...submitQuery,cursor});
       if (version !== searchVersion || session !== sessionVersion) return;
-      el('list').append(...rows.map(item));
+      el('list').append(...rows.map(item)); selectionChanged();
       cursor = nextCursor;
       el('more').hidden = !cursor;
       say('list-status',el('list').children.length ? '' : 'No matching documents.');
@@ -157,6 +195,72 @@
     }
   }
 
+  function selectionChanged() {
+    say('selected-count',selected.size+' selected');
+    el('bulk-apply').disabled=!selected.size;
+    const picks=[...el('list').querySelectorAll('.dm-pick')];
+    el('select-page').checked=!!picks.length&&picks.every(pick=>pick.checked);
+    el('select-page').indeterminate=picks.some(pick=>pick.checked)&&!el('select-page').checked;
+  }
+  function bulkActionChanged() {
+    const action=el('bulk-action').value;
+    el('bulk-value-label').hidden=!['tags','rename','trash'].includes(action);
+    el('bulk-folder-label').hidden=!['move','scanpdf'].includes(action);
+    el('bulk-value').placeholder=action==='tags'?'Tag 1, Tag 2':action==='trash'?'Reason for deleting':'New title prefix';
+  }
+  function metadataForm(row) {
+    const fields=el('metadata-form').elements;
+    fields.title.value=row.title;
+    fields.folder.value=row.folderId;
+    fields.tags.value=(row.tags || []).join(', ');
+    fields.favorite.checked=row.favorite===true;
+    for (const key of ['fileNumber','folderName','archiveBox','shelfLocation']) fields[key].value=row.physical?.[key] || '';
+    fields.originalAvailable.checked=row.physical?.originalAvailable===true;
+    fields.legalHold.checked=row.legalHold===true;
+    fields.retainUntil.value=row.retainUntilMs ? new Date(row.retainUntilMs+8*3600_000).toISOString().slice(0,10) : '';
+  }
+  async function applyBulk(ids,action,options={}) {
+    if (!ids.length) return;
+    if (action==='scanpdf') {
+      const folder=options.folder,key=JSON.stringify([ids,folder]);
+      if(scanPdfRequest?.key!==key)scanPdfRequest={key,id:crypto.randomUUID()};
+      const result=await post('/scan-pdf',{ids,folder,requestId:scanPdfRequest.id});
+      scanPdfRequest=null; await Promise.all([search(),updateSummary(sessionVersion)]);
+      say('bulk-status','Multi-page PDF saved. Original photos retained.');
+      return [result.document];
+    }
+    if (action==='export') {
+      const panel=el('backup-panel'); panel.open=true;
+      panel.querySelector('textarea[name="selected"]').value=ids.join(',');
+      say('bulk-status','Selected IDs transferred to ZIP export.'); return;
+    }
+    const body={ids,action,...options};
+    const {rows}=await post('/bulk',body,'PATCH');
+    await Promise.all([search(),updateSummary(sessionVersion)]);
+    say('bulk-status',rows.length+' document(s) updated.');
+    return rows;
+  }
+  async function loadHistory(append=false) {
+    const state=preview;
+    if (!state) return;
+    if (!append) {historyCursor='';el('history-list').replaceChildren();}
+    el('history-more').hidden=true; say('history-status','Loading versions…');
+    try {
+      const result=await request('/'+state.row.id+'/history?cursor='+encodeURIComponent(historyCursor));
+      if (preview!==state) return;
+      for(const row of result.rows) {
+        const li=document.createElement('li'); const time=document.createElement('strong');
+        time.textContent=readable.format(row.createdAtMs)+' · '+row.action;
+        const detail=document.createElement('p');
+        detail.textContent='Before: '+row.before.title+' ('+row.before.state+') · After: '+row.after.title+' ('+row.after.state+')';
+        const fields=document.createElement('details');const summary=document.createElement('summary');summary.textContent='View metadata changes';
+        const pre=document.createElement('pre');pre.textContent=JSON.stringify({before:row.before,after:row.after},null,2);
+        fields.append(summary,pre);li.append(time,detail,fields);el('history-list').append(li);
+      }
+      historyCursor=result.nextCursor;el('history-more').hidden=!historyCursor;
+      say('history-status',el('history-list').children.length?'':'No saved metadata versions yet.');
+    } catch(error) {if(preview===state) say('history-status',error.message);}
+  }
   function renderQueue() {
     el('queue').replaceChildren();
     for (const item of queue) {
@@ -201,6 +305,7 @@
       el('queue').append(li);
     }
     el('save').disabled = !queue.length || working;
+    el('scan-next').disabled=el('save').disabled;
     el('destination').disabled = working || queue.some(item => item.metadata);
     el('cancel').hidden = !working;
   }
@@ -226,11 +331,11 @@
     stream = null;
     el('video').srcObject = null;
     el('video').hidden = true;
-    el('capture').hidden = true;
+    el('capture').hidden = true; el('torch').hidden=true; el('retake').hidden=true;
   }
 
   async function intake(camera) {
-    el('camera').hidden = !camera;
+    el('camera').hidden = !camera; el('scan-next').hidden=!camera; el('scan-next').disabled=!queue.length;
     say('intake-title',camera ? 'Scan Document' : 'Upload Documents');
     if (!queue.some(item => item.metadata)) el('destination').value = el('filter').value || 'other';
     if (!el('intake').open) el('intake').showModal();
@@ -251,6 +356,7 @@
       el('video').srcObject = stream;
       el('video').hidden = false;
       el('capture').hidden = false;
+      el('torch').hidden=!stream.getVideoTracks()[0]?.getCapabilities?.().torch; say('torch','Flash off');
     } catch {
       if (version === cameraVersion && el('intake').open) say('upload-status','Camera unavailable. Use the phone camera button or choose a photo.');
     }
@@ -267,6 +373,7 @@
       if (!blob || !el('intake').open) return;
       const stamp = new Date().toISOString().replace(/[:.]/g,'-');
       addFiles([new File([blob],'Scan-' + stamp + '.jpg',{type:'image/jpeg'})]);
+      el('retake').hidden=!queue.length;
     },'image/jpeg',0.95);
   }
 
@@ -304,7 +411,7 @@
     });
   }
 
-  async function save() {
+  async function save(scanNext=false) {
     if (working || !queue.length) return;
     working = true;
     const session = sessionVersion;
@@ -333,6 +440,7 @@
         el('progress').hidden = true;
         renderQueue();
         if (count) await Promise.all([search(), updateSummary(session)]);
+        if (scanNext===true && !queue.length && count && el('intake').open && session===sessionVersion) await intake(true);
       }
     }
   }
@@ -345,6 +453,8 @@
     el('insights').open = false;
     el('receipt').open = false;
     el('receipt').hidden = true;
+    el('history').open=false;
+    el('history-list').replaceChildren();
     if (preview?.url) URL.revokeObjectURL(preview.url);
     preview?.rendering?.cancel();
     if (preview?.task) void preview.task.destroy().catch(() => {});
@@ -379,10 +489,18 @@
     preview = {row,page:1,zoom:false};
     const state = preview;
     say('file-title',row.title);
-    say('file-info',row.originalName + ' · ' + bytes(row.size) + ' · ' + folderTrail(row.folderId));
+    const discarded=row.state==='trashed' ? ' · Recycled '+readable.format(row.deletedAtMs)+' · By '+row.deletedBy+' · '+row.deleteReason : '';
+    say('file-info',row.originalName + ' · ' + bytes(row.size) + ' · ' + folderTrail(row.folderId)+discarded);
     el('metadata').open = false;
-    el('metadata-form').elements.title.value = row.title;
-    el('metadata-form').elements.folder.value = row.folderId;
+    metadataForm(row);
+    const retained=row.state && row.state!=='ready';
+    el('metadata').hidden=!!retained; el('insights').hidden=!!retained;
+    el('trash').hidden=!!retained; el('restore').hidden=!retained;
+    el('restore').disabled=!!row.purgePending;
+    el('purge').hidden=row.state!=='trashed';
+    el('purge').disabled=!row.purgePending&&(row.legalHold===true||Date.now()<Math.max((row.deletedAtMs||0)+90*86400_000,row.retainUntilMs||0));
+    el('purge').title='Available after at least 90 days in the Recycle Bin, subject to retention review and legal hold.';
+    el('history').open=false;el('history-list').replaceChildren();
     say('edit-status','');
     say('view-status','Loading original…');
     say('page','');
@@ -425,7 +543,7 @@
         return;
       }
       if (preview === state) {
-        el('receipt').hidden = false;
+        el('receipt').hidden = !!retained;
         say('view-status','');
       }
     } catch (error) {
@@ -433,14 +551,20 @@
     }
   }
 
-  function download() {
-    if (!preview?.blob) return;
-    const url = URL.createObjectURL(preview.blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = preview.row.receiptName || preview.row.originalName;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url),1000);
+  async function download() {
+    const state=preview;
+    if (!state?.blob) return;
+    try {
+      const converted=['image/heic','image/heif'].includes(state.row.contentType);
+      const blob=converted ? await request('/'+state.row.id+'/original',{},true) : state.blob;
+      if(preview!==state)return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = state.row.receiptName || state.row.originalName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url),1000);
+    } catch(error) {if(preview===state)say('view-status',error.message);}
   }
 
   function changePage(delta) {
@@ -455,12 +579,49 @@
   el('search').addEventListener('submit',event => {event.preventDefault();void search();});
   el('search').addEventListener('reset',() => setTimeout(() => void search(),0));
   el('filter').addEventListener('change',() => void search());
+  el('collection').addEventListener('change',()=>void search());
+  el('bulk-action').addEventListener('change',bulkActionChanged);
+  el('select-page').addEventListener('change',event=>{
+    for (const item of el('list').children) {
+      const pick=item.querySelector('.dm-pick');if(!pick) continue;
+      pick.checked=event.target.checked;if(pick.checked) selected.add(item.dataset.documentId);else selected.delete(item.dataset.documentId);
+    } selectionChanged();
+  });
+  el('bulk-apply').addEventListener('click',async()=>{
+    const ids=[...selected], action=el('bulk-action').value, value=el('bulk-value').value.trim();
+    const options=action==='tags'?{tags:value.split(',').map(x=>x.trim()).filter(Boolean)}:
+      action==='rename'?{title:value}:['move','scanpdf'].includes(action)?{folder:el('bulk-folder').value}:
+      action==='trash'?{reason:value}:action==='favorite'||action==='unfavorite'?{favorite:action==='favorite'}:{};
+    try {el('bulk-apply').disabled=true; if (action==='trash' && !window.confirm('Move selected documents to Recycle Bin?')) return;
+      await applyBulk(ids,action==='unfavorite'?'favorite':action,options);
+    } catch(error){say('bulk-status',error.message);} finally {selectionChanged();}
+  });
+  el('history').addEventListener('toggle',event=>{if(event.target.open) void loadHistory();});
+  el('history-more').addEventListener('click',()=>void loadHistory(true));
+  for(const action of ['trash','restore']) el(action).addEventListener('click',async()=>{
+    if(!preview) return;const state=preview;const reason=action==='trash'?window.prompt('Reason for moving to Recycle Bin:'):'';
+    if(action==='trash' && !reason) return;
+    try {await applyBulk([state.row.id],action,{reason});if(preview===state) el('viewer').close();}
+    catch(error){if(preview===state)say('view-status',error.message);}
+  });
+  el('purge').addEventListener('click',async()=>{
+    const state=preview;if(!state)return;
+    const reason=window.prompt('Reason for permanently removing this original from active storage. Existing backups follow their retention policies.');
+    if(!reason||!window.confirm('Confirm that the statutory retention period has ended and no legal hold or related record requires this original.'))return;
+    const confirmId=window.prompt('Enter the document ID to confirm permanent deletion: '+state.row.id);
+    if(confirmId!==state.row.id)return;
+    try {await post('/'+state.row.id+'/purge',{reason,reviewed:true,confirmId});if(preview===state)el('viewer').close();await Promise.all([search(),updateSummary(sessionVersion)]);}
+    catch(error){if(preview===state)say('view-status',error.message);}
+  });
   el('layout').addEventListener('change',event => {el('list').dataset.view = event.target.value;});
   el('more').addEventListener('click',() => void search(true));
   el('scan').addEventListener('click',() => void intake(true));
   el('upload').addEventListener('click',() => void intake(false));
   el('capture').addEventListener('click',capture);
-  el('save').addEventListener('click',save);
+  el('save').addEventListener('click',()=>void save());
+  el('scan-next').addEventListener('click',()=>void save(true));
+  el('retake').addEventListener('click',()=>{if(working)return;const last=queue.at(-1);if(last?.file.name.startsWith('Scan-')&&!last.metadata){queue.pop();renderQueue();}el('retake').hidden=true;});
+  el('torch').addEventListener('click',async()=>{const track=stream?.getVideoTracks()[0];if(!track)return;try{const enabled=!(track.getSettings().torch===true);await track.applyConstraints({advanced:[{torch:enabled}]});say('torch',enabled?'Flash on':'Flash off');}catch{say('upload-status','Flash is unavailable on this camera.');}});
   el('cancel').addEventListener('click',() => {
     working = false;
     pendingUpload?.abort();
@@ -485,7 +646,7 @@
       const {mountInsights} = await insightsTools;
       if (preview !== state || !panel.open || closeInsights) return;
       closeInsights = mountInsights({el,source:{get row() {return state.row;},folderName:folderTrail},request,
-        openDocument:row => void view(row),onChange:row => {
+        openDocument:row => void request('/'+row.id).then(result=>{if(preview===state) return view(result.document);}).catch(error=>{if(preview===state)say('insights-status',error.message);}),onChange:row => {
           if (preview !== state) return;
           state.row = row;
           say('file-info',row.originalName + ' · ' + bytes(row.size) + ' · ' + folderTrail(row.folderId));
@@ -571,7 +732,10 @@
     const button = event.submitter;
     button.disabled = true;
     try {
-      const fields = Object.fromEntries(new FormData(event.currentTarget));
+      const raw=Object.fromEntries(new FormData(event.currentTarget));
+      const fields={title:raw.title,folder:raw.folder,tags:raw.tags.split(',').map(x=>x.trim()).filter(Boolean),favorite:raw.favorite==='on',
+        legalHold:raw.legalHold==='on',retainUntilMs:raw.retainUntil ? Date.parse(raw.retainUntil+'T23:59:59+08:00'):null,
+        physical:{fileNumber:raw.fileNumber,folderName:raw.folderName,archiveBox:raw.archiveBox,shelfLocation:raw.shelfLocation,originalAvailable:raw.originalAvailable==='on'}};
       const {document: row} = await post('/' + state.row.id,fields,'PATCH');
       if (preview !== state) return;
       state.row = row;
@@ -600,7 +764,9 @@
     el('list').replaceChildren();
     el('queue').replaceChildren();
     el('search').elements.q.value = '';
-    el('metadata-form').elements.title.value = '';
+    selected.clear(); selectionChanged(); scanPdfRequest=null; el('collection').value='all';
+    el('metadata-form').reset();el('permissions').open=false;el('permission-form').reset();el('permission-list').replaceChildren();el('permission-folders').replaceChildren();say('permission-status','');
+    el('bulk-value').value=''; say('bulk-status',''); el('history-list').replaceChildren();
     el('folder-form').elements.name.value = '';
     for (const id of ['filter','destination','parent','edit-folder']) el(id).replaceChildren();
     for (const id of ['notice','list-status','upload-status','file-title','file-info','view-status','edit-status','folder-status','page']) say(id,'');

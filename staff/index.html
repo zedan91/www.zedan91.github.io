@@ -879,6 +879,11 @@ body[data-dashboard-page="staff"] textarea{padding:8px 9px;border-radius:9px;fon
     </div>
   </div>
 </details>
+<details id="staff-documents" class="az1191-details" hidden><summary>Document Manager — Assigned folders</summary>
+  <div class="az1191-details-body"><p id="staff-doc-status" role="status"></p>
+    <form id="staff-doc-search" class="toolbar"><label>Folder<select name="folder"></select></label><label>Search<input name="q" maxlength="32" type="search"></label><button class="btn" type="submit">Search</button></form>
+    <form id="staff-doc-upload" class="toolbar" hidden><label>Upload files<input name="files" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.heic,.heif" multiple required></label><button class="btn green" type="submit">Upload</button></form>
+    <div id="staff-doc-list" class="list"></div><button id="staff-doc-more" type="button" class="btn" hidden>Load more</button></div></details>
 <div class="az1192-sync-note"><span class="az1192-sync-chip">↔ Admin: Commission Summary</span><span>Overview ini diringkaskan daripada sumber komisen/payout yang sama dengan Admin Commission Manager.</span></div><details class="az1191-details" id="azStaffCommissionPolicyBox"><summary>📢 Cara kiraan komisen <span class="muted">Lihat polisi</span></summary><div class="az1191-details-body"><div class="az-info-list" id="azStaffCommissionPolicyLines"><div>Checking commission policy...</div></div></div></details>
 <details class="az1191-details"><summary>🔐 Akses akaun <span class="muted">Permission & diagnostic</span></summary><div class="az1191-details-body"><pre id="permBox" class="az-readable-json"></pre></div></details>
 </section>
@@ -1654,7 +1659,9 @@ function syncPayoutMethodFields(){const m=$('#payoutMethod')?.value||'bank';cons
 $('#payoutMethod')?.addEventListener('change',syncPayoutMethodFields);setTimeout(syncPayoutMethodFields,0);
 $('#submitSw').onclick=submitSw;$('#submitCad').onclick=submitCad;$('#refreshSales').onclick=sales;$('#refreshShareCom')?.addEventListener('click',shareCom);$('#refreshPayout')?.addEventListener('click',payoutTools);$('#payoutFilter')?.addEventListener('change',()=>{payoutCommissionPage=1;renderPayoutCommissionPage();});$('#exportPayoutCsv')?.addEventListener('click',exportPayoutCsv);$('#savePayoutProfile')?.addEventListener('click',savePayoutProfile);$('#payoutQrImage')?.addEventListener('change',onPayoutQrSelected);$('#cropPayoutQr')?.addEventListener('click',cropCurrentPayoutQr);$('#removePayoutQr')?.addEventListener('click',removePayoutQr);$('#loadPayoutProfile')?.addEventListener('click',loadPayoutProfile);$('#submitPayoutRequest')?.addEventListener('click',submitPayoutRequest);$('#refreshPayoutRequests')?.addEventListener('click',()=>{payoutRequestPage=1;loadPayoutRequests();});
 $('#refreshOverview')?.addEventListener('click',overview);$('#salesSearch')?.addEventListener('input',renderStaffSales);$('#salesPayoutFilter')?.addEventListener('change',renderStaffSales);$('#salesTypeFilter')?.addEventListener('change',renderStaffSales);$('#shareSearch')?.addEventListener('input',renderStaffShareRows);$('#shareStatusFilter')?.addEventListener('change',renderStaffShareRows);$('#copySoftwareReferral')?.addEventListener('click',async e=>{const ok=await az1191Copy(az1191ReferralLinks().software);e.currentTarget.textContent=ok?'Copied ✓':'Copy gagal';setTimeout(()=>e.currentTarget.textContent='Copy',1200)});$('#copyCadReferral')?.addEventListener('click',async e=>{const ok=await az1191Copy(az1191ReferralLinks().cad);e.currentTarget.textContent=ok?'Copied ✓':'Copy gagal';setTimeout(()=>e.currentTarget.textContent='Copy',1200)});$('#shareSoftwareReferral')?.addEventListener('click',async()=>{const url=az1191ReferralLinks().software;try{if(navigator.share)await navigator.share({title:'AZOBSS Software Tools',text:'Software & tools AZOBSS',url});else await az1191Copy(url);}catch(_){}});
+let staffDocumentAccess;
 onAuthStateChanged(auth,async u=>{
+ staffDocumentAccess?.();staffDocumentAccess=null;
  user=u;
  if(!u) return deny('Please login first.');
  profile=await getProfile(u);
@@ -1667,9 +1674,10 @@ onAuthStateChanged(auth,async u=>{
  }catch(_e){}
  allow();
  overview();
+ try {const mod=await import('/assets/js/azobss-staff-documents.mjs?v=1773');if(user===u){const stop=await mod.mountStaffDocuments(u,()=>user===u);if(user===u)staffDocumentAccess=stop;else stop();}}catch{}
 });
 </script>
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1772"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1773"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 

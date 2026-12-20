@@ -16,3 +16,11 @@ match /azBusinessErpRecords/{document=**} {
   allow read, write: if false;
 }
 
+
+match /azBusinessDocumentHistory/{document=**} {
+  allow read, write: if false;
+}
+
+match /azBusinessDocumentPermissions/{document=**} {
+  allow read, write: if false;
+}

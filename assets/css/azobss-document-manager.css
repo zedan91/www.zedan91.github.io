@@ -76,3 +76,10 @@
 #documentmanager .dm-insights-list li { padding: .45rem 0; border-bottom: 1px solid #2d4661; overflow-wrap: anywhere; }
 #documentmanager .dm-insights-list li small { flex-basis: 100%; }
 #documentmanager .dm-duplicate-actions { flex-basis: 100%; }
+
+#documentmanager .dm-list li:has(.dm-pick){display:flex;align-items:flex-start;gap:8px}
+#documentmanager .dm-pick{width:16px;height:16px;flex:0 0 auto;margin-top:12px}
+#documentmanager .dm-list li:has(.dm-pick) .dm-document{flex:1;min-width:0}
+#documentmanager .dm-bulk{align-items:center;flex-wrap:wrap}
+#documentmanager .dm-bulk input[type=checkbox],#documentmanager #dm-metadata input[type=checkbox]{width:auto}
+#documentmanager #dm-history pre{white-space:pre-wrap;overflow-wrap:anywhere}
