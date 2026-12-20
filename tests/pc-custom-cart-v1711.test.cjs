@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const custom=require('../assets/js/azobss-custom-pc-v1707'),builder=require('../assets/js/azobss-pc-builder-v1546'),compat=require('../assets/js/azobss-pc-compatibility');
-const pub=require('../PC-Build/viewnet-storefront-v1526.json');
+const {pub}=require('./fixtures/custom-pc-catalog.cjs');
 const html=fs.readFileSync(path.join(__dirname,'../PC-Build/Build-Sendiri/index.html'),'utf8');
 const templates=JSON.parse(html.match(/const BUILDER_TEMPLATES=(\[.*?\]);/)[1]);
 const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latestSourceDate,compat);

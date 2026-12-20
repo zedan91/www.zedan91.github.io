@@ -315,51 +315,73 @@
   const hardware=[cpu,gpu].filter(Boolean).join(' / ');
   return model.intelModelCase(['AZOBSS Custom PC',hardware,profile?.cartLabel||profile?.title].filter(Boolean).join(' · '));
  }
- function componentSpecs(components){
+ function componentSpecs(components,expectsDedicatedGpu=false){
   const specs=components.map(p=>({label:componentLabels[p.cat]||p.cat,value:model.intelModelCase(p.name)+(p.qty>1?' × '+p.qty:'')}));
   const cpu=components.find(p=>p.cat.endsWith('-cpu'));
-  const igpu=!components.some(p=>p.cat==='gpu')&&cpu&&model.integratedGraphics(cpu.name,cpu.specs);
+  const igpu=!expectsDedicatedGpu&&!components.some(p=>p.cat==='gpu')&&cpu&&model.integratedGraphics(cpu.name,cpu.specs);
   if(igpu)specs.push({label:'GPU',value:igpu});
   return specs.sort((a,b)=>componentOrder.indexOf(a.label)-componentOrder.indexOf(b.label));
  }
  function presentation(profile){
   const entries=Array.isArray(profile?.entries)?profile.entries:[];
-  const part=(...cats)=>entries.filter(e=>cats.includes(e.cat)).map(e=>e.p.label+(e.qty>1?' × '+e.qty:'')).join(' + ');
-  const casing=entries.find(e=>e.cat==='case');
+  const pending=Array.isArray(profile?.pendingEntries)?profile.pendingEntries:[];
+  const displayed=[...entries,...pending];
+  const casing=displayed.find(e=>e.cat==='case');
   const photo=casing&&Object.hasOwn(casePhotos,casing.p.id)?casePhotos[casing.p.id]:null;
-  const fullSpecs=componentSpecs(entries.map(e=>({cat:e.cat,name:e.p.label,qty:e.qty,specs:e.p.specs})));
-  if(profile?.ready&&!fullSpecs.some(spec=>spec.label==='GPU'))fullSpecs.splice(1,0,{label:'GPU',value:'GPU model pending confirmation'});
+  const dedicated=profile?.parts?.some(([cat])=>cat==='gpu')||false;
+  const fullSpecs=componentSpecs(displayed.map(e=>({cat:e.cat,name:e.p.label,qty:e.qty,specs:e.p.specs})),dedicated);
+  // A known model remains useful for comparison, but missing or historical prices
+  // must be clearly shown as pending. Never infer a dedicated GPU from an iGPU.
+  if(!profile?.ready){
+   for(const part of profile?.parts||[]){
+    const label=componentLabels[part[0]]||part[0];
+    if(!profile.missing?.includes(componentId(part)))continue;
+    const spec=fullSpecs.find(s=>s.label===label);
+    if(spec)spec.value+=' · Price pending';
+    else fullSpecs.push({label,value:'Pending confirmation'});
+   }
+  }
+  if(!fullSpecs.some(spec=>spec.label==='GPU'))fullSpecs.push({label:'GPU',value:profile?.ready?'GPU model pending confirmation':'Pending confirmation'});
+  fullSpecs.sort((a,b)=>componentOrder.indexOf(a.label)-componentOrder.indexOf(b.label));
+  const value=label=>fullSpecs.find(spec=>spec.label===label)?.value||'Pending confirmation';
   return {
    use:useLabels[profile?.use]||'Custom PC',
    level:levelLabels[profile?.level]||'Pending confirmation',
    caseName:photo?.name||casing?.p.label||'Case model pending confirmation',
    photo:photo?{...photo}:null,
    fullSpecs,
-   title:displayTitle(profile,entries.map(e=>({cat:e.cat,name:e.p.label}))),
-   details:componentSpecs(entries.filter(e=>!e.cat.endsWith('-cpu')&&!['gpu','ram','ssd','hdd'].includes(e.cat)).map(e=>({cat:e.cat,name:e.p.label,qty:e.qty}))),
+   title:displayTitle(profile,displayed.map(e=>({cat:e.cat,name:e.p.label}))),
+   details:fullSpecs.filter(spec=>!['CPU','GPU','RAM','SSD','HDD'].includes(spec.label)),
    specs:[
-    {label:'CPU',value:part('intel-cpu','amd-cpu')||'Pending confirmation'},
-    {label:'GPU',value:fullSpecs.find(spec=>spec.label==='GPU')?.value||'Pending confirmation'},
-    {label:'RAM',value:part('ram')||'Pending confirmation'},
-    {label:'Storage',value:part('ssd','hdd')||'Pending confirmation'}
+    {label:'CPU',value:value('CPU')},
+    {label:'GPU',value:value('GPU')},
+    {label:'RAM',value:value('RAM')},
+    {label:'Storage',value:fullSpecs.filter(spec=>['SSD','HDD'].includes(spec.label)).map(spec=>spec.value).join(' + ')||'Pending confirmation'}
    ]
   };
  }
  function resolve(catalog,latestDate,compat,{hardwareUpgrades=true,performanceRam=false}={}){
   const by=new Map((catalog.categories||[]).flatMap(c=>(c.options||[]).map(p=>[p.id,{cat:c.id,p}])));
   return profiles.map(profile=>{
-   const missing=[],entries=[];for(const [cat,key,index,qty=1] of profile.parts){const id='VNP-'+key+'--'+index,row=by.get(id);
-    if(!row||row.cat!==cat||!isCurrent(row.p,latestDate)){missing.push(id);continue;}
+   const missing=[],entries=[],pendingEntries=[];for(const [cat,key,index,qty=1] of profile.parts){const id='VNP-'+key+'--'+index,row=by.get(id);
+    if(!row||row.cat!==cat||!isCurrent(row.p,latestDate)){
+     missing.push(id);
+     if(row?.cat===cat&&row.p.availability!=='unavailable')pendingEntries.push({...row,qty,lineIndex:0});
+     continue;
+    }
     entries.push({...row,qty,lineIndex:0});
    }
    const check=compat.inspect(entries),ready=missing.length===0&&check.errors.length===0, total=ready?entries.reduce((sum,row)=>sum+row.p.price*row.qty,0):null;
-   const resolved={...profile,entries,missing,check,ready,total};
+   const resolved={...profile,entries,pendingEntries,missing,check,ready,total};
    return {...resolved,optionGroups:ready?optionGroups(resolved,by,latestDate,hardwareUpgrades,performanceRam):[]};
   }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity));
  }
  function profileVisible(profile,policy){
-  const id=bundleId(profile.id).toLowerCase();
-  return !policy?.hiddenProductIds?.some(value=>String(value).toLowerCase()===id);
+  if(!policy?.ok||!Array.isArray(policy.hiddenProductIds)||!Array.isArray(policy.hiddenStoreIds))return false;
+  const hiddenIds=new Set(policy.hiddenProductIds.map(value=>String(value).toLowerCase()));
+  const hiddenStores=new Set(policy.hiddenStoreIds.map(value=>String(value).toLowerCase()));
+  if(hiddenStores.has('viewnet')||hiddenStores.has('viewnet-pricelist')||hiddenIds.has(bundleId(profile.id).toLowerCase()))return false;
+  return !profile.parts.some(part=>hiddenIds.has(componentId(part).toLowerCase())||hiddenIds.has(('VNP-'+part[1]).toLowerCase()));
  }
  function storefrontRows(snapshot,live,policy,builder,compat){
   const date=snapshot?.latestSourceDate||snapshot?.date;
@@ -369,7 +391,7 @@
   const latestDate=rows.reduce((latest,p)=>String(p.sourceLatestDate||'')>latest?String(p.sourceLatestDate):latest,date);
   const categories=[...new Set([...profiles.flatMap(profile=>profile.parts.map(([id])=>id)),...Object.keys(accessoryChoices)])].map(id=>({id}));
   const catalog=builder.catalog(builder.mergeProducts(snapshot.products,rows,policy).map(p=>({...p,...(snapshot.media?.[p.id]||{})})),categories);
-  return resolve(catalog,latestDate,compat,{hardwareUpgrades:snapshot.hardwareUpgrades===true,performanceRam:snapshot.performanceRam===true}).filter(profile=>profile.ready).map(profile=>{
+  return resolve(catalog,latestDate,compat,{hardwareUpgrades:snapshot.hardwareUpgrades===true,performanceRam:snapshot.performanceRam===true}).filter(profile=>profile.ready&&profileVisible(profile,policy)).map(profile=>{
    const view=presentation(profile),photo=view.photo;
    return {
     id:bundleId(profile.id),type:'custom-pc',catalogGroup:'custom',category:'Custom PC',brand:'AZOBSS',storeId:'azobss',storeName:'AZOBSS',

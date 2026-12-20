@@ -62,3 +62,50 @@ test('All derives ready Custom PC cards from current visible components and list
  assert.deepEqual(cards([],{...policy,hiddenStoreIds:['viewnet']}),[]);
  assert.deepEqual(cards([],null),[]);
 });
+
+test('partial supplier refresh shows exact pending models without a sellable total and restores the same set after verification',()=>{
+ const {pub:fixture}=require('./fixtures/custom-pc-catalog.cjs');
+ const policy={ok:true,hiddenProductIds:[],hiddenStoreIds:[]};
+ const resolve=products=>custom.resolve(builder.catalog(products,templates),fixture.latestSourceDate,compat);
+ const preset=resolve(fixture.products).find(p=>p.id==='gaming-budget');
+ assert.ok(preset.ready);
+ const psu=preset.entries.find(e=>e.cat==='psu').p;
+ const partial=fixture.products.map(p=>p.id===psu.id?{...p,sourceStatus:'previous',priceCheckedAt:'2026-12-10T00:00:00+08:00'}:p);
+ const pending=resolve(partial).find(p=>p.id===preset.id);
+ assert.equal(pending.ready,false);assert.equal(pending.total,null);
+ assert.deepEqual(pending.missing,[psu.id]);
+ assert.equal(pending.entries.some(e=>e.cat==='psu'),false);
+ assert.equal(pending.pendingEntries.find(e=>e.cat==='psu').p.id,psu.id);
+ const view=custom.presentation(pending);
+ assert.equal(view.fullSpecs.find(s=>s.label==='PSU').value,psu.label+' · Price pending');
+ assert.equal(view.specs.find(s=>s.label==='CPU').value,preset.entries.find(e=>e.cat.endsWith('-cpu')).p.label);
+ assert.deepEqual(custom.guidance(pending),{software:[],recommendedGames:[],resolutions:[]});
+ assert.throws(()=>custom.prepareCart(pending,[]),/Review the PC configuration/);
+ assert.equal(custom.profit(pending,[],fixture.latestSourceDate),null);
+ assert.equal(custom.profileVisible(pending,policy),true);
+ for(const hiddenProductIds of [[psu.id],[psu.sourceRecordId],[custom.bundleId(pending.id)]])
+  assert.equal(custom.profileVisible(pending,{...policy,hiddenProductIds}),false);
+ assert.equal(custom.profileVisible(pending,{...policy,hiddenStoreIds:['viewnet']}),false);
+ assert.equal(custom.profileVisible(pending,null),false);
+ const restored=resolve(fixture.products).find(p=>p.id===preset.id);
+ assert.equal(restored.total,preset.total);
+ assert.deepEqual(custom.prepareCart(restored,[]).selection,[[custom.bundleId(preset.id),1]]);
+ const withNoDedicatedGpu=resolve(fixture.products.filter(p=>p.id!==custom.bundleParts(custom.profiles.find(p=>p.id==='gaming-entry')).find(p=>p.cat==='gpu').productId)).find(p=>p.id==='gaming-entry');
+ assert.equal(custom.presentation(withNoDedicatedGpu).fullSpecs.find(s=>s.label==='GPU').value,'Pending confirmation');
+});
+
+test('current partial Viewnet snapshot never exposes a selling price for any incomplete configuration',()=>{
+ const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latestSourceDate,compat);
+ for(const profile of profiles){
+  const missing=custom.bundleParts(profile).filter(part=>!current(rowsById.get(part.productId)));
+  if(missing.length){
+   assert.equal(profile.ready,false);assert.equal(profile.total,null);
+   assert.throws(()=>custom.prepareCart(profile,[]));
+   const specs=custom.presentation(profile).fullSpecs;
+   for(const part of missing){
+    const label=({'amd-cpu':'CPU','intel-cpu':'CPU','amd-mobo':'Motherboard','intel-mobo':'Motherboard',ram:'RAM',ssd:'SSD',gpu:'GPU',cooler:'Cooler',psu:'PSU',case:'Casing'})[part.cat];
+    assert.match(specs.find(spec=>spec.label===label).value,/Pending confirmation|Price pending/);
+   }
+  }
+ }
+});

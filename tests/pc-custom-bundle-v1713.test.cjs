@@ -1,9 +1,8 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const custom=require('../assets/js/azobss-custom-pc-v1707');
-const {loadViewnetProducts}=require('../lib/azobss-viewnet-catalog-v1526');
+const {catalog}=require('./fixtures/custom-pc-catalog.cjs');
 const {customerDocument}=require('../lib/azobss-pc-documents-v1541');
-const catalog=loadViewnetProducts({rootDir:path.resolve(__dirname,'..'),env:{}});
 const resolvePart=part=>{
  const p=catalog.find(x=>x.id===part.productId);
  if(!p||p.sourceStatus!=='verified'||p.snapshotCheckedAt.slice(0,10)!==p.sourceLatestDate)return null;
@@ -135,4 +134,32 @@ test('recommended RAM preserves capacity and enforces cooler/case fit in checkou
   assert.equal(memory[0].qty,qty,id);
   assert.equal(item.unitPrice,item.bundleComponents.reduce((sum,p)=>sum+p.unitPrice*p.qty,0));
  }
+});
+
+test('checkout and order endpoints reject a previously quoted component in a saved set, then accept the verified set',async()=>{
+ const os=require('node:os'),{createPcShopRuntime}=require('../lib/azobss-pc-shop-runtime');
+ const source=fs.readFileSync(require.resolve('./pc-request-flow-v1530.test.cjs'),'utf8');
+ const code=source.slice(source.indexOf('function fixture(){'),source.indexOf("\ntest('"));
+ const fixture=Function('fs','path','os','assert','createPcShopRuntime','return ('+code+')')(fs,path,os,assert,createPcShopRuntime);
+ const id=custom.bundleId('gaming-budget'),parts=custom.bundleParts(custom.bundleProfile(id));
+ const verified=catalog.filter(p=>parts.some(c=>c.productId===p.id));
+ const psu=parts.find(part=>part.cat==='psu').productId;
+ const partial=verified.map(p=>p.id===psu?{...p,sourceStatus:'previous',snapshotCheckedAt:'2026-12-10T00:00:00+08:00'}:p);
+ const unavailable=fixture(undefined,undefined,partial);
+ try{
+  const item={productId:id,qty:1,unitPrice:1};
+  const estimate=await unavailable.call('POST','/api/pc-shop/orders',{action:'price-checkout',items:[item]});
+  assert.equal(estimate.status,409);assert.equal(estimate.body.unavailableItems[0].productId,id);
+  const pay=await unavailable.call('POST','/api/pc-shop/orders',{action:'pay-now',items:[item]});
+  assert.equal(pay.status,409);
+  const quote=await unavailable.createCurrent({items:[item]});
+  assert.equal(quote.status,400);
+  assert.equal([...unavailable.saved.keys()].filter(k=>k.startsWith('pcShopOrders/')).length,0);
+ }finally{unavailable.close();}
+ const available=fixture(undefined,undefined,verified);
+ try{
+  const estimate=await available.call('POST','/api/pc-shop/orders',{action:'price-checkout',items:[{productId:id,qty:1}]});
+  assert.equal(estimate.status,200);
+  assert.equal(estimate.body.subtotal,custom.resolveBundle({productId:id,qty:1},resolvePart).unitPrice);
+ }finally{available.close();}
 });

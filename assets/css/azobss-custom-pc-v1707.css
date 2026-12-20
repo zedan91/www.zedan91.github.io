@@ -63,6 +63,9 @@
   background: #122235;
   cursor: pointer;
 }
+.az-custom-card.az-custom-pending, .az-custom-pending .az-custom-figure { cursor: default; }
+.az-custom-total.az-custom-price-pending { font-size: 14px; color: #f1cc82; line-height: 1.35; }
+.az-custom-pending-note { margin: auto 0 0; color: #b5cbe0; font-size: 12px; line-height: 1.45; }
 .az-custom-card h3 { margin: 0; font-size: 15px; line-height: 1.35; color: #fff; overflow-wrap: anywhere; }
 .az-custom-level { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: #75e5ee; text-transform: uppercase; }
 .az-custom-tier { border: 1px solid #37556e; border-radius: 999px; padding: 3px 8px; color: #cfdeef; }

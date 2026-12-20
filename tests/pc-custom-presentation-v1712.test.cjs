@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const custom=require('../assets/js/azobss-custom-pc-v1707'),builder=require('../assets/js/azobss-pc-builder-v1546'),compat=require('../assets/js/azobss-pc-compatibility');
-const pub=require('../PC-Build/viewnet-storefront-v1526.json');
+const {pub}=require('./fixtures/custom-pc-catalog.cjs');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'PC-Build/Build-Sendiri/index.html'),'utf8');
 const templates=JSON.parse(html.match(/const BUILDER_TEMPLATES=(\[.*?\]);/)[1]);
 const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latestSourceDate,compat);
@@ -133,7 +133,12 @@ test('cards show only component specs while details provide software, gaming gui
  for(const profile of profiles){
   const labels=custom.presentation(profile).fullSpecs.map(s=>s.label);
   if(profile.ready)assert.deepEqual(labels,['CPU','GPU','Motherboard','RAM','SSD','Cooler','PSU','Casing']);
-  else assert.equal(custom.presentation(profile).specs.find(spec=>spec.label==='CPU').value,'Pending confirmation');
+  else{
+   const view=custom.presentation(profile);
+   const cpu=profile.entries.find(entry=>entry.cat.endsWith('-cpu'));
+   const pendingCpu=profile.pendingEntries.find(entry=>entry.cat.endsWith('-cpu'));
+   assert.equal(view.specs.find(spec=>spec.label==='CPU').value,cpu?.p.label||(pendingCpu?pendingCpu.p.label+' · Price pending':'Pending confirmation'));
+  }
  }
  const css=fs.readFileSync(path.join(root,'assets/css/azobss-custom-pc-v1707.css'),'utf8');assert.match(css,/object-fit:\s*contain/);
 });

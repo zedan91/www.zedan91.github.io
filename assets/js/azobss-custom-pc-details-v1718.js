@@ -35,10 +35,11 @@
  }
  function galleryFrames(profile){
   const view=window.AZOBSSCustomPC1707.presentation(profile);
-  const casing=profile.entries.find(entry=>entry.cat==='case')?.p;
+  const entries=[...profile.entries,...(profile.pendingEntries||[])];
+  const casing=entries.find(entry=>entry.cat==='case')?.p;
   const primary=imagePath(view.photo?.preview||casing?.image);
   const cover=primary?{image:primary,fallback:imagePath(view.photo?.image||casing?.image),label:view.photo?.name||casing.label}:null;
-  const pieces=profile.entries.filter(entry=>entry.cat!=='case')
+  const pieces=entries.filter(entry=>entry.cat!=='case')
    .sort((a,b)=>Number(b.cat==='gpu')-Number(a.cat==='gpu')).map(galleryPhoto);
   const photos=[...pieces,...(casing?[cover||galleryPhoto({p:casing,qty:1})]:[])];
   return cover?[{cover,pieces,label:'Parts overview'},...photos]:photos;
@@ -337,9 +338,9 @@
  }
  function refresh(profile){
   const dialog=document.querySelector('.az-custom-product-dialog[open]');
-  if(profile?.ready&&dialog?.dataset.profileId===profile.id){
-   dialog.dispatchEvent(new CustomEvent('azobss:custom-profile-ready',{detail:profile}));
-  }
+  if(!dialog)return;
+  if(!profile?.ready||dialog.dataset.profileId!==profile.id){dialog.close();return;}
+  dialog.dispatchEvent(new CustomEvent('azobss:custom-profile-ready',{detail:profile}));
  }
  window.AZOBSSCustomPCDetails={open,refresh,specsMarkup,previewMarkup:(profile,eager)=>frameMarkup(galleryFrames(profile)[0],eager?'eager':'lazy'),watchPhotos};
 })();

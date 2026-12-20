@@ -1,0 +1,1523 @@
+{
+  "date": "2026-11-05",
+  "latestSourceDate": "2026-12-16",
+  "products": [
+    {
+      "id": "VNP-d13ebeac2671",
+      "category": "CPU Intel",
+      "name": "Intel I3 14100",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/d4897be8c2c1407f6a1cdfc8.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 572,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 4",
+        "Threads: 8",
+        "Max turbo frequency: 4.7 GHz",
+        "Socket: FCLGA1700",
+        "Cache: 12 MB Intel® Smart Cache",
+        "Memory support: Up to DDR5 4800 MT/s Up to DDR4 3200 MT/s",
+        "Processor base power: 60 W",
+        "Maximum turbo power: 110 W",
+        "Integrated graphics: Intel® UHD Graphics 730"
+      ],
+      "specSourceUrl": "https://www.intel.com/content/www/us/en/products/sku/236774/intel-core-i3-processor-14100-12m-cache-up-to-4-70-ghz/specifications.html",
+      "shopImage": "/PC-Build/images/shop/d4897be8c2c1407f6a1cdfc8.webp",
+      "imageModel": "Intel I3 14100",
+      "imageSource": "https://www.dns-shop.ru/product/d67f1a29ddfb0648/processor-intel-core-i3-14100-box/",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-861eb6fd0955",
+      "category": "CPU Intel",
+      "name": "Intel I5 12400F",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/Upgrade-Parts/assets/models/intel-i5-12400f.png",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 582,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "Intel I5 12400F",
+      "specs": [
+        "Cores: 6",
+        "Threads: 12",
+        "Max turbo frequency: 4.40 GHz",
+        "Socket: FCLGA1700",
+        "Cache: 18 MB Intel® Smart Cache",
+        "Memory support: Up to DDR5 4800 MT/s Up to DDR4 3200 MT/s",
+        "Processor base power: 65 W",
+        "Maximum turbo power: 117 W"
+      ],
+      "specSourceUrl": "https://www.intel.com/content/www/us/en/products/sku/134587/intel-core-i512400f-processor-18m-cache-up-to-4-40-ghz/specifications.html",
+      "shopImage": "/PC-Build/images/shop/ddbd29e305aa6433f1606b15.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-ca9647a4cfea",
+      "category": "CPU Intel",
+      "name": "Intel I5 12400",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/9bd38774ce7a29e58bce72f1.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 812,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 6",
+        "Threads: 12",
+        "Max turbo frequency: 4.40 GHz",
+        "Socket: FCLGA1700",
+        "Cache: 18 MB Intel® Smart Cache",
+        "Memory support: Up to DDR5 4800 MT/s Up to DDR4 3200 MT/s",
+        "Processor base power: 65 W",
+        "Maximum turbo power: 117 W",
+        "Integrated graphics: Intel® UHD Graphics 730"
+      ],
+      "specSourceUrl": "https://www.intel.com/content/www/us/en/products/sku/134586/intel-core-i512400-processor-18m-cache-up-to-4-40-ghz/specifications.html",
+      "shopImage": "/PC-Build/images/shop/9bd38774ce7a29e58bce72f1.webp",
+      "imageModel": "Intel I5 12400",
+      "imageSource": "https://vitinhgialoc.vn/cpu-intel-core-i5-12400-upto-4-4ghz-6-nhan-12-luong-18mb-cache-65w-socket-intel-lga-1700",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-ee13bb45120f",
+      "category": "CPU Intel",
+      "name": "Intel I5 14400F",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/3a098170d2995da9bf39e42a.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 688,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "Intel I5 14400F",
+      "specs": [
+        "Cores: 10",
+        "Threads: 16",
+        "Max turbo frequency: 4.7 GHz",
+        "Socket: FCLGA1700",
+        "Cache: 20 MB Intel® Smart Cache",
+        "Memory support: Up to DDR5 4800 MT/s Up to DDR4 3200 MT/s",
+        "Processor base power: 65 W",
+        "Maximum turbo power: 148 W"
+      ],
+      "specSourceUrl": "https://www.intel.com/content/www/us/en/products/sku/236777/intel-core-i5-processor-14400f-20m-cache-up-to-4-70-ghz/specifications.html",
+      "shopImage": "/PC-Build/images/shop/7ce8404e4d283567a6ab1ba5.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-4512115b5dc0",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 5 5500GT",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/913014e4dd8638bfc58650ca.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 612,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 6",
+        "Threads: 12",
+        "Max boost clock: Up to 4.4 GHz",
+        "Base clock: 3.6 GHz",
+        "Socket: AM4",
+        "L3 cache: 16 MB",
+        "Default TDP: 65W",
+        "Memory support: DDR4",
+        "Integrated graphics: Radeon™ Graphics"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-5000-series/amd-ryzen-5-5500gt.html",
+      "shopImage": "/PC-Build/images/shop/913014e4dd8638bfc58650ca.webp",
+      "imageModel": "AMD RYZEN 5 5500GT",
+      "imageSource": "https://smadshop.md/kompyuternaya-tehnika/amd-ryzen-5-5500gt-box-processor.html",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-b662db36add5",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 5 5600GT",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/61882d5e876b3d8067289b18.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 698,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 6",
+        "Threads: 12",
+        "Max boost clock: Up to 4.6 GHz",
+        "Base clock: 3.6 GHz",
+        "Socket: AM4",
+        "L3 cache: 16 MB",
+        "Default TDP: 65W",
+        "Memory support: DDR4",
+        "Integrated graphics: Radeon™ Graphics"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-5000-series/amd-ryzen-5-5600gt.html",
+      "shopImage": "/PC-Build/images/shop/61882d5e876b3d8067289b18.webp",
+      "imageModel": "AMD RYZEN 5 5600GT",
+      "imageSource": "https://www.visaovip.com/prod/cpu-amd/processador-amd-ryzen-5-5600gt-socket-am4-4-6ghz-19mb/43709/",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-e7c08f89af76",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 5 5600X",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/0033426b3839817401d2a8db.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 652,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 6",
+        "Threads: 12",
+        "Max boost clock: Up to 4.6 GHz",
+        "Base clock: 3.7 GHz",
+        "Socket: AM4",
+        "L3 cache: 32 MB",
+        "Default TDP: 65W",
+        "Memory support: DDR4",
+        "Integrated graphics: Discrete Graphics Card Required"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-5000-series/amd-ryzen-5-5600x.html",
+      "shopImage": "/PC-Build/images/shop/0033426b3839817401d2a8db.webp",
+      "imageModel": "AMD RYZEN 5 5600X",
+      "imageSource": "https://ibertronica.es/amd-ryzen-5-5600x-46ghz-socket-am4",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-251469bb6ae1",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 5 7500F",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/9596b8527419b1929127cca2.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 628,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 6",
+        "Threads: 12",
+        "Max boost clock: Up to 5 GHz",
+        "Base clock: 3.7 GHz",
+        "Socket: AM5",
+        "L3 cache: 32 MB",
+        "Default TDP: 65W",
+        "Memory support: DDR5",
+        "Integrated graphics: Discrete Graphics Card Required"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7500f.html",
+      "shopImage": "/PC-Build/images/shop/4679153553925d370759f977.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-74c3af3cbb47",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 7 7700",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/5390534a63eb0133b77e89cb.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 1430,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "previous"
+        }
+      ],
+      "specs": [
+        "Cores: 8",
+        "Threads: 16",
+        "Max boost clock: Up to 5.3 GHz",
+        "Base clock: 3.8 GHz",
+        "Socket: AM5",
+        "L3 cache: 32 MB",
+        "Default TDP: 65W",
+        "Memory support: DDR5",
+        "Integrated graphics: AMD Radeon™ Graphics"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7700.html",
+      "shopImage": "/PC-Build/images/shop/c370b767bf3ba21b458ce9a3.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-5ba28b1118e4",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 7 7800X3D",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/737da26ed41133c99e3030f7.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 1462,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 8",
+        "Threads: 16",
+        "Max boost clock: Up to 5 GHz",
+        "Base clock: 4.2 GHz",
+        "Socket: AM5",
+        "L3 cache: 96 MB",
+        "Default TDP: 120W",
+        "Memory support: DDR5",
+        "Integrated graphics: AMD Radeon™ Graphics"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800x3d.html",
+      "shopImage": "/PC-Build/images/shop/e1884d637810ccdd17e3bf81.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-dbfa34e81ea2",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 7 9800X3D",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/dc48d457c80fa3d857dcf09c.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 2244,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 8",
+        "Threads: 16",
+        "Max boost clock: Up to 5.2 GHz",
+        "Base clock: 4.7 GHz",
+        "Socket: AM5",
+        "L3 cache: 96 MB",
+        "Default TDP: 120W",
+        "Memory support: DDR5",
+        "Integrated graphics: AMD Radeon™ Graphics"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9800x3d.html",
+      "shopImage": "/PC-Build/images/shop/bc98a5392a882a24a3a53466.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-a0f2a3dd1a1a",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 9 7900X",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/df277b3a6c3edc1ec929ed40.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 1748,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 12",
+        "Threads: 24",
+        "Max boost clock: Up to 5.6 GHz",
+        "Base clock: 4.7 GHz",
+        "Socket: AM5",
+        "L3 cache: 64 MB",
+        "Default TDP: 170W",
+        "Memory support: DDR5",
+        "Integrated graphics: AMD Radeon™ Graphics"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7900x.html",
+      "shopImage": "/PC-Build/images/shop/b70850589032de0e9206f493.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-0dec0e287fa0",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 9 9900X",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/4802d976c2d4f5b099dc8e8b.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 2038,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 12",
+        "Threads: 24",
+        "Max boost clock: Up to 5.6 GHz",
+        "Base clock: 4.4 GHz",
+        "Socket: AM5",
+        "L3 cache: 64 MB",
+        "Default TDP: 120W",
+        "Memory support: DDR5",
+        "Integrated graphics: AMD Radeon™ Graphics"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9900x.html",
+      "shopImage": "/PC-Build/images/shop/c16dce0937470878bb868e1e.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-f50489a073dd",
+      "category": "CPU AMD",
+      "name": "AMD RYZEN 9 9950X",
+      "note": "Harga CPU tertakluk kepada pembelian bundle.",
+      "image": "/PC-Build/images/shop/c7694969f8d6247366c2a58f.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 2850,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Cores: 16",
+        "Threads: 32",
+        "Max boost clock: Up to 5.7 GHz",
+        "Base clock: 4.3 GHz",
+        "Socket: AM5",
+        "L3 cache: 64 MB",
+        "Default TDP: 170W",
+        "Memory support: DDR5",
+        "Integrated graphics: AMD Radeon™ Graphics"
+      ],
+      "specSourceUrl": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html",
+      "shopImage": "/PC-Build/images/shop/c7694969f8d6247366c2a58f.webp",
+      "imageModel": "AMD RYZEN 9 9950X",
+      "imageSource": "https://www.mtech.am/en_us/products/amd-ryzen-9-9950x",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-8cdc8bf6bd74",
+      "category": "Mouse",
+      "name": "LOGITECH M240 WIRELESS",
+      "image": "/PC-Build/images/shop/90d578c6d7dbaa6e3fd84504.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 82,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "LOGITECH M240 WIRELESS",
+      "specs": [
+        "Connection: wireless"
+      ],
+      "shopImage": "/PC-Build/images/shop/f34b70434af3801d3949528b.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-f3bcfc640a21",
+      "category": "Mouse",
+      "name": "LOGITECH G502 WIRED",
+      "image": "/PC-Build/images/shop/940c1e22e273b4025ad9fa74.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 194,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "LOGITECH G502 WIRED",
+      "specs": [
+        "Connection: wired"
+      ],
+      "shopImage": "/PC-Build/images/shop/9a40d53ce6bb93254958dbf5.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-423c9e5f53df",
+      "category": "Keyboard",
+      "name": "K120 WIRED",
+      "image": "/PC-Build/images/shop/73c9c8a30b8d995f13eac837.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 52,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "K120 WIRED",
+      "specs": [
+        "Connection: wired"
+      ],
+      "shopImage": "/PC-Build/images/shop/34e34a5023de7c40432078ce.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-c28b40d0cf37",
+      "category": "RAM desktop",
+      "name": "ADATA VALUE 3200 · DDR4 PC3200 (SINGLE)",
+      "image": "/PC-Build/images/shop/a0b13a6ed5034b465516c6a6.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "8GB",
+          "price": 342,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "16GB",
+          "price": 640,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Memory type: DDR4",
+        "Rated speed: 3200",
+        "Module configuration: single module",
+        "Application: desktop"
+      ],
+      "shopImage": "/PC-Build/images/shop/a0b13a6ed5034b465516c6a6.webp",
+      "imageModel": "ADATA VALUE 3200 · DDR4 PC3200 (SINGLE)",
+      "imageSource": "https://rootitsupport.com/product-detail.html?name=ADATA-DDR4-32GB",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-00e805235c88",
+      "category": "RAM desktop",
+      "name": "ADATA XPG D35G RGB RGB 3200 · DDR4 PC3200 (SINGLE)",
+      "image": "/PC-Build/images/shop/b971f7a7a8d01c7cb1c26625.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "8GB",
+          "price": 354,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "16GB",
+          "price": 688,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Memory type: DDR4",
+        "Rated speed: 3200",
+        "Module configuration: single module",
+        "Application: desktop"
+      ],
+      "shopImage": "/PC-Build/images/shop/b971f7a7a8d01c7cb1c26625.webp",
+      "imageModel": "ADATA XPG D35G RGB RGB 3200 · DDR4 PC3200 (SINGLE)",
+      "imageSource": "https://www.infinit.com.uy/catalogo/infinit/hardware/memorias-ram/udimm/memoria-ram-adata-xpg-spectrix-d35g-16gb-ddr4-3200mhz-rgb-udimm-uad35gd416g3/",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-03a896d3b18b",
+      "category": "RAM desktop",
+      "name": "KINGSTON FURY BEAST 3200 · DDR4 PC3200 (SINGLE)",
+      "image": "/PC-Build/images/shop/92a5107599a25c2ca5f7743a.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "8GB",
+          "price": 458,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "16GB",
+          "price": 880,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Memory type: DDR4",
+        "Rated speed: 3200",
+        "Module configuration: single module",
+        "Application: desktop"
+      ],
+      "shopImage": "/PC-Build/images/shop/92a5107599a25c2ca5f7743a.webp",
+      "imageModel": "KINGSTON FURY BEAST 3200 · DDR4 PC3200 (SINGLE)",
+      "imageSource": "https://24h.pchome.com.tw/prod/DRACB8-A900BKO76",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-f523aa8b8c3c",
+      "category": "RAM desktop",
+      "name": "LEXAR VALUE 5600 · DDR5 (SINGLE)",
+      "image": "/PC-Build/images/shop/fe0b9ea67f73ead715426a5e.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "8GB",
+          "price": 594,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "16GB",
+          "price": 1132,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "32GB",
+          "price": 2158,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Memory type: DDR5",
+        "Rated speed: 5600",
+        "Module configuration: single module",
+        "Application: desktop"
+      ],
+      "shopImage": "/PC-Build/images/shop/fe0b9ea67f73ead715426a5e.webp",
+      "imageModel": "LEXAR VALUE 5600 · DDR5 (SINGLE)",
+      "imageSource": "https://nextlevelpc.ma/memoire-ram/93723-lexar-udimm-16gb-1x16-ddr5-5600mhz-cl46-ld5u16g56c46st-bgs-.html",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-dc863194c8b0",
+      "category": "RAM desktop",
+      "name": "KINGSTON FURY BEAST 6000 · DDR5 (SINGLE)",
+      "image": "/PC-Build/images/shop/7fd7ba35498f3db98f126345.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "16GB",
+          "price": 1550,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "32GB",
+          "price": 3128,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Memory type: DDR5",
+        "Rated speed: 6000",
+        "Module configuration: single module",
+        "Application: desktop"
+      ],
+      "shopImage": "/PC-Build/images/shop/7fd7ba35498f3db98f126345.webp",
+      "imageModel": "KINGSTON FURY BEAST 6000 · DDR5 (SINGLE)",
+      "imageSource": "https://www.expercom.mx/producto/memoria-ram-kingston-furybeast-ddr5-black-16gb-6000mhz",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-478f8fb3fb4d",
+      "category": "RAM desktop",
+      "name": "KINGSTON FURY BEAST RGB 6000 · DDR5 (SINGLE)",
+      "image": "/PC-Build/images/shop/1ea18c59fc5398a7437d9480.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "16GB",
+          "price": 1584,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "32GB",
+          "price": 3182,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Memory type: DDR5",
+        "Rated speed: 6000",
+        "Module configuration: single module",
+        "Application: desktop"
+      ],
+      "shopImage": "/PC-Build/images/shop/1ea18c59fc5398a7437d9480.webp",
+      "imageModel": "KINGSTON FURY BEAST RGB 6000 · DDR5 (SINGLE)",
+      "imageSource": "https://www.allithypermarket.com.my/products/kingston-fury-beast-rgb-ddr5-5200mhz-5600mhz-cl40-desktop-pc-gaming-memory-dimm-ram-8gb-16gb-32gb?variant=45988182261988",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-2a6a058e7ed7",
+      "category": "RAM desktop",
+      "name": "LEXAR THOR RGB 6000 · DDR5 KIT (2X DUAL CHANNEL)",
+      "image": "/PC-Build/images/shop/24ce1d0994c32b6b0268fa11.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "32GB",
+          "price": 2200,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Memory type: DDR5",
+        "Rated speed: 6000",
+        "Module configuration: two-module kit",
+        "Application: desktop"
+      ],
+      "shopImage": "/PC-Build/images/shop/24ce1d0994c32b6b0268fa11.webp",
+      "imageModel": "LEXAR THOR RGB 6000 · DDR5 KIT (2X DUAL CHANNEL)",
+      "imageSource": "https://shopee.co.th/Lexar%C2%AE-THOR-RGB-DDR5-Desktop-Memory-16GB-dual-pack-Ram-For-Pc-%E0%B9%81%E0%B8%A3%E0%B8%A1%E0%B8%9E%E0%B8%B5%E0%B8%8B%E0%B8%B5-%E0%B8%A1%E0%B8%B5%E0%B9%84%E0%B8%9F-RGB-%28LD5U16G60C38BG-RGD%29-i.640599264.27075141169",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-965e301c3f58",
+      "category": "CPU cooler",
+      "name": "HYPER 212 SPECTRUM V3",
+      "image": "/PC-Build/images/shop/57dbc3de08f1092441ae2527.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 102,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [],
+      "shopImage": "/PC-Build/images/shop/8a115a22c1da7c39c8f64dbe.webp",
+      "brand": "Cooler Master",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-1e2046384577",
+      "category": "CPU cooler",
+      "name": "HYPER 612 APEX",
+      "image": "/PC-Build/images/shop/b5059978583aadc6edf5a4ec.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 288,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [],
+      "brand": "Cooler Master",
+      "shopImage": "/PC-Build/images/shop/b5059978583aadc6edf5a4ec.webp",
+      "imageModel": "HYPER 612 APEX",
+      "imageSource": "https://showtianjin.pengran.com.tw/products/CPU%EF%BD%9CNB%EF%BD%9CVGA%20%E6%95%A3%E7%86%B1%E5%99%A8/16969/",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-09f1e8ddeb40",
+      "category": "AIO cooling",
+      "name": "FREEZER III PRO 360 ARGB BLK",
+      "image": "/PC-Build/images/shop/eea0c0c33f6b1b196458e66e.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 662,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Radiator size: 360",
+        "Lighting: addressable RGB",
+        "Colour: black"
+      ],
+      "shopImage": "/PC-Build/images/shop/eea0c0c33f6b1b196458e66e.webp",
+      "imageModel": "FREEZER III PRO 360 ARGB BLK",
+      "imageSource": "https://www.mwave.com.au/product/arctic-liquid-freezer-iii-pro-360mm-argb-aio-liquid-cpu-cooler-black-ac91035",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-448d72be76b8",
+      "category": "AIO cooling",
+      "name": "FREEZER III PRO 360 ARGB WT",
+      "image": "/PC-Build/images/shop/433a44d1265809dcec631745.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 688,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Radiator size: 360",
+        "Lighting: addressable RGB"
+      ],
+      "shopImage": "/PC-Build/images/shop/433a44d1265809dcec631745.webp",
+      "imageModel": "FREEZER III PRO 360 ARGB WT",
+      "imageSource": "https://www.monsterdealz.de/elektronik-computer/computer-notebooks-tablets/arctic-liquid-freezer-iii-pro-360-b-ware/1529571",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-069521532b9c",
+      "category": "AIO cooling",
+      "name": "CORSAIR NAUTILUS ARGB 240",
+      "image": "/PC-Build/images/shop/7ecf803c178f1d25f4468320.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 458,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Radiator size: 240",
+        "Lighting: addressable RGB"
+      ],
+      "shopImage": "/PC-Build/images/shop/fed8392abd0590381450ad1f.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-591a8fde8ff1",
+      "category": "AIO cooling",
+      "name": "CORSAIR NAUTILUS ARGB 360",
+      "image": "/PC-Build/images/shop/051a1acab57837ef10a6762e.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 514,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Radiator size: 360",
+        "Lighting: addressable RGB"
+      ],
+      "shopImage": "/PC-Build/images/shop/776d4241f097a597fd3bad91.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-21d0c6b58a92",
+      "category": "AIO cooling",
+      "name": "NZXT KRAKEN ELITE 360 RGB V2",
+      "image": "/PC-Build/images/shop/6b225cbb80369c7a2c16d4ba.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 1252,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Radiator size: 360",
+        "Lighting: RGB"
+      ],
+      "shopImage": "/PC-Build/images/shop/b6b9ff7ee20349c0c7cde0f2.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-16e3f3a31894",
+      "category": "Casing",
+      "name": "ASUS PA602 PROART WOOD BLK",
+      "image": "/PC-Build/images/shop/270661645c9903a4701bb63f.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 1474,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "ASUS PA602 PROART WOOD BLK",
+      "specs": [
+        "Colour: black"
+      ],
+      "shopImage": "/PC-Build/images/shop/ce8327c39b02a10661d71a32.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-e181218c6fbc",
+      "category": "Casing",
+      "name": "ELITE 500",
+      "image": "/PC-Build/images/shop/9515d2dd3eddcc5cdf1c196b.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 228,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [],
+      "shopImage": "/PC-Build/images/shop/9515d2dd3eddcc5cdf1c196b.webp",
+      "imageModel": "ELITE 500",
+      "imageSource": "https://24h.pchome.com.tw/prod/DRAE1Y-A900CISGM",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-4a73c933453d",
+      "category": "Casing",
+      "name": "MASTERBOX LITE 600",
+      "image": "/PC-Build/images/shop/d10b2a591ac3f9f4fdc0a411.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 298,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [],
+      "shopImage": "/PC-Build/images/shop/d10b2a591ac3f9f4fdc0a411.webp",
+      "imageModel": "MASTERBOX LITE 600",
+      "imageSource": "https://legacy.coolermaster.com/ja-jp/products/masterbox-600-lite/",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-06492202ca19",
+      "category": "Casing",
+      "name": "MASTERFRAME 600",
+      "image": "/PC-Build/images/shop/c036cf51d1c10fb91c6c9d7f.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 914,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "Cooler Master MasterFrame 600 ATX Full Tower Chassis — Silver",
+      "specs": [],
+      "shopImage": "/PC-Build/images/shop/69e29c122b36697597d06cfa.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-9e78d2da84da",
+      "category": "Casing",
+      "name": "CORSAIR 4000D FRAME",
+      "image": "/PC-Build/images/shop/a2c86d7063d79265651e7e85.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 458,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [],
+      "shopImage": "/PC-Build/images/shop/d00d83fee488ff506a3a67f0.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-965ec680ad89",
+      "category": "Casing",
+      "name": "CORSAIR 4000D FRAME RGB",
+      "image": "/PC-Build/images/shop/5f5ac8b9af7e4aa971ff709c.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 514,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [],
+      "shopImage": "/PC-Build/images/shop/5f5ac8b9af7e4aa971ff709c.webp",
+      "imageModel": "CORSAIR 4000D FRAME RGB",
+      "imageSource": "https://www.spdigital.cl/gabinete-gamer-corsair-frame-4000d-rs-argb-black-3x120-argb-2x360-mm-e-atx-color-negro/",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-e97780995418",
+      "category": "SSD NVMe",
+      "name": "KINGSTON NV3 4",
+      "image": "/PC-Build/images/shop/be075d87a151aa315ac647e0.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "500GB",
+          "price": 502,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "1TB",
+          "price": 768,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "2TB",
+          "price": 1508,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "4TB",
+          "price": 2908,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "Kingston M.2 2280 PCIe 4.0 NVME NV3 SSD (500GB /1TB / 2TB / 4TB)",
+      "specs": [
+        "Storage interface: NVMe SSD",
+        "Interface generation: PCIe 4.0"
+      ],
+      "shopImage": "/PC-Build/images/shop/6bc1dfe1bae1fda70815cc92.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-e46398678464",
+      "category": "SSD NVMe",
+      "name": "KINGSTON KC3000 4",
+      "image": "/PC-Build/images/shop/8e7a42fda5be135a4afb1c34.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "512GB",
+          "price": 662,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "1TB",
+          "price": 1074,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "2TB",
+          "price": 1718,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "4TB",
+          "price": 3160,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Storage interface: NVMe SSD",
+        "Interface generation: PCIe 4.0"
+      ],
+      "shopImage": "/PC-Build/images/shop/8e7a42fda5be135a4afb1c34.webp",
+      "imageModel": "KINGSTON KC3000 4",
+      "imageSource": "https://teknoklik.com/kingston-kc3000-4tb-70007000mbs-gen4-nvme-m2-ssd-skc3000d4096g-2040",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-3225f288844c",
+      "category": "SSD NVMe",
+      "name": "ADATA LEGEND 710 3",
+      "image": "/PC-Build/images/shop/93386bff5c1ab1803ab833a3.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "256GB",
+          "price": 288,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "500GB",
+          "price": 422,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "1TB",
+          "price": 674,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "imageModel": "ADATA LEGEND 710 PCIe Gen3 x4 M.2 SSD 2280 Solid State Drive (512GB / 1TB / 2TB) — 512GB",
+      "specs": [
+        "Storage interface: NVMe SSD",
+        "Interface generation: PCIe 3.0"
+      ],
+      "shopImage": "/PC-Build/images/shop/e187b4f9378bd2fc4a8502ab.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-b5d2c4d6de2a",
+      "category": "Motherboard Intel",
+      "name": "MSI PRO B760M-A WIFI DDR4",
+      "image": "/PC-Build/images/shop/8b7670be030c071a7cd70aa2.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 688,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Memory type: DDR4",
+        "Wireless: Wi-Fi"
+      ],
+      "shopImage": "/PC-Build/images/shop/8b7670be030c071a7cd70aa2.webp",
+      "imageModel": "MSI PRO B760M-A WIFI DDR4",
+      "imageSource": "https://www.ldlc.com/fiche/PB00537252.html",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-5ccc9a6c4a87",
+      "category": "Motherboard AMD",
+      "name": "GIGABYTE A520M K V2",
+      "image": "/PC-Build/images/shop/00d52bf4b6b7ba97e8dd3752.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 298,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [],
+      "shopImage": "/PC-Build/images/shop/9311477357c0938ae9b2d367.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-7c6361b129c6",
+      "category": "Motherboard AMD",
+      "name": "MSI B550M PRO-VDH WIFI",
+      "image": "/PC-Build/images/shop/cc9d9a7ab420b2f40a22b431.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 572,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Wireless: Wi-Fi"
+      ],
+      "shopImage": "/PC-Build/images/shop/cc9d9a7ab420b2f40a22b431.webp",
+      "imageModel": "MSI B550M PRO-VDH WIFI",
+      "imageSource": "https://www.itopya.com/msi-b550m-pro-vdh-wifi-4400mhzoc-ddr4-soket-am4-m2-hdmi-dp-vga-matx-anakart_u11152?srsltid=AfmBOooUkUcnuMxk3f5mEixnDDY7b9UI3wgBDp1CbbxldtasJeXI3Cdc",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-bda59ecc619f",
+      "category": "Motherboard AMD",
+      "name": "ASUS B650M-AYW WIFI",
+      "image": "/PC-Build/images/shop/fa54af658c5b7e42fa30b4fc.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 688,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Wireless: Wi-Fi"
+      ],
+      "shopImage": "/PC-Build/images/shop/baf4233ceee108f075f0ec0f.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-7d071baaae5e",
+      "category": "Motherboard AMD",
+      "name": "ASUS X870 TUF GAMING X870-PLUS WIFI",
+      "image": "/PC-Build/images/shop/99015ba703bc75f789316554.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 2244,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Chipset: X870",
+        "Wireless: Wi-Fi"
+      ],
+      "shopImage": "/PC-Build/images/shop/99015ba703bc75f789316554.webp",
+      "imageModel": "ASUS X870 TUF GAMING X870-PLUS WIFI",
+      "imageSource": "https://www.asus.com/my/motherboards-components/motherboards/tuf-gaming/tuf-gaming-x870-plus-wifi/",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-e6cf88a1825c",
+      "category": "Monitor",
+      "name": "VA240A-H 23.8 IPS 1 120 FHD-HDMI-VESA-FS",
+      "image": "/Upgrade-Parts/assets/catalog/monitor.svg",
+      "imageKind": "illustration",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 354,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Screen size: 23.8",
+        "Panel: IPS",
+        "Resolution: FHD",
+        "Display connection: HDMI"
+      ],
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-bf8687975531",
+      "category": "GPU",
+      "name": "SAPPHIRE RX9060XT PULSE GAMING OC 16GB D6",
+      "image": "/PC-Build/images/shop/30e0f91ce810c7c14a4ebd4c.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 2798,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Graphics processor: RX9060XT",
+        "Graphics memory: 16GB",
+        "Memory type: GDDR6",
+        "Edition: OC"
+      ],
+      "shopImage": "/PC-Build/images/shop/a85e7fffe4b5a0d5b6c0957f.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-3fd1478c1bcc",
+      "category": "GPU",
+      "name": "SAPPHIRE RX9070XT PULSE GAMING 16GB D6",
+      "image": "/PC-Build/images/shop/ea0f656502cd4dccbab9c0bf.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 4228,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Graphics processor: RX9070XT",
+        "Graphics memory: 16GB",
+        "Memory type: GDDR6"
+      ],
+      "shopImage": "/PC-Build/images/shop/ea0f656502cd4dccbab9c0bf.webp",
+      "imageModel": "SAPPHIRE RX9070XT PULSE GAMING 16GB D6",
+      "imageSource": "https://kotofoto.ru/shop/uid_735201_videokarta_sapphire_amd_radeon_rx_9070_xt_pulse_gaming_16gb_gddr6_dual_hdmi_dual_dp.html",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-dc91fcd031ee",
+      "category": "GPU",
+      "name": "ZOTAC RTX5060TI AMP 16GB D7",
+      "image": "/PC-Build/images/shop/a4fb06067a77a1f46c021a82.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 4208,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Graphics processor: RTX5060TI",
+        "Graphics memory: 16GB",
+        "Memory type: GDDR7"
+      ],
+      "shopImage": "/PC-Build/images/shop/876f081e2d5ab64e3aeb8ee8.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-ad7efab2e9a7",
+      "category": "GPU",
+      "name": "ZOTAC RTX5070 TWIN EDGE OC 12GB D7",
+      "image": "/PC-Build/images/shop/86dd82c60a9c0d180daada03.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 4504,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Graphics processor: RTX5070",
+        "Graphics memory: 12GB",
+        "Memory type: GDDR7",
+        "Edition: OC"
+      ],
+      "shopImage": "/PC-Build/images/shop/1b6b1ebc22b8a42de4e07c13.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-2d039add953d",
+      "category": "GPU",
+      "name": "MSI RTX5060 VENTUS 2X OC 8GB D7",
+      "image": "/PC-Build/images/shop/14d98aa89b42a43b4a604c84.webp",
+      "imageKind": "series",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 2354,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Graphics processor: RTX5060",
+        "Graphics memory: 8GB",
+        "Memory type: GDDR7",
+        "Edition: OC"
+      ],
+      "shopImage": "/PC-Build/images/shop/f7b4b653f4a16b20c931a60a.webp",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-12538618932f",
+      "category": "GPU",
+      "name": "MSI RTX5070TI VENTUS 3X OC 16GB D7",
+      "image": "/PC-Build/images/shop/580f499da21763716f2053c7.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 6984,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Graphics processor: RTX5070TI",
+        "Graphics memory: 16GB",
+        "Memory type: GDDR7",
+        "Edition: OC"
+      ],
+      "shopImage": "/PC-Build/images/shop/580f499da21763716f2053c7.webp",
+      "imageModel": "MSI RTX5070TI VENTUS 3X OC 16GB D7",
+      "imageSource": "https://us.computerorbit.com/products/msi-rtx-5070-ti-ventus-3x-oc-16gb-graphics-card",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-c31f5c9fd529",
+      "category": "GPU",
+      "name": "MSI RTX5080 VENTUS 3X OC PLUS 16GB D7",
+      "image": "/PC-Build/images/shop/abac6127ed3f5d0d8e58643e.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 9628,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Graphics processor: RTX5080",
+        "Graphics memory: 16GB",
+        "Memory type: GDDR7",
+        "Edition: OC"
+      ],
+      "shopImage": "/PC-Build/images/shop/abac6127ed3f5d0d8e58643e.webp",
+      "imageModel": "MSI RTX5080 VENTUS 3X OC PLUS 16GB D7",
+      "imageSource": "https://www.bestbuy.com/product/msi-nvidia-geforce-geforce-rtx-5080-16g-ventus-3x-oc-plus-16gb-gddr7-pci-express-gen-5-graphics-card-black/J3P7TX6LYJ/sku/10918859",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-3d2320a371a9",
+      "category": "GPU workstation",
+      "name": "LEADTEK QUADRO RTX PRO 4000 BLACKWELL 24GB D7",
+      "image": "/PC-Build/images/shop/3f86db48df2e908c29897613.webp",
+      "imageKind": "model",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 18778,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Graphics memory: 24GB",
+        "Memory type: GDDR7"
+      ],
+      "shopImage": "/PC-Build/images/shop/3f86db48df2e908c29897613.webp",
+      "imageModel": "LEADTEK QUADRO RTX PRO 4000 BLACKWELL 24GB D7",
+      "imageSource": "https://item.jd.com/100298521234.html",
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-ed91e2748cd0",
+      "category": "Monitor",
+      "name": "XG32QFi 2K 31.5 F.IPS 0.5 180 QHD-HDMI-DP-PIVOT-RGB",
+      "image": "/Upgrade-Parts/assets/catalog/monitor.svg",
+      "imageKind": "illustration",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 972,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Screen size: 31.5",
+        "Panel: IPS",
+        "Resolution: QHD",
+        "Display connection: HDMI"
+      ],
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-cb923c09aa1b",
+      "category": "Monitor",
+      "name": "24G11E 23.8 IPS 0.5 180 FHD-HDMI-DP-A-VESA",
+      "image": "/Upgrade-Parts/assets/catalog/monitor.svg",
+      "imageKind": "illustration",
+      "options": [
+        {
+          "label": "Harga",
+          "price": 528,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        }
+      ],
+      "specs": [
+        "Screen size: 23.8",
+        "Panel: IPS",
+        "Resolution: FHD",
+        "Display connection: HDMI"
+      ],
+      "sourceDate": "2026-12-03"
+    },
+    {
+      "id": "VNP-58a7c683bd9a",
+      "category": "Power supply",
+      "name": "CM MWE V3 NM ATX 3.1 GOLD",
+      "brand": "CM",
+      "note": "Stok dan model exact perlu disahkan sebelum tempahan.",
+      "image": "/assets/images/pc-product-unavailable.svg",
+      "imageKind": "illustration",
+      "options": [
+        {
+          "label": "650W",
+          "price": 342,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "750W",
+          "price": 378,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 422,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "previous"
+        }
+      ],
+      "specs": [],
+      "sourceDate": "2026-12-10"
+    },
+    {
+      "id": "VNP-23abf7dd7ba2",
+      "category": "Power supply",
+      "name": "GIGABYTE UD ATX 3.1 V2 GOLD",
+      "brand": "GIGABYTE",
+      "note": "Stok dan model exact perlu disahkan sebelum tempahan.",
+      "image": "/assets/images/pc-product-unavailable.svg",
+      "imageKind": "illustration",
+      "options": [
+        {
+          "label": "750W",
+          "price": 458,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "1000W",
+          "price": 688,
+          "sourceDate": "2026-12-16",
+          "sourceStatus": "verified"
+        },
+        {
+          "label": "850W",
+          "price": 514,
+          "sourceDate": "2026-12-10",
+          "sourceStatus": "previous"
+        }
+      ],
+      "specs": [],
+      "sourceDate": "2026-12-10"
+    }
+  ]
+}

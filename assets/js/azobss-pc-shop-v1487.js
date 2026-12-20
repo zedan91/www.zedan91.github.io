@@ -219,7 +219,7 @@ async function updateCatalog(attempt){
  syncCartPrices(catalogMeta.mode==='live');
  refreshCustomRows();
  const activeProfileId=document.querySelector('.az-custom-product-dialog[open]')?.dataset.profileId;
- if(customHardwareUpgrades&&activeProfileId){
+ if(activeProfileId){
   const activeRow=[...customRows.values()].find(row=>row.customProfile.id===activeProfileId);
   window.AZOBSSCustomPCDetails?.refresh(activeRow?.customProfile);
  }
