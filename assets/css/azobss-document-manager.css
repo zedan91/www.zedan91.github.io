@@ -14,7 +14,7 @@
 #documentmanager .dm-tools { align-items: end; }
 #documentmanager .dm-tools label:first-child { flex: 1 1 15rem; }
 #documentmanager label { display: grid; gap: .3rem; min-width: 0; font-size: .9rem; }
-#documentmanager :is(input,select) {
+#documentmanager :is(input:not([type=checkbox]),select) {
   min-height: 2.5rem; min-width: 0; max-width: 100%; border: 1px solid #41617f; border-radius: .45rem;
   color: #f2f8ff; background: #0d1c2d; padding: .45rem .55rem; font: inherit;
 }
@@ -65,7 +65,6 @@
 #documentmanager .dm-crop-controls > div { margin-top: .5rem; }
 #documentmanager #dm-receipt-form textarea { width: 100%; box-sizing: border-box; color: #f2f8ff; background: #0d1c2d; border: 1px solid #41617f; border-radius: .45rem; padding: .5rem; font: inherit; }
 #documentmanager .dm-rename-choice { display: flex; align-items: center; gap: .5rem; }
-#documentmanager .dm-rename-choice input { min-height: unset; }
 #documentmanager #dm-receipt-form > button { justify-self: start; }
 
 #documentmanager #dm-insights { margin: .75rem 0; padding: .6rem 0; border-block: 1px solid #2d4661; }
@@ -78,8 +77,14 @@
 #documentmanager .dm-duplicate-actions { flex-basis: 100%; }
 
 #documentmanager .dm-list li:has(.dm-pick){display:flex;align-items:flex-start;gap:8px}
-#documentmanager .dm-pick{width:16px;height:16px;flex:0 0 auto;margin-top:12px}
 #documentmanager .dm-list li:has(.dm-pick) .dm-document{flex:1;min-width:0}
 #documentmanager .dm-bulk{align-items:center;flex-wrap:wrap}
-#documentmanager .dm-bulk input[type=checkbox],#documentmanager #dm-metadata input[type=checkbox]{width:auto}
+#documentmanager input[type=checkbox] {
+  appearance: auto; width: 16px; height: 16px; min-width: 16px; min-height: 16px;
+  padding: 0; margin: 0; flex: 0 0 16px; accent-color: #22c55e;
+}
+#documentmanager label:has(> input[type=checkbox]) {
+  display: flex; align-items: center; gap: .5rem; min-height: 28px; cursor: pointer;
+}
+#documentmanager input.dm-pick { margin-top: 12px; }
 #documentmanager #dm-history pre{white-space:pre-wrap;overflow-wrap:anywhere}

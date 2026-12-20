@@ -46,17 +46,41 @@
     return {amount:'',currency:''};
   }
 
+  function receiptReference(lines) {
+    const explicit = /(?:\b(?:receipt|invoice|resit|invois)\s*(?:(?:no(?:\.|\b)|number\b|nombor\b|#)\s*[:#-]?|[:#])|\b(?:no(?:\.|\b)|nombor\b)\s*(?:resit|invois)\b\s*[:#-]?)\s*(.*)$/iu;
+    const implicit = /^(?:(?:tax\s+|e[- ]))?(?:receipt|invoice|resit|invois)\s+(\S+)\s*$/iu;
+    const token = /^[\p{Letter}\d][\p{Letter}\d./_-]{1,35}$/u;
+    const label = /^(?:date|tarikh|total|jumlah|amount|payment|tax|receipt|invoice|resit|invois|number|nombor|no|paid|due)$/i;
+    const price = /^(?:(?:RM|MYR|USD|SGD|EUR|GBP|AUD|THB|IDR)\d+(?:[.,]\d{2})?|\d+[.,]\d{2})$/i;
+    const date = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})$/;
+    function clean(value) {
+      const id = value.replace(/[./]$/,'');
+      return token.test(id) && !label.test(id) ? id : '';
+    }
+    for (const [index,line] of lines.entries()) {
+      const match = explicit.exec(line);
+      if (!match) continue;
+      const remainder = match[1].trim();
+      const candidate = clean(remainder ? remainder.split(/\s+/)[0] : (lines[index+1] || ''));
+      if (candidate) return candidate;
+    }
+    for (const line of lines) {
+      const candidate = clean(implicit.exec(line)?.[1] || '');
+      if (candidate && /\d/.test(candidate) && !date.test(candidate) && !price.test(candidate)) return candidate;
+    }
+    return '';
+  }
+
   function extract(text) {
     const lines = text.split(/\r?\n/).map(line => line.trim().replace(/\s+/g,' ')).filter(Boolean);
     const pattern = /^(?:supplier|vendor|merchant|pembekal|nama\s+(?:syarikat|kedai))\s*:\s*(.+)$/i;
     const named = lines.map(line => pattern.exec(line)).find(Boolean);
     const header = lines.slice(0,5).find(line => line.length <= 70 && /\p{Letter}{2}/u.test(line) &&
       !/^(?:\d|receipt\b|resit\b|(?:tax\s+)?invoice\b|invois\b|payment\b|cash\b|sale\b|terima kasih\b|date\b|tarikh\b|reference\b|no\.?\s)/i.test(line));
-    const reference = /(?:\b(?:receipt|invoice|resit|invois)\s*(?:(?:no\.?|number|nombor|#)\s*[:#-]?\s*|[:#]\s*)|\b(?:no\.?|nombor)\s*(?:resit|invois)\s*[:#-]?\s*)([\p{Letter}\d][\p{Letter}\d./-]{1,35})/iu.exec(lines.join('\n'));
     const payment = total(lines);
     if (payment.amount && !payment.currency && /(?:\bMYR\b|\bRM(?=\s*\d))/i.test(text)) payment.currency = 'MYR';
     return {supplier:(named?.[1] || header || '').slice(0,96),date:receiptDate(text),
-      reference:reference?.[1].replace(/[./]$/,'') || '',...payment};
+      reference:receiptReference(lines),...payment};
   }
 
   function suggestedName(fields, originalName) {

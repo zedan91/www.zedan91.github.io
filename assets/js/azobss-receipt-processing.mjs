@@ -1,4 +1,4 @@
-import './azobss-receipt-fields.js?v=1764';
+import './azobss-receipt-fields.js?v=1774';
 
 const {fullCrop,extract,suggestedName,validCrop,findPaperCrop} = globalThis.azReceiptFields;
 const maxImageSize = 2200;
@@ -175,7 +175,7 @@ export function mountReceipt({el,source,request,onSaved}) {
       cancelOcr = () => finish(null);
       worker.onmessage = ({data}) => {
         if (data.error || data.result) finish(data.result,data.error);
-        else if (Number.isFinite(data.progress)) speak('Reading receipt… '+Math.floor(data.progress/5)*5+'%');
+        else if (Number.isFinite(data.progress)) speak('Reading receiptâ€¦ '+Math.floor(data.progress/5)*5+'%');
       };
       worker.onerror = () => finish(null,'OCR could not start. Check the connection and try again.');
       worker.postMessage(bytes,[bytes]);
@@ -186,7 +186,7 @@ export function mountReceipt({el,source,request,onSaved}) {
     if (busy || !fields.page.reportValidity()) return;
     lock(true);
     try {
-      speak('Preparing receipt image…');
+      speak('Preparing receipt imageâ€¦');
       await preparePage();
       if (!alive) return;
       if (!runOcr) crop = automaticCrop(image);
@@ -195,7 +195,7 @@ export function mountReceipt({el,source,request,onSaved}) {
         speak(crop === fullCrop ? 'No clear paper edge found. The full frame is ready to review.' : 'Crop applied. Adjust the margins if needed.');
         return;
       }
-      speak('Starting OCR…');
+      speak('Starting OCRâ€¦');
       const layer = await textLayer(source.pdf,page);
       if (!alive) return;
       let result = layer;

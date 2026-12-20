@@ -87,8 +87,8 @@
       const {grants}=await request('/permissions');if(session!==sessionVersion)return;
       const list=el('permission-list');list.replaceChildren();
       for(const grant of grants){const li=document.createElement('li'),title=document.createElement('strong');
-        title.textContent=grant.uid+' · '+(grant.enabled?'Active':'Revoked');li.append(title);
-        const details=document.createElement('p');details.textContent=grant.folders.map(folderTrail).join(', ')+' · '+grant.rights.join(', ');li.append(details);
+        title.textContent=grant.uid+' Â· '+(grant.enabled?'Active':'Revoked');li.append(title);
+        const details=document.createElement('p');details.textContent=grant.folders.map(folderTrail).join(', ')+' Â· '+grant.rights.join(', ');li.append(details);
         const edit=document.createElement('button');edit.type='button';edit.className='btn gray';edit.textContent='Edit access';edit.addEventListener('click',()=>{
           const form=el('permission-form');form.elements.uid.value=grant.uid;for(const option of el('permission-folders').options)option.selected=grant.folders.includes(option.value);
           for(const name of ['upload','edit'])form.elements[name].checked=grant.rights.includes(name);});li.append(edit);
@@ -115,7 +115,7 @@
       say('bytes',bytes(tally.bytes));
     } catch {
       if (session !== sessionVersion) return;
-      for (const id of ['total','month','bytes']) say(id,'—');
+      for (const id of ['total','month','bytes']) say(id,'â€”');
     }
   }
 
@@ -123,7 +123,7 @@
     const session = sessionVersion;
     const version = ++loadVersion;
     el('retry').hidden = true;
-    say('notice','Checking the Document Manager…');
+    say('notice','Checking the Document Managerâ€¦');
     try {
       const [status, tree] = await Promise.all([request('/status'),request('/folders')]);
       if (session !== sessionVersion || version !== loadVersion) return;
@@ -155,9 +155,9 @@
     button.type = 'button';
     button.className = 'dm-document';
     for (const [tag,value] of [
-      ['strong',(row.favorite ? '★ ' : '')+row.title],
+      ['strong',(row.favorite ? 'â˜… ' : '')+row.title],
       ['span',folderTrail(row.folderId)],
-      ['small',readable.format(row.createdAtMs) + ' · ' + bytes(row.size)]
+      ['small',readable.format(row.createdAtMs) + ' Â· ' + bytes(row.size)]
     ]) {
       const node = document.createElement(tag);
       node.textContent = value;
@@ -180,7 +180,7 @@
       selectionChanged();
     }
     el('more').hidden = true;
-    say('list-status','Loading documents…');
+    say('list-status','Loading documentsâ€¦');
     try {
       const {rows,nextCursor} = await post('/search',{...submitQuery,cursor});
       if (version !== searchVersion || session !== sessionVersion) return;
@@ -244,15 +244,15 @@
     const state=preview;
     if (!state) return;
     if (!append) {historyCursor='';el('history-list').replaceChildren();}
-    el('history-more').hidden=true; say('history-status','Loading versions…');
+    el('history-more').hidden=true; say('history-status','Loading versionsâ€¦');
     try {
       const result=await request('/'+state.row.id+'/history?cursor='+encodeURIComponent(historyCursor));
       if (preview!==state) return;
       for(const row of result.rows) {
         const li=document.createElement('li'); const time=document.createElement('strong');
-        time.textContent=readable.format(row.createdAtMs)+' · '+row.action;
+        time.textContent=readable.format(row.createdAtMs)+' Â· '+row.action;
         const detail=document.createElement('p');
-        detail.textContent='Before: '+row.before.title+' ('+row.before.state+') · After: '+row.after.title+' ('+row.after.state+')';
+        detail.textContent='Before: '+row.before.title+' ('+row.before.state+') Â· After: '+row.after.title+' ('+row.after.state+')';
         const fields=document.createElement('details');const summary=document.createElement('summary');summary.textContent='View metadata changes';
         const pre=document.createElement('pre');pre.textContent=JSON.stringify({before:row.before,after:row.after},null,2);
         fields.append(summary,pre);li.append(time,detail,fields);el('history-list').append(li);
@@ -266,7 +266,7 @@
     for (const item of queue) {
       const li = document.createElement('li');
       const text = document.createElement('span');
-      text.textContent = item.file.name + ' · ' + bytes(item.file.size);
+      text.textContent = item.file.name + ' Â· ' + bytes(item.file.size);
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'btn gray';
@@ -394,7 +394,7 @@
         if (event.lengthComputable) {
           const percent = Math.round(100 * event.loaded / event.total);
           el('progress').value = percent;
-          if (percent === 100) say('upload-status','Saving ' + item.file.name + '…');
+          if (percent === 100) say('upload-status','Saving ' + item.file.name + 'â€¦');
         }
       };
       xhr.onload = () => {
@@ -423,7 +423,7 @@
         el('progress').hidden = false;
         el('progress').removeAttribute('value');
         const item = queue[0];
-        say('upload-status','Uploading ' + item.file.name + '…');
+        say('upload-status','Uploading ' + item.file.name + 'â€¦');
         await transfer(item,session);
         if (session !== sessionVersion) return;
         queue.shift();
@@ -489,8 +489,8 @@
     preview = {row,page:1,zoom:false};
     const state = preview;
     say('file-title',row.title);
-    const discarded=row.state==='trashed' ? ' · Recycled '+readable.format(row.deletedAtMs)+' · By '+row.deletedBy+' · '+row.deleteReason : '';
-    say('file-info',row.originalName + ' · ' + bytes(row.size) + ' · ' + folderTrail(row.folderId)+discarded);
+    const discarded=row.state==='trashed' ? ' Â· Recycled '+readable.format(row.deletedAtMs)+' Â· By '+row.deletedBy+' Â· '+row.deleteReason : '';
+    say('file-info',row.originalName + ' Â· ' + bytes(row.size) + ' Â· ' + folderTrail(row.folderId)+discarded);
     el('metadata').open = false;
     metadataForm(row);
     const retained=row.state && row.state!=='ready';
@@ -502,7 +502,7 @@
     el('purge').title='Available after at least 90 days in the Recycle Bin, subject to retention review and legal hold.';
     el('history').open=false;el('history-list').replaceChildren();
     say('edit-status','');
-    say('view-status','Loading original…');
+    say('view-status','Loading originalâ€¦');
     say('page','');
     el('download').disabled = true;
     for (const id of ['prev-page','next-page','zoom']) el(id).hidden = true;
@@ -649,7 +649,7 @@
         openDocument:row => void request('/'+row.id).then(result=>{if(preview===state) return view(result.document);}).catch(error=>{if(preview===state)say('insights-status',error.message);}),onChange:row => {
           if (preview !== state) return;
           state.row = row;
-          say('file-info',row.originalName + ' · ' + bytes(row.size) + ' · ' + folderTrail(row.folderId));
+          say('file-info',row.originalName + ' Â· ' + bytes(row.size) + ' Â· ' + folderTrail(row.folderId));
           el('metadata-form').elements.folder.value = row.folderId;
           void search();
         }});
@@ -663,14 +663,14 @@
     if (!state || !event.currentTarget.open || closeReceipt) return;
     const panel = event.currentTarget;
     try {
-      receiptTools ||= import('/assets/js/azobss-receipt-processing.mjs?v=1765');
+      receiptTools ||= import('/assets/js/azobss-receipt-processing.mjs?v=1774');
       const {mountReceipt} = await receiptTools;
       if (preview !== state || !panel.open || closeReceipt) return;
       closeReceipt = mountReceipt({el,source:state,request,onSaved:row => {
         if (preview !== state) return;
         state.row = row;
         say('file-title',row.title);
-        say('file-info',row.originalName + ' · ' + bytes(row.size) + ' · ' + folderTrail(row.folderId));
+        say('file-info',row.originalName + ' Â· ' + bytes(row.size) + ' Â· ' + folderTrail(row.folderId));
         el('metadata-form').elements.title.value = row.title;
         el('metadata-form').elements.folder.value = row.folderId;
         closeInsights?.();
@@ -740,7 +740,7 @@
       if (preview !== state) return;
       state.row = row;
       say('file-title',row.title);
-      say('file-info',row.originalName + ' · ' + bytes(row.size) + ' · ' + folderTrail(row.folderId));
+      say('file-info',row.originalName + ' Â· ' + bytes(row.size) + ' Â· ' + folderTrail(row.folderId));
       say('edit-status','Details saved.');
       await search();
     } catch (error) {
@@ -770,7 +770,7 @@
     el('folder-form').elements.name.value = '';
     for (const id of ['filter','destination','parent','edit-folder']) el(id).replaceChildren();
     for (const id of ['notice','list-status','upload-status','file-title','file-info','view-status','edit-status','folder-status','page']) say(id,'');
-    for (const id of ['total','month','bytes']) say(id,'—');
+    for (const id of ['total','month','bytes']) say(id,'â€”');
     cursor = '';
     submitQuery = {};
     folders = [];
