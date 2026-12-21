@@ -51,16 +51,19 @@ test('late response for checkout A cannot clear or change checkout B',async()=>{
 });
 test('unknown status ends automatic checking and keeps references',async()=>{
  const f=fixture({fetch:()=>response({paid:false,status:'pending'})});await f.check();f.timers.delete('retry');f.advance(121000);await f.check();
- assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'delayed');assert.equal(f.elements.paBmVerifyAgainButton.hidden,false);assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
+ assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'delayed');assert.equal(f.elements.paBmVerifyAgainButton.hidden,false);assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
+ assert.equal(f.elements.payPaBmToyyibButton.textContent,'Semak Status Bayaran');
+ assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
  assert.equal(f.pending().orderId,'order-A');assert.equal(f.consumed.size,0);assert.equal(f.timers.has('retry'),false);assert.equal(f.events.length,0);
 });
-test('legacy cart renders cannot re-enable payment while verification is checking or delayed',async()=>{
+test('legacy cart renders preserve a clickable status-only action while delayed',async()=>{
  const f=fixture({fetch:()=>response({paid:false,status:'pending'})});await f.check();
  for(const advance of [0,121000]){
   f.advance(advance);if(advance)await f.check();
   f.elements.payPaBmToyyibButton.disabled=false;
   f.window.dispatchEvent({type:'azobss:pabm-cart-core-rendered',detail:{count:1}});
-  assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
+  assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
+  assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
  }
 });
 test('unresponsive fetch is aborted after 30 seconds and remains an unknown payment',async()=>{
@@ -153,10 +156,10 @@ test('verified unpaid open bill permits resuming the original exact bill, not cr
 });
 test('unsafe URL or different cart does not allow resuming old bill',async()=>{
  const bad=fixture({fetch:()=>response({state:'resume',paymentUrl:'https://toyyibpay.com.evil.org/bill-A',items:unpaidRows})});
- await bad.check();assert.equal(bad.elements.payPaBmToyyibButton.disabled,true);assert.equal(bad.elements.paBmVerifyAgainButton.hidden,false);
+ await bad.check();assert.equal(bad.elements.payPaBmToyyibButton.disabled,false);assert.equal(bad.elements.paBmVerifyAgainButton.hidden,false);
  const different=fixture({fetch:()=>response({state:'resume',paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows})});
  different.setCart([{productType:'PA',itemCode:'321',negeri:'SELANGOR',amount:3}]);await different.check();
- assert.equal(different.elements.payPaBmToyyibButton.disabled,true);assert.equal(different.window.azobssPaBmCheckoutGate1753(),false);
+ assert.equal(different.elements.payPaBmToyyibButton.disabled,false);assert.equal(different.window.azobssPaBmCheckoutGate1753(),false);
 });
 test('countdown belongs to current button, counts down 10s, and spinner persists until result',async()=>{
  let resolve;const f=fixture({fetch:()=>new Promise(r=>resolve=r)});const request=f.check();await flush();
@@ -171,7 +174,7 @@ test('focus-like repeated checks do not restart after unknown; explicit retry do
 });
 test('untrusted cancellation in return URL cannot release pending checkout',async()=>{
  const f=fixture({search:'?status_id=3',fetch:()=>response({state:'unknown'})});await f.check();
- assert.equal(f.elements.payPaBmToyyibButton.disabled,true);assert.equal(f.pending().billCode,'bill-A');assert.equal(f.consumed.size,0);
+ assert.equal(f.elements.payPaBmToyyibButton.disabled,false);assert.equal(f.pending().billCode,'bill-A');assert.equal(f.consumed.size,0);
 });
 test('fresh checkout waits without clearing current cart on countdown completion',()=>{
  const f=fixture();f.window.azobssPaBmCheckoutWait1753(true);assert.equal(f.attrs.get('data-az-pay-count1752'),'(10s)');
@@ -200,7 +203,7 @@ test('exact recovery endpoint requires authenticated owner and exact supplied or
 test('changed cart offers explicit cancellation and only a confirmed closed response releases checkout',async()=>{
  const f=fixture({fetch:()=>response({state:'resume',revision:1754,canClose:true,paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows})});
  f.setCart([{productType:'BM',itemCode:'B 0210',negeri:'SELANGOR',amount:3}]);
- await f.check();assert.equal(f.elements.payPaBmToyyibButton.disabled,true);assert.equal(f.elements.paBmCloseBill1754.hidden,false);
+ await f.check();assert.equal(f.elements.payPaBmToyyibButton.disabled,false);assert.equal(f.elements.paBmCloseBill1754.hidden,false);
  f.setFetch((url,opts)=>{assert.equal(opts.method,'POST');return response({state:'closed',revision:1754});});
  f.elements.paBmCloseBill1754.handlers.click();await flush();assert.equal(f.elements.payPaBmToyyibButton.textContent,'Teruskan Pembayaran');assert.equal(f.elements.payPaBmToyyibButton.disabled,false);assert.equal(f.clears(),0);assert.equal(f.pending().orderId,'');
 });
@@ -208,7 +211,7 @@ test('failed cancellation keeps original reference and refuses new payment',asyn
  const f=fixture({fetch:()=>response({state:'resume',canClose:true,paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows})});await f.check();
  f.setFetch(()=>response({state:'unknown',revision:1754,reason:'gateway_not_closed'}));
  f.elements.paBmCloseBill1754.handlers.click();await flush();
- assert.equal(f.elements.payPaBmToyyibButton.disabled,true);assert.equal(f.pending().orderId,'order-A');assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+ assert.equal(f.elements.payPaBmToyyibButton.disabled,false);assert.equal(f.pending().orderId,'order-A');assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
 });
 test('404 is diagnosed without clearing an unresolved payment',async()=>{
  const f=fixture({fetch:()=>({ok:false,status:404,json:async()=>({reason:'reference_not_found'})})});await f.check();
@@ -250,7 +253,7 @@ test('v1755 pending read exposes cancellation without authorizing checkout',asyn
  const out=await gatewayFixture({queries:[{state:'unknown',reason:'gateway_pending'}]});
  assert.equal(out.data.revision,1755);assert.equal(out.data.canClose,true);assert.equal(out.data.state,'unknown');assert.equal(out.persisted,0);
  const f=fixture({fetch:()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true})});
- await f.check();assert.equal(f.elements.paBmCloseBill1754.hidden,false);assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
+ await f.check();assert.equal(f.elements.paBmCloseBill1754.hidden,false);assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
  assert.match(f.elements.paBmToyyibStatus.textContent,/TP-PENDING/);assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
  f.setFetch(()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true}));
  f.elements.paBmCloseBill1754.handlers.click();await flush();
@@ -268,13 +271,67 @@ test('v1755 classifier explicitly recognizes both pending status codes',()=>{
 });
 test('v1755 mismatched backend revision is visible',async()=>{
  const f=fixture({fetch:()=>response({state:'unknown',revision:1754,reason:'gateway_pending_or_unknown'})});await f.check();
- assert.match(f.elements.paBmToyyibStatus.textContent,/BACKEND-VERSION/);assert.equal(f.elements.payPaBmToyyibButton.disabled,true);
+ assert.match(f.elements.paBmToyyibStatus.textContent,/BACKEND-VERSION/);assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
 });
 
 test('v1756 cancellation pending gives explicit feedback and retains the original reference',async()=>{
  const f=fixture({fetch:()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true})});
  await f.check();f.elements.paBmCloseBill1754.handlers.click();await flush();
  assert.match(f.elements.paBmToyyibStatus.textContent,/Pembatalan belum disahkan/);
- assert.match(f.elements.paBmToyyibStatus.textContent,/30–60 saat/);
+ assert.match(f.elements.paBmToyyibStatus.textContent,/Tiada tempoh tunggu wajib/);
  assert.equal(f.pending().billCode,'bill-A');assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+});
+
+test('v1779 primary pending action immediately rechecks existing bill and never creates a bill',async()=>{
+ const f=fixture({fetch:()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true})});
+ await f.check();
+ assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
+ assert.equal(f.elements.payPaBmToyyibButton.textContent,'Semak Status Bayaran');
+ assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+ f.setFetch(()=>response({state:'resume',revision:1755,canClose:true,paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows}));
+ let stopped=0;f.docHandlers.click({target:{closest:()=>true},preventDefault(){},stopImmediatePropagation(){stopped++;}});
+ await flush();assert.equal(stopped,1);assert.equal(f.calls.length,2);
+ assert.equal(f.elements.payPaBmToyyibButton.textContent,'Sambung Pembayaran');
+ assert.equal(f.calls.every(c=>c.opts.method==='GET'),true);
+});
+test('v1779 bounded automatic GET checks recover pending without auto-cancel',async()=>{
+ const f=fixture({fetch:()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true})});
+ await f.check();
+ for(const ms of [15000,30000,45000,60000]){
+  const entry=[...f.timers.entries()].find(([id,t])=>t.ms===ms);assert.ok(entry);
+  f.timers.delete(entry[0]);f.advance(ms);entry[1].fn();await flush();
+ }
+ assert.equal(f.calls.length,5);
+ assert.equal(f.calls.every(c=>c.opts.method==='GET'),true);
+ assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
+ assert.equal(f.pending().billCode,'bill-A');assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+ assert.equal([...f.timers.values()].some(t=>[15000,30000,45000,60000].includes(t.ms)),false);
+});
+test('v1779 hanging Firebase token releases busy state at deadline',async()=>{
+ const f=fixture();f.context.auth.currentUser.getIdToken=()=>new Promise(()=>{});
+ const pending=f.check();await flush();
+ const deadline=[...f.timers.values()].find(t=>t.ms===30000);assert.ok(deadline);
+ deadline.fn();await pending;
+ assert.equal(f.window.__azobssPaBmReturnCheckActive,false);
+ assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
+ assert.equal(f.pending().billCode,'bill-A');assert.equal(f.calls.length,0);
+ assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+});
+test('v1779 pending automatically resolves paid with retained references',async()=>{
+ const f=fixture({fetch:()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true})});
+ await f.check();const entry=[...f.timers.entries()].find(([id,t])=>t.ms===15000);assert.ok(entry);
+ f.setFetch(()=>response({paid:true}));f.timers.delete(entry[0]);entry[1].fn();await flush();
+ assert.equal(f.elements.paBmToyyibStatus.dataset.paymentState,'paid');assert.equal(f.clears(),1);
+ assert.equal(f.pending().billCode,'');assert.equal(f.calls.length,2);
+});
+test('v1779 cancellation refusal stays pending; manual retry needs no artificial cooldown',async()=>{
+ const f=fixture({fetch:()=>response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true})});
+ await f.check();f.elements.paBmCloseBill1754.handlers.click();await flush();
+ assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
+ assert.equal(f.elements.paBmCloseBill1754.disabled,false);
+ f.setFetch(()=>response({state:'closed',revision:1755}));
+ f.elements.paBmCloseBill1754.handlers.click();await flush();
+ assert.equal(f.elements.payPaBmToyyibButton.textContent,'Teruskan Pembayaran');
+ assert.equal(f.pending().billCode,'');assert.equal(f.window.azobssPaBmCheckoutGate1753(),true);
+ assert.deepEqual(f.calls.map(c=>c.opts.method),['GET','POST','POST']);
 });

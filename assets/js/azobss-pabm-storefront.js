@@ -1119,6 +1119,15 @@ async function proceedToPayment() {
     if (status) status.textContent = 'Menyediakan bil pembayaran...';
     const response = await postPaBmCheckoutWithAuthRetry(checkoutPayload(items));
     const data = await response.json().catch(() => ({}));
+    // v1779: recover the exact prior bill returned by the server instead of repeating checkout.
+    if (response.status === 409 && data.pendingRecoveryRequired === true && (data.orderId || data.billCode)) {
+      window.azobssRememberPaBmPending1753?.(data.orderId || '', data.billCode || '');
+      savePaymentCartBackup(items, {orderId: data.orderId || '', billCode: data.billCode || ''});
+      window.azobssPaBmCheckoutWait1753?.(false);
+      handedToVerification = true;
+      window.azobssVerifyPaBmPending1753?.();
+      return;
+    }
     if (!response.ok || !data.ok) throw new Error(data.error || 'Bil pembayaran tidak dapat dibuat.');
     assertCheckoutResponse(data, items);
     // v1370: if this exact stale cart already belongs to a just-paid order, the

@@ -6233,6 +6233,34 @@ let azobssPaBmView1436 = null;
 let azobssPaBmWaitTimer1753 = null;
 let azobssPaBmCheckoutBusy1753 = false;
 let azobssPaBmWaitStarted1753 = 0;
+// v1779: only read-only verification is retried, never bill creation/cancellation.
+const azobssPaBmRetryDelays1779=[15000,30000,45000,60000];
+function azobssPaBmStopRetry1779(view){
+  if(view?.retryTimer1779!=null){clearTimeout(view.retryTimer1779);view.retryTimer1779=null;}
+}
+function azobssPaBmQueueRetry1779(view){
+  azobssPaBmStopRetry1779(view);
+  if(!view || view.paid || view.state!=='delayed')return;
+  const attempt=Number(view.retryCount1779||0);
+  if(attempt>=azobssPaBmRetryDelays1779.length)return;
+  view.retryTimer1779=setTimeout(()=>{
+    view.retryTimer1779=null;
+    if(azobssPaBmView1436!==view || view.paid || view.state!=='delayed' ||
+       String(auth?.currentUser?.uid||'')!==view.ownerUid)return;
+    if(typeof document.hidden==='boolean' && document.hidden){view.retryOnFocus1779=true;return;}
+    view.retryCount1779=attempt+1;
+    azobssCheckPaBmToyyibReturn(true,false);
+  },azobssPaBmRetryDelays1779[attempt]);
+}
+// A Firebase promise or response body may outlive AbortController's fetch.
+function azobssPaBmBounded1779(promise,signal){
+  return new Promise((resolve,reject)=>{
+    if(signal.aborted){reject(new Error('TIMEOUT'));return;}
+    const abort=()=>reject(new Error('TIMEOUT'));
+    signal.addEventListener('abort',abort,{once:true});
+    Promise.resolve(promise).then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort));
+  });
+}
 function azobssPaBmButtonWait1753(active){
   const btn=document.getElementById('payPaBmToyyibButton');
   if(!btn)return;
@@ -6298,7 +6326,7 @@ document.addEventListener('click',function(event){
   const pending=azobssReadPaBmPendingReturn();
   if(view?.state==='resume' && !view.paid){
     event.preventDefault();event.stopImmediatePropagation();
-    if(!azobssPaBmCanResume1753(view)){azobssPaBmRefreshStatus1436();return;}
+    if(!azobssPaBmCanResume1753(view)){azobssCheckPaBmToyyibReturn(true);return;}
     // A stale result is checked again before opening an existing bill.
     if(Date.now()-Number(view.checkedAt||0)>30000){azobssCheckPaBmToyyibReturn(true);return;}
     const resumeUrl=azobssPaBmSafeResumeUrl1753(view.resumeUrl,view.billCode);
@@ -6311,7 +6339,8 @@ document.addEventListener('click',function(event){
   }
   if(azobssPaBmCheckoutBusy1753||pending.orderId||pending.billCode|| (view && !view.paid && ['checking','delayed'].includes(view.state))){
     event.preventDefault();event.stopImmediatePropagation();
-    if(!view?.state)azobssCheckPaBmToyyibReturn(true);
+    // Pending is a clickable status action, not permission to create a bill.
+    if(!azobssPaBmCheckoutBusy1753 && !window.__azobssPaBmReturnCheckActive)azobssCheckPaBmToyyibReturn(true);
   }
 },true);
 
@@ -6320,6 +6349,7 @@ function azobssPaBmSameView1436(view, orderId, billCode){
 }
 function azobssPaBmBeginView1436(orderId, billCode){
   if(!azobssPaBmSameView1436(azobssPaBmView1436, orderId, billCode)){
+    azobssPaBmStopRetry1779(azobssPaBmView1436);
     azobssPaBmView1436 = {orderId:String(orderId || ''),billCode:String(billCode || ''),paid:false,empty:false,state:'',autoDone:false,ownerUid:String(auth?.currentUser?.uid||'')};
   } else {
     if(orderId)azobssPaBmView1436.orderId=String(orderId);
@@ -6329,6 +6359,7 @@ function azobssPaBmBeginView1436(orderId, billCode){
 }
 function azobssPaBmShowPaid1436(){
   if(!azobssPaBmView1436?.paid) return false;
+  azobssPaBmStopRetry1779(azobssPaBmView1436);
   azobssPaBmButtonWait1753(false);
   const status=document.getElementById('paBmToyyibStatus');
   const message='Pembayaran berjaya. Lihat pembelian anda untuk muat turun. Tidak perlu bayar semula.';
@@ -6359,7 +6390,7 @@ function azobssPaBmRefreshStatus1436(){
   azobssPaBmButtonWait1753(false);
   if(['resume','delayed'].includes(state)){
     const canResume=state==='resume' && azobssPaBmCanResume1753(view);
-    if(pay){pay.dataset.paymentState=state;pay.disabled=!canResume;pay.textContent=canResume?'Sambung Pembayaran':'Status Belum Disahkan';}
+    if(pay){pay.dataset.paymentState=state;pay.disabled=false;pay.textContent=canResume?'Sambung Pembayaran':'Semak Status Bayaran';}
     if(retry){retry.hidden=false;retry.disabled=false;}
     if(purchases)purchases.hidden=false;
     if(status && state==='resume'){
@@ -6509,8 +6540,15 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
   if(Date.now()<Number(window.__azobssPaBmReturnPollingSuppressedUntil||0))return;
   const params=new URLSearchParams(window.location.search||'');
   const pending=azobssReadPaBmPendingReturn();
-  const orderId=params.get('orderId')||params.get('order_id')||pending.orderId||'';
-  const billCode=params.get('billCode')||params.get('billcode')||params.get('BillCode')||pending.billCode||'';
+  const savedView=azobssPaBmView1436;
+  const ownView=savedView && !savedView.paid && savedView.ownerUid===String(auth?.currentUser?.uid||'') ? savedView:null;
+  const urlOrder=params.get('orderId')||params.get('order_id')||'';
+  const urlBill=params.get('billCode')||params.get('billcode')||params.get('BillCode')||'';
+  // Never combine an unrelated callback order with an old stored bill.
+  const useUrl=!!(urlOrder||urlBill);
+  const usePending=!!(pending.orderId||pending.billCode);
+  const orderId=useUrl?urlOrder:usePending?(pending.orderId||''):(ownView?.orderId||'');
+  const billCode=useUrl?urlBill:usePending?(pending.billCode||''):(ownView?.billCode||'');
   const key=azobssPaBmReturnKey(orderId,billCode);
   const callback=params.get('payment')==='return'||params.has('status_id')||params.has('status');
   if(!key){
@@ -6527,8 +6565,11 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
   if(azobssPaBmServerSnapshot1437?.uid===String(auth?.currentUser?.uid||'') && azobssPaBmAcceptServerSnapshot1437(azobssPaBmServerSnapshot1437.snapshot))return;
   // Focus and pageshow do not restart an endless polling cycle.
   if(view.autoDone && force!==true)return;
+  azobssPaBmStopRetry1779(view);
   window.__azobssPaBmReturnCheckActive=true;
   view.autoDone=true;
+  view.retryOnFocus1779=false;
+  let retryPending1779=false;
   view.cancelRequested1756=closeBill===true;
   const previouslyCanClose=view.canClose===true;
   view.resumeUrl='';view.cartSignature='';view.canClose=false;
@@ -6540,15 +6581,18 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
   try{
     deadline=setTimeout(()=>controller.abort(),closeBill?55000:30000);
     let token='';
-    if(typeof window.azobssWaitForFirebaseAuthToken==='function')token=await window.azobssWaitForFirebaseAuthToken(false,10000).catch(()=>'');
-    if(!token && auth?.currentUser)token=await auth.currentUser.getIdToken(false);
+    if(auth?.currentUser)token=await azobssPaBmBounded1779(auth.currentUser.getIdToken(false),controller.signal).catch(()=>'');
+    if(!token && !controller.signal.aborted && typeof window.azobssWaitForFirebaseAuthToken==='function')token=await azobssPaBmBounded1779(window.azobssWaitForFirebaseAuthToken(false,10000),controller.signal).catch(()=>'');
     if(!token||controller.signal.aborted)throw new Error('Login session not ready');
     const uid=String(auth?.currentUser?.uid||'');
     const url=azobssGetBackendBaseUrl()+'/api/pa-bm/payment-status-v1753?orderId='+encodeURIComponent(orderId)+'&billCode='+encodeURIComponent(billCode)+'&_='+Date.now();
     const request=(authToken)=>fetch(url,{method:closeBill?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+authToken},signal:controller.signal});
-    let response=await request(token);
-    if(response.status===401 && auth?.currentUser && !controller.signal.aborted)response=await request(await auth.currentUser.getIdToken(true));
-    const data=await response.json().catch(()=>({}));
+    let response=await azobssPaBmBounded1779(request(token),controller.signal);
+    if(response.status===401 && auth?.currentUser && !controller.signal.aborted){
+      const refreshed=await azobssPaBmBounded1779(auth.currentUser.getIdToken(true),controller.signal);
+      response=await azobssPaBmBounded1779(request(refreshed),controller.signal);
+    }
+    const data=await azobssPaBmBounded1779(response.json().catch(()=>({})),controller.signal);
     if(!response.ok || data.ok!==true){
       const reason=response.status===404?(data.reason==='reference_not_found'?'REF-404':'API-404'):response.status===401?'AUTH-401':response.status===429?'RATE-429':response.status===503?'SERVER-503':'HTTP-'+(response.status||'ERR');
       throw new Error(reason);
@@ -6576,6 +6620,8 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
       try{window.azobssPaBmStoreCart?.render?.();}catch(_){}
       return;
     }
+    view.ownerUid=uid;
+    view.orderId=String(data.orderId||orderId);view.billCode=String(data.billCode||billCode);
     view.canClose=data.canClose===true;
     if(data.state==='resume'){
       const resumeUrl=azobssPaBmSafeResumeUrl1753(data.paymentUrl,data.billCode);
@@ -6589,11 +6635,13 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
     const reasonText={gateway_pending:'ToyyibPay melaporkan transaksi masih pending (TP-PENDING). Bil baharu belum boleh dibuat.',gateway_response_unknown:'Respons ToyyibPay tidak dapat ditafsirkan (TP-RESPONSE).',gateway_pending_or_unknown:'Status transaksi belum dapat disahkan (TP-UNKNOWN).',order_requires_review:'Rekod pesanan memerlukan semakan (ORDER-REVIEW).',gateway_not_closed:'ToyyibPay belum mengesahkan pembatalan bil (TP-NOT-CLOSED).',bill_not_resumable:'Bil asal tidak boleh disambung. Batalkan bil asal untuk meneruskan.',order_items_missing:'Butiran troli bil asal tidak lengkap.',paid_sync_pending:'Pengesahan bayaran sedang diselaraskan.'};
     const detail=Number(data.revision)!==1755?'Versi backend belum sepadan (BACKEND-VERSION; perlu v1755).':(reasonText[data.reason]||'Status bayaran belum dapat disahkan (TP-UNKNOWN).');
     const action=view.canClose?' Jika belum membuat bayaran, pilih Batalkan Bil Asal untuk meminta pembatalan.':' Tekan Semak Semula.';
+    retryPending1779=Number(data.revision)===1755 && ['gateway_pending','gateway_not_closed','gateway_pending_or_unknown','paid_sync_pending'].includes(data.reason);
     const cancellationPending=closeBill && data.reason==='gateway_pending' && Number(data.revision)===1755;
     const message=cancellationPending
-      ? 'Pembatalan belum disahkan (TP-PENDING). ToyyibPay masih melaporkan transaksi pending. Cuba Batalkan Bil Asal semula selepas 30–60 saat jika belum bayar. Tempoh ini hanya selang cubaan, bukan jaminan pembatalan.'
+      ? 'Pembatalan belum disahkan (TP-PENDING). ToyyibPay masih melaporkan transaksi pending. Semak status sekarang atau cuba Batalkan Bil Asal semula jika belum bayar. Tiada tempoh tunggu wajib.'
       : (closeBill?'Pembatalan belum disahkan. ':'')+detail+action;
-    azobssPaBmVerificationMessage1436(message+' Jangan bayar semula jika akaun bank telah didebit.','delayed');
+    const retryNote=retryPending1779 && Number(view.retryCount1779||0)<azobssPaBmRetryDelays1779.length?' Sistem akan menyemak status secara automatik; anda juga boleh menekan Semak Status Bayaran.':'';
+    azobssPaBmVerificationMessage1436(message+retryNote+' Jangan bayar semula jika akaun bank telah didebit.','delayed');
   }catch(error){
     if(current()){
       const code=/^(?:REF-404|API-404|AUTH-401|RATE-429|SERVER-503|HTTP-\d+)$/.test(error?.message||'')?error.message:(controller.signal.aborted?'TIMEOUT':'NETWORK');
@@ -6605,8 +6653,18 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
     if(view.verifyController===controller)view.verifyController=null;
     window.__azobssPaBmReturnCheckActive=false;
     if(current() && view.state==='checking')azobssPaBmVerificationMessage1436('Status bayaran belum disahkan. Tekan Semak Semula.','delayed');
+    if(current() && retryPending1779)azobssPaBmQueueRetry1779(view);
   }
 }
+window.addEventListener('pageshow',()=>{
+  const view=azobssPaBmView1436;
+  if(!view || view.paid || window.__azobssPaBmReturnCheckActive || azobssPaBmCheckoutBusy1753)return;
+  // Back/forward cache can retain the checking state after leaving for ToyyibPay.
+  if(view.state==='checking' || view.retryOnFocus1779)azobssCheckPaBmToyyibReturn(true);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && azobssPaBmView1436?.retryOnFocus1779)azobssCheckPaBmToyyibReturn(true);
+});
 
 // AZOBSS 1055: PA/BM payment recovery does not depend on the ToyyibPay return tab.
 // After Firebase login is ready, ask the backend to find this user's recent PA/BM order
@@ -9792,7 +9850,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1778';
+  var VERSION_TEXT = 'v1779';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 
