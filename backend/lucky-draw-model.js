@@ -4,9 +4,9 @@ export const DEFAULTS=Object.freeze({
  subtitleMs:'Hadiah istimewa. Komuniti hebat. Sertai cabutan bulanan AZOBSS dan nantikan detik nama anda diumumkan.',
  subtitleEn:'Great prizes. An incredible community. Join the AZOBSS monthly draw and look forward to your winning moment.',
  badgeMs:'CABUTAN EKSKLUSIF AZOBSS',badgeEn:'THE AZOBSS GIVEAWAY',
- announcementMs:'',announcementEn:'',termsMs:'Khas untuk pembeli Liyabudun dengan bayaran disahkan pada akaun yang sama. Pembelian terdahulu yang sah diterima. Satu penyertaan bagi setiap akaun setiap bulan; lesen tambahan tidak menambah peluang. Pembelian dibatalkan, dipulangkan atau ujian tidak layak. Pemenang dipilih secara rawak daripada penyertaan yang layak dan dihubungi oleh AZOBSS. Pembelian bukan jaminan menang.',
- termsEn:'For Liyabudun customers with a verified payment on the same account. Valid previous purchases qualify. One entry per account per month; extra licences do not increase your chances. Cancelled, refunded and test purchases do not qualify. Winners are randomly selected from eligible entries and contacted by AZOBSS. A purchase does not guarantee a win.',
- theme:'emerald',accent:'#e8c878',registrationOpen:true,minParticipants:100,shareRequired:false,minShares:1,
+ announcementMs:'',announcementEn:'',termsMs:"Tiada pembelian atau bayaran diperlukan. Akaun AZOBSS dengan e-mel disahkan (+100), referral akaun baharu yang sah (+200), dan perkongsian website disahkan oleh seorang lagi pelawat (+50) wajib lengkap dalam bulan semasa. 350 mata = satu penyertaan automatik. Satu akaun, peranti dan IP setiap bulan. Pemenang dipilih secara rawak daripada penyertaan sah. Mata bukan wang dan tidak boleh dibeli. Perkongsian rangkaian boleh menyebabkan sekatan.",
+ termsEn:"No purchase or payment required. Verified AZOBSS account (+100), qualifying new-account referral (+200), and website share verified by a separate visitor (+50) must be completed in the current month. 350 points = one automatic entry. One account, device and IP per month. Winners are selected randomly from eligible entries. Points are not cash and cannot be bought. Shared networks may be blocked.",
+ theme:'emerald',accent:'#e8c878',registrationOpen:true,minParticipants:100,shareRequired:true,minShares:1,
  scheduleMode:'monthly',drawDay:0,drawHour:22,drawMinute:0,spinSeconds:6,
  soundEnabled:false,confettiEnabled:true,showParticipants:true,showHistory:true
 });
@@ -29,12 +29,12 @@ export function validateSettings(value){
    if((key.startsWith('title')||key.startsWith('badge'))&&!text)throw Error('Tajuk/lencana diperlukan.');result[key]=text;
   }
  }
- // Retain legacy config fields for compatibility; sharing cannot bypass purchase eligibility.
- result.shareRequired=false;
+ // Rewards has a mandatory verified share task; admin settings cannot waive it.
+ result.shareRequired=true;result.minShares=1;
  const oldMs='Satu penyertaan bagi setiap akaun. Pemenang akan dihubungi oleh AZOBSS. Tiada bayaran diperlukan untuk menyertai.';
  const oldEn='One entry per account. Winners will be contacted by AZOBSS. No purchase is required to enter.';
- if(result.termsMs===oldMs)result.termsMs=DEFAULTS.termsMs;
- if(result.termsEn===oldEn)result.termsEn=DEFAULTS.termsEn;
+ if(result.termsMs===oldMs||/liyabudun|pembelian/i.test(result.termsMs))result.termsMs=DEFAULTS.termsMs;
+ if(result.termsEn===oldEn||/liyabudun|purchase/i.test(result.termsEn))result.termsEn=DEFAULTS.termsEn;
  return result;
 }
 export function malaysiaMonth(now=Date.now()){

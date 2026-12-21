@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {DEFAULTS,validateSettings,scheduledAt,eligibleEntries,malaysiaMonth} from './lucky-draw-model.js';
-import {purchasedEntries} from './lucky-draw-purchase.js';
+import {validRewardEntry} from './lucky-draw-rewards.js';
 export const problem=(status,message)=>Object.assign(new Error(message),{status});
 export function atomicJson(file,value){fs.mkdirSync(path.dirname(file),{recursive:true});const temp=file+'.'+crypto.randomUUID()+'.tmp';try{fs.writeFileSync(temp,JSON.stringify(value,null,2));fs.renameSync(temp,file);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}}
 export function createSettingsStore({db,file,readJson,now=Date.now}){
@@ -17,7 +17,7 @@ export function createSettingsStore({db,file,readJson,now=Date.now}){
  }
  return {get,save,reference,defaults:DEFAULTS};
 }
-export function createDrawRunner({db,settings,readJson,getWinnerFile,getEntriesFile,monthRef,participantsRef,winnerRef,findPurchase=async()=>null,now=Date.now,randomInt=crypto.randomInt}){
+export function createDrawRunner({db,settings,readJson,getWinnerFile,getEntriesFile,monthRef,participantsRef,winnerRef,now=Date.now,randomInt=crypto.randomInt}){
  const pending=new Map();
  function select(key,rows,config,source){
   const pool=eligibleEntries(rows,key);if(pool.length<config.minParticipants)throw problem(409,'Minimum '+config.minParticipants+' peserta diperlukan. Kini '+pool.length+'.');
@@ -30,12 +30,12 @@ export function createDrawRunner({db,settings,readJson,getWinnerFile,getEntriesF
    const wref=winnerRef(key),mref=monthRef(key),[existing,month,configRecord,entries]=await Promise.all([tx.get(wref),tx.get(mref),tx.get(settings.reference()),tx.get(participantsRef(key).where('deleted','==',false))]);
    if(existing.exists)return {winner:existing.data(),alreadySelected:true};
    const config=validateSettings(configRecord.exists?configRecord.data().config:{}),rows=entries.docs.map(doc=>({id:doc.id,...doc.data()}));
-   const qualified=await purchasedEntries(eligibleEntries(rows,key),findPurchase,tx),winner=select(key,qualified,config,source);
+   const qualified=eligibleEntries(rows.filter(validRewardEntry),key),winner=select(key,qualified,config,source);
    tx.set(wref,winner);tx.set(mref,{winnerUsername:winner.usernameKey,winnerSelectedAt:winner.selectedAt,drawStatus:'closed',updatedAtMs:now()},{merge:true});return {winner,alreadySelected:false};
   });
   const task=(pending.get(key)||Promise.resolve()).catch(()=>{}).then(async()=>{
    const {config}=await settings.get(),existing=readJson(getWinnerFile(key),null);if(existing)return {winner:existing,alreadySelected:true};
-   const rows=eligibleEntries(readJson(getEntriesFile(key),[]),key),qualified=await purchasedEntries(rows,findPurchase);
+   const rows=eligibleEntries(readJson(getEntriesFile(key),[]),key),qualified=rows.filter(validRewardEntry);
    const winner=select(key,qualified,config,source);atomicJson(getWinnerFile(key),winner);return {winner,alreadySelected:false};
   });
   pending.set(key,task);

@@ -1434,7 +1434,22 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1713"></script>
-</head>
+<style>#joinLuckyDrawButton[hidden],#azRewardVisitor[hidden]{display:none!important}#inviteLink{max-width:100%;box-sizing:border-box}</style><style id="az-rewards-v1781-style">
+#az-rewards-progress{background:#1b1b1b;color:#f3f4f6;border:1px solid #494949;border-radius:14px;padding:16px;margin:14px 0;box-sizing:border-box;text-align:left}
+#az-rewards-progress .az-r-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#az-rewards-progress small{display:block;font-size:12px;color:#c9c9c9;line-height:1.45}
+#az-r-free{font-size:10px;background:#343434;border-radius:5px;padding:4px 7px;white-space:nowrap}
+.az-r-points{margin:24px 0 8px}.az-r-points>div{display:flex;align-items:baseline;justify-content:space-between}
+#az-r-value{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}#az-r-percent{font-size:12px}
+#az-r-bar{width:100%;height:8px;accent-color:#26b981;border:none;border-radius:8px;overflow:hidden;appearance:none}
+#az-r-bar::-webkit-progress-bar{background:#363636}#az-r-bar::-webkit-progress-value{background:#26b981}#az-r-bar::-moz-progress-bar{background:#26b981}
+.az-r-task{display:grid;grid-template-columns:38px 1fr 22px;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid #444}
+.az-r-icon{display:grid;place-items:center;background:#080808;border-radius:10px;height:36px;font-size:18px}.az-r-task strong{font-size:14px}.az-r-task em{display:block;font-size:12px;color:#42d99c;font-style:normal;margin-top:3px}.az-r-check{color:#a2a2a2;font-size:20px}.az-r-task[data-done="true"] .az-r-check{color:#42d99c}
+#az-r-state{background:#080808;border-radius:10px;padding:16px;text-align:center;margin-top:16px}#az-r-state strong{display:block;margin-bottom:5px}#az-r-state[data-state="joined"]{border:1px solid #42d99c;color:#42d99c}#az-r-state[data-state="review"]{border:1px solid #d8ab55;color:#f7d38a}
+#ld-join .rules,#ld-join .mini-status-grid,#ld-join #luckyJoinChecklist{display:none!important}
+#az-r-policy{margin:14px 0;font-size:13px;line-height:1.6}#az-r-policy summary{cursor:pointer;font-weight:700}#az-r-policy li{margin:5px 0}
+@media(max-width:480px){#az-rewards-progress{padding:12px}.az-r-task{gap:8px}#az-r-value{font-size:29px}}
+</style></head>
 <body>
 <header aria-label="AZOBSS navigation" class="market-sticky-bar">
 <div class="market-bar-inner">
@@ -1450,7 +1465,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <a class="nav-public-pa-link" href="/Perkhidmatan-Ukur-Tanah/" title="Pelan Akui &amp; Perkhidmatan Ukur Tanah">Ukur Tanah</a> <a href="/Software-Tools/">Software</a>
 <a href="/CAD-Tools-&amp;-Resources/">CAD Tools</a>
 <div class="az-more-nav az-shop-nav" data-az-shop-menu="1" data-az-static-menu="1"><button type="button" class="az-more-trigger az-shop-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="azShopDropdownStatic" aria-label="Shop menu"><span>Shop</span><span class="az-more-chevron" aria-hidden="true">▾</span></button><div class="az-more-dropdown az-shop-dropdown" id="azShopDropdownStatic" role="menu" aria-label="Shop"><a href="/AZOBSS-Market/" role="menuitem" data-az-market-link="1"><span class="az-more-item-icon" aria-hidden="true">🛍️</span><span class="az-repair-item-copy"><strong>AZOBSS Market</strong><small>New &amp; pre-owned items</small></span></a><a href="/affiliate-shop/" role="menuitem" data-az-affiliate-link="1"><span class="az-more-item-icon" aria-hidden="true">🔗</span><span class="az-repair-item-copy"><strong>Affiliate Shop</strong><small>Recommended products &amp; partner links</small></span></a></div></div><div class="az-more-nav az-repair-nav" data-az-repair-menu="1" data-az-static-menu="1"><button type="button" class="az-more-trigger az-repair-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="azRepairDropdownStatic" aria-label="Menu Tech &amp; Services"><span>Tech &amp; Services</span><span class="az-more-chevron" aria-hidden="true">▾</span></button><div class="az-more-dropdown az-repair-dropdown" id="azRepairDropdownStatic" role="menu" aria-label="Pilihan Tech &amp; Services"><a href="/PC-Build/" role="menuitem" data-az-pcit-build-link="1"><svg class="az-more-item-icon az-pcit-build-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4M8 9h8M12 6v6"></path></svg><span class="az-repair-item-copy"><strong>Tech Products</strong><small>Computers, networking, components, accessories &amp; more</small></span></a><a href="/Tempah-Servis-IT/" role="menuitem" data-az-repair-physical-link="1"><svg class="az-more-item-icon az-repair-physical-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5-5L12 3.6 9.6 6 7.3 3.7a4 4 0 0 0 5 5L4 17l3 3 8.3-8.3a4 4 0 0 0-.6-5.4z"></path></svg><span class="az-repair-item-copy"><strong>Servis PC &amp; Laptop</strong><small>Repair, format, cleaning, LCD dan keyboard</small></span></a><a href="/Troubleshoot-PC-Online/" role="menuitem" data-az-repair-online-link="1"><svg class="az-more-item-icon az-repair-online-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg><span class="az-repair-item-copy"><strong>Troubleshoot PC Online</strong><small>Remote Windows diagnostics &amp; repair</small></span></a><a class="az-repair-item" href="/Sewaan/" data-az-laptop-rental><svg class="az-more-item-icon az-repair-online-icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="4" width="14" height="12" rx="2"></rect><path d="M3 19h18"></path></svg><span class="az-repair-item-copy"><strong>Sewaan</strong><small>Laptop dan pertanyaan peralatan</small></span></a></div></div>
-<a class="market-nav-active is-active" href="/lucky-draw/">Lucky Draw</a>
+<a class="market-nav-active is-active" href="/lucky-draw/">Rewards</a>
 <div class="az-more-nav" data-az-more-menu="1" data-az-static-menu="1"><button type="button" class="az-more-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="azMoreDropdownStatic" aria-label="More menu"><svg class="az-more-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg><span>More</span><span class="az-more-chevron" aria-hidden="true">▾</span></button><div class="az-more-dropdown" id="azMoreDropdownStatic" role="menu"><a href="/tools/" role="menuitem" data-az-more-tools-link="1"><svg class="az-more-item-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg><span>Mini Web Tools</span></a><a href="/Web-Pilihan/" role="menuitem" data-az-web-pilihan-link="1" title="Useful websites and tools curated by AZOBSS"><svg class="az-more-item-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"></path></svg><span>Web Picks</span></a><a href="/Sound-Effects/" role="menuitem" data-az-sound-effects-link="1" title="AZOBSS Sound Effects"><svg class="az-more-item-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v4"></path><path d="M8 8v8"></path><path d="M12 5v14"></path><path d="M16 8v8"></path><path d="M20 10v4"></path></svg><span>Sound Effects</span></a><a href="/Tempah-Website/" role="menuitem" data-az-website-order-link="1" title="Tempah Website untuk Bisnes"><svg class="az-more-item-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path><path d="M12 18v3"></path><path d="M7 10h4"></path><path d="M7 13h8"></path></svg><span>Bina Website</span></a><a href="/Promosi-Bisnes/" role="menuitem" data-az-promo-business-link="1" title="Promosi Bisnes"><svg class="az-more-item-icon az-more-promo-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v4h4l7 4V6l-7 4H4z"></path><path d="M8 14l1.5 5"></path><path d="M18 9c1.3 1.5 1.3 4.5 0 6"></path></svg><span>Promosi Bisnes</span></a></div></div>
 </nav>
 <div class="site-auth-actions" id="siteAuthActions">
@@ -1493,9 +1508,9 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <div class="ld-hero">
  <div class="ld-hero-copy"><div class="ld-campaign-meta"><span class="ld-live-dot"></span><span id="ld-campaign-badge">CABUTAN EKSKLUSIF AZOBSS</span><span class="ld-edition" id="ld-edition"></span></div>
  <h1 id="ld-title">Rezeki anda,<br>giliran seterusnya.</h1><p class="ld-intro" id="ld-intro">Hadiah istimewa. Komuniti hebat. Sertai cabutan bulanan AZOBSS dan nantikan detik nama anda diumumkan.</p>
-<a class="ld-product-pass" href="/liyabudun/"><img src="/assets/liyabudun/logo.png" width="48" height="48" alt=""><span><small id="ld-pass-eyebrow">KHAS UNTUK PELANGGAN</small><strong>Liyabudun</strong><span id="ld-pass-note">Aplikasi waktu solat &amp; azan untuk Windows</span></span><b aria-hidden="true">↗</b></a>
+<a class="ld-product-pass" href="#ld-join"><span><small id="ld-pass-eyebrow">PERCUMA • AZOBSS REWARDS</small><strong>AZOBSS REWARDS</strong><span id="ld-pass-note">Lengkapkan 350 mata</span></span><b aria-hidden="true">↗</b></a>
  <div class="ld-hero-links"><a class="btn green" href="#ld-join" id="ld-hero-join">Sertai cabutan <span aria-hidden="true">↗</span></a><a class="ld-text-link" href="#ld-prize" id="ld-view-prize">Lihat hadiah ↓</a></div>
- <div class="ld-trust"><span id="ld-free-label">Khas pembeli Liyabudun</span><span id="ld-account-label">Satu akaun, satu penyertaan</span></div>
+ <div class="ld-trust"><span id="ld-free-label">Tiada pembelian diperlukan</span><span id="ld-account-label">Satu akaun, satu penyertaan</span></div>
  <div class="panel countdown-panel">
 <span>Lucky Draw akan berjalan dalam</span>
 <strong id="countdownText">-- hari --:--:--</strong>
@@ -1520,7 +1535,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <section class="ld-fairness" aria-labelledby="ld-fair-title">
 <div class="ld-fair-heading"><span class="ld-eyebrow" id="ld-fair-kicker">JELAS DARI AWAL</span><h2 id="ld-fair-title">Penyertaan sah. Cabutan telus.</h2><p id="ld-fair-intro">Inilah kawalan yang digunakan untuk menjaga penyertaan dan keputusan.</p></div>
 <div class="ld-fair-grid">
-<article><span class="ld-assurance-icon" aria-hidden="true">01</span><h3 id="ld-fair-accounts">Pembeli yang disahkan</h3><p id="ld-fair-accounts-note">Akaun dengan e-mel dan bayaran Liyabudun disahkan sahaja layak. Satu akaun mendapat satu penyertaan setiap bulan.</p></article>
+<article><span class="ld-assurance-icon" aria-hidden="true">01</span><h3 id="ld-fair-accounts">Akaun yang disahkan</h3><p id="ld-fair-accounts-note">Tiga tugasan disahkan diperlukan. Satu akaun, peranti dan IP setiap bulan.</p></article>
 <article><span class="ld-assurance-icon" aria-hidden="true">02</span><h3 id="ld-fair-random">Pilihan rawak sebenar</h3><p id="ld-fair-random-note">Sistem memilih secara rawak daripada peserta yang layak. Admin tidak boleh menetapkan nama pemenang melalui tetapan.</p></article>
 <article><span class="ld-assurance-icon" aria-hidden="true">03</span><h3 id="ld-fair-result">Keputusan dikunci</h3><p id="ld-fair-result-note">Keputusan rasmi disimpan bersama masa cabutan. Cabutan yang sama tidak boleh diulang untuk menukar pemenang.</p></article>
 </div>
@@ -1544,42 +1559,49 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <div aria-hidden="true" id="prizeDescScrollHint">Scroll untuk baca semua description</div>
 </div>
 </div>
-</div><div class="panel ld-join-panel" id="ld-join"><span class="ld-eyebrow" id="ld-join-kicker">TIGA LANGKAH MUDAH</span><h2 id="ld-join-title">Peluang anda bermula di sini.</h2><ul class="rules">
-<li>Login ke akaun pembelian Liyabudun anda.</li>
-<li>Pastikan e-mel dan bayaran Liyabudun disahkan.</li>
-<li>Semak kelayakan, kemudian sertai cabutan bulan ini.</li>
+</div><div class="panel ld-join-panel" id="ld-join"><span class="ld-eyebrow" id="ld-join-kicker">TIGA LANGKAH MUDAH</span><h2 id="ld-join-title">Peluang anda bermula di sini.</h2><div id="az-rewards-progress" class="az-rewards-card"><div class="az-r-head"><div><strong>🏆 AZOBSS REWARDS</strong><small id="az-r-month">Monthly Competition</small></div><span id="az-r-free">FREE ENTRY</span></div><div class="az-r-points"><small id="az-r-label">Your Reward Points</small><div><strong id="az-r-value">0 / 350</strong><span id="az-r-percent">0%</span></div><progress id="az-r-bar" max="350" value="0" aria-label="Reward points"></progress></div><div id="az-r-tasks"></div><div id="az-r-state" role="status" aria-live="polite"><strong id="az-r-state-title">Competition Entry Locked</strong><small id="az-r-state-note">Complete all three requirements.</small></div></div><ul class="rules">
+<li>Daftar akaun dan sahkan e-mel (+100 mata).</li>
+<li>Referral pelanggan baharu yang layak (+200 mata).</li>
+<li>Kongsi website dan dapatkan pengesahan (+50 mata).</li>
 </ul>
 <div class="invite-tools">
 <div>
-<label class="field-label" for="inviteLink">Syarat pembelian Liyabudun</label>
-<input id="inviteLink" readonly="" type="hidden" value="Pembelian Liyabudun dengan bayaran disahkan diperlukan"/>
-<p class="share-requirement-text" id="productShareRequirementText">Pembelian Liyabudun diperlukan. Sudah beli? Gunakan akaun yang sama dan semak kelayakan.</p>
+<label class="field-label" for="inviteLink">Pautan referral Rewards</label>
+<input id="inviteLink" readonly="" type="text" style="width:100%;font-size:12px" value="Log masuk untuk mendapatkan pautan Rewards"/>
+<p class="share-requirement-text" id="productShareRequirementText">Lengkapkan ketiga-tiga tugasan. 350 mata = penyertaan automatik.</p>
 </div>
 <div class="actions product-share-actions">
-<button class="btn" id="copyInviteButton" type="button">Beli Liyabudun ↗</button>
-<button class="btn orange" id="shareInviteButton" type="button">Kenali Liyabudun ↗</button>
+<button class="btn" id="copyInviteButton" type="button">Salin link referral</button>
+<button class="btn orange" id="shareInviteButton" type="button">Kongsi website</button>
 <button class="btn blue" id="confirmShareButton" type="button" disabled>Semak kelayakan</button>
-<button class="btn green" id="joinLuckyDrawButton" type="button">Sertai Lucky Draw</button>
+<button class="btn green" id="joinLuckyDrawButton" type="button" hidden disabled>Penyertaan automatik</button>
 <a class="btn dark" data-auth-open="login" href="#" id="luckyDrawAuthButton">Login / Register</a>
+</div>
+<div id="azRewardVisitor" hidden style="padding:12px;border:1px solid #e8c878;border-radius:12px;margin:12px 0">
+<p id="azRewardVisitorNote">Anda menerima pautan AZOBSS Rewards. Log masuk, sahkan e-mel dan tekan pengesahan jika anda bersetuju.</p>
+<button class="btn green" id="azRewardClaim" type="button">Sahkan pautan</button><p id="azRewardVisitorResult" role="status"></p>
 </div>
 <div class="mini-status-grid">
 <div class="mini-status"><span>Akaun anda</span><strong id="inviteCodeText">-</strong></div>
-<div class="mini-status"><span>Kelayakan pembelian</span><strong id="shareStatusText">Belum cukup syarat</strong></div>
+<div class="mini-status"><span>Mata Rewards</span><strong id="shareStatusText">Belum cukup syarat</strong></div>
 </div>
 <div class="lucky-join-checklist" id="luckyJoinChecklist">
 <div class="lucky-join-step warn" id="luckyStepLogin"><span>Status 1</span><strong>Login dahulu</strong><small>Akaun diperlukan untuk join.</small></div>
-<div class="lucky-join-step warn" id="luckyStepReferral"><span>Status 2</span><strong>Belum cukup syarat</strong><small>Bayaran Liyabudun mesti disahkan dahulu.</small></div>
-<div class="lucky-join-step warn" id="luckyStepJoin"><span>Status 3</span><strong>Belum boleh join</strong><small>Button Join akan aktif selepas syarat lengkap.</small></div>
+<div class="lucky-join-step warn" id="luckyStepReferral"><span>Status 2</span><strong>Belum cukup syarat</strong><small>Referral pelanggan baharu diperlukan.</small></div>
+<div class="lucky-join-step warn" id="luckyStepJoin"><span>Status 3</span><strong>Belum boleh join</strong><small>Penyertaan automatik selepas 350 mata.</small></div>
 </div>
 <div class="referral-info-note" id="referralInfoNote">
-<strong>Nota pembelian Liyabudun</strong>
+<strong>Syarat AZOBSS Rewards</strong>
 <ul>
-<li>Pembelian terdahulu yang sah diterima. Trial dan software lain tidak melayakkan penyertaan.</li>
+<li>Tiada pembelian atau bayaran diperlukan.</li>
 <li>Satu akaun, satu penyertaan setiap bulan.</li>
-<li>Lesen tambahan tidak menambah peluang. Pembelian dibatalkan, dipulangkan atau ujian tidak layak.</li>
+<li>Referral dan perkongsian disahkan oleh dua pelawat berbeza.</li>
 </ul>
 </div>
-<div class="status-note" id="joinStatus">Login dahulu untuk aktifkan Lucky Draw.</div>
+<details id="az-r-policy"><summary>Terma penyertaan / Competition terms &amp; privacy notice</summary>
+<p><b>BM:</b> Penyertaan percuma, hadiah ditaja AZOBSS. Tiga tugasan disahkan dalam kempen bulanan diperlukan; 350 mata melayakkan satu penyertaan automatik sahaja. Mata bukan wang atau diskaun, tidak boleh ditebus, dibeli atau dipindah. Tiada peluang tambahan melalui mata tambahan. Jemput dan kongsi hanya dengan persetujuan penerima melalui saluran dibenarkan. Akaun palsu, self-referral dan penyertaan berulang ditolak. Padanan IP atau peranti ditahan daripada menerima mata atau penyertaan; hubungi AZOBSS untuk semakan. Kelayakan dan penebusan hadiah tertakluk kepada semakan identiti dan terma kempen yang diluluskan. Pengguna yang pernah membeli produk untuk peraduan terdahulu boleh menghubungi AZOBSS untuk semakan hak terdahulu.</p>
+<p><b>Notis data:</b> UID, nama pengguna, pengesahan e-mel, rekod tugasan, masa, pengecam browser dan IP dalam bentuk HMAC digunakan bagi pengesahan kelayakan, pencegahan penyalahgunaan dan audit. Rekod disimpan dalam Firebase; nama pengguna dan keputusan boleh dipaparkan dalam senarai peserta/pemenang. Hash bukan jaminan anonimiti. Hubungi AZOBSS melalui saluran rasmi untuk akses, pembetulan atau pertanyaan data. Jangan sertai jika tidak bersetuju. Polisi pengekalan data dan terma kempen muktamad perlu disahkan sebelum pelancaran.</p>
+<p><b>EN:</b> Free entry, no purchase. Three verified tasks in the monthly campaign earn 350 non-transferable, non-redeemable points and one automatic entry. Extra points do not increase chances. Duplicate network or browser matches prevent credit and entry pending review; contact AZOBSS. Share only with consenting recipients through permitted channels. Account ID, username, email verification, activity timestamps, browser identifier and IP HMAC are used for eligibility, fraud prevention and audit in Firebase. Usernames and results may be displayed publicly. Contact AZOBSS for data access, correction or questions. Final campaign terms and retention rules require approval before launch.</p></details><div class="status-note" id="joinStatus">Login dahulu untuk aktifkan Lucky Draw.</div>
 </div>
 </div></div>
 <details class="ld-campaign-details"><summary id="ld-details-label">Butiran penyertaan & syarat cabutan</summary><div class="ld-details-grid"><div class="panel spin-box draw-summary-panel">
@@ -1620,7 +1642,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <div class="empty">Loading winner history...</div>
 </div>
 </div></div>
-<dialog id="ld-settings" class="ld-settings" aria-labelledby="ld-settings-title"><div class="ld-dialog-head"><div><span class="ld-eyebrow">AZOBSS CONTROL ROOM</span><h2 id="ld-settings-title">Urus Lucky Draw</h2></div><button type="button" class="ld-icon-button" id="ld-close-settings" aria-label="Tutup tetapan">✕</button></div><div class="ld-settings-meta"><span id="ld-settings-revision">Memuatkan tetapan…</span><button class="ld-text-button" type="button" id="ld-reload-settings">Muat semula</button></div><div class="ld-settings-tabs" role="tablist" aria-label="Tetapan Lucky Draw"><button type="button" role="tab" id="ld-tab-brand" aria-controls="ld-panel-brand" aria-selected="true" data-ld-tab="brand">Kempen</button><button type="button" role="tab" id="ld-tab-look" aria-controls="ld-panel-look" aria-selected="false" data-ld-tab="look">Paparan</button><button type="button" role="tab" id="ld-tab-entry" aria-controls="ld-panel-entry" aria-selected="false" data-ld-tab="entry">Penyertaan</button><button type="button" role="tab" id="ld-tab-schedule" aria-controls="ld-panel-schedule" aria-selected="false" data-ld-tab="schedule">Jadual</button><button type="button" role="tab" id="ld-tab-prize" aria-controls="ld-panel-prize" aria-selected="false" data-ld-tab="prize">Hadiah & Cabutan</button><button type="button" role="tab" id="ld-tab-audit" aria-controls="ld-panel-audit" aria-selected="false" data-ld-tab="audit">Data & Audit</button></div><form id="ld-settings-form"><div class="ld-settings-body"><section data-ld-panel="brand" id="ld-panel-brand" role="tabpanel" aria-labelledby="ld-tab-brand"><h3>Jadikan kempen ini milik anda.</h3><p>Tajuk dan mesej berasingan untuk Bahasa Melayu serta English.</p><div class="ld-fields"><label class="ld-field"><span>Tajuk — BM</span><input name="titleMs" maxlength="100"></label><label class="ld-field"><span>Title — English</span><input name="titleEn" maxlength="100"></label><label class="ld-field"><span>Lencana — BM</span><input name="badgeMs" maxlength="100"></label><label class="ld-field"><span>Badge — English</span><input name="badgeEn" maxlength="100"></label><label class="ld-field"><span>Pengenalan — BM</span><textarea name="subtitleMs" maxlength="420"></textarea></label><label class="ld-field"><span>Introduction — English</span><textarea name="subtitleEn" maxlength="420"></textarea></label><label class="ld-field"><span>Pengumuman — BM (pilihan)</span><textarea name="announcementMs" maxlength="240"></textarea></label><label class="ld-field"><span>Announcement — English (optional)</span><textarea name="announcementEn" maxlength="240"></textarea></label></div></section><section data-ld-panel="look" id="ld-panel-look" role="tabpanel" aria-labelledby="ld-tab-look" hidden><h3>Gaya pentas cabutan</h3><div class="ld-theme-presets"><button type="button" data-ld-preset="emerald"><i></i>Emerald Club</button><button type="button" data-ld-preset="royal"><i></i>Royal Violet</button><button type="button" data-ld-preset="midnight"><i></i>Midnight Blue</button></div><div class="ld-fields"><label class="ld-field"><span>Tema</span><select name="theme" aria-label="Tema"><option value="emerald">Emerald Club</option><option value="royal">Royal Violet</option><option value="midnight">Midnight Blue</option></select></label><label class="ld-field"><span>Warna aksen</span><input name="accent" type="color"></label><label class="ld-field"><span>Tempoh animasi (3–20 saat)</span><input name="spinSeconds" type="number" min="3" max="20" step="1" required></label></div><label class="ld-switch"><input type="checkbox" name="confettiEnabled"><span><strong>Konfeti pemenang</strong><small>Kesan perayaan ringkas; menghormati tetapan reduced motion.</small></span></label><label class="ld-switch"><input type="checkbox" name="soundEnabled"><span><strong>Benarkan kesan bunyi</strong><small>Bunyi bermula selepas penonton mengaktifkannya sendiri.</small></span></label><label class="ld-switch"><input type="checkbox" name="showParticipants"><span><strong>Paparkan senarai peserta</strong><small>Pelawat hanya melihat nama dan masa menyertai.</small></span></label><label class="ld-switch"><input type="checkbox" name="showHistory"><span><strong>Paparkan sejarah pemenang</strong><small>Sembunyikan sejarah pada halaman awam jika tidak diperlukan.</small></span></label></section><section data-ld-panel="entry" id="ld-panel-entry" role="tabpanel" aria-labelledby="ld-tab-entry" hidden><h3>Penyertaan yang jelas, satu peluang setiap akaun.</h3><label class="ld-switch"><input type="checkbox" name="registrationOpen"><span><strong>Buka penyertaan</strong><small>Matikan untuk jeda pendaftaran; rekod sedia ada kekal.</small></span></label><input type="checkbox" name="shareRequired" hidden disabled><p class="ld-callout">Wajib pembelian Liyabudun yang dibayar dan disahkan. Akaun mesti mempunyai e-mel disahkan. Share produk tidak membuka penyertaan. Keputusan rasmi tidak boleh dipadam atau diulang.</p><div class="ld-fields"><input name="minShares" type="hidden" value="1"><label class="ld-field"><span>Minimum peserta cabutan (1–20,000)</span><input name="minParticipants" type="number" min="1" max="20000" required></label><label class="ld-field"><span>Terma tambahan — BM</span><textarea name="termsMs" maxlength="2000" rows="5"></textarea></label><label class="ld-field"><span>Additional terms — English</span><textarea name="termsEn" maxlength="2000" rows="5"></textarea></label></div><p class="ld-callout">Login dan kawalan penyertaan berganda kekal aktif. Tetapan tidak membolehkan admin menentukan nama pemenang.</p></section><section data-ld-panel="schedule" id="ld-panel-schedule" role="tabpanel" aria-labelledby="ld-tab-schedule" hidden><h3>Atur detik pengumuman.</h3><div class="ld-fields"><label class="ld-field"><span>Kaedah cabutan</span><select name="scheduleMode" aria-label="Kaedah cabutan"><option value="monthly">Bulanan mengikut jadual</option><option value="manual">Manual oleh admin</option></select></label><label class="ld-field"><span>Hari setiap bulan</span><select name="drawDay" aria-label="Hari setiap bulan"><option value="0">Hari terakhir bulan</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option></select></label><label class="ld-field"><span>Jam (waktu Malaysia, 0–23)</span><input name="drawHour" type="number" min="0" max="23" required></label><label class="ld-field"><span>Minit (0–59)</span><input name="drawMinute" type="number" min="0" max="59" required></label></div><p class="ld-callout">Zon waktu Asia/Kuala_Lumpur. Cabutan memerlukan minimum peserta. Jadual diproses ketika servis backend berjalan; hosting Render percuma boleh tidur. Jika waktunya berlalu, status akan disemak semula apabila servis bangun.</p><p>Gunakan Run Draw dalam tab Hadiah & Cabutan untuk memulakan cabutan lebih awal sebagai admin. Pemenang sedia ada tidak akan diganti oleh klik berulang.</p></section><section data-ld-panel="prize" id="ld-panel-prize" role="tabpanel" aria-labelledby="ld-tab-prize" hidden><div class="panel admin-panel" id="adminPrizePanel">
+<dialog id="ld-settings" class="ld-settings" aria-labelledby="ld-settings-title"><div class="ld-dialog-head"><div><span class="ld-eyebrow">AZOBSS CONTROL ROOM</span><h2 id="ld-settings-title">AZOBSS Competition Manager</h2></div><button type="button" class="ld-icon-button" id="ld-close-settings" aria-label="Tutup tetapan">✕</button></div><div class="ld-settings-meta"><span id="ld-settings-revision">Memuatkan tetapan…</span><button class="ld-text-button" type="button" id="ld-reload-settings">Muat semula</button></div><div class="ld-settings-tabs" role="tablist" aria-label="Tetapan Lucky Draw"><button type="button" role="tab" id="ld-tab-brand" aria-controls="ld-panel-brand" aria-selected="true" data-ld-tab="brand">Kempen</button><button type="button" role="tab" id="ld-tab-look" aria-controls="ld-panel-look" aria-selected="false" data-ld-tab="look">Paparan</button><button type="button" role="tab" id="ld-tab-entry" aria-controls="ld-panel-entry" aria-selected="false" data-ld-tab="entry">Penyertaan</button><button type="button" role="tab" id="ld-tab-schedule" aria-controls="ld-panel-schedule" aria-selected="false" data-ld-tab="schedule">Jadual</button><button type="button" role="tab" id="ld-tab-prize" aria-controls="ld-panel-prize" aria-selected="false" data-ld-tab="prize">Hadiah & Cabutan</button><button type="button" role="tab" id="ld-tab-audit" aria-controls="ld-panel-audit" aria-selected="false" data-ld-tab="audit">Data & Audit</button></div><form id="ld-settings-form"><div class="ld-settings-body"><section data-ld-panel="brand" id="ld-panel-brand" role="tabpanel" aria-labelledby="ld-tab-brand"><h3>Jadikan kempen ini milik anda.</h3><p>Tajuk dan mesej berasingan untuk Bahasa Melayu serta English.</p><div class="ld-fields"><label class="ld-field"><span>Tajuk — BM</span><input name="titleMs" maxlength="100"></label><label class="ld-field"><span>Title — English</span><input name="titleEn" maxlength="100"></label><label class="ld-field"><span>Lencana — BM</span><input name="badgeMs" maxlength="100"></label><label class="ld-field"><span>Badge — English</span><input name="badgeEn" maxlength="100"></label><label class="ld-field"><span>Pengenalan — BM</span><textarea name="subtitleMs" maxlength="420"></textarea></label><label class="ld-field"><span>Introduction — English</span><textarea name="subtitleEn" maxlength="420"></textarea></label><label class="ld-field"><span>Pengumuman — BM (pilihan)</span><textarea name="announcementMs" maxlength="240"></textarea></label><label class="ld-field"><span>Announcement — English (optional)</span><textarea name="announcementEn" maxlength="240"></textarea></label></div></section><section data-ld-panel="look" id="ld-panel-look" role="tabpanel" aria-labelledby="ld-tab-look" hidden><h3>Gaya pentas cabutan</h3><div class="ld-theme-presets"><button type="button" data-ld-preset="emerald"><i></i>Emerald Club</button><button type="button" data-ld-preset="royal"><i></i>Royal Violet</button><button type="button" data-ld-preset="midnight"><i></i>Midnight Blue</button></div><div class="ld-fields"><label class="ld-field"><span>Tema</span><select name="theme" aria-label="Tema"><option value="emerald">Emerald Club</option><option value="royal">Royal Violet</option><option value="midnight">Midnight Blue</option></select></label><label class="ld-field"><span>Warna aksen</span><input name="accent" type="color"></label><label class="ld-field"><span>Tempoh animasi (3–20 saat)</span><input name="spinSeconds" type="number" min="3" max="20" step="1" required></label></div><label class="ld-switch"><input type="checkbox" name="confettiEnabled"><span><strong>Konfeti pemenang</strong><small>Kesan perayaan ringkas; menghormati tetapan reduced motion.</small></span></label><label class="ld-switch"><input type="checkbox" name="soundEnabled"><span><strong>Benarkan kesan bunyi</strong><small>Bunyi bermula selepas penonton mengaktifkannya sendiri.</small></span></label><label class="ld-switch"><input type="checkbox" name="showParticipants"><span><strong>Paparkan senarai peserta</strong><small>Pelawat hanya melihat nama dan masa menyertai.</small></span></label><label class="ld-switch"><input type="checkbox" name="showHistory"><span><strong>Paparkan sejarah pemenang</strong><small>Sembunyikan sejarah pada halaman awam jika tidak diperlukan.</small></span></label></section><section data-ld-panel="entry" id="ld-panel-entry" role="tabpanel" aria-labelledby="ld-tab-entry" hidden><h3>Penyertaan yang jelas, satu peluang setiap akaun.</h3><label class="ld-switch"><input type="checkbox" name="registrationOpen"><span><strong>Buka penyertaan</strong><small>Matikan untuk jeda pendaftaran; rekod sedia ada kekal.</small></span></label><input type="checkbox" name="shareRequired" hidden disabled><p class="ld-callout">Wajib pembelian Liyabudun yang dibayar dan disahkan. Akaun mesti mempunyai e-mel disahkan. Share produk tidak membuka penyertaan. Keputusan rasmi tidak boleh dipadam atau diulang.</p><div class="ld-fields"><input name="minShares" type="hidden" value="1"><label class="ld-field"><span>Minimum peserta cabutan (1–20,000)</span><input name="minParticipants" type="number" min="1" max="20000" required></label><label class="ld-field"><span>Terma tambahan — BM</span><textarea name="termsMs" maxlength="2000" rows="5"></textarea></label><label class="ld-field"><span>Additional terms — English</span><textarea name="termsEn" maxlength="2000" rows="5"></textarea></label></div><p class="ld-callout">Login dan kawalan penyertaan berganda kekal aktif. Tetapan tidak membolehkan admin menentukan nama pemenang.</p></section><section data-ld-panel="schedule" id="ld-panel-schedule" role="tabpanel" aria-labelledby="ld-tab-schedule" hidden><h3>Atur detik pengumuman.</h3><div class="ld-fields"><label class="ld-field"><span>Kaedah cabutan</span><select name="scheduleMode" aria-label="Kaedah cabutan"><option value="monthly">Bulanan mengikut jadual</option><option value="manual">Manual oleh admin</option></select></label><label class="ld-field"><span>Hari setiap bulan</span><select name="drawDay" aria-label="Hari setiap bulan"><option value="0">Hari terakhir bulan</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option></select></label><label class="ld-field"><span>Jam (waktu Malaysia, 0–23)</span><input name="drawHour" type="number" min="0" max="23" required></label><label class="ld-field"><span>Minit (0–59)</span><input name="drawMinute" type="number" min="0" max="59" required></label></div><p class="ld-callout">Zon waktu Asia/Kuala_Lumpur. Cabutan memerlukan minimum peserta. Jadual diproses ketika servis backend berjalan; hosting Render percuma boleh tidur. Jika waktunya berlalu, status akan disemak semula apabila servis bangun.</p><p>Gunakan Run Draw dalam tab Hadiah & Cabutan untuk memulakan cabutan lebih awal sebagai admin. Pemenang sedia ada tidak akan diganti oleh klik berulang.</p></section><section data-ld-panel="prize" id="ld-panel-prize" role="tabpanel" aria-labelledby="ld-tab-prize" hidden><div class="panel admin-panel" id="adminPrizePanel">
 <span class="kicker">Admin</span>
 <h2 style="margin-top:10px">Edit Hadiah Lucky Draw</h2>
 <div class="admin-grid" style="margin-top:12px">
@@ -1717,7 +1739,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <div class="status-note" id="abuseAuditStatus"></div>
 </div></section></div><div class="ld-dialog-footer"><p id="ld-settings-status" role="status" aria-live="polite">Perubahan hanya diterbitkan selepas Simpan tetapan.</p><div><button class="btn dark" type="button" id="ld-preview-settings">Pratonton</button><button class="btn green" type="submit" id="ld-save-settings">Simpan tetapan</button></div></div></form></dialog>
 </section><footer>© 2026 AZOBSS. All rights reserved.</footer></main>
-<script type="module" src="/assets/js/azobss-lucky-draw-studio.js?v=1550"></script>
+<script type="module" src="/assets/js/azobss-lucky-draw-studio.js?v=1780"></script>
 <a aria-label="WhatsApp" class="whatsapp" href="https://alvo.chat/6nZ2" rel="noopener" target="_blank"></a>
 <script id="az-lucky-draw-correct-api-url-migration-408">
 (function(){
@@ -1985,23 +2007,23 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 
     const luckyDrawI18n = {
       ms: {
-        referralValidShort: "Pembelian disahkan",
-        purchaseCheckFailed: "Pembelian belum dapat disemak. Cuba semula; jangan buat pembelian kedua.",
+        referralValidShort: "350 / 350 mata",
+        purchaseCheckFailed: "Rewards belum dapat disemak. Cuba semula.",
         langButton: 'English',
         kicker: 'Lucky Draw',
         title: 'Peraduan Lucky Draw User',
-        intro: "Cabutan bulanan khas untuk pembeli Liyabudun dengan bayaran disahkan.",
-        rule1: "Login dengan akaun AZOBSS yang digunakan untuk membeli Liyabudun.",
-        rule2: "Pastikan e-mel dan bayaran Liyabudun telah disahkan.",
-        rule3: "Semak kelayakan dan tekan Sertai Lucky Draw untuk merekod penyertaan bulan ini.",
-        linkLabel: "Khas untuk pembeli Liyabudun",
-        copyInvite: "Beli Liyabudun ↗",
-        shareWebsite: "Kenali Liyabudun ↗",
-        checkReferral: "Semak kelayakan",
-        joinLucky: "Sertai Lucky Draw",
+        intro: "Cabutan bulanan AZOBSS Rewards. Tiada pembelian diperlukan.",
+        rule1: "Daftar akaun dan sahkan e-mel (+100 mata).",
+        rule2: "Jemput seorang pelanggan baharu yang layak (+200 mata).",
+        rule3: "Kongsi website AZOBSS; seorang lagi pelawat mesti mengesahkan pautan (+50 mata). Penyertaan automatik pada 350 mata.",
+        linkLabel: "Pautan jemputan Rewards",
+        copyInvite: "Salin link referral",
+        shareWebsite: "Kongsi website",
+        checkReferral: "Semak mata",
+        joinLucky: "Penyertaan automatik",
         auth: 'Login / Register',
         usernameShare: "Akaun anda",
-        shareStatus: "Kelayakan pembelian",
+        shareStatus: "Mata Rewards",
         notShared: "Belum disahkan",
         status1: 'Status 1',
         status2: 'Status 2',
@@ -2010,22 +2032,22 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         loginOkDesc: 'Akaun anda aktif untuk Lucky Draw.',
         loginNeedTitle: 'Login dahulu',
         loginNeedDesc: 'Akaun diperlukan untuk join.',
-        referralOkTitle: "Pembelian disahkan",
-        referralOkDesc: "Pembelian Liyabudun pada akaun ini disahkan.",
-        referralNeedTitle: "Semak pembelian",
-        referralNeedDesc: "Bayaran Liyabudun mesti disahkan dahulu.",
+        referralOkTitle: "Referral disahkan",
+        referralOkDesc: "Seorang pelanggan baharu yang sah.",
+        referralNeedTitle: "Referral diperlukan",
+        referralNeedDesc: "Jemput pelanggan baharu menggunakan link referral.",
         joinedTitle: 'Sudah join',
         joinedDesc: 'Penyertaan bulan ini sudah direkod.',
-        joinReadyTitle: 'Boleh join sekarang',
-        joinReadyDesc: 'Tekan Join Lucky Draw untuk masuk senarai.',
-        joinNeedTitle: 'Belum boleh join',
-        joinNeedDesc: 'Button Join akan aktif selepas syarat lengkap.',
+        joinReadyTitle: "Perkongsian disahkan",
+        joinReadyDesc: "350 mata lengkap.",
+        joinNeedTitle: "Perkongsian belum disahkan",
+        joinNeedDesc: "Kongsi pautan dengan pelawat lain.",
         drawClosedTitle: 'Draw bulan ini selesai',
         drawClosedDesc: 'Penyertaan baru telah ditutup.',
-        noteTitle: "Penyertaan khas pembeli Liyabudun",
-        note1: "Pembelian terdahulu yang sah pada akaun ini turut diterima. Trial dan software lain tidak melayakkan penyertaan.",
-        note2: "Satu akaun, satu penyertaan setiap bulan. Membeli lebih banyak lesen tidak menambah peluang.",
-        note3: "Pembelian dibatalkan, dipulangkan atau ujian tidak layak. Keputusan rasmi disimpan dan dikunci.",
+        noteTitle: "Syarat AZOBSS Rewards",
+        note1: "Tiada bayaran atau pembelian diperlukan. Mata bukan wang.",
+        note2: "Satu akaun, peranti dan IP setiap bulan.",
+        note3: "Referral dan perkongsian memerlukan dua pelawat berbeza dengan e-mel disahkan. Rangkaian yang sama akan disekat.",
         countdownLabel: 'Lucky Draw akan berjalan dalam',
         targetFallback: 'Auto hujung bulan, 10:00 PM Malaysia',
         minimumParticipantsNote: 'Jika peserta tidak mencapai <b>100 orang</b>, roll tidak akan berjalan. Countdown akan reset dan dibawa ke bulan seterusnya.',
@@ -2042,7 +2064,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         currentWinner: 'Pemenang bulan ini',
         summaryTitle: 'Ringkasan Lucky Draw bulan ini',
         summaryParticipants: 'Peserta join',
-        summaryProductShare: "Kelayakan pembelian",
+        summaryProductShare: "Mata Rewards",
         summaryPrize: 'Hadiah',
         summaryStatus: 'Status',
         summaryLatest: 'Peserta terbaru',
@@ -2108,20 +2130,20 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         abuseAuditFail: 'Anti-abuse log belum dapat dibaca.',
         abuseAuditExportEmpty: 'Tiada anti-abuse log untuk export.',
         abuseAuditExportDone: 'Export anti-abuse log selesai.',
-        loginPlaceholder: "Pembelian Liyabudun dengan bayaran disahkan diperlukan.",
-        productRequirement: "Sudah beli? Gunakan akaun yang sama dan tekan <strong>Semak kelayakan</strong>. Selepas disahkan, tekan <strong>Sertai Lucky Draw</strong>.",
+        loginPlaceholder: "Log masuk untuk mendapatkan pautan Rewards.",
+        productRequirement: "Lengkapkan ketiga-tiga tugasan. Mata tidak boleh dibeli.",
         loginActive: 'Login dahulu untuk aktifkan Lucky Draw.',
-        loginCheck: "Login dahulu untuk semak pembelian.",
-        checking: "Menyemak pembelian Liyabudun…",
+        loginCheck: "Log masuk untuk menyemak mata Rewards.",
+        checking: "Menyemak mata Rewards…",
         alreadyJoined: 'Anda sudah join Lucky Draw bulan ini.',
-        referralValid: "Pembelian Liyabudun disahkan. Anda boleh menyertai cabutan bulan ini.",
+        referralValid: "350 mata lengkap. Penyertaan direkodkan secara automatik.",
         joinBlockedDevice: "Peranti ini sudah digunakan untuk menyertai bulan ini. Hubungi AZOBSS jika tersilap.",
         joinBlockedIp: "IP ini sudah digunakan untuk menyertai bulan ini. Hubungi AZOBSS jika berkongsi rangkaian.",
         joinBlockedAccount: 'Akaun ini sudah join Lucky Draw bulan ini.',
         joinBlockedGeneric: "Penyertaan belum dibenarkan. Hubungi AZOBSS untuk semakan.",
-        referralMissing: "Beli Liyabudun pada akaun ini dan tunggu bayaran disahkan untuk menyertai.",
+        referralMissing: "Lengkapkan semua tugasan untuk menyertai.",
         referralCount: 'Product share: ',
-        noReferral: "Pembelian belum disahkan",
+        noReferral: "Belum lengkap",
         copyLogin: 'Login dahulu sebelum buka Software Tools.',
         copied: 'Link produk berjaya disalin.',
         shareLogin: 'Login dahulu sebelum buka CAD Tools.',
@@ -2129,7 +2151,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         shareOpened: 'Share produk direkodkan. Lucky Draw sudah boleh di-unlock.',
         shareCancelled: 'Share dibatalkan. Join belum aktif.',
         whatsappOpened: 'WhatsApp dibuka. Share produk telah direkodkan.',
-        joinLogin: 'Login ke akaun pembelian Liyabudun anda.',
+        joinLogin: "Log masuk ke akaun AZOBSS.",
         joinSuccess: 'Anda berjaya join Lucky Draw bulan ini. Semoga berjaya!',
         entriesEmpty: 'Belum ada peserta Lucky Draw.',
         entriesBackendFail: 'Backend peserta belum dapat dibaca.',
@@ -2142,23 +2164,23 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         runDrawConfirm: 'Run Lucky Draw untuk bulan ini? Pemenang akan disimpan.'
       },
       en: {
-        referralValidShort: "Purchase verified",
-        purchaseCheckFailed: "Your purchase could not be checked. Retry; do not purchase again.",
+        referralValidShort: "350 / 350 points",
+        purchaseCheckFailed: "Rewards unavailable. Please retry.",
         langButton: 'BM',
         kicker: 'Lucky Draw',
         title: 'User Lucky Draw Contest',
-        intro: "A monthly draw exclusively for Liyabudun customers with verified payments.",
-        rule1: "Sign in to the AZOBSS account used to buy Liyabudun.",
-        rule2: "Your email and Liyabudun payment must be verified.",
-        rule3: "Check eligibility, then select Enter Lucky Draw to record your entry this month.",
-        linkLabel: "For Liyabudun customers",
-        copyInvite: "Buy Liyabudun ↗",
-        shareWebsite: "Explore Liyabudun ↗",
-        checkReferral: "Check eligibility",
-        joinLucky: "Enter Lucky Draw",
+        intro: "AZOBSS Rewards monthly draw. No purchase necessary.",
+        rule1: "Register and verify your email (+100 points).",
+        rule2: "Refer a qualifying new customer (+200 points).",
+        rule3: "Share the AZOBSS website; a separate visitor must verify the link (+50 points). Automatic entry at 350 points.",
+        linkLabel: "Rewards referral link",
+        copyInvite: "Copy referral link",
+        shareWebsite: "Share website",
+        checkReferral: "Check points",
+        joinLucky: "Automatic entry",
         auth: 'Login / Register',
         usernameShare: "Your account",
-        shareStatus: "Purchase eligibility",
+        shareStatus: "Rewards points",
         notShared: "Not verified",
         status1: 'Status 1',
         status2: 'Status 2',
@@ -2167,22 +2189,22 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         loginOkDesc: 'Your account is active for Lucky Draw.',
         loginNeedTitle: 'Log in first',
         loginNeedDesc: 'An account is required to join.',
-        referralOkTitle: "Purchase verified",
-        referralOkDesc: "Your Liyabudun purchase is verified on this account.",
-        referralNeedTitle: "Check your purchase",
-        referralNeedDesc: "Your Liyabudun payment must be verified first.",
+        referralOkTitle: "Referral verified",
+        referralOkDesc: "One qualifying new customer.",
+        referralNeedTitle: "Referral required",
+        referralNeedDesc: "Invite a new customer using your referral link.",
         joinedTitle: 'Already joined',
         joinedDesc: 'Your entry for this month has been recorded.',
-        joinReadyTitle: 'Ready to join',
-        joinReadyDesc: 'Click Join Lucky Draw to enter the list.',
-        joinNeedTitle: 'Not ready to join',
-        joinNeedDesc: 'The Join button will activate after the requirement is complete.',
+        joinReadyTitle: "Share verified",
+        joinReadyDesc: "350 points complete.",
+        joinNeedTitle: "Share not verified",
+        joinNeedDesc: "Share your link with another visitor.",
         drawClosedTitle: 'This month draw is complete',
         drawClosedDesc: 'New entries are now closed.',
-        noteTitle: "Exclusive to Liyabudun customers",
-        note1: "Valid previous purchases on this account also qualify. Trials and other software do not qualify.",
-        note2: "One account, one entry per month. Buying more licences does not increase your chances.",
-        note3: "Cancelled, refunded and test purchases do not qualify. The official result is saved and locked.",
+        noteTitle: "AZOBSS Rewards rules",
+        note1: "No payment or purchase required. Points are not money.",
+        note2: "One account, device and IP per month.",
+        note3: "Referral and sharing require two different email-verified visitors. Shared networks are blocked.",
         countdownLabel: 'Lucky Draw will run in',
         targetFallback: 'Auto end of month, 10:00 PM Malaysia',
         minimumParticipantsNote: 'If participants do not reach <b>100 people</b>, the roll will not run. The countdown will reset and move to next month.',
@@ -2199,7 +2221,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         currentWinner: 'This month\'s winner',
         summaryTitle: 'This month Lucky Draw summary',
         summaryParticipants: 'Joined participants',
-        summaryProductShare: "Purchase eligibility",
+        summaryProductShare: "Rewards points",
         summaryPrize: 'Prize',
         summaryStatus: 'Status',
         summaryLatest: 'Latest participants',
@@ -2265,20 +2287,20 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         abuseAuditFail: 'Anti-abuse log could not be loaded yet.',
         abuseAuditExportEmpty: 'No anti-abuse log to export.',
         abuseAuditExportDone: 'Anti-abuse log export completed.',
-        loginPlaceholder: "A Liyabudun purchase with verified payment is required.",
-        productRequirement: "Already purchased? Use the same account and select <strong>Check eligibility</strong>, then <strong>Enter Lucky Draw</strong>.",
+        loginPlaceholder: "Sign in to get your Rewards link.",
+        productRequirement: "Complete all three tasks. Points cannot be bought.",
         loginActive: 'Log in first to activate Lucky Draw.',
-        loginCheck: "Sign in to check your purchase.",
-        checking: "Checking your Liyabudun purchase…",
+        loginCheck: "Sign in to check Rewards points.",
+        checking: "Checking Rewards points…",
         alreadyJoined: 'You have already joined this month\'s Lucky Draw.',
-        referralValid: "Your Liyabudun purchase is verified. You may enter this month’s draw.",
+        referralValid: "350 points completed. Entry recorded automatically.",
         joinBlockedDevice: "This device has already entered this month. Contact AZOBSS if this is incorrect.",
         joinBlockedIp: "This IP has already entered this month. Contact AZOBSS if you share a network.",
         joinBlockedAccount: 'This account has already joined the Lucky Draw this month.',
         joinBlockedGeneric: "Entry is not available yet. Contact AZOBSS for a review.",
-        referralMissing: "Buy Liyabudun on this account and wait for payment verification to enter.",
+        referralMissing: "Complete all three tasks to enter.",
         referralCount: 'Product share: ',
-        noReferral: "Purchase not verified",
+        noReferral: "Incomplete",
         copyLogin: 'Log in first before opening Software Tools.',
         copied: 'Choose any Software/CAD product, then tap Share.',
         shareLogin: 'Log in first before opening CAD Tools.',
@@ -2286,7 +2308,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         shareOpened: 'Product share recorded. Lucky Draw can now be unlocked.',
         shareCancelled: 'Share cancelled. Join is not active yet.',
         whatsappOpened: 'WhatsApp opened. Join will only be active after someone else opens your product link.',
-        joinLogin: 'Log in first before joining Lucky Draw.',
+        joinLogin: "Sign in to your AZOBSS account.",
         joinSuccess: 'You have successfully joined this month\'s Lucky Draw. Good luck!',
         entriesEmpty: 'No Lucky Draw participants yet.',
         entriesBackendFail: 'Participant backend cannot be read yet.',
@@ -2401,18 +2423,11 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       if (small) small.textContent = desc || '';
     }
     function updateJoinChecklist(user, referralReady, joined){
-      const loggedIn = !!(user && (user.usernameKey || user.name));
-      setJoinStep(els.stepLogin, loggedIn ? 'ok' : 'warn', tr('status1'), loggedIn ? tr('loginOkTitle') : tr('loginNeedTitle'), loggedIn ? tr('loginOkDesc') : tr('loginNeedDesc'));
-      setJoinStep(els.stepReferral, referralReady ? 'ok' : 'warn', tr('status2'), referralReady ? tr('referralOkTitle') : tr('referralNeedTitle'), referralReady ? tr('referralOkDesc') : tr('referralNeedDesc'));
-      if (luckyDrawWinnerSelected) {
-        setJoinStep(els.stepJoin, 'closed', tr('status3'), tr('drawClosedTitle'), tr('drawClosedDesc'));
-      } else if (joined) {
-        setJoinStep(els.stepJoin, 'ok', tr('status3'), tr('joinedTitle'), tr('joinedDesc'));
-      } else if (loggedIn && referralReady) {
-        setJoinStep(els.stepJoin, 'ok', tr('status3'), tr('joinReadyTitle'), tr('joinReadyDesc'));
-      } else {
-        setJoinStep(els.stepJoin, 'warn', tr('status3'), tr('joinNeedTitle'), tr('joinNeedDesc'));
-      }
+      const r=purchaseStatus.rewards||{}, en=luckyDrawLang==='en';
+      const task=(el,done,n,title,desc)=>setJoinStep(el,done?'ok':'warn',n,title,desc);
+      task(els.stepLogin,r.accountVerified,'+100',en?'Verified account':'Akaun disahkan',r.accountVerified?(en?'Complete':'Lengkap'):(en?'Verify email':'Sahkan e-mel'));
+      task(els.stepReferral,r.referralVerified,'+200',en?'Qualified referral':'Referral pelanggan layak',r.referralVerified?(en?'Complete':'Lengkap'):(en?'Invite a new account':'Jemput akaun baharu'));
+      task(els.stepJoin,r.shareVerified,'+50',en?'Verified website share':'Perkongsian website disahkan',r.shareVerified?(en?'Complete':'Lengkap'):(en?'A separate verified visitor':'Seorang lagi pelawat disahkan'));
     }
     function setStatus(message, error){
       els.status.textContent = message || '';
@@ -2433,7 +2448,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
     function getDeviceId(){
       let id = localStorage.getItem('azobssLuckyDrawDeviceId');
       if (!id) {
-        id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        id = 'dev_' + (crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''));
         localStorage.setItem('azobssLuckyDrawDeviceId', id);
       }
       return id;
@@ -2448,39 +2463,54 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       ].join('|').slice(0, 150);
     }
 
-    async function recordReferralClickFromUrl(){
-      if (!savedInviteFromUrl) return;
-      try {
-        await apiFetch('/api/lucky-draw/referral-click', {
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({
-            monthKey: monthKey(),
-            ref: savedInviteFromUrl,
-            visitorUsernameKey: cleanShareUsername((readUser() || {}).usernameKey || (readUser() || {}).name || ''),
-            deviceFingerprint: getDeviceFingerprint()
-          })
-        });
-      } catch(e) {}
-    }
-
-    async function loadReferralStatus(user){
-      const sequence=++purchaseCheckSequence,uid=String(user?.uid||'');
-      purchaseStatus={uid,eligible:false,error:''};referralClickCountCache=0;luckyDrawJoinBlockCache=null;
-      if(els.joinButton)els.joinButton.disabled=true;
-      if(!uid)return 0;
+    const rewardsQuery=new URLSearchParams(location.search);
+    const rewardsIncoming=(function(){
       try{
-        const res=await apiFetch('/api/lucky-draw/eligibility',{cache:'no-store'}),data=await res.json();
-        if(sequence!==purchaseCheckSequence||uid!==String(readUser()?.uid||''))return 0;
-        if(!res.ok||!data.ok||data.purchasePolicy!=='liyabudun-paid-v1550')throw Error(data.error||tr('purchaseCheckFailed'));
-        purchaseStatus={uid,eligible:data.eligible===true&&data.purchaseVerified===true,error:''};
-        referralClickCountCache=purchaseStatus.eligible?1:0;return referralClickCountCache;
-      }catch(error){
-        if(sequence===purchaseCheckSequence&&uid===String(readUser()?.uid||''))purchaseStatus={uid,eligible:false,error:error.message||tr('purchaseCheckFailed')};
-        return 0;
-      }
+        for(const kind of ['referral','share']){
+          const token=rewardsQuery.get(kind==='referral'?'rewardInvite':'rewardShare');
+          if(/^[a-f0-9]{48}$/.test(token||'')){const v={token,kind,at:Date.now()};localStorage.setItem('azobssRewardsIncoming',JSON.stringify(v));return v;}
+        }
+        const v=JSON.parse(localStorage.getItem('azobssRewardsIncoming')||'null');
+        return v&&Date.now()-v.at<72*3600000?v:null;
+      }catch{return null;}
+    })();
+    let rewardsClaimed=false,rewardsLoading=null;
+    function rewardUrl(kind){
+      const token=purchaseStatus.uid===String(readUser()?.uid||'')?purchaseStatus.rewards?.token:'';if(!token)return '';
+      return location.origin+'/lucky-draw/?'+(kind==='referral'?'rewardInvite':'rewardShare')+'='+encodeURIComponent(token);
     }
-
+    async function loadReferralStatus(user){
+      const uid=String(user?.uid||'');
+      if(!uid){purchaseStatus={uid:'',eligible:false,error:''};return 0;}
+      if(rewardsLoading?.uid===uid)return rewardsLoading.promise;
+      const sequence=++purchaseCheckSequence;
+      const promise=(async()=>{
+       try{
+        const res=await apiFetch('/api/lucky-draw/rewards/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:getDeviceId()})}),data=await res.json();
+        if(sequence!==purchaseCheckSequence||uid!==String(readUser()?.uid||''))return 0;
+        if(!res.ok||!data.ok||data.policy!=='azobss-rewards-v1780')throw Object.assign(Error(data.error||tr('purchaseCheckFailed')),{code:data.code});
+        purchaseStatus={uid,eligible:data.eligible===true,error:'',rewards:data};
+        referralClickCountCache=data.points||0;
+        if(data.joined&&!findCurrentUserEntry(user))loadEntries();
+        return referralClickCountCache;
+       }catch(error){
+        if(sequence===purchaseCheckSequence&&uid===String(readUser()?.uid||''))purchaseStatus={uid,eligible:false,error:error.message||tr('purchaseCheckFailed'),code:error.code||''};
+        return 0;
+       }finally{if(rewardsLoading?.promise===promise)rewardsLoading=null;}
+      })();rewardsLoading={uid,promise};return promise;
+    }
+    async function claimRewardLink(){
+      if(!rewardsIncoming||rewardsClaimed)return;
+      const button=document.getElementById('azRewardClaim'), result=document.getElementById('azRewardVisitorResult');
+      button.disabled=true;
+      try{
+        const res=await apiFetch('/api/lucky-draw/rewards/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...rewardsIncoming,deviceId:getDeviceId()})}),data=await res.json();
+        if(!res.ok||!data.ok)throw Error(data.error||tr('purchaseCheckFailed'));
+        rewardsClaimed=true;localStorage.removeItem('azobssRewardsIncoming');
+        result.textContent=luckyDrawLang==='en'?'Link verified. Thank you!':'Pautan disahkan. Terima kasih!';
+        history.replaceState(null,'',location.pathname);
+       }catch(e){result.textContent=e.message;button.disabled=false;}
+    }
     async function refreshReferralStatus(){
       const user = readUser();
       if (!user || !(user.usernameKey || user.name)) {
@@ -2555,52 +2585,56 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       updateInvitePanel();
     }
 
+    function paintRewardsCard(r,logged,en){
+      const $r=id=>document.getElementById(id);
+      const n=Math.max(0,Math.min(350,Number(r.points)||0)), pct=Math.round(n/350*100);
+      $r('az-r-month').textContent=en?'Monthly Competition':'Peraduan Bulanan';
+      $r('az-r-label').textContent=en?'Your Reward Points':'Mata Ganjaran Anda';
+      $r('az-r-free').textContent=en?'FREE ENTRY':'PERCUMA';
+      $r('az-r-value').textContent=n+' / 350';$r('az-r-percent').textContent=pct+'%';$r('az-r-bar').value=n;
+      const tasks=[
+        ['♙',en?'Register & Verify Account':'Daftar & Sahkan Akaun',en?'Create an account and verify your email.':'Daftar akaun dan sahkan e-mel.',100,r.accountVerified],
+        ['♟',en?'Refer a Qualified User':'Referral Pengguna Layak',en?'Invite a qualifying new account.':'Jemput seorang pengguna baharu yang sah.',200,r.referralVerified],
+        ['↗',en?'Share AZOBSS Website':'Kongsi Website AZOBSS',en?'Share through permitted channels; separate verification required.':'Kongsi melalui saluran dibenarkan; pengesahan berasingan diperlukan.',50,r.shareVerified]
+      ];
+      $r('az-r-tasks').replaceChildren(...tasks.map(([icon,title,desc,points,done])=>{
+        const row=document.createElement('div');row.className='az-r-task';row.dataset.done=String(!!done);
+        const a=document.createElement('span');a.className='az-r-icon';a.textContent=icon;a.setAttribute('aria-hidden','true');
+        const body=document.createElement('div'),t=document.createElement('strong'),d=document.createElement('small'),p=document.createElement('em');
+        t.textContent=title;d.textContent=desc;p.textContent='+'+points+(en?' Points':' Mata');body.append(t,d,p);
+        const c=document.createElement('span');c.className='az-r-check';c.textContent=done?'✓':'○';c.setAttribute('aria-label',done?(en?'Complete':'Lengkap'):(en?'Incomplete':'Belum lengkap'));
+        row.append(a,body,c);return row;
+      }));
+      const error=logged?purchaseStatus.error:'';
+      const held=r.networkChanged||purchaseStatus.code==='DUPLICATE_NETWORK_DEVICE'||purchaseStatus.code==='DISTINCT_VISITOR';
+      const paused=purchaseStatus.code==='REWARDS_COMPLIANCE_PENDING'||purchaseStatus.code==='DRAW_CLOSED';
+      const joined=r.joined===true&&r.disqualified!==true&&n===350;
+      const state=$r('az-r-state');state.dataset.state=held?'review':paused?'locked':joined?'joined':'locked';
+      $r('az-r-state-title').textContent=r.disqualified?(en?'Entry removed':'Penyertaan dibatalkan'):held?(en?'⏳ Verification under review':'⏳ Pengesahan perlu semakan'):paused?(en?'🔒 Campaign paused':'🔒 Kempen belum dibuka'):joined?(en?'✓ Automatic Competition Entry':'✓ Penyertaan Automatik Berjaya'):(en?'🔒 Competition Entry Locked':'🔒 Penyertaan Belum Dibuka');
+      $r('az-r-state-note').textContent=held?(en?'Contact AZOBSS. No additional entry is granted.':'Hubungi AZOBSS. Tiada penyertaan tambahan diluluskan.'):error|| (joined?(en?'All three requirements verified.':'Ketiga-tiga tugasan telah disahkan.'):(en?'Complete all three requirements.':'Lengkapkan ketiga-tiga tugasan.'));
+    }
     function updateInvitePanel(){
-      const user = readUser();
-      if (!user || !(user.usernameKey || user.name)) {
-        if (els.inviteLink) els.inviteLink.value = tr('loginPlaceholder');
-        if (els.productRequirementText) els.productRequirementText.innerHTML = tr('productRequirement');
-        els.inviteCode.textContent = '-';
-        els.shareStatus.textContent = tr('notShared');
-        els.joinButton.disabled = true;
-        if (els.confirmShareButton) {
-          els.confirmShareButton.disabled = true;
-          els.confirmShareButton.textContent = tr('checkReferral');
-        }
-        updateJoinChecklist(null, false, false);
-        setStatus(tr('loginActive'), false);
-        return;
-      }
-
-      if (!user.usernameKey) user.usernameKey = normalizeUsername(user.name);
-      user.inviteCode = buildInviteCode(user.usernameKey);
-      const inviteUrl = buildInviteUrl(user);
-      const referralReadyRaw = shareReady();
-      const joinBlocked = !!luckyDrawJoinBlockCache;
-      const referralReady = referralReadyRaw && !joinBlocked;
-      const backendJoined = !!findCurrentUserEntry(user);
-      // Backend peserta adalah sumber utama. LocalStorage tidak lagi mengunci join
-      // supaya admin boleh reset penyertaan bulan semasa dan user boleh join semula.
-      const joined = backendJoined;
-      if (backendJoined) markJoinedLocal(user);
-      else { try { localStorage.removeItem(getJoinKey(user)); } catch(e) {} }
-      if (els.inviteLink) els.inviteLink.value=tr('loginPlaceholder');
-      if (els.productRequirementText) els.productRequirementText.innerHTML = tr('productRequirement');
-      els.inviteCode.textContent = user.usernameKey;
-      els.shareStatus.textContent = joinBlocked ? getJoinBlockMessage(luckyDrawJoinBlockCache) : (referralReady ? tr('referralValidShort') : tr('noReferral'));
-      els.joinButton.disabled = window.azLuckyConfig?.registrationOpen===false || luckyDrawWinnerSelected || joined || joinBlocked || !referralReady;
-      updateJoinChecklist(user, referralReady, joined);
-      if (els.confirmShareButton) {
-        els.confirmShareButton.disabled = joined;
-        els.confirmShareButton.textContent = tr('checkReferral');
-      }
-      if (luckyDrawWinnerSelected) setStatus(tr('drawClosed'));
-      else if (joined) setStatus(tr('alreadyJoined'));
-      else if (joinBlocked) setStatus(getJoinBlockMessage(luckyDrawJoinBlockCache), true);
-      else if (referralReady) setStatus(tr('referralValid'));
-      else setStatus(purchaseStatus.error||tr('referralMissing'),!!purchaseStatus.error);
-      updateLuckyDrawSummary();
-      window.dispatchEvent(new Event('ld:updated'));
+      const user=readUser(),r=purchaseStatus.uid===String(user?.uid||'')?purchaseStatus.rewards||{}:{};
+      const en=luckyDrawLang==='en',logged=!!user?.uid,joined=r.joined===true&&r.disqualified!==true&&r.points===350;
+      els.inviteCode.textContent=user?.usernameKey||user?.name||'-';
+      els.shareStatus.textContent=(r.points||0)+' / 350 '+(en?'points':'mata');
+      if(els.inviteLink)els.inviteLink.value=rewardUrl('referral')||tr('loginPlaceholder');
+      if(els.productRequirementText)els.productRequirementText.textContent=tr('productRequirement');
+      els.joinButton.hidden=true;els.joinButton.disabled=true;
+      els.copyButton.disabled=!r.token;
+      els.shareButton.disabled=!r.token||!r.referralVerified;
+      if(els.confirmShareButton)els.confirmShareButton.disabled=!logged;
+      const visitor=document.getElementById('azRewardVisitor');
+      if(visitor){visitor.hidden=!rewardsIncoming;document.getElementById('azRewardClaim').disabled=!logged||rewardsClaimed;
+      document.getElementById('azRewardVisitorNote').textContent=en?'You received a Rewards link. Sign in, verify your email and confirm voluntarily.':'Anda menerima pautan Rewards. Log masuk, sahkan e-mel dan tekan pengesahan jika bersetuju.';}
+      updateJoinChecklist(user,!!r.referralVerified,joined);paintRewardsCard(r,logged,en);
+      if(r.disqualified)setStatus(en?'Entry removed. Contact AZOBSS.':'Penyertaan dibatalkan. Hubungi AZOBSS.',true);
+      else if(joined)setStatus(en?'350 points — automatically entered.':'350 mata — penyertaan automatik direkodkan.');
+      else if(luckyDrawWinnerSelected)setStatus(tr('drawClosed'));
+      else if(!logged)setStatus(tr('loginActive'));
+      else if(purchaseStatus.error)setStatus(purchaseStatus.error,true);
+      else setStatus(r.networkChanged?(en?'Original device/network retained.':'Peranti dan IP asal dikekalkan.'):tr('referralMissing'));
+      updateLuckyDrawSummary();window.dispatchEvent(new Event('ld:updated'));
     }
 
     function tickCountdown(){
@@ -2798,7 +2832,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         const rows = (luckyDrawEntriesCache || []).filter(entry => entry && !entry.deleted);
         const totalCount = luckyDrawEntriesTotalCache || Number((els.total && els.total.textContent) || 0) || rows.length || 0;
         if (els.drawSummaryParticipants) els.drawSummaryParticipants.textContent = String(totalCount);
-        if (els.drawSummaryShares) els.drawSummaryShares.textContent = shareReady()?tr('referralValidShort'):tr('notShared');
+        if (els.drawSummaryShares) els.drawSummaryShares.textContent = String(purchaseStatus.rewards?.points||0)+' / 350';
         if (els.drawSummaryPrize) els.drawSummaryPrize.textContent = (els.prizeTitle && els.prizeTitle.textContent) || tr('prizeDefaultTitle');
         if (els.drawSummaryStatus) els.drawSummaryStatus.textContent = luckyDrawWinnerSelected ? tr('summaryClosed') : tr('summaryOpen');
         if (els.drawSummaryLatest) {
@@ -3203,92 +3237,19 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       setAbuseAuditStatus(tr('abuseAuditExportDone'));
     }
 
-    async function copyInvite(){location.href='/Software-Tools/?p=AZSW-372165';}
-    function shareInvite(){location.href='/liyabudun/';}
-
-    function confirmShareDone(){
-      refreshReferralStatus();
+    async function copyInvite(){
+      const url=rewardUrl('referral');if(!url)return;
+      try{await navigator.clipboard.writeText(url);setStatus(luckyDrawLang==='en'?'Referral link copied.':'Pautan referral disalin.');}
+      catch{els.inviteLink.value=url;els.inviteLink.select();setStatus('Salin pautan secara manual.');}
     }
-
-    async function joinLuckyDraw(){
-      const user = readUser();
-      if (!user || !(user.usernameKey || user.name)) {
-        setStatus(tr('joinLogin'), true);
-        return;
-      }
-      await loadWinner();
-      if (luckyDrawWinnerSelected) {
-        updateInvitePanel();
-        setStatus(tr('drawClosed'), true);
-        return;
-      }
-      if (findCurrentUserEntry(user)) {
-        showJoinedStatus(user, tr('alreadyJoined'));
-        return;
-      }
-      await loadReferralStatus(user); // Recheck the server even if an earlier eligibility check passed.
-      if (luckyDrawJoinBlockCache) {
-        updateInvitePanel();
-        setStatus(getJoinBlockMessage(luckyDrawJoinBlockCache), true);
-        return;
-      }
-      if (!shareReady()) {
-        updateInvitePanel();setStatus(purchaseStatus.error||tr('referralMissing'),true);
-        return;
-      }
-      const usernameKey = normalizeUsername(user.usernameKey || user.name);
-      const inviteCode = cleanShareUsername(usernameKey);
-      const payload = {
-        monthKey: monthKey(),
-        usernameKey,
-        uid: user.uid || '',
-        name: user.name || usernameKey,
-        phone: user.phone || '',
-        contactEmail: user.contactEmail || user.email || '',
-        inviteCode,
-        inviteUrl: buildInviteUrl({usernameKey, inviteCode}),
-        invitedByCode: cleanShareUsername(localStorage.getItem('azobssLuckyDrawLastInvite') || user.invitedByCode || ''),
-        shareConfirmed: true,
-        productShareConfirmed: true,
-        deviceFingerprint: getDeviceFingerprint()
-      };
-      setStatus('Sedang submit penyertaan...');
-      if (els.joinButton) els.joinButton.disabled = true;
-      try {
-        const res = await apiFetch('/api/lucky-draw/entries', {
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify(payload)
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          if (isDuplicateJoinError(null, data)) {
-            const code = String(data && data.code || '').toUpperCase();
-            if (code === 'DUPLICATE_DEVICE' || code === 'DUPLICATE_IP') {
-              luckyDrawJoinBlockCache = { code, reason: data.error || '' };
-              updateInvitePanel();
-              setStatus(getJoinBlockMessage(luckyDrawJoinBlockCache), true);
-              return;
-            }
-            showJoinedStatus(user, data.error || tr('alreadyJoined'));
-            await loadEntries();
-            return;
-          }
-          throw new Error(data.error || 'Join gagal');
-        }
-        markJoinedLocal(user);
-        updateInvitePanel();
-        setStatus(tr('joinSuccess'));
-        await loadEntries();
-      } catch(e) {
-        if (isDuplicateJoinError(e, null)) {
-          setStatus(e.message || tr('joinBlockedGeneric'), true);
-          return;
-        }
-        purchaseStatus.eligible=false;updateInvitePanel();
-        setStatus(e.message || 'Join gagal.', true);
-      }
+    async function shareInvite(){
+      const url=rewardUrl('share');if(!url||!purchaseStatus.rewards?.referralVerified)return;
+      try{if(navigator.share){await navigator.share({title:'AZOBSS Rewards',text:'Lihat website AZOBSS dan Rewards — tiada pembelian diperlukan.',url});}
+        else{await navigator.clipboard.writeText(url);setStatus('Pautan perkongsian disalin.');}}
+      catch(e){if(e.name==='AbortError')return;els.inviteLink.value=url;els.inviteLink.select();setStatus('Salin pautan perkongsian secara manual.');}
     }
+    function confirmShareDone(){refreshReferralStatus();}
+    async function joinLuckyDraw(){await refreshReferralStatus();}
 
     async function syncPrizeFromFolder(){
       if (!isAdmin(readUser())) {
@@ -3729,6 +3690,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       loadEntries();
       loadWinnerHistory();
     });
+    document.getElementById('azRewardClaim').addEventListener('click',claimRewardLink);
     els.copyButton.addEventListener('click', copyInvite);
     els.shareButton.addEventListener('click', shareInvite);
     if (els.confirmShareButton) els.confirmShareButton.addEventListener('click', confirmShareDone);
@@ -3757,7 +3719,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
     document.getElementById('exportParticipantsButton').addEventListener('click', exportLuckyParticipants);
 
     window.addEventListener('storage',event=>{showUser();if(!shareReady())loadReferralStatus(readUser()).then(updateInvitePanel);});
-    window.addEventListener('azobss-auth-changed',()=>{luckyOwnEntry=null;purchaseStatus={uid:'',eligible:false,error:''};++purchaseCheckSequence;showUser();loadReferralStatus(readUser()).then(updateInvitePanel);loadEntries();window.dispatchEvent(new Event('ld:updated'));});
+    window.addEventListener('azobss-auth-changed',()=>{luckyOwnEntry=null;purchaseStatus={uid:'',eligible:false,error:''};++purchaseCheckSequence;rewardsLoading=null;showUser();loadReferralStatus(readUser()).then(updateInvitePanel);loadEntries();window.dispatchEvent(new Event('ld:updated'));});
     window.addEventListener('resize', updatePrizeDescScrollHint);
 
     window.azLuckyBridge={apiFetch,isAdmin:()=>isAdmin(readUser()),state:()=>({entries:luckyDrawEntriesCache,total:luckyDrawEntriesTotalCache,rolling:luckyDrawRollingActive,winner:luckyDrawCurrentWinnerCache,language:luckyDrawLang,purchaseEligible:shareReady()}),refresh:async()=>{await Promise.all([loadEntries(),loadWinner(),loadWinnerHistory(),loadReferralStatus(readUser())]);updateInvitePanel();},apply:()=>{applyLuckyDrawLanguage();updateInvitePanel();tickCountdown();}};

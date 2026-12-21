@@ -6,6 +6,12 @@ services:
     buildCommand: npm install
     startCommand: npm start
     envVars:
+      - key: AZOBSS_REWARDS_COMPLIANCE_APPROVED
+        value: "false"
+      - key: AZOBSS_REWARDS_HMAC_SECRET
+        sync: false
+      - key: AZOBSS_REWARDS_PROXY_HOPS
+        value: "1"
       - key: ADMIN_KEY
         sync: false
       # v1509: GitHub auto-publish edited PC/Hardware images. Set token in Render Dashboard only.
