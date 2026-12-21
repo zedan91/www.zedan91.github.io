@@ -1735,13 +1735,15 @@ function azobssEnsurePublicPaNavButtons(){
     }
     // v1066: normalize the public survey tab on every page.
     link.href = '/Perkhidmatan-Ukur-Tanah/';
-    link.textContent = 'Info Tanah';
-    link.title = 'Pelan Akui & Maklumat Tanah';
+    if(link.querySelector('[data-az-land-nav-label="1789"]')===null) link.innerHTML = "<span data-az-land-nav-label=\"1789\" style=\"display:inline-flex;flex-direction:column;align-items:center;justify-content:center;max-width:100%;font-size:10px;line-height:1.1;white-space:nowrap;text-align:center\"><span>Carian Lokasi</span><span>&amp; Data Lot</span></span>";
+    link.title = 'Carian Lokasi & Data Lot';
+    link.setAttribute('aria-label','Carian Lokasi & Data Lot');
 
     // Keep the navbar destination synchronized with the renamed survey service route.
     link.href = '/Perkhidmatan-Ukur-Tanah/';
-    link.textContent = 'Info Tanah';
-    link.title = 'Pelan Akui & Maklumat Tanah';
+    if(link.querySelector('[data-az-land-nav-label="1789"]')===null) link.innerHTML = "<span data-az-land-nav-label=\"1789\" style=\"display:inline-flex;flex-direction:column;align-items:center;justify-content:center;max-width:100%;font-size:10px;line-height:1.1;white-space:nowrap;text-align:center\"><span>Carian Lokasi</span><span>&amp; Data Lot</span></span>";
+    link.title = 'Carian Lokasi & Data Lot';
+    link.setAttribute('aria-label','Carian Lokasi & Data Lot');
 
     // Match the normal storefront tabs: no permanent glow. The button is
     // highlighted only while the public PA page is currently open.
