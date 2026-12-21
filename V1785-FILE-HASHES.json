@@ -1,0 +1,54 @@
+{
+  "package.json": {
+    "base_sha256": "74797a47e27380ebff032489395b9ee53a14436acf7c5e3a623f86b0436d5d90",
+    "patched_sha256": "ff3b02156120a6c9ccec670aff93cf4f108cd954e9e40f104ff11418f9d7c3ab"
+  },
+  "backend/package.json": {
+    "base_sha256": "4c8c1b1f82322c762eac8b7017b23fb581946889e99b93e207b6865577377705",
+    "patched_sha256": "727816082f52ca5b48496cd71313ced230d920838591cac0e4f0ad87f0c4cd1f"
+  },
+  "backend/server.js": {
+    "base_sha256": "eee2611cc65935af252b7f6f4f168662b2228b0a20efa92a16f975ea4671043d",
+    "patched_sha256": "1893293237ebae2ed5efb69dcc34aff939c9f688180788c96dec7f8cd88ad4c5"
+  },
+  "backend/lucky-draw-model.js": {
+    "base_sha256": "30c7df92e651e56f8539693ed2fa9f9fff4f62b1721b856621176bc2b3e1acde",
+    "patched_sha256": "fc1fa825c9f03ad8e7b5dd8def892174d14a488d072a5636225b62d9a3613e8c"
+  },
+  "backend/rewards-diagnostics.js": {
+    "base_sha256": null,
+    "patched_sha256": "4fc3a5a0187e1d4a7d4dca273b8edd0f5770b5c8598fed31091e23b3e71f0ba2"
+  },
+  "lucky-draw/index.html": {
+    "base_sha256": "400194c35b17b3eac7683d52b9867b6ea163ab9d8d38fb0550851156f013d298",
+    "patched_sha256": "f3fc450b8e8dc0942720a35ccb4b22a113de271e46d87e9e38197068299d43cc"
+  },
+  "assets/js/azobss-lucky-draw-studio.js": {
+    "base_sha256": "9044c36be0db067e050486c905c1ccd2b9dd548ca7795d438eaa082b26587076",
+    "patched_sha256": "3a1b5d6ca76620b54e557d824db22cf11dc0b07106abaaf050e5cc6f7209ceaa"
+  },
+  "assets/js/azobss-global-auth.js": {
+    "base_sha256": "2b5ceeee3a0d3d3adf3a7dd535cf941766d6f3f14dd5e0ac92007bc159be259b",
+    "patched_sha256": "2de35fd8979d558a301af1be929ccef405e2538b4890c22e1b00b45afd3f06f4"
+  },
+  "assets/js/azobss-rewards-diagnostics.js": {
+    "base_sha256": null,
+    "patched_sha256": "5fce418d8d914b75729f348aca287382f485eccf7d1251f19867a89072ec2a45"
+  },
+  "assets/css/azobss-rewards-diagnostics.css": {
+    "base_sha256": null,
+    "patched_sha256": "02f02da448bd6feb56213c03d0f3f514a367e81b7459509dfdb758221409944a"
+  },
+  "admin/index.html": {
+    "base_sha256": "e29147902123bcd00bb3765357750ddebb7d9b8cf3e26a3d8e3e85c61957c967",
+    "patched_sha256": "32725005f552f301d45fcbdc9a8e6f028c5cf155299aa05302fdd04840da0d97"
+  },
+  ".github/workflows/azobss-npm-security-audit.yml": {
+    "base_sha256": null,
+    "patched_sha256": "c87fd6188b99a54723355140e12d482e3c3f2e8374be385a8e56597fa1edce6a"
+  },
+  "tests/rewards-diagnostics-v1785.test.cjs": {
+    "base_sha256": null,
+    "patched_sha256": "c9be901bff1eaf58655ee9a9e5e8e5e945838ed57807322f3e215b22f732b7d2"
+  }
+}

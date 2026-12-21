@@ -20,12 +20,14 @@ import {savePrizeGallery} from "./lucky-draw-gallery.js";
 import {createPrizeStore} from "./lucky-draw-prize-store.js";
 import {createRewardGuard} from "./rewards-guard.js";
 import {createRewards,REWARDS_POLICY,validRewardEntry,clientIp as rewardsClientIp} from "./lucky-draw-rewards.js";
+import {simulateRewards,firestoreProbe} from "./rewards-diagnostics.js";
 const PURCHASE_POLICY=REWARDS_POLICY; // compatibility field; no payment required
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const azRelease = JSON.parse(fs.readFileSync(path.join(__dirname,"package.json"),"utf8")).version.split(".").pop();
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -3216,7 +3218,7 @@ app.get("/", (req, res) => {
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, service: "AZOBSS Lucky Draw Backend", release:"1594", purchasePolicy:PURCHASE_POLICY, time: new Date().toISOString() });
+  res.json({ ok: true, service: "AZOBSS Lucky Draw Backend", release:azRelease, commit:process.env.RENDER_GIT_COMMIT||null, purchasePolicy:PURCHASE_POLICY, time: new Date().toISOString() });
 });
 
 
@@ -4654,6 +4656,40 @@ async function activeLuckyKey(requested){
 }
 const luckyRunner = createDrawRunner({db:luckyDrawDb,settings:luckySettings,readJson,getWinnerFile,getEntriesFile,monthRef:luckyDrawMonthRef,participantsRef:luckyDrawParticipantsRef,winnerRef:luckyDrawWinnerRef});
 function rewardsComplianceApproved(){return process.env.AZOBSS_REWARDS_COMPLIANCE_APPROVED==="true";}
+let rewardsLastScheduler=null;
+const rewardsDiagnosticLimits=new Map();
+let rewardsDiagnosticBusy=false;
+// Require a genuine Firebase admin session; no browser admin-key fallback.
+app.post("/api/admin/rewards/diagnostics",async(req,res)=>{
+ res.setHeader("Cache-Control","no-store");
+ try{
+  const authHeader=String(req.get("authorization")||"");
+  if(!authHeader.startsWith("Bearer "))return res.status(403).json({ok:false,error:"admin_firebase_required"});
+  let decoded;
+  try{decoded=await admin.auth().verifyIdToken(authHeader.slice(7),true);}catch{return res.status(403).json({ok:false,error:"admin_firebase_required"});}
+  if(!azBackendTrustedAdminIdentity({uid:decoded.uid,authEmail:decoded.email}))return res.status(403).json({ok:false,error:"admin_firebase_required"});
+  const mode=String(req.body?.mode||"health");
+  if(!["health","probe","simulation"].includes(mode))return res.status(400).json({ok:false,error:"invalid_mode"});
+  const time=Date.now(),key=decoded.uid+":"+mode;
+  for(const [k,v] of rewardsDiagnosticLimits)if(time-v>=30000)rewardsDiagnosticLimits.delete(k);
+  if(rewardsDiagnosticLimits.has(key)||rewardsDiagnosticBusy)return res.status(429).json({ok:false,error:"diagnostic_busy_or_rate_limited"});
+  rewardsDiagnosticLimits.set(key,time);
+  rewardsDiagnosticBusy=true;
+  try{
+   const configRead=await (async()=>{try{if(!luckyDrawDb)return {ok:false,exists:false};const snap=await luckySettings.reference().get();return {ok:true,exists:snap.exists};}catch{return {ok:false,exists:false};}})();
+   const result={ok:true,release:azRelease,commit:process.env.RENDER_GIT_COMMIT||null,startedAt:new Date(time).toISOString(),authVerified:true,firestoreConfigured:!!luckyDrawDb,configRead,complianceApproved:rewardsComplianceApproved(),
+    hmacConfigured:String(process.env.AZOBSS_REWARDS_HMAC_SECRET||"").length>=32,
+    schedulerSecretConfigured:String(process.env.AZOBSS_REWARDS_SCHEDULER_SECRET||"").length>=32,
+    turnstileConfigured:!!(process.env.AZOBSS_REWARDS_TURNSTILE_SITE_KEY&&process.env.AZOBSS_REWARDS_TURNSTILE_SECRET),
+    lastScheduler:rewardsLastScheduler,storage:LUCKY_DRAW_STORAGE};
+   if(mode==="probe")result.probe=await firestoreProbe(luckyDrawDb);
+   if(mode==="simulation"){try{result.simulation=await simulateRewards();}catch{result.simulation={mode:"simulation",ok:false,error:"simulation_failed"};}}
+   result.elapsedMs=Date.now()-time;
+   return res.json(result);
+  }finally{rewardsDiagnosticBusy=false;}
+ }catch{return res.status(503).json({ok:false,error:"diagnostics_unavailable"});}
+});
+
 const rewardsBurst=new Map();let rewardsBurstMinute=-1;
 function rewardsHandler(handler,{readProgress=false}={}){return async(req,res)=>{
  res.setHeader("Cache-Control","no-store");
@@ -4823,8 +4859,8 @@ app.post("/api/lucky-draw/scheduler/tick",async(req,res)=>{
  const {timingSafeEqual,createHash}=await import("node:crypto");
  const hash=value=>createHash("sha256").update(value).digest();
  if(secret.length<32||!timingSafeEqual(hash(supplied),hash("Bearer "+secret)))return res.status(403).json({ok:false,error:"Forbidden"});
- try{const result=await checkLuckySchedule();return res.json({ok:true,paused:!!result.paused,busy:!!result.busy,deferred:!!result.deferred,selected:!!result.winner,waiting:!!result.waiting});}
- catch(error){return res.status(error.status||503).json({ok:false,error:"Semakan jadual belum berjaya."});}
+ try{const result=await checkLuckySchedule();const summary={ok:true,paused:!!result.paused,busy:!!result.busy,deferred:!!result.deferred,selected:!!result.winner,waiting:!!result.waiting};rewardsLastScheduler={at:new Date().toISOString(),source:"authenticated_external",...summary};return res.json(summary);}
+ catch(error){rewardsLastScheduler={at:new Date().toISOString(),source:"authenticated_external",ok:false};return res.status(error.status||503).json({ok:false,error:"Semakan jadual belum berjaya."});}
 });
 cron.schedule("* * * * *",safeLuckySchedule,{timezone:"Asia/Kuala_Lumpur"});
 setTimeout(safeLuckySchedule,15000).unref();
@@ -6027,5 +6063,5 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`AZOBSS Lucky Draw Backend running on port ${PORT}`);
-  console.log("AZOBSS_PATCH: 424-payment-logs-delete-backend-entrypoints");
+  console.log("AZOBSS_RELEASE: v"+azRelease+" | commit "+(process.env.RENDER_GIT_COMMIT||"local"));
 });

@@ -77,3 +77,13 @@ export function campaignFrom(record,now=Date.now()){
  if(c&&/^\d{4}-(0[1-9]|1[0-2])$/.test(c.key)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(c.dueMonth)&&c.dueMonth>=c.key&&Number.isInteger(c.minParticipants)&&c.minParticipants>=1&&c.minParticipants<=20000&&['open','closed'].includes(c.status))return c;
  return newCampaign(malaysiaMonth(now),record?.campaignPolicy===1?validateSettings(record.config||{}).minParticipants:50);
 }
+
+// Distinguish compliance lock from a completed entry period.
+export function publicCampaignState({ready,approved,winner,registrationOpen,deadline,now=Date.now()}){
+ if(!ready)return 'checking';
+ if(winner)return 'completed';
+ if(!approved)return 'not-open';
+ if(!registrationOpen)return 'paused';
+ if(Number.isFinite(deadline)&&now>=deadline)return 'deadline';
+ return 'open';
+}

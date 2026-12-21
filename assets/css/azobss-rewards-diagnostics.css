@@ -1,0 +1,6 @@
+.az-rewards-diagnostics{margin:16px 0;padding:16px;border:1px solid rgba(148,163,184,.25);border-radius:12px;background:rgba(10,20,24,.65);color:#e2e8f0}
+.az-rewards-diagnostics h3{margin:0 0 8px;font-size:1.1rem}.az-rewards-diagnostics p{font-size:.9rem;line-height:1.5;color:#cbd5e1}
+.az-rd-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.az-rd-actions button{cursor:pointer;min-height:40px}.az-rd-actions button:disabled{cursor:wait;opacity:.6}
+.az-rd-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin:14px 0 0;font-size:.88rem}.az-rd-grid dt,.az-rd-grid dd{padding:8px 4px;border-top:1px solid rgba(148,163,184,.18);margin:0;overflow-wrap:anywhere}.az-rd-grid dd{color:#e8c878;font-weight:600}
+[data-rd-status]{font-size:.85rem;color:#cbd5e1;line-height:1.5}
+@media(max-width:560px){.az-rd-grid{grid-template-columns:1fr}.az-rd-grid dd{border-top:0;padding-top:0}.az-rd-actions button{width:100%}}

@@ -4557,7 +4557,12 @@ body[data-dashboard-page="admin"] .topbar{
         <button type="button" data-tab="sitereport">Full Website Report</button>
       </div>
 
-      <h2>🩺 System Health</h2>
+      <h2>🩺 System Health</h2><div class="az-rewards-diagnostics" data-az-rewards-diagnostics>
+<h3>Rewards Test Mode &amp; Deployment Monitor</h3>
+<p>Admin sahaja. Simulasi 100 → 300 → 350 menggunakan data sementara dalam memori. Ujian Firestore menulis satu dokumen ujian berasingan dan memadamkannya. Tiada cabutan atau penyertaan sebenar dicetuskan.</p>
+<div class="az-rd-actions"><button type="button" class="btn" data-rd-mode="health">Semak Status Sistem</button><button type="button" class="btn" data-rd-mode="probe">Uji Firebase Read/Write</button><button type="button" class="btn" data-rd-mode="simulation">Jalankan Rewards Test Mode</button></div>
+<div data-rd-status role="status" aria-live="polite">Belum diuji. Tekan butang untuk memulakan.</div><div data-rd-results></div>
+</div>
       <p class="az-section-help">Checklist mudah untuk pastikan backend, Firebase, ENV dan collection penting dalam keadaan OK.</p>
       <div class="card">
         <h2>Backend / Firebase Readiness</h2>
@@ -9542,7 +9547,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1778"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1785"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 

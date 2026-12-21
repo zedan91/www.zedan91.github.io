@@ -4529,6 +4529,17 @@ async function azobssGetFirebaseAuthHeaders(forceRefresh){
   }
 }
 try{ window.azobssGetFirebaseAuthHeaders = azobssGetFirebaseAuthHeaders; }catch(_e){}
+// Explicit user-initiated verification, never modifies the account verification flag.
+try{window.azobssRewardsVerifyEmail=async function(){
+ const user=auth.currentUser;
+ if(!user)throw Error('LOGIN_REQUIRED');
+ await user.reload();
+ if(user.emailVerified){await user.getIdToken(true);return 'verified';}
+ if(!user.email||String(user.email).toLowerCase().endsWith('@azobss.local'))throw Error('CONTACT_REQUIRED');
+ await sendEmailVerification(user,{url:location.origin+'/?azobssVerified=1&next='+encodeURIComponent('/lucky-draw/'),handleCodeInApp:false});
+ return 'sent';
+};}catch(_e){}
+
 // AZOBSS v1360 — lightweight synchronous auth identity for paid-access UI cache.
 try{ window.azobssGetCurrentFirebaseUid = function(){ try{return String((auth&&auth.currentUser&&auth.currentUser.uid)||'');}catch(_e){return '';} }; }catch(_e){}
 
@@ -9850,7 +9861,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1779';
+  var VERSION_TEXT = 'v1785';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

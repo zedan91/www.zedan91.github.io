@@ -1,0 +1,50 @@
+name: AZOBSS npm security audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: ['.', 'backend']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve dependencies without executing scripts
+        working-directory: ${{ matrix.directory }}
+        run: npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+      - name: Audit dependency tree
+        id: audit
+        working-directory: ${{ matrix.directory }}
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > npm-audit-all.json
+          all_status=$?
+          npm audit --omit=dev --json > npm-audit-production.json
+          prod_status=$?
+          echo "Full audit exit status: $all_status"
+          echo "Production audit exit status: $prod_status"
+          if [[ "$all_status" != "0" || "$prod_status" != "0" ]]; then
+            echo "::warning::Audit reported vulnerabilities or a registry error. Inspect JSON reports."
+          fi
+          node -e 'for(const name of ["npm-audit-all.json","npm-audit-production.json"]){const r=require("./"+name);console.log(name,JSON.stringify(r.metadata?.vulnerabilities||r.error||"No summary"));}'
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-${{ strategy.job-index }}
+          path: |
+            ${{ matrix.directory }}/npm-audit-*.json
+            ${{ matrix.directory }}/package-lock.json
+          if-no-files-found: warn
+      - name: Enforce production high/critical threshold
+        working-directory: ${{ matrix.directory }}
+        run: npm audit --omit=dev --audit-level=high
