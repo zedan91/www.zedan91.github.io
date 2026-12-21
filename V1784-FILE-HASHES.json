@@ -1,0 +1,42 @@
+{
+  "backend/server.js": {
+    "before_sha256": "af828ed6ab8ee7e30d8952c3ce8a8e5f56432b88ce4f49d72616e15db6c908d3",
+    "after_sha256": "eee2611cc65935af252b7f6f4f168662b2228b0a20efa92a16f975ea4671043d"
+  },
+  "backend/lucky-draw-model.js": {
+    "before_sha256": "083eaf52343612422f82a64a150c901989070235d60758bd13c1d144fe1a3752",
+    "after_sha256": "30c7df92e651e56f8539693ed2fa9f9fff4f62b1721b856621176bc2b3e1acde"
+  },
+  "backend/lucky-draw-settings.js": {
+    "before_sha256": "c50c46d8de8a687116964438deeb1595a4cb3699667ab16c85cac276808187b9",
+    "after_sha256": "18cde938cdb64939f0cbb40035864bcee3a9fde7df8c87d2c521ada709c2b674"
+  },
+  "backend/lucky-draw-rewards.js": {
+    "before_sha256": "023ca10ae10a28cc1bf697738f76f223ad9a7ef7241169acf564fc2cc144cadf",
+    "after_sha256": "d01ca6d51e44f080f51fd5a4b6e189ed3321566e501215d1cb294399d4bbc12f"
+  },
+  "assets/js/azobss-lucky-draw-studio.js": {
+    "before_sha256": "7301781830667c1f1a2ea86cbb6da766cf50a38df584320aa63e59458b9f256c",
+    "after_sha256": "9044c36be0db067e050486c905c1ccd2b9dd548ca7795d438eaa082b26587076"
+  },
+  "lucky-draw/index.html": {
+    "before_sha256": "f16477fc8dada75417fdd769849d995b960c06acba49d4e7c5a28d6e5b11402a",
+    "after_sha256": "400194c35b17b3eac7683d52b9867b6ea163ab9d8d38fb0550851156f013d298"
+  },
+  ".github/workflows/azobss-rewards-scheduler.yml": {
+    "before_sha256": null,
+    "after_sha256": "384f285b709fa901b90207dba16915f917589c35877ac2799a73fa0108189460"
+  },
+  "tests/lucky-draw-campaign-v1784.test.cjs": {
+    "before_sha256": null,
+    "after_sha256": "33ae7f8f55da4ca7c8b00af560f44a69750a5ddb7d927c2cde94e046f7c927af"
+  },
+  "tests/lucky-draw-carry-rewards-v1784.test.cjs": {
+    "before_sha256": null,
+    "after_sha256": "40ad6db19be0266fdeadc1f5baeddb6bce7d90249fbb043170d6b1eb7c768510"
+  },
+  "README_PATCH_1784_REWARDS.md": {
+    "before_sha256": null,
+    "after_sha256": "a07a7a73d20c7b1da558e452c48c956185fb4c61e94f24cb01d61e62794a93e2"
+  }
+}

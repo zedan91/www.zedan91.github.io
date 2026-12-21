@@ -39,6 +39,8 @@ export function validateVisitor(owner,visitor,kind,now){
 }
 export function createRewards({db,settings,monthRef,participantsRef,winnerRef,secret,hops,getIdentity,getAuthUser,guard,now=Date.now}){
  const keyNow=()=>malaysiaMonth(now());
+ const activeKey=async()=>settings.ensure?(await settings.ensure()).campaign.key:keyNow();
+ const previewKey=async()=>settings.get?(await settings.get()).campaign.key:keyNow();
  const digest=(type,value)=>crypto.createHmac('sha256',secret).update(JSON.stringify([type,value])).digest('hex');
  const root=key=>db.collection('azobssRewardsMonths').doc(key);
  const profiles=key=>root(key).collection('profiles');
@@ -57,8 +59,9 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   const device=String(req.body?.deviceId||'');
   return {authEmail:id.authEmail,uid:id.uid,username:String(id.username).toLowerCase(),emailKey:digest('email',id.authEmail),createdAt:Date.parse(account.metadata?.creationTime),...hashes({secret,key,ip:clientIp(req,hops),device})};
  }
- function assertOpen(config,winner,key){
-  if(winner.exists||!config.registrationOpen||(scheduledAt(config,key)!==null&&now()>=scheduledAt(config,key)))throw problem(403,'DRAW_CLOSED','Penyertaan ditutup atau dijeda.');
+ function assertOpen(record,winner,key){
+  const config=validateSettings(record?.config||{}), campaign=record?.campaign;
+  if((campaign&&(campaign.key!==key||campaign.status==="closed"))||winner.exists||!config.registrationOpen||(scheduledAt(config,campaign?.dueMonth||key)!==null&&now()>=scheduledAt(config,campaign?.dueMonth||key)))throw problem(403,'DRAW_CLOSED','Penyertaan ditutup atau dijeda.');
  }
  function checkLocks(snapshots,uid){
   if(snapshots.some(x=>x.exists&&x.data().uid!==uid))throw problem(409,'DUPLICATE_NETWORK_DEVICE','Akaun, e-mel, peranti atau IP ini telah digunakan oleh akaun lain bulan ini.');
@@ -72,7 +75,7 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
  // Read-only account progress while campaign is closed. Never creates profiles,
  // tokens, locks, reward credits, or competition entries.
  async function preview(req,code='REWARDS_COMPLIANCE_PENDING'){
-  const key=keyNow(),id=await getIdentity(req);
+  const key=await previewKey(),id=await getIdentity(req);
   if(!id?.uid)throw problem(401,'LOGIN_REQUIRED','Log masuk untuk menyemak mata Rewards.');
   const account=await getAuthUser(id.uid);
   if(!account||account.disabled)throw problem(403,'LOGIN_REQUIRED','Akaun tidak aktif.');
@@ -89,12 +92,12 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   });
  }
  async function start(req){
-  const key=keyNow(),identityRow=await identity(req,key),{authEmail,...id}=identityRow,ref=profiles(key).doc(id.uid),refs=lockRefs(key,id);
+  const key=await activeKey(),identityRow=await identity(req,key),{authEmail,...id}=identityRow,ref=profiles(key).doc(id.uid),refs=lockRefs(key,id);
   try{await guard?.check(req,identityRow,'status',ref);}catch(error){await recordReview(key,id,'account',error).catch(()=>{});throw error;}
   return db.runTransaction(async tx=>{
    const [snap,winner,cfg,...ls]=await Promise.all([tx.get(ref),tx.get(winnerRef(key)),tx.get(settings.reference()),...refs.map(r=>tx.get(r))]);
    const previous=getData(snap);
-   assertOpen(validateSettings(cfg.exists?cfg.data().config:{}),winner,key);
+   assertOpen(cfg.exists?cfg.data():{},winner,key);
    if(previous){
     if(previous.deviceHash!==id.deviceHash||previous.ipHash!==id.ipHash){
      // Do not rebind a campaign to a different device/IP. Read status only.
@@ -110,13 +113,13 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   }).catch(async error=>{await recordReview(key,id,'account',error).catch(()=>{});throw error;});
  }
  async function claim(req){
-  const key=keyNow(),identityRow=await identity(req,key),{authEmail,...visitor}=identityRow;
+  const key=await activeKey(),identityRow=await identity(req,key),{authEmail,...visitor}=identityRow;
   const token=String(req.body?.token||''),kind=String(req.body?.kind||'');
   if(!/^[a-f0-9]{48}$/.test(token)||!['referral','share'].includes(kind))throw problem(400,'INVALID_LINK','Pautan Rewards tidak sah atau tamat.');
   try{await guard?.check(req,identityRow,'claim');}catch(error){await recordReview(key,visitor,kind,error).catch(()=>{});throw error;}
   return db.runTransaction(async tx=>{
    const [target,winner,cfg]=await Promise.all([tx.get(tokens(key).doc(token)),tx.get(winnerRef(key)),tx.get(settings.reference())]);
-   assertOpen(validateSettings(cfg.exists?cfg.data().config:{}),winner,key);
+   assertOpen(cfg.exists?cfg.data():{},winner,key);
    if(!target.exists)throw problem(404,'INVALID_LINK','Pautan Rewards tidak sah atau tamat.');
    const ownerRef=profiles(key).doc(target.data().uid),ownerSnap=await tx.get(ownerRef),owner=getData(ownerSnap);
    if(!owner)throw problem(404,'INVALID_LINK','Pautan Rewards tidak sah.');

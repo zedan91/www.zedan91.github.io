@@ -4,9 +4,9 @@ export const DEFAULTS=Object.freeze({
  subtitleMs:'Hadiah istimewa. Komuniti hebat. Sertai cabutan bulanan AZOBSS dan nantikan detik nama anda diumumkan.',
  subtitleEn:'Great prizes. An incredible community. Join the AZOBSS monthly draw and look forward to your winning moment.',
  badgeMs:'CABUTAN EKSKLUSIF AZOBSS',badgeEn:'THE AZOBSS GIVEAWAY',
- announcementMs:'',announcementEn:'',termsMs:"Tiada pembelian atau bayaran diperlukan. Akaun AZOBSS dengan e-mel disahkan (+100), referral akaun baharu yang sah (+200), dan perkongsian website disahkan oleh seorang lagi pelawat (+50) wajib lengkap dalam bulan semasa. 350 mata = satu penyertaan automatik. Satu akaun, peranti dan IP setiap bulan. Pemenang dipilih secara rawak daripada penyertaan sah. Mata bukan wang dan tidak boleh dibeli. Perkongsian rangkaian boleh menyebabkan sekatan.",
- termsEn:"No purchase or payment required. Verified AZOBSS account (+100), qualifying new-account referral (+200), and website share verified by a separate visitor (+50) must be completed in the current month. 350 points = one automatic entry. One account, device and IP per month. Winners are selected randomly from eligible entries. Points are not cash and cannot be bought. Shared networks may be blocked.",
- theme:'emerald',accent:'#e8c878',registrationOpen:true,minParticipants:100,shareRequired:true,minShares:1,
+ announcementMs:'',announcementEn:'',termsMs:"Tiada pembelian atau bayaran diperlukan. Akaun AZOBSS dengan e-mel disahkan (+100), referral akaun baharu yang sah (+200), dan perkongsian website disahkan oleh seorang lagi pelawat (+50) wajib lengkap dalam kempen aktif. Jika minimum belum dicapai pada 10 malam MYT hari terakhir bulan, hadiah dan penyertaan diteruskan ke bulan berikutnya. 350 mata = satu penyertaan automatik. Satu akaun, peranti dan IP setiap kempen. Pemenang dipilih secara rawak daripada penyertaan sah. Mata bukan wang dan tidak boleh dibeli. Perkongsian rangkaian boleh menyebabkan sekatan.",
+ termsEn:"No purchase or payment required. Verified AZOBSS account (+100), qualifying new-account referral (+200), and website share verified by a separate visitor (+50) must be completed in the active campaign. If the minimum is not met at 10 PM MYT on the last day of the month, the prize and entries carry forward. 350 points = one automatic entry. One account, device and IP per campaign. Winners are selected randomly from eligible entries. Points are not cash and cannot be bought. Shared networks may be blocked.",
+ theme:'emerald',accent:'#e8c878',registrationOpen:true,minParticipants:50,shareRequired:true,minShares:1,
  scheduleMode:'monthly',drawDay:0,drawHour:22,drawMinute:0,spinSeconds:6,
  soundEnabled:false,confettiEnabled:true,showParticipants:true,showHistory:true
 });
@@ -30,7 +30,7 @@ export function validateSettings(value){
   }
  }
  // Rewards has a mandatory verified share task; admin settings cannot waive it.
- result.shareRequired=true;result.minShares=1;
+ result.shareRequired=true;result.minShares=1;result.scheduleMode="monthly";result.drawDay=0;result.drawHour=22;result.drawMinute=0;
  const oldMs='Satu penyertaan bagi setiap akaun. Pemenang akan dihubungi oleh AZOBSS. Tiada bayaran diperlukan untuk menyertai.';
  const oldEn='One entry per account. Winners will be contacted by AZOBSS. No purchase is required to enter.';
  if(result.termsMs===oldMs||/liyabudun|pembelian/i.test(result.termsMs))result.termsMs=DEFAULTS.termsMs;
@@ -61,5 +61,19 @@ export function publicEntry(row){
  if(!row)return null;return {id:row.id,usernameKey:row.usernameKey,name:row.name||row.usernameKey,monthKey:row.monthKey,joinedAt:row.joinedAt,joinedAtMs:row.joinedAtMs,deleted:!!row.deleted};
 }
 export function publicWinner(row){
- if(!row)return null;return Object.fromEntries(['monthKey','monthName','usernameKey','name','participantTotal','selectedAtMs','selectedAt','selectedBy','method','drawId'].filter(key=>row[key]!==undefined).map(key=>[key,row[key]]));
+ if(!row)return null;return Object.fromEntries(['monthKey','monthName','usernameKey','name','participantTotal','selectedAtMs','selectedAt','scheduledAt','selectedBy','method','drawId'].filter(key=>row[key]!==undefined).map(key=>[key,row[key]]));
+}
+
+export function nextMonth(key){
+ const [y,m]=key.split('-').map(Number);
+ return malaysiaMonth(Date.UTC(y,m,1));
+}
+export function newCampaign(key,minimum=50){
+ return {key,dueMonth:key,minParticipants:minimum,status:'open',postponements:0};
+}
+export function campaignDeadline(config,campaign){return scheduledAt(config,campaign.dueMonth);}
+export function campaignFrom(record,now=Date.now()){
+ const c=record?.campaign;
+ if(c&&/^\d{4}-(0[1-9]|1[0-2])$/.test(c.key)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(c.dueMonth)&&c.dueMonth>=c.key&&Number.isInteger(c.minParticipants)&&c.minParticipants>=1&&c.minParticipants<=20000&&['open','closed'].includes(c.status))return c;
+ return newCampaign(malaysiaMonth(now),record?.campaignPolicy===1?validateSettings(record.config||{}).minParticipants:50);
 }

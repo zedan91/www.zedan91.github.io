@@ -1,0 +1,31 @@
+name: AZOBSS Rewards scheduled draw
+on:
+  schedule:
+    # 22:00 Malaysia = 14:00 UTC. Backend checks actual last day and cutoff.
+    - cron: '0,5,15,30,55 14 28-31 * *'
+    # Daily recovery for missed ticks and next-month transition.
+    - cron: '19 0 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: azobss-rewards-scheduler
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Secure scheduler tick
+        env:
+          SCHEDULER_SECRET: ${{ secrets.AZOBSS_REWARDS_SCHEDULER_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ${#SCHEDULER_SECRET} -lt 32 ]]; then
+            echo "Scheduler secret not configured; no request sent."
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 120 --retry 3 --retry-delay 10 \
+            --request POST --header "Authorization: Bearer ${SCHEDULER_SECRET}" \
+            'https://azobss-lucky-draw-api.onrender.com/api/lucky-draw/scheduler/tick'

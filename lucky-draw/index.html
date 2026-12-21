@@ -1531,7 +1531,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <span>Pemenang bulan ini</span>
 <strong id="winnerName">Belum dipilih</strong>
 </div>
-</div><div class="ld-progress-card"><div><span id="ld-progress-title">Menuju detik cabutan</span><strong id="ld-progress-label">0 / 100 peserta</strong></div><progress id="ld-progress" max="100" value="0" aria-label="Kemajuan minimum peserta"></progress><small id="ld-progress-note">100 lagi untuk capai minimum</small></div></div>
+</div><div class="ld-progress-card"><div><span id="ld-progress-title">Menuju detik cabutan</span><strong id="ld-progress-label">0 / 50 peserta</strong></div><progress id="ld-progress" max="50" value="0" aria-label="Kemajuan minimum peserta"></progress><small id="ld-progress-note">50 lagi untuk capai minimum</small></div></div>
 <section class="ld-fairness" aria-labelledby="ld-fair-title">
 <div class="ld-fair-heading"><span class="ld-eyebrow" id="ld-fair-kicker">JELAS DARI AWAL</span><h2 id="ld-fair-title">Penyertaan sah. Cabutan telus.</h2><p id="ld-fair-intro">Inilah kawalan yang digunakan untuk menjaga penyertaan dan keputusan.</p></div>
 <div class="ld-fair-grid">
@@ -1687,7 +1687,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <button class="btn dark" id="refreshPrizeButton" type="button">Refresh</button>
 </div>
 <div class="admin-actions" style="margin-top:12px;border-top:1px solid rgba(148,163,184,.18);padding-top:12px">
-<button class="btn green" id="runDrawButton" type="button">Run Draw</button>
+<button class="btn green" id="runDrawButton" type="button" disabled title="Cabutan rasmi automatik mengikut jadual">Auto Draw</button>
 <button class="btn orange" id="testSpinButton" type="button">Test Spin</button>
 <button class="btn dark" id="resetWinnerButton" type="button" disabled title="Keputusan rasmi dikunci dan tidak boleh diulang">Reset Winner</button>
 <button class="btn dark" id="resetParticipantsButton" type="button">Reset Participants</button>
@@ -1739,7 +1739,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <div class="status-note" id="abuseAuditStatus"></div>
 </div></section></div><div class="ld-dialog-footer"><p id="ld-settings-status" role="status" aria-live="polite">Perubahan hanya diterbitkan selepas Simpan tetapan.</p><div><button class="btn dark" type="button" id="ld-preview-settings">Pratonton</button><button class="btn green" type="submit" id="ld-save-settings">Simpan tetapan</button></div></div></form></dialog>
 </section><footer>© 2026 AZOBSS. All rights reserved.</footer></main>
-<script type="module" src="/assets/js/azobss-lucky-draw-studio.js?v=1780"></script>
+<script type="module" src="/assets/js/azobss-lucky-draw-studio.js?v=1784"></script>
 <a aria-label="WhatsApp" class="whatsapp" href="https://alvo.chat/6nZ2" rel="noopener" target="_blank"></a>
 <script id="az-lucky-draw-correct-api-url-migration-408">
 (function(){
@@ -1935,6 +1935,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       return cleanShareUsername(usernameKey || 'user');
     }
     function monthKey(){
+      if(window.azLuckyCampaignKey)return window.azLuckyCampaignKey;
       const d=new Date(Date.now()+8*3600000);
       return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');
     }
@@ -2089,7 +2090,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         applyJson: 'Apply JSON',
         downloadJson: 'Export Prize JSON',
         refresh: 'Refresh',
-        runDraw: 'Run Draw',
+        runDraw: 'Auto Draw',
         testSpin: 'Test Spin',
         resetWinner: 'Reset Winner',
         resetParticipants: 'Reset Participants',
@@ -2246,7 +2247,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
         applyJson: 'Apply JSON',
         downloadJson: 'Export Prize JSON',
         refresh: 'Refresh',
-        runDraw: 'Run Draw',
+        runDraw: 'Auto Draw',
         testSpin: 'Test Spin',
         resetWinner: 'Reset Winner',
         resetParticipants: 'Reset Participants',
@@ -2694,6 +2695,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
     function tickCountdown(){
       const target = getLuckyDrawTargetDate();
       if(!target){els.countdown.textContent=luckyDrawLang==='en'?'Admin will announce':'Menanti pengumuman';els.targetText.textContent=luckyDrawLang==='en'?'Manual draw':'Cabutan oleh admin';return;}
+      if(luckyDrawWinnerSelected){els.countdown.textContent=luckyDrawLang==='en'?'Draw completed':'Cabutan selesai';els.targetText.textContent=formatLuckyDrawTargetText(target);return;}
       const diff = Math.max(0, target.getTime() - Date.now());
       if(window.azLuckyConfig&&diff===0){els.countdown.textContent=luckyDrawLang==='en'?'Awaiting the result':'Menanti keputusan';els.targetText.textContent=formatLuckyDrawTargetText(target);return;}
       const days = Math.floor(diff / 86400000);
@@ -3055,22 +3057,33 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       }).join('');
     }
 
+    let autoWinnerSeenKey="",autoWinnerObserved=false,autoWinnerLoading=false;
     async function loadWinner(){
+      if(autoWinnerLoading)return;autoWinnerLoading=true;
       try {
         const res = await apiFetch('/api/lucky-draw/winner?monthKey=' + encodeURIComponent(monthKey()), {cache:'no-store'});
         const data = await res.json();
-        const winner = data && data.winner;
+        if(!res.ok||!data.ok)return;
+        const winner = data.winner;
+        const key=data.monthKey||monthKey();
+        const wasWaiting=autoWinnerObserved&&autoWinnerSeenKey===key&&!luckyDrawCurrentWinnerCache;
+        autoWinnerSeenKey=key;autoWinnerObserved=true;
+        if(winner&&wasWaiting&&!luckyDrawRollingActive&&Date.now()-Number(winner.selectedAtMs||0)<180000){
+          const finalName=winner.name||winner.usernameKey||'Winner',duration=(window.azLuckyConfig?.spinSeconds||6)*1000;
+          startWinnerRolling({test:false,finalName});window.dispatchEvent(new CustomEvent('ld:spin-result',{detail:{name:finalName,duration,test:false}}));
+          await new Promise(resolve=>setTimeout(resolve,duration));
+        }
         luckyDrawCurrentWinnerCache = winner || null;
         luckyDrawWinnerSelected = !!winner;
         const name = winner ? (winner.name || winner.usernameKey || 'Winner') : tr('winnerNone');
         els.winner.textContent = name;
-        if (!luckyDrawRollingActive) {
+        if (!luckyDrawRollingActive || (winner&&wasWaiting)) {
           if (winner) finishWinnerRolling(name, {test:false});
           else els.winnerText.textContent = tr('winnerPending');
         }
         updateLuckyDrawSummary();
         updateInvitePanel();
-      } catch(e) {}
+      } catch(e) {}finally{autoWinnerLoading=false;}
     }
 
     function formatWinnerDate(value){
@@ -3765,7 +3778,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
     if (els.prizeJsonFileInput) els.prizeJsonFileInput.addEventListener('change', handlePrizeJsonFile);
     document.getElementById('applyJsonButton').addEventListener('click', applyJson);
     document.getElementById('downloadJsonButton').addEventListener('click', downloadJson);
-    document.getElementById('runDrawButton').addEventListener('click', runLuckyDraw);
+    document.getElementById('runDrawButton').disabled=true;
     document.getElementById('testSpinButton').addEventListener('click', testLuckySpin);
     document.getElementById('resetWinnerButton').addEventListener('click', resetLuckyWinner);
     document.getElementById('resetParticipantsButton').addEventListener('click', resetLuckyParticipants);
@@ -3776,7 +3789,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
     window.addEventListener('azobss-auth-changed',()=>{luckyOwnEntry=null;purchaseStatus={uid:'',eligible:false,error:''};++purchaseCheckSequence;rewardsLoading=null;showUser();loadReferralStatus(readUser()).then(updateInvitePanel);loadEntries();window.dispatchEvent(new Event('ld:updated'));});
     window.addEventListener('resize', updatePrizeDescScrollHint);
 
-    window.azLuckyBridge={apiFetch,isAdmin:()=>isAdmin(readUser()),state:()=>({entries:luckyDrawEntriesCache,total:luckyDrawEntriesTotalCache,rolling:luckyDrawRollingActive,winner:luckyDrawCurrentWinnerCache,language:luckyDrawLang,purchaseEligible:shareReady()}),refresh:async()=>{await Promise.all([loadEntries(),loadWinner(),loadWinnerHistory(),loadReferralStatus(readUser())]);updateInvitePanel();},apply:()=>{applyLuckyDrawLanguage();updateInvitePanel();tickCountdown();}};
+    window.azLuckyBridge={apiFetch,isAdmin:()=>isAdmin(readUser()),state:()=>({entries:luckyDrawEntriesCache,total:luckyDrawEntriesTotalCache,rolling:luckyDrawRollingActive,winner:luckyDrawCurrentWinnerCache,language:luckyDrawLang,purchaseEligible:shareReady()}),refresh:async()=>{await Promise.all([loadPrize(),loadEntries(),loadWinner(),loadWinnerHistory(),loadReferralStatus(readUser())]);updateInvitePanel();},apply:()=>{applyLuckyDrawLanguage();updateInvitePanel();tickCountdown();}};
     applyLuckyDrawLanguage();
     tickCountdown();
     window.azobssLongSessionInterval(tickCountdown, 1000);

@@ -1,6 +1,7 @@
-import {DEFAULTS,validateSettings,scheduledAt,malaysiaMonth} from '/backend/lucky-draw-model.js';
+import {DEFAULTS,validateSettings,scheduledAt,malaysiaMonth} from '/backend/lucky-draw-model.js?v=1784';
 const $=id=>document.getElementById(id),bridge=window.azLuckyBridge;
 if(!bridge)throw Error('Lucky Draw integration unavailable');
+let campaign=null,serverDeadline=null,complianceApproved=false,campaignLocked=false;
 let saved={...DEFAULTS},config={...DEFAULTS},revision=0,ready=false,loading=false,saving=false,preview=false,sound=false;
 let spinning=false,testSpin=false,wheelNames=[],animation=null,audio=null,lastWheelKey='',alive=true,confettiTimer=null;
 const dialog=$('ld-settings'),form=$('ld-settings-form'),canvas=$('ld-wheel'),ctx=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,17 +12,17 @@ const en=()=>bridge.state().language==='en';
 const text=(id,ms,english)=>{if($(id))$(id).textContent=en()?english:ms;};
 function status(message,error=false){$('ld-settings-status').textContent=message;$('ld-settings-status').classList.toggle('error',error);}
 function paint(){
- const state=bridge.state(),english=en(),total=state.total||0,deadline=scheduledAt(config,malaysiaMonth()),closed=!!state.winner||!config.registrationOpen||(deadline!==null&&Date.now()>=deadline);
+ const state=bridge.state(),english=en(),total=state.total||0,deadline=serverDeadline??scheduledAt(config,malaysiaMonth()),minimum=campaign?.minParticipants??config.minParticipants,closed=!complianceApproved||!!state.winner||!config.registrationOpen||(deadline!==null&&Date.now()>=deadline);
  document.body.dataset.ldTheme=config.theme;document.body.style.setProperty('--ld-accent',config.accent);
  $('ld-title').textContent=config[english?'titleEn':'titleMs'];$('ld-intro').textContent=config[english?'subtitleEn':'subtitleMs'];$('ld-campaign-badge').textContent=config[english?'badgeEn':'badgeMs'];
- $('ld-edition').textContent=new Intl.DateTimeFormat(english?'en-MY':'ms-MY',{timeZone:'Asia/Kuala_Lumpur',month:'short',year:'numeric'}).format(new Date()).toUpperCase();
+ $('ld-edition').textContent=new Intl.DateTimeFormat(english?'en-MY':'ms-MY',{timeZone:'Asia/Kuala_Lumpur',month:'short',year:'numeric'}).format(new Date(deadline||Date.now())).toUpperCase();
  const announcement=config[english?'announcementEn':'announcementMs'];$('ld-announcement').hidden=!announcement;$('ld-announcement').textContent=announcement;
  $('ld-terms').textContent=config[english?'termsEn':'termsMs'];
  text('ld-hero-join','Sertai cabutan ↗','Enter the draw ↗');text('ld-view-prize','Lihat hadiah ↓','Explore the prize ↓');
  text('ld-free-label','Tiada pembelian diperlukan','No purchase required');text('ld-account-label','Satu akaun, satu penyertaan','One account, one entry');
  text('ld-pass-eyebrow','PERCUMA • AZOBSS REWARDS','FREE • AZOBSS REWARDS');text('ld-pass-note','Lengkapkan 350 mata','Complete 350 points');
  text('ld-fair-kicker','JELAS DARI AWAL','CLEAR FROM THE START');text('ld-fair-title','Penyertaan sah. Cabutan telus.','Verified entries. A transparent draw.');text('ld-fair-intro','Inilah kawalan yang digunakan untuk menjaga penyertaan dan keputusan.','The safeguards used to protect entries and the result.');
- text('ld-fair-accounts','Akaun yang disahkan','Verified accounts');text('ld-fair-accounts-note','Tiga tugasan disahkan diperlukan. Satu akaun, peranti dan IP setiap bulan.','Three verified tasks are required. One account, device and IP per month.');
+ text('ld-fair-accounts','Akaun yang disahkan','Verified accounts');text('ld-fair-accounts-note','Tiga tugasan disahkan diperlukan. Satu akaun, peranti dan IP setiap kempen.','Three verified tasks are required. One account, device and IP per campaign.');
  text('ld-fair-random','Pilihan rawak sebenar','A genuinely random selection');text('ld-fair-random-note','Sistem memilih secara rawak daripada peserta yang layak. Admin tidak boleh menetapkan nama pemenang melalui tetapan.','The system randomly selects an eligible entry. The admin cannot set a winner’s name through the settings.');
  text('ld-fair-result','Keputusan dikunci','The result is locked');text('ld-fair-result-note','Keputusan rasmi disimpan bersama masa cabutan. Cabutan yang sama tidak boleh diulang untuk menukar pemenang.','The official result and draw time are saved. The same draw cannot be repeated to change the winner.');
  text('ld-fair-limit-title','Bagaimana penyertaan berganda ditapis?','How are duplicate entries screened?');text('ld-fair-limit-note','Akaun, peranti dan IP yang sudah menyertai ditapis. Kawalan ini mengurangkan penyertaan berganda, tetapi bukan pengesahan identiti setiap individu. Berkongsi rangkaian? Hubungi AZOBSS jika tersalah sekat. Roda ialah animasi keputusan rawak sistem; simulasi admin tidak disimpan sebagai keputusan rasmi.','Accounts, devices and IPs that have already entered are screened. These safeguards reduce duplicates; they do not verify each person’s identity. Sharing a network? Contact AZOBSS if incorrectly blocked. The wheel animates the system’s random result; admin simulations are not saved as official results.');
@@ -31,10 +32,16 @@ function paint(){
  document.querySelector('label[for="ld-participant-search"]').textContent=english?'Search the latest participants':'Cari dalam peserta terkini';$('ld-participant-search').placeholder=english?'Search participant names…':'Cari nama peserta…';
  $('ld-stage').setAttribute('aria-label',english?'Draw stage':'Pentas cabutan');$('ld-fullscreen').setAttribute('aria-label',english?'Fullscreen':'Paparan penuh');$('ld-sound').setAttribute('aria-label',english?(sound?'Mute sound':'Enable sound'):(sound?'Matikan bunyi':'Aktifkan bunyi'));
  if(!spinning)text('ld-stage-note',testSpin?'SIMULASI · Tiada keputusan rasmi disimpan':'Roda menampilkan peserta terkini. Semua penyertaan sah berpeluang menang.',testSpin?'SIMULATION · No official result is saved':'The wheel shows recent entries. All eligible entries have a chance to win.');
- text('ld-progress-title','Menuju detik cabutan','On the way to draw day');text('ld-progress-label',total+' / '+config.minParticipants+' peserta',total+' / '+config.minParticipants+' entries');
- $('ld-progress').max=config.minParticipants;$('ld-progress').value=Math.min(total,config.minParticipants);
- text('ld-progress-note',total>=config.minParticipants?'Minimum peserta dicapai. Nantikan keputusan.':(config.minParticipants-total)+' lagi untuk capai minimum',total>=config.minParticipants?'Minimum reached. Stay tuned for the result.':(config.minParticipants-total)+' more entries to reach the minimum');
- text('minimumParticipantsNote','Cabutan memerlukan minimum '+config.minParticipants+' peserta. Jika belum cukup, keputusan tidak dikeluarkan.','At least '+config.minParticipants+' entries are required. No winner is drawn below this minimum.');
+ text('ld-progress-title','Menuju detik cabutan','On the way to draw day');text('ld-progress-label',total+' / '+minimum+' peserta',total+' / '+minimum+' entries');
+ $('ld-progress').max=minimum;$('ld-progress').value=Math.min(total,minimum);
+ const date=deadline?new Date(deadline).toLocaleString(english?'en-MY':'ms-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}):'';
+ const carry=campaign?.postponements>0;
+ if(state.winner)text('ld-progress-note','Pemenang telah diumumkan.','Winner announced.');
+ else if(!complianceApproved)text('ld-progress-note','Kempen belum dibuka — minimum '+minimum+' peserta.','Campaign not open — minimum '+minimum+' entries.');
+ else if(deadline!==null&&Date.now()>=deadline)text('ld-progress-note','Menunggu pengesahan keputusan server.','Awaiting official server result.');
+ else if(total>=minimum)text('ld-progress-note',(carry?'Ditangguhkan — ':'')+'Minimum dicapai. Cabutan automatik '+date+'.',(carry?'Deferred — ':'')+'Minimum reached. Automatic draw '+date+'.');
+ else text('ld-progress-note',(carry?'Ditangguhkan — hadiah & penyertaan dikekalkan. ':'')+(minimum-total)+' lagi untuk capai minimum.',(carry?'Deferred — prize and entries retained. ':'')+(minimum-total)+' more entries to reach minimum.');
+ text('minimumParticipantsNote','Minimum '+minimum+' peserta sah. Cabutan automatik 10 malam MYT pada hari terakhir bulan. Jika belum cukup, hadiah dan penyertaan sah dibawa ke bulan berikutnya.','Minimum '+minimum+' verified entries. Automatic draw at 10 PM MYT on the last day of the month. If below minimum, prize and entries carry forward.');
  text('drawSummaryStatus',state.winner?'Cabutan selesai':closed?'Penyertaan ditutup':'Penyertaan dibuka',state.winner?'Draw completed':closed?'Entries closed':'Entries open');
  $('joinLuckyDrawButton').disabled=$('joinLuckyDrawButton').disabled||!state.purchaseEligible;
  $('resetWinnerButton').disabled=true;
@@ -45,13 +52,18 @@ function paint(){
  if(!spinning){const names=config.showParticipants?state.entries.map(item=>item.name||item.usernameKey):[];const key=JSON.stringify([names,config.theme,config.accent]);if(lastWheelKey!==key){lastWheelKey=key;drawWheel(names);}}
  filterParticipants();
 }
-function activate(value){config={...value};window.azLuckyConfig=config;window.azLuckyNextDrawAt=scheduledAt(config,malaysiaMonth());bridge.apply();paint();}
-function fill(){for(const key of Object.keys(DEFAULTS)){const field=form.elements.namedItem(key);if(!field)continue;if(field.type==='checkbox')field.checked=config[key];else field.value=String(config[key]);}for(const button of document.querySelectorAll('[data-ld-preset]'))button.setAttribute('aria-pressed',String(button.dataset.ldPreset===config.theme));$('ld-settings-revision').textContent='Versi tetapan '+revision+(preview?' · Pratonton belum disimpan':' · Disimpan pada server');}
+function activate(value){config={...value};window.azLuckyConfig=config;window.azLuckyNextDrawAt=serverDeadline??scheduledAt(config,malaysiaMonth());bridge.apply();paint();}
+function fill(){for(const key of Object.keys(DEFAULTS)){const field=form.elements.namedItem(key);if(!field)continue;if(['scheduleMode','drawDay','drawHour','drawMinute'].includes(key))field.disabled=true;if(key==='minParticipants')field.disabled=campaignLocked;if(field.type==='checkbox')field.checked=config[key];else field.value=String(config[key]);}for(const button of document.querySelectorAll('[data-ld-preset]'))button.setAttribute('aria-pressed',String(button.dataset.ldPreset===config.theme));$('ld-settings-revision').textContent='Versi tetapan '+revision+(preview?' · Pratonton belum disimpan':' · Disimpan pada server');}
 function read(){const value={};for(const [key,def] of Object.entries(DEFAULTS)){const field=form.elements.namedItem(key);value[key]=typeof def==='boolean'?field.checked:typeof def==='number'?Number(field.value):field.value;}return validateSettings(value);}
 async function loadSettings({force=false}={}){
  if(loading||(!force&&dialog.open))return;loading=true;
  try{const response=await bridge.apiFetch('/api/lucky-draw/settings',{cache:'no-store'}),data=await response.json();if(!response.ok||!data.ok||data.settingsProtocol!==1||data.purchasePolicy!=='azobss-rewards-v1780')throw Error();
-  saved=validateSettings(data.config);revision=data.revision;ready=true;preview=false;activate(saved);fill();status('Tetapan semasa dimuatkan. Perubahan diterbitkan selepas Simpan tetapan.');
+  if(!data.campaign||!Number.isFinite(data.nextDrawAt))throw Error('Campaign protocol unavailable');
+  const oldKey=window.azLuckyCampaignKey,oldDue=serverDeadline;
+  campaign=data.campaign;serverDeadline=data.nextDrawAt;complianceApproved=data.complianceApproved===true;campaignLocked=data.campaignLocked===true;
+  window.azLuckyCampaignKey=campaign.key;window.azLuckyCampaign=campaign;window.azLuckyComplianceApproved=complianceApproved;
+  saved=validateSettings(data.config);revision=data.revision;ready=true;preview=false;activate(saved);fill();
+  if(oldKey!==campaign.key||oldDue!==serverDeadline)await bridge.refresh();status('Tetapan semasa dimuatkan. Perubahan diterbitkan selepas Simpan tetapan.');
  }catch{ready=false;status('Servis tetapan belum tersedia. Backend Lucky Draw perlu dikemas kini sebelum tetapan boleh disimpan.',true);}
  finally{loading=false;$('ld-save-settings').disabled=!ready||saving;}
 }
@@ -67,7 +79,7 @@ form.addEventListener('submit',async event=>{
  event.preventDefault();if(saving||!ready||!bridge.isAdmin())return;
  let next;try{next=read();}catch(error){status(error.message,true);return;}
  saving=true;$('ld-save-settings').disabled=true;$('ld-reload-settings').disabled=true;status('Menyimpan tetapan…');
- try{const response=await bridge.apiFetch('/api/lucky-draw/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({config:next,expectedRevision:revision})}),data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Tetapan belum berjaya disimpan.');saved=validateSettings(data.config);revision=data.revision;preview=false;activate(saved);fill();status('Tetapan disimpan. Paparan dan peraturan server sudah dikemas kini.');await bridge.refresh();}
+ try{const response=await bridge.apiFetch('/api/lucky-draw/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({config:next,expectedRevision:revision})}),data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Tetapan belum berjaya disimpan.');campaign=data.campaign||campaign;serverDeadline=data.nextDrawAt??serverDeadline;campaignLocked=data.campaignLocked===true;saved=validateSettings(data.config);revision=data.revision;preview=false;activate(saved);fill();status('Tetapan disimpan. Paparan dan peraturan server sudah dikemas kini.');await bridge.refresh();}
  catch(error){status(error.message,true);}
  finally{saving=false;$('ld-save-settings').disabled=!ready;$('ld-reload-settings').disabled=false;}
 });
@@ -99,7 +111,7 @@ function confetti(){document.querySelector('.ld-confetti')?.remove();clearTimeou
 $('ld-sound').addEventListener('click',()=>{if(!config.soundEnabled)return;sound=!sound;$('ld-sound').setAttribute('aria-pressed',String(sound));$('ld-sound').setAttribute('aria-label',sound?'Matikan bunyi':'Aktifkan bunyi');if(sound)tone(440,.1);});
 $('ld-fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('ld-stage').requestFullscreen();}catch{text('ld-stage-note','Paparan penuh tidak disokong dalam browser ini.','Fullscreen is not supported by this browser.');}});
 window.addEventListener('ld:updated',paint);window.addEventListener('ld:language',paint);window.addEventListener('ld:spin-start',event=>startSpin(event.detail));window.addEventListener('ld:spin-result',event=>landSpin(event.detail));window.addEventListener('ld:spin-finish',event=>finishSpin(event.detail));window.addEventListener('ld:spin-error',()=>{spinning=false;animation?.cancel();text('ld-stage-note','Cabutan belum berjaya. Semak mesej admin.','The draw did not complete. Check the admin message.');paint();});
-let refreshTimer=setInterval(()=>{if(alive&&!document.hidden&&!dialog.open&&!spinning)loadSettings();},60000);
+let lastSchedulePoll=0;function pollSchedule(){const time=Date.now(),near=serverDeadline!==null&&Math.abs(time-serverDeadline)<180000;if(alive&&!document.hidden&&!dialog.open&&!spinning&&time-lastSchedulePoll>=(near?5000:60000)){lastSchedulePoll=time;loadSettings();if(near)bridge.refresh().catch(()=>{});}}let refreshTimer=setInterval(pollSchedule,5000);
 window.addEventListener('pagehide',()=>{alive=false;clearInterval(refreshTimer);animation?.cancel();clearTimeout(confettiTimer);document.querySelector('.ld-confetti')?.remove();if(audio)audio.close().catch(()=>{});});
-window.addEventListener('pageshow',event=>{if(event.persisted){alive=true;refreshTimer=setInterval(()=>{if(!document.hidden&&!dialog.open&&!spinning)loadSettings();},60000);loadSettings();}});
+window.addEventListener('pageshow',event=>{if(event.persisted){alive=true;refreshTimer=setInterval(pollSchedule,5000);loadSettings();}});
 showTab('brand');activate(saved);fill();loadSettings();
