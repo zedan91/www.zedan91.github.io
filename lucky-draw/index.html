@@ -1600,8 +1600,8 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 </div>
 <details id="az-r-policy"><summary>Terma penyertaan / Competition terms &amp; privacy notice</summary>
 <p><b>BM:</b> Penyertaan percuma, hadiah ditaja AZOBSS. Tiga tugasan disahkan dalam kempen bulanan diperlukan; 350 mata melayakkan satu penyertaan automatik sahaja. Mata bukan wang atau diskaun, tidak boleh ditebus, dibeli atau dipindah. Tiada peluang tambahan melalui mata tambahan. Jemput dan kongsi hanya dengan persetujuan penerima melalui saluran dibenarkan. Akaun palsu, self-referral dan penyertaan berulang ditolak. Padanan IP atau peranti ditahan daripada menerima mata atau penyertaan; hubungi AZOBSS untuk semakan. Kelayakan dan penebusan hadiah tertakluk kepada semakan identiti dan terma kempen yang diluluskan. Pengguna yang pernah membeli produk untuk peraduan terdahulu boleh menghubungi AZOBSS untuk semakan hak terdahulu.</p>
-<p><b>Notis data:</b> UID, nama pengguna, pengesahan e-mel, rekod tugasan, masa, pengecam browser dan IP dalam bentuk HMAC digunakan bagi pengesahan kelayakan, pencegahan penyalahgunaan dan audit. Rekod disimpan dalam Firebase; nama pengguna dan keputusan boleh dipaparkan dalam senarai peserta/pemenang. Hash bukan jaminan anonimiti. Hubungi AZOBSS melalui saluran rasmi untuk akses, pembetulan atau pertanyaan data. Jangan sertai jika tidak bersetuju. Polisi pengekalan data dan terma kempen muktamad perlu disahkan sebelum pelancaran.</p>
-<p><b>EN:</b> Free entry, no purchase. Three verified tasks in the monthly campaign earn 350 non-transferable, non-redeemable points and one automatic entry. Extra points do not increase chances. Duplicate network or browser matches prevent credit and entry pending review; contact AZOBSS. Share only with consenting recipients through permitted channels. Account ID, username, email verification, activity timestamps, browser identifier and IP HMAC are used for eligibility, fraud prevention and audit in Firebase. Usernames and results may be displayed publicly. Contact AZOBSS for data access, correction or questions. Final campaign terms and retention rules require approval before launch.</p></details><div class="status-note" id="joinStatus">Login dahulu untuk aktifkan Lucky Draw.</div>
+<p><b>Notis data:</b> UID, nama pengguna, pengesahan e-mel, rekod tugasan, masa, pengecam browser dan IP dalam bentuk HMAC digunakan bagi pengesahan kelayakan, pencegahan penyalahgunaan dan audit. Rekod disimpan dalam Firebase; nama pengguna dan keputusan boleh dipaparkan dalam senarai peserta/pemenang. Hash bukan jaminan anonimiti. Hubungi AZOBSS melalui saluran rasmi untuk akses, pembetulan atau pertanyaan data. Jangan sertai jika tidak bersetuju. Had permintaan automatik dan semakan domain e-mel digunakan. Jika diaktifkan, Cloudflare Turnstile memproses isyarat browser/rangkaian untuk pengesahan bot automatik; tiada OTP telefon atau teka-teki diwajibkan. Polisi pengekalan data dan terma kempen muktamad perlu disahkan sebelum pelancaran.</p>
+<p><b>EN:</b> Free entry, no purchase. Three verified tasks in the monthly campaign earn 350 non-transferable, non-redeemable points and one automatic entry. Extra points do not increase chances. Duplicate network or browser matches prevent credit and entry pending review; contact AZOBSS. Share only with consenting recipients through permitted channels. Account ID, username, email verification, activity timestamps, browser identifier and IP HMAC are used for eligibility, fraud prevention and audit in Firebase. Usernames and results may be displayed publicly. Contact AZOBSS for data access, correction or questions. Automatic rate limits and email-domain checks apply. If enabled, Cloudflare Turnstile processes browser/network signals for automatic bot verification. No phone OTP or puzzle is required. Final campaign terms and retention rules require approval before launch.</p></details><div class="status-note" id="joinStatus">Login dahulu untuk aktifkan Lucky Draw.</div>
 </div>
 </div></div>
 <details class="ld-campaign-details"><summary id="ld-details-label">Butiran penyertaan & syarat cabutan</summary><div class="ld-details-grid"><div class="panel spin-box draw-summary-panel">
@@ -2479,6 +2479,48 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       const token=purchaseStatus.uid===String(readUser()?.uid||'')?purchaseStatus.rewards?.token:'';if(!token)return '';
       return location.origin+'/lucky-draw/?'+(kind==='referral'?'rewardInvite':'rewardShare')+'='+encodeURIComponent(token);
     }
+    // Challenge only when the backend requests it; existing progress refresh stays frictionless.
+    let rewardsTurnstileLoader=null,rewardsChallengeQueue=Promise.resolve();
+    function loadRewardsTurnstile(){
+      if(window.turnstile?.render)return Promise.resolve(window.turnstile);
+      if(!rewardsTurnstileLoader)rewardsTurnstileLoader=new Promise((resolve,reject)=>{
+        const script=document.createElement('script');let timer;
+        const fail=()=>{clearTimeout(timer);script.remove();rewardsTurnstileLoader=null;reject(Error('Pengesahan automatik tidak tersedia. Cuba semula.'));};
+        script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
+        script.onload=()=>{clearTimeout(timer);if(window.turnstile?.render)resolve(window.turnstile);else fail();};script.onerror=fail;
+        timer=setTimeout(fail,12000);document.head.append(script);
+      });
+      return rewardsTurnstileLoader;
+    }
+    function rewardsChallenge(sitekey,action){
+      const run=async()=>{
+        const cf=await loadRewardsTurnstile();
+        return new Promise((resolve,reject)=>{
+          const box=document.createElement('div');box.setAttribute('aria-hidden','true');
+          box.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none;';
+          document.body.append(box);let id,timer,settled=false;
+          const finish=(error,token)=>{if(settled)return;settled=true;clearTimeout(timer);setTimeout(()=>{try{if(id!==undefined)cf.remove(id);}catch{}box.remove();},0);error?reject(error):resolve(token);};
+          const fail=()=>finish(Error('Pengesahan automatik gagal. Cuba semula.'));
+          timer=setTimeout(fail,20000);
+          try{id=cf.render(box,{sitekey,action:'rewards_'+action,execution:'render',callback:token=>finish(null,token),'error-callback':fail,'expired-callback':fail,'timeout-callback':fail,'response-field':false});}catch{fail();}
+        });
+      };
+      const job=rewardsChallengeQueue.then(run);rewardsChallengeQueue=job.catch(()=>{});return job;
+    }
+    async function rewardsRequest(action,body){
+      const uid=String(readUser()?.uid||'');
+      const send=async payload=>{
+        if(uid!==String(readUser()?.uid||''))throw Error('Akaun telah bertukar. Cuba semula.');
+        const res=await apiFetch('/api/lucky-draw/rewards/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        return {res,data:await res.json()};
+      };
+      let result=await send(body);
+      if(result.data.code==='REWARDS_BOT_REQUIRED'&&typeof result.data.sitekey==='string'&&/^[A-Za-z0-9_-]{8,120}$/.test(result.data.sitekey)){
+        const token=await rewardsChallenge(result.data.sitekey,action);
+        result=await send({...body,turnstileToken:token});
+      }
+      return result;
+    }
     async function loadReferralStatus(user){
       const uid=String(user?.uid||'');
       if(!uid){purchaseStatus={uid:'',eligible:false,error:''};return 0;}
@@ -2486,7 +2528,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       const sequence=++purchaseCheckSequence;
       const promise=(async()=>{
        try{
-        const res=await apiFetch('/api/lucky-draw/rewards/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:getDeviceId()})}),data=await res.json();
+        const {res,data}=await rewardsRequest('status',{deviceId:getDeviceId()});
         if(sequence!==purchaseCheckSequence||uid!==String(readUser()?.uid||''))return 0;
         if(!res.ok||!data.ok||data.policy!=='azobss-rewards-v1780')throw Object.assign(Error(data.error||tr('purchaseCheckFailed')),{code:data.code});
         purchaseStatus={uid,eligible:data.eligible===true,error:'',rewards:data};
@@ -2504,7 +2546,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       const button=document.getElementById('azRewardClaim'), result=document.getElementById('azRewardVisitorResult');
       button.disabled=true;
       try{
-        const res=await apiFetch('/api/lucky-draw/rewards/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...rewardsIncoming,deviceId:getDeviceId()})}),data=await res.json();
+        const {res,data}=await rewardsRequest('claim',{...rewardsIncoming,deviceId:getDeviceId()});
         if(!res.ok||!data.ok)throw Error(data.error||tr('purchaseCheckFailed'));
         rewardsClaimed=true;localStorage.removeItem('azobssRewardsIncoming');
         result.textContent=luckyDrawLang==='en'?'Link verified. Thank you!':'Pautan disahkan. Terima kasih!';

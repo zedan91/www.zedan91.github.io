@@ -8,6 +8,12 @@ services:
     envVars:
       - key: AZOBSS_REWARDS_COMPLIANCE_APPROVED
         value: "false"
+      - key: AZOBSS_REWARDS_TURNSTILE_SITE_KEY
+        sync: false
+      - key: AZOBSS_REWARDS_TURNSTILE_SECRET
+        sync: false
+      - key: AZOBSS_REWARDS_TURNSTILE_HOSTNAMES
+        value: "www.azobss.com,azobss.com"
       - key: AZOBSS_REWARDS_HMAC_SECRET
         sync: false
       - key: AZOBSS_REWARDS_PROXY_HOPS

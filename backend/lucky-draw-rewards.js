@@ -37,7 +37,7 @@ export function validateVisitor(owner,visitor,kind,now){
   if(owner.referralUid===visitor.uid||owner.referralDeviceHash===visitor.deviceHash||owner.referralIpHash===visitor.ipHash)throw problem(409,'DISTINCT_VISITOR','Perkongsian mesti disahkan oleh pelawat lain dengan peranti dan IP berbeza.');
  }else throw problem(400,'INVALID_ACTION','Tugasan tidak sah.');
 }
-export function createRewards({db,settings,monthRef,participantsRef,winnerRef,secret,hops,getIdentity,getAuthUser,now=Date.now}){
+export function createRewards({db,settings,monthRef,participantsRef,winnerRef,secret,hops,getIdentity,getAuthUser,guard,now=Date.now}){
  const keyNow=()=>malaysiaMonth(now());
  const digest=(type,value)=>crypto.createHmac('sha256',secret).update(JSON.stringify([type,value])).digest('hex');
  const root=key=>db.collection('azobssRewardsMonths').doc(key);
@@ -55,7 +55,7 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   const account=await getAuthUser(id.uid);
   if(!account||account.disabled||!account.emailVerified||String(account.email||'').toLowerCase()!==id.authEmail)throw problem(403,'EMAIL_VERIFICATION_REQUIRED','Akaun mesti aktif dengan e-mel disahkan.');
   const device=String(req.body?.deviceId||'');
-  return {uid:id.uid,username:String(id.username).toLowerCase(),emailKey:digest('email',id.authEmail),createdAt:Date.parse(account.metadata?.creationTime),...hashes({secret,key,ip:clientIp(req,hops),device})};
+  return {authEmail:id.authEmail,uid:id.uid,username:String(id.username).toLowerCase(),emailKey:digest('email',id.authEmail),createdAt:Date.parse(account.metadata?.creationTime),...hashes({secret,key,ip:clientIp(req,hops),device})};
  }
  function assertOpen(config,winner,key){
   if(winner.exists||!config.registrationOpen||(scheduledAt(config,key)!==null&&now()>=scheduledAt(config,key)))throw problem(403,'DRAW_CLOSED','Penyertaan ditutup atau dijeda.');
@@ -65,12 +65,13 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
  }
  function writeLocks(tx,refs,uid){for(const ref of refs)tx.set(ref,{uid},{merge:true});}
  async function recordReview(key,id,kind,error){
-  if(!['DUPLICATE_NETWORK_DEVICE','DISTINCT_VISITOR','VISITOR_USED','SELF_REWARD'].includes(error.code))return;
+  if(!['DUPLICATE_NETWORK_DEVICE','DISTINCT_VISITOR','VISITOR_USED','SELF_REWARD','TEMPORARY_EMAIL'].includes(error.code))return;
   const ref=root(key).collection('reviews').doc(digest('review',id.uid+'|'+kind+'|'+error.code));
   await db.runTransaction(async tx=>{const snap=await tx.get(ref),previous=getData(snap);tx.set(ref,{username:id.username,kind,reason:error.code,state:'held',firstAt:previous?.firstAt||now(),lastAt:now(),attempts:(previous?.attempts||0)+1});});
  }
  async function start(req){
-  const key=keyNow(),id=await identity(req,key),ref=profiles(key).doc(id.uid),refs=lockRefs(key,id);
+  const key=keyNow(),identityRow=await identity(req,key),{authEmail,...id}=identityRow,ref=profiles(key).doc(id.uid),refs=lockRefs(key,id);
+  try{await guard?.check(req,identityRow,'status',ref);}catch(error){await recordReview(key,id,'account',error).catch(()=>{});throw error;}
   return db.runTransaction(async tx=>{
    const [snap,winner,cfg,...ls]=await Promise.all([tx.get(ref),tx.get(winnerRef(key)),tx.get(settings.reference()),...refs.map(r=>tx.get(r))]);
    const previous=getData(snap);
@@ -90,9 +91,10 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   }).catch(async error=>{await recordReview(key,id,'account',error).catch(()=>{});throw error;});
  }
  async function claim(req){
-  const key=keyNow(),visitor=await identity(req,key);
+  const key=keyNow(),identityRow=await identity(req,key),{authEmail,...visitor}=identityRow;
   const token=String(req.body?.token||''),kind=String(req.body?.kind||'');
   if(!/^[a-f0-9]{48}$/.test(token)||!['referral','share'].includes(kind))throw problem(400,'INVALID_LINK','Pautan Rewards tidak sah atau tamat.');
+  try{await guard?.check(req,identityRow,'claim');}catch(error){await recordReview(key,visitor,kind,error).catch(()=>{});throw error;}
   return db.runTransaction(async tx=>{
    const [target,winner,cfg]=await Promise.all([tx.get(tokens(key).doc(token)),tx.get(winnerRef(key)),tx.get(settings.reference())]);
    assertOpen(validateSettings(cfg.exists?cfg.data().config:{}),winner,key);
@@ -134,8 +136,8 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   const snap=await profiles(key).get(),rows=snap.docs.map(doc=>doc.data());
   const clicks=rows.flatMap(row=>['referral','share'].filter(kind=>row[kind+'Uid']).map(kind=>({ref:row.username,valid:true,duplicate:false,reason:kind==='referral'?'REFERRAL_VERIFIED':'SHARE_VERIFIED',clickedAt:new Date(row[kind+'At']).toISOString()}))).sort((a,b)=>b.clickedAt.localeCompare(a.clickedAt));
   const reviewSnap=await root(key).collection('reviews').get(),reviews=reviewSnap.docs.map(d=>d.data());
-  const held=reviews.map(row=>({ref:row.username,valid:false,duplicate:true,reason:'HELD_FOR_REVIEW: '+row.reason+' ('+row.kind+')',clickedAt:new Date(row.lastAt).toISOString()}));
-  return {summary:{validClicks:clicks.length,uniqueSharers:rows.filter(row=>row.referralUid||row.shareUid).length,selfClicks:reviews.filter(x=>x.reason==='SELF_REWARD').length,duplicateClicks:reviews.filter(x=>x.reason!=='SELF_REWARD').length,completed:rows.filter(qualified).length,held:reviews.length},clicks:[...clicks,...held].sort((a,b)=>b.clickedAt.localeCompare(a.clickedAt)).slice(0,limit)};
+  const held=reviews.map(row=>({ref:row.username,valid:false,duplicate:row.reason!=='TEMPORARY_EMAIL',reason:'HELD_FOR_REVIEW: '+row.reason+' ('+row.kind+')',clickedAt:new Date(row.lastAt).toISOString()}));
+  return {summary:{validClicks:clicks.length,uniqueSharers:rows.filter(row=>row.referralUid||row.shareUid).length,selfClicks:reviews.filter(x=>x.reason==='SELF_REWARD').length,duplicateClicks:reviews.filter(x=>!['SELF_REWARD','TEMPORARY_EMAIL'].includes(x.reason)).length,completed:rows.filter(qualified).length,held:reviews.length},clicks:[...clicks,...held].sort((a,b)=>b.clickedAt.localeCompare(a.clickedAt)).slice(0,limit)};
  }
  return {start,claim,status,audit};
 }

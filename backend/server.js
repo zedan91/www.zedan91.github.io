@@ -18,7 +18,8 @@ import {validateSettings,malaysiaMonth,scheduledAt,nextScheduledAt,publicEntry,p
 import {createSettingsStore,createDrawRunner,problem} from "./lucky-draw-settings.js";
 import {savePrizeGallery} from "./lucky-draw-gallery.js";
 import {createPrizeStore} from "./lucky-draw-prize-store.js";
-import {createRewards,REWARDS_POLICY,validRewardEntry} from "./lucky-draw-rewards.js";
+import {createRewardGuard} from "./rewards-guard.js";
+import {createRewards,REWARDS_POLICY,validRewardEntry,clientIp as rewardsClientIp} from "./lucky-draw-rewards.js";
 const PURCHASE_POLICY=REWARDS_POLICY; // compatibility field; no payment required
 
 dotenv.config();
@@ -4628,7 +4629,10 @@ async function luckyDrawWinnerHistoryFirestore(limit = 24){
 }
 
 const luckySettings = createSettingsStore({db:luckyDrawDb,file:path.join(DATA_DIR,"lucky-draw-settings.json"),readJson});
-const luckyRewards=createRewards({
+const rewardsGuard=createRewardGuard({db:luckyDrawDb,secret:process.env.AZOBSS_REWARDS_HMAC_SECRET||"",
+ sitekey:process.env.AZOBSS_REWARDS_TURNSTILE_SITE_KEY||"",turnstileSecret:process.env.AZOBSS_REWARDS_TURNSTILE_SECRET||"",
+ extraDomains:process.env.AZOBSS_REWARDS_DISPOSABLE_DOMAINS||"",hostnames:process.env.AZOBSS_REWARDS_TURNSTILE_HOSTNAMES||"www.azobss.com,azobss.com"});
+const luckyRewards=createRewards({guard:rewardsGuard,
  db:luckyDrawDb,settings:luckySettings,monthRef:luckyDrawMonthRef,participantsRef:luckyDrawParticipantsRef,winnerRef:luckyDrawWinnerRef,
  secret:process.env.AZOBSS_REWARDS_HMAC_SECRET||"",
  hops:Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")),
@@ -4636,12 +4640,20 @@ const luckyRewards=createRewards({
 });
 const luckyRunner = createDrawRunner({db:luckyDrawDb,settings:luckySettings,readJson,getWinnerFile,getEntriesFile,monthRef:luckyDrawMonthRef,participantsRef:luckyDrawParticipantsRef,winnerRef:luckyDrawWinnerRef});
 function rewardsComplianceApproved(){return process.env.AZOBSS_REWARDS_COMPLIANCE_APPROVED==="true";}
+const rewardsBurst=new Map();let rewardsBurstMinute=-1;
 function rewardsHandler(handler){return async(req,res)=>{
  res.setHeader("Cache-Control","no-store");
- try{if(!rewardsComplianceApproved())return res.status(403).json({ok:false,code:"REWARDS_COMPLIANCE_PENDING",error:"Kempen Rewards belum dibuka — menunggu kelulusan pematuhan."});res.json({ok:true,...await handler(req),purchaseRequired:false,purchasePolicy:REWARDS_POLICY});}
+ try{if(!rewardsComplianceApproved())return res.status(403).json({ok:false,code:"REWARDS_COMPLIANCE_PENDING",error:"Kempen Rewards belum dibuka — menunggu kelulusan pematuhan."});const ip=rewardsClientIp(req,Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")));
+  if(ip){const minute=Math.floor(Date.now()/60000);
+   if(rewardsBurstMinute!==minute){rewardsBurst.clear();rewardsBurstMinute=minute;}
+   const old=rewardsBurst.get(ip);
+   if((old?.count||0)>=240||(!old&&rewardsBurst.size>=20000))return res.status(429).json({ok:false,code:"REWARDS_RATE_LIMIT",error:"Terlalu banyak permintaan. Cuba lagi dalam satu minit."});
+   rewardsBurst.set(ip,{minute,count:(old?.count||0)+1});
+  }
+  res.json({ok:true,...await handler(req),purchaseRequired:false,purchasePolicy:REWARDS_POLICY});}
  catch(error){
   if(["SELF_REWARD","DUPLICATE_NETWORK_DEVICE","VISITOR_USED","DISTINCT_VISITOR","NEW_ACCOUNT_REQUIRED"].includes(error.code))logLuckyDrawAbuse(monthKey(),"REWARDS_"+error.code,{reason:error.message});
-  res.status(error.status||503).json({ok:false,code:error.status?error.code:"REWARDS_UNAVAILABLE",error:error.status?error.message:"Rewards belum dapat disemak. Cuba semula."});
+  res.status(error.status||503).json({ok:false,code:error.status?error.code:"REWARDS_UNAVAILABLE",...(error.code==="REWARDS_BOT_REQUIRED"?{sitekey:error.sitekey}:{}),error:error.status?error.message:"Rewards belum dapat disemak. Cuba semula."});
  }
 };}
 app.post("/api/lucky-draw/rewards/status",rewardsHandler(luckyRewards.start));
