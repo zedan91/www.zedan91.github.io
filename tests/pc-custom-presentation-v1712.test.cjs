@@ -58,7 +58,7 @@ test('guidance only publishes FPS for matching graphics hardware and tested reso
  const budgetOneStick={...byId.get('gaming-budget'),entries:byId.get('gaming-budget').entries.map(entry=>entry.cat==='ram'?
   {...entry,qty:1,p:{...entry.p,specs:entry.p.specs.map(spec=>spec.replace('Capacity: 8GB','Capacity: 16GB'))}}:entry)};
  assert.deepEqual(custom.guidance(budgetOneStick).resolutions,[]);
- const creatorProfile=byId.get('creator-studio');
+ const creatorProfile=byId.get('creator-studio-9700x');
  const creator=custom.guidance(creatorProfile.ready?creatorProfile:byId.get('gaming-intel-plus'));
  assert.ok(creator.software.some(app=>app.label==='Adobe Premiere'&&app.fit.includes('4K')));
  assert.ok(findGame(creator,'Fortnite').benchmarks['4K'].value>0);
@@ -83,7 +83,7 @@ test('guidance only publishes FPS for matching graphics hardware and tested reso
 test('new results use the verified GPU variant, resolution and Minecraft edition',()=>{
  const getGame=(id,label)=>custom.guidance(profiles.find(profile=>profile.id===id))
   .recommendedGames.find(game=>game.label===label);
- const studio=profiles.find(p=>p.id==='creator-studio');
+ const studio=profiles.find(p=>p.id==='creator-studio-9700x');
  const matchingGpu=studio.ready?studio.id:'gaming-intel-plus';
  const valorant=getGame(matchingGpu,'VALORANT').benchmarks;
  assert.deepEqual(Object.values(valorant).map(row=>row.value),[624,484,252]);

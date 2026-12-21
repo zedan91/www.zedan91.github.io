@@ -4650,8 +4650,8 @@
         {
           "label": "Harga",
           "price": 102,
-          "sourceDate": "2026-12-16",
-          "sourceStatus": "previous"
+          "sourceDate": "2026-12-18",
+          "sourceStatus": "verified"
         }
       ],
       "specs": [],
@@ -4715,8 +4715,8 @@
         {
           "label": "Harga",
           "price": 288,
-          "sourceDate": "2026-12-16",
-          "sourceStatus": "previous"
+          "sourceDate": "2026-12-18",
+          "sourceStatus": "verified"
         }
       ],
       "specs": [],
@@ -6816,8 +6816,8 @@
         {
           "label": "Harga",
           "price": 458,
-          "sourceDate": "2026-12-16",
-          "sourceStatus": "previous"
+          "sourceDate": "2026-12-18",
+          "sourceStatus": "verified"
         }
       ],
       "specs": [],
@@ -27234,14 +27234,14 @@
         {
           "label": "650W",
           "price": 342,
-          "sourceDate": "2026-12-16",
-          "sourceStatus": "previous"
+          "sourceDate": "2026-12-18",
+          "sourceStatus": "verified"
         },
         {
           "label": "750W",
           "price": 378,
-          "sourceDate": "2026-12-16",
-          "sourceStatus": "previous"
+          "sourceDate": "2026-12-18",
+          "sourceStatus": "verified"
         },
         {
           "label": "850W",
@@ -27384,14 +27384,14 @@
         {
           "label": "750W",
           "price": 458,
-          "sourceDate": "2026-12-16",
-          "sourceStatus": "previous"
+          "sourceDate": "2026-12-18",
+          "sourceStatus": "verified"
         },
         {
           "label": "1000W",
           "price": 688,
-          "sourceDate": "2026-12-16",
-          "sourceStatus": "previous"
+          "sourceDate": "2026-12-18",
+          "sourceStatus": "verified"
         },
         {
           "label": "850W",
@@ -27708,11 +27708,11 @@
   "latestSourceDate": "2026-12-18",
   "sourceFeed": {
     "status": "partial",
-    "reportContentSha256": "d6912888645c77fb2aab1b07ab1283dbc057349b3ea87cbe218b18efde0f711e",
-    "verifiedOptions": 1004,
+    "sha256": "8cef28032826a34877fc32e8c8254b00510e0c64ef44a681385ab6c9c239f6dc",
+    "reportContentSha256": "81c8f869859bbc76199b2cb4b80e13c6257f9c86a16fe05dbf6817bb24ad4cfe",
+    "verifiedOptions": 1011,
     "notQuotedOptions": 15,
-    "unverifiedOptions": 648,
-    "newOptions": 2,
-    "sha256": "8cef28032826a34877fc32e8c8254b00510e0c64ef44a681385ab6c9c239f6dc"
+    "unverifiedOptions": 641,
+    "newOptions": 2
   }
 }

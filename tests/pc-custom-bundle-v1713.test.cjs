@@ -163,3 +163,11 @@ test('checkout and order endpoints reject a previously quoted component in a sav
   assert.equal(estimate.body.subtotal,custom.resolveBundle({productId:id,qty:1},resolvePart).unitPrice);
  }finally{available.close();}
 });
+
+test('Creator Studio CPU revision cannot silently replace an older cart configuration',()=>{
+ assert.equal(custom.bundleProfile('CUSTOM-PC-creator-studio'),null);
+ assert.equal(custom.bundleProfile('CUSTOM-PC-creator-studio~r5'),null);
+ const revised=custom.bundleProfile('CUSTOM-PC-creator-studio-9700x');
+ assert.ok(revised);
+ assert.equal(custom.bundleParts(revised).find(part=>part.cat==='amd-cpu').productId,'VNP-b31f65a284e4--0');
+});
