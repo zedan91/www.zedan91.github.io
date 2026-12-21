@@ -1720,7 +1720,7 @@ function showAccessDeniedMessage(){
 
 function azobssPublicPaRoleBlocked(user){
   const role = String(user && (user.role || user.userRole || user.accountRole || user.staffRole) || '').toLowerCase().replace(/[\s_-]+/g,'');
-  // v1245: Ukur Tanah is a public service tab. Becoming Staff/Semi-admin must
+  // v1245: Info Tanah is a public service tab. Becoming Staff/Semi-admin must
   // not remove it from the navbar. Admin remains handled separately by
   // isAzobssAdmin() / PA-BM access logic.
   return role === 'admin';
@@ -1735,13 +1735,13 @@ function azobssEnsurePublicPaNavButtons(){
     }
     // v1066: normalize the public survey tab on every page.
     link.href = '/Perkhidmatan-Ukur-Tanah/';
-    link.textContent = 'Ukur Tanah';
-    link.title = 'Pelan Akui & Perkhidmatan Ukur Tanah';
+    link.textContent = 'Info Tanah';
+    link.title = 'Pelan Akui & Maklumat Tanah';
 
     // Keep the navbar destination synchronized with the renamed survey service route.
     link.href = '/Perkhidmatan-Ukur-Tanah/';
-    link.textContent = 'Ukur Tanah';
-    link.title = 'Pelan Akui & Perkhidmatan Ukur Tanah';
+    link.textContent = 'Info Tanah';
+    link.title = 'Pelan Akui & Maklumat Tanah';
 
     // Match the normal storefront tabs: no permanent glow. The button is
     // highlighted only while the public PA page is currently open.
