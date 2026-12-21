@@ -1,0 +1,14 @@
+{
+  "backend/server.js": {
+    "base_sha256": "3be2eebc879f573bb25380b8afb274793fad40a99aacf889c4d7d3504ace2652",
+    "new_sha256": "af828ed6ab8ee7e30d8952c3ce8a8e5f56432b88ce4f49d72616e15db6c908d3"
+  },
+  "backend/lucky-draw-rewards.js": {
+    "base_sha256": "21af7d0791cb9f8f2d7d556d45a6e95e28276ad8f531e0a04c420a0e47e1ddf9",
+    "new_sha256": "023ca10ae10a28cc1bf697738f76f223ad9a7ef7241169acf564fc2cc144cadf"
+  },
+  "lucky-draw/index.html": {
+    "base_sha256": "717efeb2afe2cfef06f3f7d49b3628e0ba8ec4d4eaefaa8ee62d4063f8802775",
+    "new_sha256": "f16477fc8dada75417fdd769849d995b960c06acba49d4e7c5a28d6e5b11402a"
+  }
+}

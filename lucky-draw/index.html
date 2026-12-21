@@ -2528,7 +2528,14 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       const sequence=++purchaseCheckSequence;
       const promise=(async()=>{
        try{
-        const {res,data}=await rewardsRequest('status',{deviceId:getDeviceId()});
+        let {res,data}=await rewardsRequest('status',{deviceId:getDeviceId()});
+        // Auth module may still be restoring the Firebase session on a cold page load.
+        for(const delay of [500,1200]){
+          if(res.status!==401||uid!==String(readUser()?.uid||'')||sequence!==purchaseCheckSequence)break;
+          await new Promise(resolve=>setTimeout(resolve,delay));
+          if(uid!==String(readUser()?.uid||'')||sequence!==purchaseCheckSequence)return 0;
+          ({res,data}=await rewardsRequest('status',{deviceId:getDeviceId()}));
+        }
         if(sequence!==purchaseCheckSequence||uid!==String(readUser()?.uid||''))return 0;
         if(!res.ok||!data.ok||data.policy!=='azobss-rewards-v1780')throw Object.assign(Error(data.error||tr('purchaseCheckFailed')),{code:data.code});
         purchaseStatus={uid,eligible:data.eligible===true,error:'',rewards:data};
@@ -2635,7 +2642,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       $r('az-r-free').textContent=en?'FREE ENTRY':'PERCUMA';
       $r('az-r-value').textContent=n+' / 350';$r('az-r-percent').textContent=pct+'%';$r('az-r-bar').value=n;
       const tasks=[
-        ['♙',en?'Register & Verify Account':'Daftar & Sahkan Akaun',en?'Create an account and verify your email.':'Daftar akaun dan sahkan e-mel.',100,r.accountVerified],
+        ['♙',en?'Register & Verify Account':'Daftar & Sahkan Akaun',en?'Verify your own account email. Existing accounts qualify.':'Sahkan e-mel akaun sendiri. Akaun sedia ada turut layak.',100,r.accountVerified],
         ['♟',en?'Refer a Qualified User':'Referral Pengguna Layak',en?'Invite a qualifying new account.':'Jemput seorang pengguna baharu yang sah.',200,r.referralVerified],
         ['↗',en?'Share AZOBSS Website':'Kongsi Website AZOBSS',en?'Share through permitted channels; separate verification required.':'Kongsi melalui saluran dibenarkan; pengesahan berasingan diperlukan.',50,r.shareVerified]
       ];
@@ -2649,25 +2656,29 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       }));
       const error=logged?purchaseStatus.error:'';
       const held=r.networkChanged||purchaseStatus.code==='DUPLICATE_NETWORK_DEVICE'||purchaseStatus.code==='DISTINCT_VISITOR';
-      const paused=purchaseStatus.code==='REWARDS_COMPLIANCE_PENDING'||purchaseStatus.code==='DRAW_CLOSED';
+      const paused=r.campaignPaused===true||purchaseStatus.code==='REWARDS_COMPLIANCE_PENDING'||purchaseStatus.code==='DRAW_CLOSED';
       const joined=r.joined===true&&r.disqualified!==true&&n===350;
       const state=$r('az-r-state');state.dataset.state=held?'review':paused?'locked':joined?'joined':'locked';
       $r('az-r-state-title').textContent=r.disqualified?(en?'Entry removed':'Penyertaan dibatalkan'):held?(en?'⏳ Verification under review':'⏳ Pengesahan perlu semakan'):paused?(en?'🔒 Campaign paused':'🔒 Kempen belum dibuka'):joined?(en?'✓ Automatic Competition Entry':'✓ Penyertaan Automatik Berjaya'):(en?'🔒 Competition Entry Locked':'🔒 Penyertaan Belum Dibuka');
-      $r('az-r-state-note').textContent=held?(en?'Contact AZOBSS. No additional entry is granted.':'Hubungi AZOBSS. Tiada penyertaan tambahan diluluskan.'):error|| (joined?(en?'All three requirements verified.':'Ketiga-tiga tugasan telah disahkan.'):(en?'Complete all three requirements.':'Lengkapkan ketiga-tiga tugasan.'));
+      $r('az-r-state-note').textContent=held?(en?'Contact AZOBSS. No additional entry is granted.':'Hubungi AZOBSS. Tiada penyertaan tambahan diluluskan.'):error|| (paused?(r.accountVerified?(en?'Email verified. Points shown for reference; entry and invitation links remain locked.':'E-mel disahkan. Mata dipaparkan sebagai rujukan; penyertaan dan pautan jemputan masih dikunci.'):(en?'Verify your own account email. Entry remains closed.':'Sahkan e-mel akaun sendiri. Penyertaan masih ditutup.')):joined?(en?'All three requirements verified.':'Ketiga-tiga tugasan telah disahkan.'):(en?'Complete all three requirements.':'Lengkapkan ketiga-tiga tugasan.'));
     }
     function updateInvitePanel(){
       const user=readUser(),r=purchaseStatus.uid===String(user?.uid||'')?purchaseStatus.rewards||{}:{};
       const en=luckyDrawLang==='en',logged=!!user?.uid,joined=r.joined===true&&r.disqualified!==true&&r.points===350;
       els.inviteCode.textContent=user?.usernameKey||user?.name||'-';
       els.shareStatus.textContent=(r.points||0)+' / 350 '+(en?'points':'mata');
-      if(els.inviteLink)els.inviteLink.value=rewardUrl('referral')||tr('loginPlaceholder');
+      if(els.inviteLink)els.inviteLink.value=rewardUrl('referral')||(!logged?tr('loginPlaceholder'):
+        r.campaignPaused?(en?'Invitation link available when the campaign opens.':'Pautan jemputan tersedia apabila kempen dibuka.'):
+        purchaseStatus.code==='EMAIL_VERIFICATION_REQUIRED'?(en?'Verify your account email first.':'Sahkan e-mel akaun sendiri dahulu.'):
+        purchaseStatus.error?(en?'Link not available. Check Rewards status again.':'Pautan belum tersedia. Semak semula status Rewards.'):
+        (en?'Checking account and invitation link…':'Menyemak akaun dan pautan jemputan…'));
       if(els.productRequirementText)els.productRequirementText.textContent=tr('productRequirement');
       els.joinButton.hidden=true;els.joinButton.disabled=true;
       els.copyButton.disabled=!r.token;
       els.shareButton.disabled=!r.token||!r.referralVerified;
       if(els.confirmShareButton)els.confirmShareButton.disabled=!logged;
       const visitor=document.getElementById('azRewardVisitor');
-      if(visitor){visitor.hidden=!rewardsIncoming;document.getElementById('azRewardClaim').disabled=!logged||rewardsClaimed;
+      if(visitor){visitor.hidden=!rewardsIncoming;document.getElementById('azRewardClaim').disabled=!logged||rewardsClaimed||r.campaignPaused===true;
       document.getElementById('azRewardVisitorNote').textContent=en?'You received a Rewards link. Sign in, verify your email and confirm voluntarily.':'Anda menerima pautan Rewards. Log masuk, sahkan e-mel dan tekan pengesahan jika bersetuju.';}
       updateJoinChecklist(user,!!r.referralVerified,joined);paintRewardsCard(r,logged,en);
       if(r.disqualified)setStatus(en?'Entry removed. Contact AZOBSS.':'Penyertaan dibatalkan. Hubungi AZOBSS.',true);
@@ -2675,6 +2686,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       else if(luckyDrawWinnerSelected)setStatus(tr('drawClosed'));
       else if(!logged)setStatus(tr('loginActive'));
       else if(purchaseStatus.error)setStatus(purchaseStatus.error,true);
+      else if(r.campaignPaused)setStatus(en?'Campaign closed. Account progress is read-only.':'Kempen ditutup. Kemajuan akaun dipaparkan untuk rujukan.');
       else setStatus(r.networkChanged?(en?'Original device/network retained.':'Peranti dan IP asal dikekalkan.'):tr('referralMissing'));
       updateLuckyDrawSummary();window.dispatchEvent(new Event('ld:updated'));
     }

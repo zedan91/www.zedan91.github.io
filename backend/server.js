@@ -4641,22 +4641,28 @@ const luckyRewards=createRewards({guard:rewardsGuard,
 const luckyRunner = createDrawRunner({db:luckyDrawDb,settings:luckySettings,readJson,getWinnerFile,getEntriesFile,monthRef:luckyDrawMonthRef,participantsRef:luckyDrawParticipantsRef,winnerRef:luckyDrawWinnerRef});
 function rewardsComplianceApproved(){return process.env.AZOBSS_REWARDS_COMPLIANCE_APPROVED==="true";}
 const rewardsBurst=new Map();let rewardsBurstMinute=-1;
-function rewardsHandler(handler){return async(req,res)=>{
+function rewardsHandler(handler,{readProgress=false}={}){return async(req,res)=>{
  res.setHeader("Cache-Control","no-store");
- try{if(!rewardsComplianceApproved())return res.status(403).json({ok:false,code:"REWARDS_COMPLIANCE_PENDING",error:"Kempen Rewards belum dibuka — menunggu kelulusan pematuhan."});const ip=rewardsClientIp(req,Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")));
+ try{if(!readProgress&&!rewardsComplianceApproved())return res.status(403).json({ok:false,code:"REWARDS_COMPLIANCE_PENDING",error:"Kempen Rewards belum dibuka — menunggu kelulusan pematuhan."});const ip=rewardsClientIp(req,Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")));
   if(ip){const minute=Math.floor(Date.now()/60000);
    if(rewardsBurstMinute!==minute){rewardsBurst.clear();rewardsBurstMinute=minute;}
    const old=rewardsBurst.get(ip);
    if((old?.count||0)>=240||(!old&&rewardsBurst.size>=20000))return res.status(429).json({ok:false,code:"REWARDS_RATE_LIMIT",error:"Terlalu banyak permintaan. Cuba lagi dalam satu minit."});
    rewardsBurst.set(ip,{minute,count:(old?.count||0)+1});
   }
-  res.json({ok:true,...await handler(req),purchaseRequired:false,purchasePolicy:REWARDS_POLICY});}
+  let result;
+  if(readProgress&&!rewardsComplianceApproved())result=await luckyRewards.preview(req);
+  else {
+   try{result=await handler(req);}
+   catch(error){if(readProgress&&error.code==="DRAW_CLOSED")result=await luckyRewards.preview(req,"DRAW_CLOSED");else throw error;}
+  }
+  res.json({ok:true,...result,purchaseRequired:false,purchasePolicy:REWARDS_POLICY});}
  catch(error){
   if(["SELF_REWARD","DUPLICATE_NETWORK_DEVICE","VISITOR_USED","DISTINCT_VISITOR","NEW_ACCOUNT_REQUIRED"].includes(error.code))logLuckyDrawAbuse(monthKey(),"REWARDS_"+error.code,{reason:error.message});
   res.status(error.status||503).json({ok:false,code:error.status?error.code:"REWARDS_UNAVAILABLE",...(error.code==="REWARDS_BOT_REQUIRED"?{sitekey:error.sitekey}:{}),error:error.status?error.message:"Rewards belum dapat disemak. Cuba semula."});
  }
 };}
-app.post("/api/lucky-draw/rewards/status",rewardsHandler(luckyRewards.start));
+app.post("/api/lucky-draw/rewards/status",rewardsHandler(luckyRewards.start,{readProgress:true}));
 app.post("/api/lucky-draw/rewards/claim",rewardsHandler(luckyRewards.claim));
 // GET must not create an entry or trust client-supplied credentials.
 app.get("/api/lucky-draw/eligibility", (req,res)=>res.status(409).json({ok:false,purchaseRequired:false,purchasePolicy:REWARDS_POLICY,error:"Gunakan halaman AZOBSS Rewards terkini."}));

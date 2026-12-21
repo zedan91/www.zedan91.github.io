@@ -69,12 +69,32 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   const ref=root(key).collection('reviews').doc(digest('review',id.uid+'|'+kind+'|'+error.code));
   await db.runTransaction(async tx=>{const snap=await tx.get(ref),previous=getData(snap);tx.set(ref,{username:id.username,kind,reason:error.code,state:'held',firstAt:previous?.firstAt||now(),lastAt:now(),attempts:(previous?.attempts||0)+1});});
  }
+ // Read-only account progress while campaign is closed. Never creates profiles,
+ // tokens, locks, reward credits, or competition entries.
+ async function preview(req,code='REWARDS_COMPLIANCE_PENDING'){
+  const key=keyNow(),id=await getIdentity(req);
+  if(!id?.uid)throw problem(401,'LOGIN_REQUIRED','Log masuk untuk menyemak mata Rewards.');
+  const account=await getAuthUser(id.uid);
+  if(!account||account.disabled)throw problem(403,'LOGIN_REQUIRED','Akaun tidak aktif.');
+  const verified=!!id.authEmail&&account.emailVerified===true&&String(account.email||'').toLowerCase()===id.authEmail;
+  const base={...status({monthKey:key,accountVerified:verified}),eligible:false,joined:false,token:'',
+   campaignPaused:true,previewOnly:true,campaignCode:code};
+  if(!verified||!db)return base;
+  return db.runTransaction(async tx=>{
+   const row=getData(await tx.get(profiles(key).doc(id.uid)));
+   if(!row||row.uid!==id.uid)return base;
+   const validEntry=row.joined&&row.username?validRewardEntry(getData(await tx.get(participantsRef(key).doc(row.username)))):false;
+   return {...status({...row,accountVerified:true}),eligible:false,joined:!!validEntry,token:'',
+    campaignPaused:true,previewOnly:true,campaignCode:code,disqualified:!!row.joined&&!validEntry};
+  });
+ }
  async function start(req){
   const key=keyNow(),identityRow=await identity(req,key),{authEmail,...id}=identityRow,ref=profiles(key).doc(id.uid),refs=lockRefs(key,id);
   try{await guard?.check(req,identityRow,'status',ref);}catch(error){await recordReview(key,id,'account',error).catch(()=>{});throw error;}
   return db.runTransaction(async tx=>{
    const [snap,winner,cfg,...ls]=await Promise.all([tx.get(ref),tx.get(winnerRef(key)),tx.get(settings.reference()),...refs.map(r=>tx.get(r))]);
    const previous=getData(snap);
+   assertOpen(validateSettings(cfg.exists?cfg.data().config:{}),winner,key);
    if(previous){
     if(previous.deviceHash!==id.deviceHash||previous.ipHash!==id.ipHash){
      // Do not rebind a campaign to a different device/IP. Read status only.
@@ -82,7 +102,6 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
     }
     checkLocks(ls,id.uid);return {...status(previous),...(previous.joined?{disqualified:!validRewardEntry(getData(await tx.get(participantsRef(key).doc(previous.username))))}:{})};
    }
-   assertOpen(validateSettings(cfg.exists?cfg.data().config:{}),winner,key);
    checkLocks(ls,id.uid);
    const token=crypto.randomBytes(24).toString('hex');
    const row={...id,token,monthKey:key,accountVerified:true,startedAt:now(),joined:false};
@@ -139,5 +158,5 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   const held=reviews.map(row=>({ref:row.username,valid:false,duplicate:row.reason!=='TEMPORARY_EMAIL',reason:'HELD_FOR_REVIEW: '+row.reason+' ('+row.kind+')',clickedAt:new Date(row.lastAt).toISOString()}));
   return {summary:{validClicks:clicks.length,uniqueSharers:rows.filter(row=>row.referralUid||row.shareUid).length,selfClicks:reviews.filter(x=>x.reason==='SELF_REWARD').length,duplicateClicks:reviews.filter(x=>!['SELF_REWARD','TEMPORARY_EMAIL'].includes(x.reason)).length,completed:rows.filter(qualified).length,held:reviews.length},clicks:[...clicks,...held].sort((a,b)=>b.clickedAt.localeCompare(a.clickedAt)).slice(0,limit)};
  }
- return {start,claim,status,audit};
+ return {start,claim,status,audit,preview};
 }
