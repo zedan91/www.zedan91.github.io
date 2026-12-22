@@ -885,7 +885,7 @@ body[data-dashboard-page="staff"] textarea{padding:8px 9px;border-radius:9px;fon
     <form id="staff-doc-upload" class="toolbar" hidden><label>Upload files<input name="files" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.docx,.xlsx,.heic,.heif" multiple required></label><button class="btn green" type="submit">Upload</button></form>
     <div id="staff-doc-list" class="list"></div><button id="staff-doc-more" type="button" class="btn" hidden>Load more</button></div></details>
 <div class="az1192-sync-note"><span class="az1192-sync-chip">↔ Admin: Commission Summary</span><span>Overview ini diringkaskan daripada sumber komisen/payout yang sama dengan Admin Commission Manager.</span></div><details class="az1191-details" id="azStaffCommissionPolicyBox"><summary>📢 Cara kiraan komisen <span class="muted">Lihat polisi</span></summary><div class="az1191-details-body"><div class="az-info-list" id="azStaffCommissionPolicyLines"><div>Checking commission policy...</div></div></div></details>
-<details class="az1191-details"><summary>🔐 Akses akaun <span class="muted">Permission & diagnostic</span></summary><div class="az1191-details-body"><pre id="permBox" class="az-readable-json"></pre></div></details>
+<details class="az1191-details"><summary>🔐 Akses akaun <span class="muted">Permission & diagnostic</span></summary><div class="az1191-details-body"><button type="button" class="btn" id="staff-totp-enroll">Set up authenticator</button><p id="staff-totp-status" role="status"></p><pre id="permBox" class="az-readable-json"></pre></div></details>
 </section>
 <section id="software" class="section"><h2>💻 Software Manager</h2><div class="card"><div class="toolbar"><input id="swTitle" placeholder="Software title"><input id="swPrice" type="number" placeholder="RM"><select id="swType"><option>free</option><option>premium</option><option>affiliate</option></select></div><input id="swUrl" placeholder="URL" style="width:100%"><textarea id="swDesc" placeholder="Description"></textarea><button class="btn green" id="submitSw">Submit Software</button></div><div class="card"><h2>Latest</h2><div id="swList" class="list"></div></div></section>
 <section id="cad" class="section"><h2>📐 CAD Tools Manager</h2><div class="card"><div class="toolbar"><input id="cadTitle" placeholder="CAD/LISP title"><input id="cadPrice" type="number" placeholder="RM"><select id="cadType"><option>lisp</option><option>vlx</option><option>plugin</option><option>template</option></select></div><input id="cadUrl" placeholder="URL" style="width:100%"><textarea id="cadDesc" placeholder="Description"></textarea><button class="btn green" id="submitCad">Submit CAD</button></div><div class="card"><h2>Latest</h2><div id="cadList" class="list"></div></div></section>
@@ -1674,10 +1674,10 @@ onAuthStateChanged(auth,async u=>{
  }catch(_e){}
  allow();
  overview();
- try {const mod=await import('/assets/js/azobss-staff-documents.mjs?v=1773');if(user===u){const stop=await mod.mountStaffDocuments(u,()=>user===u);if(user===u)staffDocumentAccess=stop;else stop();}}catch{}
+ try {const mod=await import('/assets/js/azobss-staff-documents.mjs?v=1793');if(user===u){const stop=await mod.mountStaffDocuments(u,()=>user===u);if(user===u)staffDocumentAccess=stop;else stop();}}catch{}
 });
 </script>
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1778"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1793"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 

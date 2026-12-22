@@ -35,18 +35,47 @@ test('legacy clients retain existing images or replace them with uploads as befo
  assert.deepEqual((await savePrizeGallery({...base,body:{imageUrls:JSON.stringify(old)}})).imageUrls,old);
  assert.deepEqual((await savePrizeGallery({...base,files:['new']})).imageUrls,['https://example.com/new.jpg']);
 });
-test('production prize route retains admin middleware and writes the ordered gallery, main URL and explicit empty gallery',async()=>{
+test('production prize route retains admin middleware, campaign lock and ordered gallery writes',async()=>{
  const fs=require('node:fs'),path=require('node:path'),{savePrizeGallery}=await gallery;
+ const {problem}=await import('../backend/lucky-draw-settings.js');
  const code=fs.readFileSync(path.join(__dirname,'../backend/server.js'),'utf8');
  const route=code.slice(code.indexOf('app.post("/api/lucky-draw/prize",'),code.indexOf('// Simple alias for browser test'));
- let handler,written,uploadCalls=0,uploadAccepted=true;const admin=()=>{},uploadMiddleware=()=>{};
+ let handler,written,uploadCalls=0,uploadAccepted=true;
+ const removed=[],admin=()=>{},uploadMiddleware=()=>{};
+ const campaign={key:'2026-10',status:'open',postponements:0};
+ const campaignSettings={campaign,nextDrawAt:Date.now()+60000};
  const app={post:(name,auth,upload,fn)=>{assert.equal(name,'/api/lucky-draw/prize');assert.equal(auth,admin);assert.equal(upload,uploadMiddleware);handler=fn;}};
  const upload={fields:spec=>{assert.deepEqual(spec,[{name:'image',maxCount:1},{name:'images',maxCount:10}]);return uploadMiddleware;}};
- new Function('app','requireAdmin','upload','monthKey','luckyPrizeStore','savePrizeGallery','sharp','uploadLuckyPrizeImagePersistent','fs','PUBLIC_BASE_URL',route)(app,admin,upload,()=> '2026-10',{storage:'firestore',get:async()=>({imageUrls:old}),save:async(_,value)=>{written=value;}},savePrizeGallery,()=>({metadata:async()=>({format:'jpeg',width:10,height:10})}),async()=>{uploadCalls++;return uploadAccepted?'https://res.cloudinary.com/demo/new.jpg':null;},{unlinkSync:()=>{}},'https://api.example.com');
+ const store={storage:'firestore',get:async()=>({imageUrls:old}),save:async(_,value)=>{written=value;}};
+ new Function('app','requireAdmin','upload','activeLuckyKey','luckySettings','problem','luckyPrizeStore','savePrizeGallery','sharp','uploadLuckyPrizeImagePersistent','fs','PUBLIC_BASE_URL',route)(
+   app,admin,upload,async requested=>requested||campaign.key,{get:async()=>campaignSettings},problem,store,savePrizeGallery,
+   ()=>({metadata:async()=>({format:'jpeg',width:10,height:10})}),
+   async()=>{uploadCalls++;return uploadAccepted?'https://res.cloudinary.com/demo/new.jpg':null;},
+   {unlinkSync:file=>removed.push(file)},'https://api.example.com'
+ );
  const response=()=>({statusCode:200,status(value){this.statusCode=value;return this;},json(value){this.body=value;}});
- let res=response();await handler({body:{title:'Prize',galleryOrder:JSON.stringify([{kind:'upload',index:0},{kind:'url',url:old[1]}])},files:{images:[{path:'fixture.jpg'}]}},res);
- assert.equal(res.statusCode,200);assert.equal(res.body.galleryProtocol,1);assert.equal(res.body.persistentImage,true);assert.equal(uploadCalls,1);assert.deepEqual(written.imageUrls,['https://res.cloudinary.com/demo/new.jpg',old[1]]);assert.equal(written.imageUrl,written.imageUrls[0]);assert.deepEqual(written.images,written.imageUrls);
- res=response();await handler({body:{title:'Prize',galleryOrder:'[]'},files:{}},res);assert.equal(written.imageUrl,'');assert.deepEqual(written.images,[]);
- written=null;res=response();await handler({body:{galleryOrder:'invalid'},files:{}},res);assert.equal(res.statusCode,400);assert.equal(written,null);
- uploadAccepted=false;written=null;res=response();await handler({body:{galleryOrder:'[{"kind":"upload","index":0}]'},files:{images:[{path:'fixture.jpg'}]}},res);assert.equal(res.statusCode,503);assert.equal(written,null);
+ const ordered={title:'Prize',galleryOrder:JSON.stringify([{kind:'upload',index:0},{kind:'url',url:old[1]}])};
+ let res=response();
+ await handler({body:ordered,files:{images:[{path:'fixture.jpg'}]}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.galleryProtocol,1);assert.equal(res.body.persistentImage,true);
+ assert.equal(uploadCalls,1);assert.deepEqual(written.imageUrls,['https://res.cloudinary.com/demo/new.jpg',old[1]]);
+ assert.equal(written.imageUrl,written.imageUrls[0]);assert.deepEqual(written.images,written.imageUrls);
+ assert.deepEqual(res.body.prize.imageUrls,written.imageUrls);
+ res=response();await handler({body:{title:'Prize',galleryOrder:'[]'},files:{}},res);
+ assert.equal(written.imageUrl,'');assert.deepEqual(written.images,[]);
+ written=null;res=response();await handler({body:{galleryOrder:'invalid'},files:{}},res);
+ assert.equal(res.statusCode,400);assert.equal(written,null);
+ uploadAccepted=false;res=response();await handler({body:{galleryOrder:'[{"kind":"upload","index":0}]'},files:{images:[{path:'fixture.jpg'}]}},res);
+ assert.equal(res.statusCode,503);assert.equal(written,null);
+ uploadAccepted=true;
+ for(const locked of [{monthKey:'2026-09'},{postponements:1},{status:'closed'},{deadline:true}]){
+   Object.assign(campaign,{status:'open',postponements:0});
+   campaignSettings.nextDrawAt=locked.deadline?Date.now()-1:Date.now()+60000;
+   if(locked.postponements)campaign.postponements=locked.postponements;
+   if(locked.status)campaign.status=locked.status;
+   const calls=uploadCalls,filename='locked-'+JSON.stringify(locked)+'.jpg';
+   res=response();await handler({body:{...ordered,...(locked.monthKey&&{monthKey:locked.monthKey})},files:{images:[{path:filename}]}},res);
+   assert.equal(res.statusCode,409);assert.equal(written,null);assert.equal(uploadCalls,calls);
+   assert.ok(removed.includes(filename),'Rejected uploads must be cleaned');
+ }
 });

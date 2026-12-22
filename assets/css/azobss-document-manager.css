@@ -88,3 +88,29 @@
 }
 #documentmanager input.dm-pick { margin-top: 12px; }
 #documentmanager #dm-history pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-search-filters{flex-basis:100%;min-width:0}
+.dm-search-filters>summary{cursor:pointer;color:#a9dbea;padding:.4rem 0}
+.dm-search-filters .dm-tools{gap:.5rem;align-items:end}
+.dm-document span[data-folder-icon]{padding-left:.4rem}
+.dm-document span[data-folder-icon="folder"]::before{content:"▰ "}
+.dm-document span[data-folder-icon="invoice"]::before{content:"▤ "}
+.dm-document span[data-folder-icon="bank"]::before{content:"▥ "}
+.dm-document span[data-folder-icon="asset"]::before{content:"◆ "}
+.dm-document span[data-folder-icon="warranty"]::before{content:"✓ "}
+.dm-document span[data-folder-icon="tax"]::before{content:"% "}
+.dm-document span[data-folder-icon="archive"]::before{content:"▣ "}
+.dm-document mark{background:#8de4e2;color:#102332;border-radius:2px}
+.dm-viewer.dm-fullscreen{width:calc(100vw - 16px);max-width:none;height:calc(100dvh - 16px);max-height:none;margin:auto}
+.dm-receipt-enhance{align-items:end;flex-wrap:wrap;margin:.5rem 0}
+.dm-receipt-items fieldset{margin:.6rem 0;padding:.5rem;min-width:0;border:1px solid #3a5269;border-radius:8px}
+.dm-receipt-preview canvas{max-width:100%;height:auto;touch-action:manipulation}
+@media print {
+  body.dm-print-preview *{visibility:hidden!important}
+  body.dm-print-preview #dm-viewer,
+  body.dm-print-preview #dm-preview,
+  body.dm-print-preview #dm-preview *{visibility:visible!important}
+  body.dm-print-preview #dm-viewer{position:absolute!important;inset:0!important;transform:none!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;border:0!important;background:white!important}
+  body.dm-print-preview #dm-viewer>*:not(#dm-preview){display:none!important}
+  body.dm-print-preview #dm-preview{display:block!important;height:auto!important;max-height:none!important;overflow:visible!important;background:white!important}
+  body.dm-print-preview #dm-preview img,body.dm-print-preview #dm-preview canvas{max-width:100%!important;max-height:95vh!important;object-fit:contain!important}
+}

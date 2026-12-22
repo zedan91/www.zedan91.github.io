@@ -4241,8 +4241,8 @@ app.post("/api/lucky-draw/prize", requireAdmin, upload.fields([{ name: "image", 
   const uploadFiles = [...(req.files?.image || []), ...(req.files?.images || [])];
   try {
     const key = await activeLuckyKey(req.body.monthKey);
-    const campaignState=(await luckySettings.get()).campaign;
-    if(key!==campaignState.key||campaignState.postponements>0||campaignState.status==="closed"||Date.now()>=(await luckySettings.get()).nextDrawAt)return res.status(409).json({ok:false,error:"Hadiah kempen dibawa ke hadapan atau telah ditutup dan tidak boleh ditukar."});
+    const campaignSettings=await luckySettings.get(),campaignState=campaignSettings.campaign;
+    if(key!==campaignState.key||campaignState.postponements>0||campaignState.status==="closed"||Date.now()>=campaignSettings.nextDrawAt)throw problem(409,"Hadiah kempen dibawa ke hadapan atau telah ditutup dan tidak boleh ditukar.");
     const previous = await luckyPrizeStore.get(key, {});
     const {imageUrls, imageStorage} = await savePrizeGallery({
       body:req.body, files:uploadFiles, previous,
@@ -4796,8 +4796,8 @@ app.get("/api/lucky-draw/entries/export", requireAdmin, async (req, res) => {
 app.post("/api/lucky-draw/entries", (req,res)=>res.status(409).json({ok:false,code:"REWARDS_REQUIRED",error:"Lengkapkan tiga tugasan AZOBSS Rewards untuk penyertaan automatik."}));
 
 app.patch("/api/lucky-draw/entries/:id", requireAdmin, async (req, res) => {
+  if(!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).some(name=>!['monthKey','name','phone','contactEmail'].includes(name)))return res.status(400).json({ok:false,error:"Identiti, bukti Rewards dan status penyertaan tidak boleh diubah melalui editor."});
   let key;try{key=await activeLuckyKey(req.body.monthKey || req.query.monthKey);}catch{return res.status(503).json({ok:false,error:"Kempen belum tersedia."});}
-  if(Object.keys(req.body).some(name=>!['monthKey','name','phone','contactEmail'].includes(name)))return res.status(400).json({ok:false,error:"Identiti, bukti Rewards dan status penyertaan tidak boleh diubah melalui editor."});
   const patch=Object.fromEntries(['name','phone','contactEmail'].filter(name=>Object.hasOwn(req.body,name)).map(name=>[name,cleanText(req.body[name],name==='phone'?60:180)]));
   try {
     if (useLuckyDrawFirestore()) {

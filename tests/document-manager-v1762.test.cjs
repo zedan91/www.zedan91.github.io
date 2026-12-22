@@ -155,7 +155,7 @@ test('enforces administrator authentication, configured database and private sto
   assert.equal((await request('/status',{token:'customer'})).status,403);
   assert.equal((await request('/status',{token:'staff',headers:{'x-admin-key':'test'}})).status,403);
   assert.equal((await request('/status',{token:'',headers:{'x-admin-key':'test'}})).status,401);
-  assert.deepEqual(await (await request('/status')).json(),{ok:true,maxBytes:256});
+  assert.deepEqual(await (await request('/status')).json(),{ok:true,maxBytes:256,cameraJpegQuality:0.95,malwareScannerConfigured:false,mfaRequired:false});
   available = false;
   assert.equal((await request('/status')).status,503);
   available = true;

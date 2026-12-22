@@ -17,8 +17,33 @@ test('purchase failures are propagated and no client share or local flags are co
  const local=createPurchaseChecker({getDb:()=>null,readOrders:()=>[paid()]});assert.deepEqual(await local({uid:buyer}),{orderId:'QA-PAID-1550'});assert.equal(await local({uid:'other'}),null);
 });
 // v1780: historical purchase checker tests above retained; Rewards replaces purchase eligibility.
-test('participant identity and purchase proof cannot be rewritten through the admin editor',()=>{
- const source=fs.readFileSync(path.join(__dirname,'../backend/server.js'),'utf8'),start=source.indexOf('app.patch("/api/lucky-draw/entries/:id"'),end=source.indexOf('app.delete("/api/lucky-draw/entries/:id"',start),route=source.slice(start,end);
- let handler;const sandbox={app:{patch:(route,...fn)=>handler=fn.at(-1)},requireAdmin:()=>{},monthKey:()=> '2026-11'};vm.createContext(sandbox);vm.runInContext(route,sandbox);
- return Promise.all(['uid','usernameKey','purchaseOrderId','purchasePolicy','rewardsPolicy','rewardPoints','referralUid','shareUid','deleted','joinedAtMs'].map(async field=>{let status=200;const res={status(n){status=n;return this;},json(){}};await handler({body:{[field]:'forged'},query:{}},res);assert.equal(status,400,field);}));
+test('participant identity and purchase proof cannot be rewritten through the admin editor',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../backend/server.js'),'utf8');
+ const start=source.indexOf('app.patch("/api/lucky-draw/entries/:id"'),end=source.indexOf('app.delete("/api/lucky-draw/entries/:id"',start),route=source.slice(start,end);
+ let handler,lookups=0,patches=0,offline=true;
+ const requireAdmin=()=>{};
+ const sandbox={
+   app:{patch:(route,auth,edit)=>{assert.equal(auth,requireAdmin);handler=edit;}},
+   requireAdmin,
+   activeLuckyKey:async()=>{lookups++;if(offline)throw Error('Firestore unavailable');return '2026-11';},
+   cleanText:value=>String(value).trim(),useLuckyDrawFirestore:()=>true,
+   luckyDrawPatchParticipantFirestore:async(key,id,patch)=>{
+     patches++;assert.equal(key,'2026-11');assert.equal(id,'participant-1');
+     assert.deepEqual(Object.keys(patch),['name','phone','contactEmail']);
+     return {id,...patch};
+   }
+ };
+ vm.createContext(sandbox);vm.runInContext(route,sandbox);
+ function response(){return {statusCode:200,status(value){this.statusCode=value;return this;},json(body){this.body=body;return this;}};}
+ for(const field of ['uid','usernameKey','purchaseOrderId','purchasePolicy','rewardsPolicy','rewardPoints','referralUid','shareUid','deleted','joinedAtMs','deviceFingerprint','ipAddress']){
+   const res=response();await handler({body:{[field]:'forged'},query:{}},res);assert.equal(res.statusCode,400,field);
+ }
+ for(const body of [null,[],42]){
+   const res=response();await handler({body,query:{}},res);assert.equal(res.statusCode,400);
+ }
+ assert.equal(lookups,0);assert.equal(patches,0);
+ let res=response();await handler({body:{name:'Valid'},query:{}},res);assert.equal(res.statusCode,503);assert.equal(patches,0);
+ offline=false;res=response();
+ await handler({body:{name:' Valid ',phone:'0123456789',contactEmail:'qa@example.test'},query:{},params:{id:'participant-1'}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.entry.name,'Valid');assert.equal(patches,1);
 });

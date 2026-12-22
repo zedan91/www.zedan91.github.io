@@ -83,7 +83,7 @@
       line.className='finance-ops-fields';
       line.innerHTML=fields;
       for (const field of line.querySelectorAll('input')) {
-        if (values[field.dataset.line]!==undefined) field.value=values[field.dataset.line];
+        if(values[field.dataset.line]!==undefined){if(field.type==='checkbox')field.checked=values[field.dataset.line]===true;else field.value=values[field.dataset.line];}
       }
       line.append(button('Remove line',()=>line.remove()));
       list.insertBefore(line,addLine);
@@ -93,7 +93,7 @@
     form.insertBefore(list,form.lastElementChild);
     return {add,clear:()=>list.querySelectorAll('.finance-ops-fields').forEach(line=>line.remove()),
       values:()=>[...list.querySelectorAll('.finance-ops-fields')].map(line=>Object.fromEntries(
-        [...line.querySelectorAll('[data-line]')].map(input=>[input.dataset.line,input.value])
+        [...line.querySelectorAll('[data-line]')].map(input=>[input.dataset.line,input.type==='checkbox'?input.checked:input.value])
       ))};
   }
 
@@ -113,7 +113,7 @@
     if (page===generation) show('Record saved.');
   }
 
-  function purchase() {
+  function purchase(documentId) {
     const form=makeForm('Record supplier purchase',date+
       '<label>Supplier<input name="party" maxlength="180" required></label>'+
       '<label>Supplier invoice number<input name="reference" maxlength="180" required></label>'+
@@ -129,6 +129,28 @@
       '<label>Serial number<input data-line="serial" maxlength="120"></label>'+
       '<label>Supplier warranty (months)<input data-line="warrantyMonths" type="number" min="0" max="120" value="0"></label>');
     lines.add();
+    const fromReceipt=button('Load reviewed receipt',async page=>{
+      const id=form.elements.documentId.value.trim();
+      if(!/^[0-9a-f-]{36}$/i.test(id))throw Error('Enter a Document Manager ID first.');
+      const result=await window.azAdminFetchJson('https://azobss-backend.onrender.com/api/admin/document-manager/'+encodeURIComponent(id)+'/receipt');
+      if(page!==generation)return;
+      const receipt=result.receipt;
+      if(!receipt)throw Error('Review OCR and save receipt details in Document Manager first.');
+      form.elements.party.value=receipt.supplier||'';
+      form.elements.reference.value=receipt.reference||'';
+      form.elements.date.value=receipt.date||'';
+      const items=receipt.details?.items||[];
+      lines.clear();
+      for(const item of items){
+        const months=/^(\d{1,3})\s*(?:months?|bulan)$/i.exec(item.warranty||'');
+        lines.add({sku:item.sku||item.name||'',quantity:item.quantity||'',unitCost:item.unitPrice||'',serial:item.serial||'',
+          warrantyMonths:months&&Number(months[1])<=120?Number(months[1]):''});
+      }
+      if(!items.length)lines.add({sku:'',quantity:'',unitCost:'',warrantyMonths:''});
+      show('Reviewed receipt loaded. Check every item, quantity and unit cost before saving for approval.');
+    });
+    form.insertBefore(fromReceipt,form.lastElementChild);
+    if(typeof documentId==='string'){form.elements.documentId.value=documentId;fromReceipt.click();}
   }
 
   function expense() {
@@ -169,6 +191,40 @@
       form.elements.saleId.value=sold.saleId;
       form.elements.lotId.value=sold.lotId;
     }
+  }
+  function refund(sale){
+    const form=makeForm('Record customer refund and optional returned units',date+
+      '<label>Registered sale ID<input name="saleId" maxlength="64" required></label>'+
+      '<label>Refund reference<input name="reference" maxlength="180" required></label>'+amount('Actual refunded amount')+
+      '<label>Reason<input name="reason" maxlength="600" required></label>'+evidence,
+      'Record confirmed refund',async(form,page)=>{await submit('refund',form,{lines:lines.values()},page);if(page===generation)lines.clear();});
+    form.elements.date.value=today();if(sale?.id)form.elements.saleId.value=sale.id;
+    const lines=rowSet(form,'Returned units (optional; one row per sold unit)',
+      '<label>Original stock lot ID<input data-line="lotId" maxlength="64" required></label>'+
+      '<label>Sold unit number<input data-line="unit" type="number" min="1" max="10000" value="1" required></label>'+
+      '<label class="finance-ops-check"><input type="checkbox" data-line="restock">Resellable; return to available stock</label>');
+    work.append(node('p','Record the refund after payment has been confirmed. This action updates the ledger and stock records.'));
+  }
+  function supplierReturn(purchase){
+    const form=makeForm('Return available stock to supplier',date+
+      '<label>Approved purchase ID<input name="purchaseId" maxlength="64" required></label>'+
+      '<label>Supplier credit / refund reference<input name="reference" maxlength="180" required></label>'+
+      '<label>Settlement<select name="settlement"><option value="credit">Credit against outstanding payable</option><option value="cash">Confirmed cash refund</option></select></label>'+
+      amount('Supplier credit amount')+'<label>Reason<input name="reason" maxlength="600" required></label>'+evidence,
+      'Record supplier return',async(form,page)=>{await submit('supplier-return',form,{lines:lines.values()},page);if(page===generation){lines.clear();lines.add();}});
+    form.elements.date.value=today();if(purchase?.id)form.elements.purchaseId.value=purchase.id;
+    const lines=rowSet(form,'Returned stock lots',
+      '<label>Stock lot ID<input data-line="lotId" maxlength="64" required></label><label>Qty<input data-line="quantity" type="number" min="1" value="1" required></label>');
+    lines.add();
+  }
+  function adjustment(){
+    const form=makeForm('Record reviewed accounting adjustment',date+
+      '<label>Type<select name="type"><option value="depreciation">Book depreciation</option><option value="tax">Tax expense adjustment</option></select></label>'+
+      '<label>Business asset record ID (depreciation)<input name="assetId" maxlength="64"></label>'+
+      '<label>Reference<input name="reference" maxlength="180" required></label>'+amount('Approved adjustment')+
+      '<label>Reason / calculation reference<input name="reason" maxlength="600" required></label>'+evidence,
+      'Record adjustment',(form,page)=>submit('adjustment',form,{},page));
+    form.elements.date.value=today();
   }
 
   function editWarranty(row) {
@@ -248,7 +304,10 @@
           ['Cost of goods sold',format(report.cogsSen)],['Gross profit',format(report.grossSen)],
           ['Direct sale costs',format(report.directSen)],
           ['Approved operating expenses ('+report.expenseCount+')',format(report.operatingSen)],
+          ['Customer refunds',format(report.refundSen||0)],['Cost returned to stock',format(report.restockCostSen||0)],
+          ['Supplier return losses',format(report.supplierReturnLossSen||0)],['Recorded book depreciation',format(report.depreciationSen||0)],
           ['Net operating profit',format(report.netSen)],
+          ['Recorded tax adjustments',format(report.taxSen||0)],['Profit after recorded tax adjustments',format(report.afterTaxSen??report.netSen)],
           ['Expenses awaiting approval',String(report.pendingExpenseCount)]
         ];
         for (const [label,value] of metrics) output.append(node('dt',label),node('dd',value));
@@ -264,7 +323,10 @@
     card.append(node('h4',heading));
     const details=[];
     if (Number.isFinite(row.totalSen)) details.push(format(row.totalSen));
-    if (Number.isFinite(row.bankPaidSen)) details.push(format(row.bankPaidSen)+' matched',format(row.totalSen-row.bankPaidSen)+' outstanding');
+    if(Number.isFinite(row.bankPaidSen)&&!(row.kind==='supplier-return'&&row.settlement==='credit'))details.push(format(row.bankPaidSen)+' matched',format(Math.max(0,row.totalSen-(row.supplierCreditSen||0)-row.bankPaidSen))+' outstanding');
+    if(row.kind==='supplier-return')details.push(row.settlement==='credit'?'Supplier credit against payable':'Cash refund');
+    if(row.kind==='adjustment')details.push(row.type,row.assetName||'');
+    if(row.reason)details.push(row.reason);
     if (row.kind==='stock') details.push(row.sku,row.available+' available',format(row.unitCostSen)+' per unit');
     if (row.classification) details.push(row.classification);
     if (row.serial) details.push('Serial '+row.serial);
@@ -314,7 +376,9 @@
       }
     }
     if (row.kind==='stock' && row.available>0) actions.append(button('Issue to sale',()=>switchView('sale',row)));
-    if (row.kind==='warranty') actions.append(button('Update RMA',()=>editWarranty(row)));
+    if (row.kind==='warranty'&&row.status!=='returned') actions.append(button('Update RMA',()=>editWarranty(row)));
+    if(row.kind==='sale')actions.append(button('Record refund / return',()=>switchView('refund',row)));
+    if(row.kind==='purchase'&&row.status==='approved')actions.append(button('Return stock',()=>switchView('supplier-return',row)));
     if (row.kind==='allocation' && row.status!=='voided') actions.append(button('Reverse allocation',()=>reverseAllocation(row)));
     card.append(actions);
     return card;
@@ -337,7 +401,7 @@
     records.replaceChildren();
     more.hidden=true;
     show('');
-    const forms={purchase,expense,sale,warranty,allocation,profit};
+    const forms={purchase,expense,sale,warranty,allocation,profit,refund,'supplier-return':supplierReturn,adjustment};
     if (kind!=='stock') forms[kind](value);
     return loadRecords(page).catch(error=>{ if (page===generation) show(error.message,true); });
   }
@@ -347,6 +411,11 @@
   $('[data-ops-reload]').addEventListener('click',event=>run(event.currentTarget,page=>loadRecords(page)));
   more.addEventListener('click',()=>run(more,page=>loadRecords(page,cursor)));
   window.azFinanceOperations={
+    openPurchase(id) {
+      panel.open=true;
+      switchView('purchase',id);
+      panel.scrollIntoView({block:'nearest'});
+    },
     openBank(id) {
       panel.open=true;
       switchView('allocation',id);

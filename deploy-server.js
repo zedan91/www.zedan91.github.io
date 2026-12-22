@@ -10133,14 +10133,17 @@ function send(res, status, body, type = "text/plain; charset=utf-8", extraHeader
 }
 
 const {createDocumentManager} = require('./lib/azobss-document-manager');
+const {createDrive: createDocumentImportDrive,makeDriveToken: makeDocumentImportToken}=require('./lib/azobss-document-drive.cjs');
 const {createBackupRoute} = require('./lib/azobss-document-backup.cjs');
 const {createErpRoute} = require('./lib/azobss-erp-route.cjs');
+const {verifiedMfa,createClamdScanner}=require('./lib/azobss-document-security.cjs');
+const documentMfaRequired=process.env.AZOBSS_DOCUMENT_REQUIRE_MFA==='true';
 const documentManagerOptions = {
   authenticate: async (token) => {
     if (!initFirebaseAdmin()) return null;
     try {
       const identity = await firebaseAdmin.auth().verifyIdToken(token, true);
-      return azIdentityTrustedForBackendAdmin({uid:identity.uid, authEmail:identity.email_verified === true ? identity.email : ''}) ? identity : null;
+      return verifiedMfa(identity,documentMfaRequired)&&azIdentityTrustedForBackendAdmin({uid:identity.uid, authEmail:identity.email_verified === true ? identity.email : ''}) ? identity : null;
     } catch {
       return null;
     }
@@ -10151,7 +10154,7 @@ const documentManagerOptions = {
       const verified=await firebaseAdmin.auth().verifyIdToken(token,true);
       const identity=await azCommissionIdentityFromRequest(req);
       const role=String(identity?.role || '').trim().toLowerCase();
-      return verified.uid===identity?.uid && ['staff','manager'].includes(role)?{uid:verified.uid,role}:null;
+      return verifiedMfa(verified,documentMfaRequired)&&verified.uid===identity?.uid && ['staff','manager'].includes(role)?{uid:verified.uid,role,name:verified.name||''}:null;
     } catch {return null;}
   },
   getDb: getAzobssBackendDb,
@@ -10175,7 +10178,14 @@ const documentManagerOptions = {
   json: (res, code, data) => send(res,code,JSON.stringify(data),'application/json; charset=utf-8',
     {'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}),
   securityHeaders: azSecurityHeaders,
-  maxBytes: Math.floor(Math.min(25,Math.max(1,Number(process.env.AZOBSS_DOCUMENT_MAX_MB) || 12))) * 1024 * 1024
+  maxBytes: Math.floor(Math.min(25,Math.max(1,Number(process.env.AZOBSS_DOCUMENT_MAX_MB) || 12))) * 1024 * 1024,
+  cameraJpegQuality: Math.min(0.98,Math.max(0.60,Number(process.env.AZOBSS_DOCUMENT_CAMERA_JPEG_QUALITY)||0.95)),
+  storageLimitBytes: Number(process.env.AZOBSS_DOCUMENT_STORAGE_LIMIT_BYTES || 0),
+  storageCostMyrPerGb: process.env.AZOBSS_DOCUMENT_STORAGE_COST_MYR_GB ? Number(process.env.AZOBSS_DOCUMENT_STORAGE_COST_MYR_GB) : null,
+  importDrive:createDocumentImportDrive({folderId:process.env.AZOBSS_DRIVE_IMPORT_FOLDER_ID,getToken:makeDocumentImportToken(process.env)}),
+  mfaRequired:documentMfaRequired,
+  malwareScanner:createClamdScanner({host:process.env.AZOBSS_DOCUMENT_CLAMD_HOST||'',port:Number(process.env.AZOBSS_DOCUMENT_CLAMD_PORT||3310),
+    required:process.env.AZOBSS_DOCUMENT_REQUIRE_MALWARE_SCAN==='true'})
 };
 const documentManager = createDocumentManager(documentManagerOptions);
 const documentBackup = createBackupRoute({...documentManagerOptions,types:require('firebase-admin/firestore')});
@@ -21779,6 +21789,11 @@ async function handler(req, res) {
     if (pathname === "/api/software-stats/admin-set" && req.method === "POST" && azRateLimitOrSend(req, res, "software-stats-admin-set", 10, 10 * 60 * 1000)) return;
     if (pathname.startsWith("/api/admin/finance/")) {
       if (azRateLimitOrSend(req,res,"admin-finance",120,5*60*1000)) return;
+      if(documentMfaRequired){
+        const token=/^Bearer (\S+)$/i.exec(String(req.headers.authorization||''))?.[1];
+        if(!token||!(await documentManagerOptions.authenticate(token))?.uid)
+          return send(res,403,JSON.stringify({ok:false,error:'A verified multi-factor administrator session is required.'}),'application/json; charset=utf-8',{'Cache-Control':'private, no-store'});
+      }
       return financeRoute(req,res,{
         pathname,parsed,getDb:getAzobssBackendDb,adminIdentity:azAdminIdentityFromRequest,
         readBinary:readBinaryBody,send,secureHeaders:azSecurityHeaders,PDFDocument,

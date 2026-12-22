@@ -224,7 +224,7 @@ function normalizePhoneNumber(phone, countryCode="+60"){
 // AZOBSS Global Auth (single source of truth for all pages)
 // Use this file on every page: <script type="module" src="/assets/js/azobss-global-auth.js"></script>
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithCredential, setPersistence, browserLocalPersistence, inMemoryPersistence, onAuthStateChanged, signOut, updatePassword, updateProfile, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider, sendPasswordResetEmail, sendEmailVerification, deleteUser, unlink, GoogleAuthProvider, signInWithPopup, linkWithCredential } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword, signInWithCredential as firebaseSignInWithCredential, setPersistence, browserLocalPersistence, inMemoryPersistence, onAuthStateChanged, signOut, updatePassword, updateProfile, reauthenticateWithCredential as firebaseReauthenticateWithCredential, reauthenticateWithPopup as firebaseReauthenticateWithPopup, EmailAuthProvider, sendPasswordResetEmail, sendEmailVerification, deleteUser, unlink, GoogleAuthProvider, signInWithPopup as firebaseSignInWithPopup, linkWithCredential } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, deleteField, serverTimestamp, collection, addDoc, getDocs, query, where, arrayUnion, onSnapshot, orderBy} from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -238,6 +238,31 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
+// Keep the ordinary Firebase sign-in path unchanged. Load the authenticator UI only for an MFA challenge.
+async function azobssResolveAuthAction(authInstance,operation){
+  try{return await operation();}
+  catch(error){
+    if(error?.code!=='auth/multi-factor-auth-required')throw error;
+    return (await import('/assets/js/azobss-totp-auth.mjs?v=1793')).resolveTotpChallenge(authInstance,error);
+  }
+}
+const signInWithEmailAndPassword=(instance,...args)=>azobssResolveAuthAction(instance,()=>firebaseSignInWithEmailAndPassword(instance,...args));
+const signInWithCredential=(instance,...args)=>azobssResolveAuthAction(instance,()=>firebaseSignInWithCredential(instance,...args));
+const signInWithPopup=(instance,...args)=>azobssResolveAuthAction(instance,()=>firebaseSignInWithPopup(instance,...args));
+const reauthenticateWithCredential=(user,...args)=>azobssResolveAuthAction(auth,()=>firebaseReauthenticateWithCredential(user,...args));
+const reauthenticateWithPopup=(user,...args)=>azobssResolveAuthAction(auth,()=>firebaseReauthenticateWithPopup(user,...args));
+window.azobssEnrollTotp=async()=>(await import('/assets/js/azobss-totp-auth.mjs?v=1793')).enrollTotp(auth);
+document.addEventListener('click',async event=>{
+  const button=event.target.closest?.('#staff-totp-enroll');
+  if(!button)return;
+  const status=document.getElementById('staff-totp-status');
+  button.disabled=true;status.textContent='Opening account verification…';
+  try{status.textContent=await window.azobssEnrollTotp();}
+  catch(error){status.textContent=error.message||'Authenticator enrollment could not be completed.';}
+  finally{button.disabled=false;}
+});
+
+
 const db = getFirestore(app);
 
 // AZOBSS 1081: Google profile completion is one-time; durable phone save + direct subsequent Google sign-in
@@ -9863,7 +9888,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1785';
+  var VERSION_TEXT = 'v1793';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

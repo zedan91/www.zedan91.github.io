@@ -178,6 +178,11 @@
     detail(work,'MyInvois sandbox · '+(settings.myinvoisConfigured?'API configured':'API Not Configured')+
       ' · '+(settings.supplierConfigured?'Supplier profile configured':'Supplier profile Not Configured'));
     if(!settings.supplierConfigured)return;
+    if(!existing){
+      const group=actions(work);
+      group.append(button('Prepare credit / debit / refund note',()=>{work.replaceChildren();noteForm();}),
+        button('Prepare consolidated invoice',()=>{work.replaceChildren();consolidatedForm();}));
+    }
     const form=makeForm('Prepare individual domestic MYR invoice',field('Paid invoice or receipt number','reference','required')+
       field('Buyer registered name','name','required')+field('Buyer TIN','tin','required')+
       '<label>Buyer ID type<select name="idType"><option>BRN</option><option>NRIC</option><option>PASSPORT</option><option>ARMY</option></select></label>'+
@@ -214,6 +219,47 @@
       for(const line of existing.lines.rows)lines.append({...line,unitPrice:(line.unitSen/100).toFixed(2),taxRate:line.percent,taxAmount:(line.taxSen/100).toFixed(2)});
     }else lines.append();
   }
+  const taxChoices='<label>Tax type<select data-line="taxType"><option value="">Choose tax type</option><option value="01">01 Sales tax</option><option value="02">02 Service tax</option><option value="03">03 Tourism tax</option><option value="04">04 High-value goods tax</option><option value="05">05 Low-value goods tax</option><option value="06">06 Not applicable</option><option value="E">E Exemption</option></select></label>';
+  function noteForm(existing){
+    const form=makeForm('Prepare Sandbox adjustment note',
+      '<label>Document type<select name="documentType"><option value="02">Credit note</option><option value="03">Debit note</option><option value="04">Refund note</option></select></label>'+
+      field('Validated original Sandbox invoice record ID','originalInvoiceId','required maxlength="64"')+
+      field('Unique note number','invoiceNo','required maxlength="50"')+field('Reviewed adjustment amount RM','amount','type="number" min=".01" step=".01" required')+
+      field('Reason','reason','required maxlength="600"')+field('Confirmed Finance refund record ID (refund notes)','refundId','maxlength="64"')+
+      field('Supporting document ID','documentId','maxlength="36"'),'Save Sandbox note draft',async(form,page)=>{
+        await save('invoice/note-draft',{...values(form),lines:lines.values(),...(existing?.revision?{revision:existing.revision}:{})},page);
+      });
+    const lines=lineSet(form,'Adjustment lines',dataLine('Description','description','required')+
+      dataLine('Classification code','classification','required maxlength="3"')+dataLine('Quantity','quantity','type="number" min="1" value="1" required')+
+      dataLine('Unit price RM','unitPrice','type="number" min="0" step=".01" required')+taxChoices+
+      dataLine('Tax rate %','taxRate','type="number" min="0" step=".01" required')+dataLine('Tax amount RM','taxAmount','type="number" min="0" step=".01" required')+dataLine('Exemption reason','exemption'));
+    if(existing?.revision){
+      for(const [key,value] of Object.entries(existing))if(form.elements[key]&&typeof value==='string')form.elements[key].value=value;
+      form.elements.amount.value=(existing.totalSen/100).toFixed(2);form.elements.documentId.value=existing.document?.id||'';
+      for(const item of existing.lines.rows)lines.append({...item,unitPrice:(item.unitSen/100).toFixed(2),taxRate:item.percent,taxAmount:(item.taxSen/100).toFixed(2)});
+    }else{if(existing?.id)form.elements.originalInvoiceId.value=existing.id;lines.append();}
+    detail(form,'Refund notes require the matching confirmed Finance refund. The validated original invoice supplies the buyer and reference.');
+  }
+  function consolidatedForm(existing){
+    const form=makeForm('Prepare consolidated Sandbox invoice',
+      field('Unique invoice number','invoiceNo','required maxlength="50"')+field('Receipt month','period','type="month" required')+
+      field('Supporting document ID','documentId','maxlength="36"')+
+      '<label class="dm-rename-choice"><input name="confirmEligibility" type="checkbox" required> I reviewed the eligibility of every receipt and confirmed no individual e-Invoice was requested or issued.</label>',
+      'Save consolidated Sandbox draft',async(form,page)=>{
+        const raw=values(form);
+        await save('invoice/consolidated-draft',{invoiceNo:raw.invoiceNo,period:raw.period,documentId:raw.documentId,confirmEligibility:form.elements.confirmEligibility.checked,
+          receipts:lines.values(),...(existing?.revision?{revision:existing.revision}:{})},page);
+      });
+    const lines=lineSet(form,'Eligible paid receipts — one line per receipt',
+      dataLine('Paid receipt ID','receiptId','required maxlength="180"')+dataLine('Base amount RM','baseAmount','type="number" min="0" step=".01" required')+
+      taxChoices+dataLine('Tax rate %','taxRate','type="number" min="0" step=".01" required')+dataLine('Tax amount RM','taxAmount','type="number" min="0" step=".01" required')+dataLine('Exemption reason','exemption'));
+    if(existing?.revision){
+      form.elements.invoiceNo.value=existing.invoiceNo;form.elements.period.value=existing.period;form.elements.documentId.value=existing.document?.id||'';
+      existing.receipts.forEach((item,index)=>{const line=existing.lines.rows[index];lines.append({receiptId:item.receiptId,baseAmount:(line.baseSen/100).toFixed(2),
+        taxType:line.taxType,taxRate:line.percent,taxAmount:(line.taxSen/100).toFixed(2),exemption:line.exemption});});
+    }else{form.elements.period.value=date().slice(0,7);lines.append();}
+    detail(form,'Class 004 and General Public buyer are applied by the backend. Confirm receipt eligibility and any applicable restrictions before authorising submission.');
+  }
   function analytics() {
     const form=makeForm('Supplier and financial analytics',field('Month or year','period','required placeholder="YYYY-MM or YYYY" pattern="[0-9]{4}(-[0-9]{2})?"'),
       'Review period',async(form,page)=>{
@@ -222,7 +268,7 @@
         result.replaceChildren();
         table(result,'Supplier spend and outstanding',['Supplier','Total','Outstanding','Overdue'],analytics.suppliers.map(row=>[row.supplier,money(row.totalSen),money(row.outstandingSen),money(row.overdueSen)]));
         table(result,'SKU purchasing costs',['Item','Quantity','Average','Latest'],analytics.products.map(row=>[row.sku,row.quantity,money(row.averageUnitSen),money(row.lastUnitSen)]));
-        table(result,'Monthly operating profit',['Month','Revenue','Gross','Net'],analytics.months.map(row=>[row.month,money(row.salesSen),money(row.grossSen),money(row.netSen)]));
+        table(result,'Monthly operating profit',['Month','Net revenue','Gross','Refunds','Depreciation','Net','Tax recorded','After tax'],analytics.months.map(row=>[row.month,money(row.salesSen),money(row.grossSen),money(row.refundSen),money(row.depreciationSen),money(row.netSen),money(row.taxSen),money(row.afterTaxSen??row.netSen)]));
       });
     form.elements.period.value=date().slice(0,7);
     const buttons=actions(work);
@@ -243,6 +289,7 @@
       if(window.confirm('Send the saved OCR text to the configured AI provider for review?'))return review(true,page);
     }),form.lastElementChild);
     else detail(form,'AI provider Not Configured. Local extracted-text checks are available.');
+    if(settings.aiUsage)detail(form,'Monthly AI OCR reviews: '+settings.aiUsage.used+' / '+settings.aiUsage.limit);
     const result=node('div');work.append(result);
     async function review(ai,page){
       const data=await call('ocr',{...values(form),ai});if(page!==generation)return;
@@ -276,6 +323,8 @@
     if(row.kind==='po' && row.status==='approved')group.append(button('Match received purchase',()=>receive(row)));
     if(row.kind==='reminder' && row.status==='open')group.append(button('Mark done',page=>save('reminder/complete',{id:row.id},page)));
     if(row.kind==='invoice'){
+      if(row.consolidated)detail(card,'Consolidated invoice · '+row.period);
+      else if(row.documentType&&row.documentType!=='01')detail(card,({'02':'Credit note','03':'Debit note','04':'Refund note'})[row.documentType]+' · Original '+row.originalInvoiceNo);
       group.append(button('Download UBL sandbox JSON',page=>download('invoice/download',{id:row.id},'AZOBSS-SANDBOX-'+row.invoiceNo.replace(/[^A-Za-z0-9_.-]/g,'_')+'.json',page)));
       if(row.status==='draft')group.append(button('Review draft',async page=>{
         const {record}=await call('invoice/read',{id:row.id});if(page!==generation)return;
@@ -286,7 +335,7 @@
         table(work,'Invoice lines',['Description','Qty','Classification','Unit price','Tax type','Tax amount'],
           record.lines.rows.map(line=>[line.description,line.quantity,line.classification,money(line.unitSen),line.taxType,money(line.taxSen)]));
         detail(work,'Reviewed total '+money(record.totalSen)+' · SHA-256 '+record.sha256);
-        work.append(button('Edit draft',()=>{work.replaceChildren();invoice(record);}));
+        work.append(button('Edit draft',()=>{work.replaceChildren();if(record.consolidated)consolidatedForm(record);else if(['02','03','04'].includes(record.documentType))noteForm(record);else invoice(record);}));
         work.append(button('Approve reviewed draft',page=>save('invoice/approve',{id:row.id,sha256:record.sha256,confirm:true},page)));
       }));
       if(row.status==='approved'){
@@ -299,6 +348,9 @@
         const submissionUid=row.submissionUid || window.prompt('Enter the verified sandbox submission UID from the portal.');
         if(submissionUid)await save('invoice/refresh',{id:row.id,submissionUid},page);
       }));
+      if(row.status==='valid'&&!row.consolidated&&(!row.documentType||row.documentType==='01'))group.append(button('Prepare adjustment note',()=>{work.replaceChildren();noteForm({id:row.id});}));
+      if((row.consolidated||['02','03','04'].includes(row.documentType))&&['draft','approved','invalid','rejected','cancelled'].includes(row.status))
+        group.append(button('Discard advanced record',page=>{if(window.confirm('Discard this record and release its unused receipt or adjustment claims?'))return save('invoice/discard',{id:row.id,confirm:true},page);}));
     }
     return card;
   }
