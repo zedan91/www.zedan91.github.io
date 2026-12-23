@@ -17627,6 +17627,7 @@ async function azStripeDigitalRequest(pathname, options = {}) {
 const { createBusinessPayments, paymentError: azBusinessPaymentError } = require('./lib/azobss-business-payments.cjs');
 const { CHIP_SECTIONS } = require('./lib/azobss-chip-collect.cjs');
 const { financeRoute } = require('./lib/azobss-finance-route.cjs');
+const { shippingRoute } = require('./lib/azobss-shipping-labels.cjs');
 const { serviceIntakeRoute } = require('./lib/azobss-service-intake.cjs');
 const { createChipAdminTest } = require('./lib/azobss-chip-admin-test.cjs');
 const azChipAdminTest = createChipAdminTest({
@@ -21811,6 +21812,10 @@ async function handler(req, res) {
     if (pathname === "/api/software-stats/like" && req.method === "POST" && azRateLimitOrSend(req, res, "software-stats-like", 80, 10 * 60 * 1000)) return;
     if (pathname === "/api/software-stats/rate" && req.method === "POST" && azRateLimitOrSend(req, res, "software-stats-rate", 40, 10 * 60 * 1000)) return;
     if (pathname === "/api/software-stats/admin-set" && req.method === "POST" && azRateLimitOrSend(req, res, "software-stats-admin-set", 10, 10 * 60 * 1000)) return;
+    if (pathname === "/api/admin/shipping-labels" || pathname.startsWith("/api/admin/shipping-labels/")) {
+      if (azRateLimitOrSend(req,res,"admin-shipping-labels",100,5*60*1000)) return;
+      return shippingRoute(req,res,{pathname,parsed,getDb:getAzobssBackendDb,adminIdentity:azAdminIdentityFromRequest,readBinary:readBinaryBody,send,PDFDocument});
+    }
     if (pathname.startsWith("/api/admin/finance/")) {
       if (azRateLimitOrSend(req,res,"admin-finance",120,5*60*1000)) return;
       if(documentMfaRequired){

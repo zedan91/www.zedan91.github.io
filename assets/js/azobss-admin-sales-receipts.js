@@ -1,4 +1,5 @@
 import { canCreatePO } from '/assets/js/azobss-po-v1741.mjs';
+import { refForLedger } from '/assets/js/azobss-admin-shipping-labels-v1799.js';
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
@@ -912,6 +913,7 @@ function getSelectedRows(){return [...selectedRowIds].map(findRow).filter(Boolea
 function updateBulkUI(){
   const count=selectedRowIds.size;const page=currentPageRows();
   const countEl=el('salesReceiptSelectedCount');if(countEl)countEl.textContent=`${count} selected`;
+  if(el('salesReceiptBulkShipping'))el('salesReceiptBulkShipping').disabled=!getSelectedRows().some(refForLedger);
   ['salesReceiptBulkDownload','salesReceiptBulkCopyLink','salesReceiptBulkShare','salesReceiptBulkDelete'].forEach(id=>{const button=el(id);if(button)button.disabled=count===0});
   const allFiltered=el('salesReceiptSelectAllFiltered');if(allFiltered){const selectedVisible=visibleRows.filter(r=>selectedRowIds.has(r.id)).length;allFiltered.checked=visibleRows.length>0&&selectedVisible===visibleRows.length;allFiltered.indeterminate=selectedVisible>0&&selectedVisible<visibleRows.length;allFiltered.disabled=visibleRows.length===0}
   const selectPage=el('salesReceiptSelectPage');if(selectPage){const selectedPage=page.filter(r=>selectedRowIds.has(r.id)).length;selectPage.checked=page.length>0&&selectedPage===page.length;selectPage.indeterminate=selectedPage>0&&selectedPage<page.length;selectPage.disabled=page.length===0}
@@ -986,6 +988,7 @@ function renderTable(){
       const nextSent=r.receiptSent===true?'0':'1';
       actions.push(iconActionButton(r.receiptSent===true?'deliverysent':'delivery',r.receiptSent===true?'Mark receipt as NOT SENT':'Mark receipt as SENT',`data-sr-receipt-sent-toggle="${rowId}" data-sr-next-sent="${nextSent}"`));
     }
+    if(refForLedger(r))actions.push(`<button class="az-sr-icon-btn" type="button" title="Prepare Shipping Label" aria-label="Prepare Shipping Label" data-sr-shipping="${rowId}">Ship</button>`);
     if(canCreatePO(r))actions.push(`<button class="az-sr-icon-btn po" type="button" title="Create Purchase Order" aria-label="Create Purchase Order" data-sr-create-po="${rowId}">PO</button>`);
     if(r.editable)actions.push(iconActionButton('edit',`Edit ${label}`,`data-sr-edit="${rowId}"`));
     actions.push(iconActionButton('delete',`Delete ${label}`,`data-sr-delete-row="${rowId}"`));
@@ -2173,6 +2176,8 @@ async function createPoFromReceipt(button){
 function bind(){
   if(window.__azSalesReceiptsBound)return;window.__azSalesReceiptsBound=true;
   document.addEventListener('click',e=>{const po=e.target.closest('[data-sr-create-po]');if(po){e.preventDefault();createPoFromReceipt(po);}});
+  document.addEventListener('click',e=>{const button=e.target.closest('[data-sr-shipping]');if(button){const ref=refForLedger(findRow(button.dataset.srShipping));if(ref)window.AZOBSSShippingLabels.open([ref]);}});
+  el('salesReceiptBulkShipping')?.addEventListener('click',()=>window.AZOBSSShippingLabels.open(getSelectedRows().map(refForLedger).filter(Boolean)));
   ['salesReceiptSearch','salesReceiptCategory','salesReceiptStatus','salesReceiptSource','salesReceiptPaymentFilter','salesReceiptSort','salesReceiptFrom','salesReceiptTo'].forEach(id=>el(id)?.addEventListener(id==='salesReceiptSearch'?'input':'change',()=>{currentPage=1;applyFilters()}));
   el('salesReceiptNewQuotation')?.addEventListener('click',openQuotationForm);el('salesReceiptNew')?.addEventListener('click',()=>openForm());el('salesReceiptRefresh')?.addEventListener('click',()=>loadData({force:true}));el('salesReceiptExport')?.addEventListener('click',exportCsv);el('salesReceiptClearFilters')?.addEventListener('click',clearFilters);el('salesReceiptPrev')?.addEventListener('click',()=>{if(currentPage>1){currentPage--;renderTable()}});el('salesReceiptNext')?.addEventListener('click',()=>{const p=Math.ceil(visibleRows.length/PAGE_SIZE);if(currentPage<p){currentPage++;renderTable()}});
   el('salesReceiptDocViews')?.addEventListener('click',e=>{

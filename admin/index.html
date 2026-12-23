@@ -1952,6 +1952,7 @@ body[data-dashboard-page="admin"] .topbar{
 <link rel="stylesheet" href="/assets/css/azobss-global-compact-font-more-nav.css?v=1496">
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
 <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1741">
+<link rel="stylesheet" href="/assets/css/azobss-admin-shipping-labels-v1799.css">
 <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1644">
 <link rel="stylesheet" href="/assets/css/azobss-admin-service-workspace.css?v=1641">
 <link rel="stylesheet" href="/assets/css/azobss-admin-finance.css?v=1616">
@@ -4191,6 +4192,7 @@ body[data-dashboard-page="admin"] .topbar{
           </div>
           <div class="az-sr-workspace-tools" role="group" aria-label="Sales tools">
             <button class="btn gray" id="salesReceiptServiceBookingsShortcut" type="button">Service Bookings</button>
+            <button class="btn gray" id="azShippingOpen1799" type="button" aria-haspopup="dialog">Shipping Labels</button>
             <button class="btn gray" id="salesReceiptRefresh" type="button">↻ Refresh Sales</button>
             <button class="btn gray" id="salesReceiptExport" type="button">⇩ Export Sales CSV</button>
           </div>
@@ -4274,6 +4276,7 @@ body[data-dashboard-page="admin"] .topbar{
           <label class="az-sr-bulk-select"><input id="salesReceiptSelectAllFiltered" type="checkbox"> <span>Select all filtered</span></label>
           <span id="salesReceiptSelectedCount" class="az-sr-bulk-count">0 selected</span>
           <div class="az-sr-bulk-actions" aria-label="Bulk actions">
+            <button class="btn gray" id="salesReceiptBulkShipping" type="button" disabled>Shipping Labels</button>
             <button class="az-sr-bulk-icon download" id="salesReceiptBulkDownload" type="button" title="Download selected PDFs as ZIP" aria-label="Download selected PDFs as ZIP" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg></button>
             <button class="az-sr-bulk-icon link" id="salesReceiptBulkCopyLink" type="button" title="Copy selected PDF bundle link" aria-label="Copy selected PDF bundle link" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></svg></button>
             <button class="az-sr-bulk-icon share" id="salesReceiptBulkShare" type="button" title="Share selected PDF documents" aria-label="Share selected PDF documents" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg></button>
@@ -9626,7 +9629,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1798"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1799"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -11189,7 +11192,31 @@ document.addEventListener('click', async function(e){
 <script defer src="/assets/js/azobss-admin-business-checkout.js?v=1738"></script>
 <script defer src="/assets/js/azobss-admin-finance.js?v=1766"></script>
 <script defer src="/assets/js/azobss-finance-operations.js?v=1793"></script>
-<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1741" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
+<dialog id="azShippingDialog1799" aria-labelledby="azShippingTitle1799">
+  <div class="sl-shell">
+    <header class="sl-header"><h2 id="azShippingTitle1799">Shipping Labels</h2><button type="button" class="sl-close" data-sl-action="close" aria-label="Close shipping labels">×</button></header>
+    <div class="sl-toolbar">
+      <button type="button" id="azShippingPrepare1799" aria-pressed="true">Prepare Labels</button>
+      <button type="button" id="azShippingHistory1799" aria-pressed="false">Shipping History</button>
+      <input id="azShippingSearch1799" type="search" placeholder="Search order, customer or tracking" aria-label="Search shipping records">
+      <button type="button" data-sl-action="refresh">Refresh</button>
+      <button type="button" id="azShippingMore1799" data-sl-action="moreHistory" hidden>Load more history</button>
+      <button type="button" data-sl-action="selectAll">Select filtered</button>
+      <button type="button" data-sl-action="clear">Clear selection</button>
+    </div>
+    <div class="sl-sender"><div><strong>Sender</strong><br><span id="azShippingSender1799"></span></div><button type="button" data-sl-action="copySender">Copy Sender</button></div>
+    <p class="sl-feedback" id="azShippingFeedback1799" role="status" aria-live="polite"></p>
+    <div class="sl-workspace"><div class="sl-list" id="azShippingList1799"></div><div class="sl-details" id="azShippingDetails1799"></div></div>
+    <footer class="sl-footer"><span id="azShippingSelected1799">0 orders · 0 labels</span><div class="sl-footer-actions">
+      <button type="button" data-sl-action="copyBatch">Copy All Details</button>
+      <label><span class="sr-only">Paper size</span><select id="azShippingPaper1799" aria-label="Paper size"><option value="A4">A4 · 4 labels/page</option><option value="A5">A5 · 2 labels/page</option><option value="A6">A6 · 1 label/page</option></select></label>
+      <button type="button" data-sl-action="save">Save Labels</button>
+      <button type="button" data-sl-action="pdf">Download PDF</button>
+      <button type="button" class="sl-primary" data-sl-action="print">Print</button>
+    </div></footer>
+  </div>
+</dialog>
+<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1799" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1577"></script>
 <script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1671"></script>
