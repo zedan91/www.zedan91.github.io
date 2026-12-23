@@ -8,10 +8,10 @@ class FakeDb{
  snap(ref){return {exists:this.data.has(ref.path),data:()=>structuredClone(this.data.get(ref.path))};}
  runTransaction(fn){const p=this.queue.then(async()=>{const writes=[];const tx={get:async ref=>{assert.equal(writes.length,0,'Firestore reads must precede writes');return this.snap(ref);},set:(ref,value,options)=>writes.push({ref,value,options}),create:(ref,value)=>{assert.ok(!this.data.has(ref.path));writes.push({ref,value});}};const result=await fn(tx);for(const {ref,value,options} of writes)this.data.set(ref.path,{...(options?.merge?this.data.get(ref.path):{}),...structuredClone(value)});return result;});this.queue=p.catch(()=>{});return p;}
 }
-async function env(){
+async function env(quizRequired=false){
  const {createRewards}=await M,db=new FakeDb();let clock=Date.parse('2026-12-21T00:00:00Z');const date=()=>clock;
  const cfg=db.ref('config/current'),winner=key=>db.ref('draw/'+key+'/meta/winner'),participants=key=>db.coll('draw/'+key+'/participants');
- const accounts=new Map();const r=createRewards({db,settings:{reference:()=>cfg},monthRef:key=>db.ref('draw/'+key),participantsRef:participants,winnerRef:winner,secret:'x'.repeat(64),hops:0,getIdentity:async req=>req.identity,getAuthUser:async uid=>accounts.get(uid),now:date});
+ const accounts=new Map();const r=createRewards({db,settings:{reference:()=>cfg},monthRef:key=>db.ref('draw/'+key),participantsRef:participants,winnerRef:winner,secret:'x'.repeat(64),hops:0,getIdentity:async req=>req.identity,getAuthUser:async uid=>accounts.get(uid),quizRequired,now:date});
  function req(uid,ip,device=uid,createdAt=clock,verified=true){
   const email=uid+'@example.test';accounts.set(uid,{email,emailVerified:verified,disabled:false,metadata:{creationTime:new Date(createdAt).toISOString()}});
   return {identity:{uid,username:uid,authEmail:email,emailVerified:verified},headers:{},socket:{remoteAddress:ip},body:{deviceId:'dev_'+device.padEnd(20,'x')}};
@@ -65,4 +65,58 @@ test('legacy purchase entries and forged incomplete reward rows cannot enter dra
  const {validRewardEntry,qualified}=await M;assert.equal(validRewardEntry({purchasePolicy:'liyabudun-paid-v1550',purchaseOrderId:'paid'}),false);
  assert.equal(qualified({uid:'x',accountVerified:true,referralUid:'a',shareUid:'a'}),false);
  assert.equal(validRewardEntry({uid:'x',rewardsPolicy:'azobss-rewards-v1780',rewardPoints:350,accountVerified:true,referralUid:'a'}),false);
+});
+const rightAnswers={q1:'1',q2:'2',q3:'3',q4:'0',q5:'1'};
+async function quizEnvironment(){
+ const e=await env(true),owner=e.req('quizowner','192.0.2.1'),token=(await e.r.start(owner)).token;
+ const submit=answers=>{owner.body={...owner.body,answers};return e.r.submitQuiz(owner);};
+ const earn=async()=>{e.advance();await e.claim(e.req('quizfriend','192.0.2.2'),token,'referral');e.advance();await e.claim(e.req('quizvisitor','192.0.2.3'),token,'share');};
+ return {...e,owner,submit,earn};
+}
+test('quiz requires 350 verified points; answers are server-only and exactly five',async()=>{
+ const {r,db,owner,submit,earn}=await quizEnvironment();
+ await assert.rejects(()=>submit(rightAnswers),e=>e.code==='QUIZ_NOT_ELIGIBLE');
+ await earn();const status=await r.start(owner);
+ assert.equal(status.points,350);assert.equal(status.joined,false);assert.equal(status.eligible,false);assert.equal(status.quizQuestions.length,5);
+ assert.ok(status.quizQuestions.every(q=>!Object.hasOwn(q,'answer')&&q.choices.length===4));
+ assert.equal([...db.data.keys()].filter(k=>k.includes('/participants/')).length,0);
+ await assert.rejects(()=>submit({q1:'1'}),e=>e.code==='QUIZ_ANSWERS');
+ await assert.rejects(()=>submit({...rightAnswers,score:5}),e=>e.code==='QUIZ_ANSWERS');
+ await assert.rejects(()=>submit({...rightAnswers,q1:1}),e=>e.code==='QUIZ_ANSWERS');
+});
+test('incorrect quiz stays unentered; cooldown, correct retry and concurrent submissions create one verified entry',async()=>{
+ const {r,db,owner,submit,earn,advance}=await quizEnvironment();await earn();
+ const wrong=await submit({...rightAnswers,q1:'0'});assert.equal(wrong.quizScore,4);assert.equal(wrong.joined,false);
+ assert.equal([...db.data.keys()].filter(k=>k.includes('/participants/')).length,0);
+ await assert.rejects(()=>submit(rightAnswers),e=>e.code==='QUIZ_RETRY');
+ advance(60001);
+ const [a,b]=await Promise.all([submit(rightAnswers),submit(rightAnswers)]);
+ assert.equal(a.quizScore,5);assert.equal(a.joined,true);assert.equal(b.joined,true);
+ const entry=db.data.get('draw/2026-12/participants/quizowner');
+ assert.equal((await M).validQuizRewardEntry(entry),true);assert.equal((await M).validQuizRewardEntry({...entry,quizScore:4}),false);
+ assert.equal([...db.data.keys()].filter(k=>k.includes('/participants/')).length,1);
+ const status=await r.start(owner);assert.equal(status.quizPassed,true);assert.equal(status.quizQuestions,undefined);
+});
+test('quiz cannot be submitted from a different device, after cutoff, or after an administrative removal',async()=>{
+ const {r,db,owner,submit,earn,req,winner}=await quizEnvironment();await earn();
+ const other=req('quizowner','192.0.2.8','other');
+ other.body={...other.body,answers:rightAnswers};
+ await assert.rejects(()=>r.submitQuiz(other),e=>e.code==='DUPLICATE_NETWORK_DEVICE');
+ await submit(rightAnswers);
+ const ref='draw/2026-12/participants/quizowner';db.data.set(ref,{...db.data.get(ref),deleted:true});
+ await assert.rejects(()=>submit(rightAnswers),e=>e.code==='ALREADY_JOINED');
+ db.data.set(winner('2026-12').path,{winner:'other'});
+ await assert.rejects(()=>submit(rightAnswers),e=>e.code==='DRAW_CLOSED');
+});
+test('an existing active pre-quiz participant needs quiz; an old record is upgraded once without duplicating identity',async()=>{
+ const {r,db,owner,submit,earn}=await quizEnvironment();await earn();
+ const key='azobssRewardsMonths/2026-12/profiles/quizowner',row=db.data.get(key);
+ db.data.set(key,{...row,joined:true});
+ const entryRef='draw/2026-12/participants/quizowner';
+ db.data.set(entryRef,{uid:row.uid,usernameKey:row.username,accountVerified:true,referralUid:row.referralUid,shareUid:row.shareUid,rewardsPolicy:'azobss-rewards-v1780',rewardPoints:350,joinedAtMs:1,deleted:false});
+ const status=await r.start(owner);assert.equal(status.joined,false);assert.equal(status.disqualified,undefined);
+ assert.equal((await M).validQuizRewardEntry(db.data.get(entryRef)),false);
+ assert.equal((await submit(rightAnswers)).joined,true);
+ assert.equal((await M).validQuizRewardEntry(db.data.get(entryRef)),true);
+ assert.equal([...db.data.keys()].filter(k=>k.includes('/participants/')).length,1);
 });

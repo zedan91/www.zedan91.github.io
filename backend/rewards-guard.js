@@ -12,7 +12,7 @@ export function createRewardGuard({db,secret,sitekey='',turnstileSecret='',extra
  const hash=(type,value)=>crypto.createHmac('sha256',secret).update(JSON.stringify([type,value])).digest('hex');
  const coll=()=>db.collection('azobssRewardsGuard');
  const allowed=new Set(String(hostnames).split(',').map(s=>s.trim().toLowerCase()).filter(Boolean));
- const limits={status:[40,160],claim:[8,32]};
+ const limits={status:[40,160],claim:[8,32],quiz:[8,32]};
  async function rate(id,action){
   const minute=Math.floor(now()/60000);
   const refs=[coll().doc(hash(action+'-uid',id.uid)),coll().doc(hash(action+'-ip',id.ipHash))];

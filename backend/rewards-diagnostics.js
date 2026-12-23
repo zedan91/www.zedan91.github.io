@@ -13,7 +13,7 @@ async function env(options={}){
  const {createSettingsStore}=await import('./lucky-draw-settings.js');const actualSettings=createSettingsStore({db,now:date});
  const cfg=actualSettings.reference(),winner=key=>db.ref('draw/'+key+'/meta/winner'),participants=key=>db.coll('draw/'+key+'/participants');
  const {createRewardGuard}=await import('./rewards-guard.js');
- const accounts=new Map();const guard=createRewardGuard({db,secret:'x'.repeat(64),now:date,...options});const r=createRewards({guard,db,settings:actualSettings,monthRef:key=>db.ref('draw/'+key),participantsRef:participants,winnerRef:winner,secret:'x'.repeat(64),hops:0,getIdentity:async req=>req.identity,getAuthUser:async uid=>accounts.get(uid),now:date});
+ const accounts=new Map();const guard=createRewardGuard({db,secret:'x'.repeat(64),now:date,...options});const r=createRewards({guard,db,settings:actualSettings,monthRef:key=>db.ref('draw/'+key),participantsRef:participants,winnerRef:winner,secret:'x'.repeat(64),hops:0,getIdentity:async req=>req.identity,getAuthUser:async uid=>accounts.get(uid),quizRequired:true,now:date});
  function req(uid,ip,device=uid,createdAt=clock,verified=true,emailOverride){
   const email=emailOverride||uid+'@example.test';accounts.set(uid,{email,emailVerified:verified,disabled:false,metadata:{creationTime:new Date(createdAt).toISOString()}});
   return {identity:{uid,username:uid,authEmail:email,emailVerified:verified},headers:{},socket:{remoteAddress:ip},body:{deviceId:'dev_'+device.padEnd(20,'x')}};
@@ -36,9 +36,11 @@ export async function simulateRewards(){
  await claim(referral,token,'referral');const second=await r.start(owner);assert.equal(second.points,300);assert.equal(second.joined,false);
  await assert.rejects(()=>claim(referral,token,'share'),e=>e.code==='DISTINCT_VISITOR');
  advance();const visitor=req('sharevisitor','192.0.2.3');await claim(visitor,token,'share');
- const third=await r.start(owner);assert.equal(third.points,350);assert.equal(third.joined,true);
+ const third=await r.start(owner);assert.equal(third.points,350);assert.equal(third.joined,false);
+ owner.body={...owner.body,answers:{q1:'1',q2:'2',q3:'3',q4:'0',q5:'1'}};
+ const quiz=await r.submitQuiz(owner);assert.equal(quiz.quizScore,5);assert.equal(quiz.joined,true);
  await claim(visitor,token,'share');assert.equal([...db.data.keys()].filter(k=>k.includes('/participants/')).length,1);
- return {mode:'simulation',steps:[first.points,second.points,third.points],joined:true,duplicateBlocked:true,selfReferralBlocked:true,distinctVisitorEnforced:true,oneEntry:true};
+ return {mode:'simulation',steps:[first.points,second.points,third.points],joined:true,quizScore:quiz.quizScore,quizPassed:true,duplicateBlocked:true,selfReferralBlocked:true,distinctVisitorEnforced:true,oneEntry:true};
 }
 // A unique document in a dedicated diagnostics collection; never uses campaign/user collections.
 export async function firestoreProbe(db){

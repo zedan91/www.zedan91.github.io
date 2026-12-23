@@ -19,7 +19,8 @@ import {createSettingsStore,createDrawRunner,problem} from "./lucky-draw-setting
 import {savePrizeGallery} from "./lucky-draw-gallery.js";
 import {createPrizeStore} from "./lucky-draw-prize-store.js";
 import {createRewardGuard} from "./rewards-guard.js";
-import {createRewards,REWARDS_POLICY,validRewardEntry,clientIp as rewardsClientIp} from "./lucky-draw-rewards.js";
+import {createRewards,REWARDS_POLICY,validRewardEntry,validQuizRewardEntry,clientIp as rewardsClientIp} from "./lucky-draw-rewards.js";
+import {QUIZ_POLICY} from "./rewards-quiz.js";
 import {simulateRewards,firestoreProbe} from "./rewards-diagnostics.js";
 const PURCHASE_POLICY=REWARDS_POLICY; // compatibility field; no payment required
 
@@ -4558,8 +4559,16 @@ function luckyDrawCleanEntryForClient(entry){
   return { ...entry };
 }
 async function luckyDrawCountParticipantsFirestore(key){
- let query=luckyDrawParticipantsRef(key).where("deleted","==",false);query=query.where("rewardsPolicy","==",REWARDS_POLICY);
- const snap=await query.count().get();return Number(snap.data().count||0);
+ return (await luckyDrawAllEntriesFirestore(key)).length;
+}
+async function luckyDrawEntryValidator(key){
+ const {campaign}=await luckySettings.get();
+ if(campaign.key===key&&campaign.status==='open')return validQuizRewardEntry;
+ if(useLuckyDrawFirestore()){
+  const result=await luckyDrawWinnerRef(key).get();
+  if(result.exists&&result.data()?.quizPolicy===QUIZ_POLICY)return validQuizRewardEntry;
+ }
+ return validRewardEntry;
 }
 async function luckyDrawListEntriesFirestore(key,opts={}){
  const limit=Math.max(1,Math.min(500,Number(opts.limit||20))),page=Math.max(1,Number(opts.page||1)),offset=Math.max(0,Number(opts.offset||((page-1)*limit)));
@@ -4568,7 +4577,8 @@ async function luckyDrawListEntriesFirestore(key,opts={}){
 }
 async function luckyDrawAllEntriesFirestore(key){
  const snap=await luckyDrawParticipantsRef(key).where("deleted","==",false).get();
- const rows=snap.docs.map(doc=>luckyDrawCleanEntryForClient({id:doc.id,...doc.data()})).filter(row=>validRewardEntry(row));
+ const validator=await luckyDrawEntryValidator(key);
+ const rows=snap.docs.map(doc=>luckyDrawCleanEntryForClient({id:doc.id,...doc.data()})).filter(validator);
  return rows.sort((a,b)=>Number(b.joinedAtMs||0)-Number(a.joinedAtMs||0));
 }
 async function luckyDrawFindFirstParticipantFirestore(key, field, value){
@@ -4644,7 +4654,7 @@ const luckySettings = createSettingsStore({db:luckyDrawDb,file:path.join(DATA_DI
 const rewardsGuard=createRewardGuard({db:luckyDrawDb,secret:process.env.AZOBSS_REWARDS_HMAC_SECRET||"",
  sitekey:process.env.AZOBSS_REWARDS_TURNSTILE_SITE_KEY||"",turnstileSecret:process.env.AZOBSS_REWARDS_TURNSTILE_SECRET||"",
  extraDomains:process.env.AZOBSS_REWARDS_DISPOSABLE_DOMAINS||"",hostnames:process.env.AZOBSS_REWARDS_TURNSTILE_HOSTNAMES||"www.azobss.com,azobss.com"});
-const luckyRewards=createRewards({guard:rewardsGuard,
+const luckyRewards=createRewards({guard:rewardsGuard,quizRequired:true,
  db:luckyDrawDb,settings:luckySettings,monthRef:luckyDrawMonthRef,participantsRef:luckyDrawParticipantsRef,winnerRef:luckyDrawWinnerRef,
  secret:process.env.AZOBSS_REWARDS_HMAC_SECRET||"",
  hops:Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")),
@@ -4654,7 +4664,7 @@ async function activeLuckyKey(requested){
  const {campaign}=await luckySettings.get();
  return !requested||requested===monthKey()?campaign.key:requested;
 }
-const luckyRunner = createDrawRunner({db:luckyDrawDb,settings:luckySettings,readJson,getWinnerFile,getEntriesFile,monthRef:luckyDrawMonthRef,participantsRef:luckyDrawParticipantsRef,winnerRef:luckyDrawWinnerRef});
+const luckyRunner = createDrawRunner({db:luckyDrawDb,settings:luckySettings,readJson,getWinnerFile,getEntriesFile,monthRef:luckyDrawMonthRef,participantsRef:luckyDrawParticipantsRef,winnerRef:luckyDrawWinnerRef,quizRequired:true});
 function rewardsComplianceApproved(){return process.env.AZOBSS_REWARDS_COMPLIANCE_APPROVED==="true";}
 let rewardsLastScheduler=null;
 const rewardsDiagnosticLimits=new Map();
@@ -4714,6 +4724,7 @@ function rewardsHandler(handler,{readProgress=false}={}){return async(req,res)=>
 };}
 app.post("/api/lucky-draw/rewards/status",rewardsHandler(luckyRewards.start,{readProgress:true}));
 app.post("/api/lucky-draw/rewards/claim",rewardsHandler(luckyRewards.claim));
+app.post("/api/lucky-draw/rewards/quiz",rewardsHandler(luckyRewards.submitQuiz));
 // GET must not create an entry or trust client-supplied credentials.
 app.get("/api/lucky-draw/eligibility", (req,res)=>res.status(409).json({ok:false,purchaseRequired:false,purchasePolicy:REWARDS_POLICY,error:"Gunakan halaman AZOBSS Rewards terkini."}));
 app.get("/api/lucky-draw/settings", async (req,res)=>{
@@ -4729,7 +4740,8 @@ app.get("/api/lucky-draw/me", async(req,res)=>{
     const key=await activeLuckyKey();let entry;
     if(useLuckyDrawFirestore())entry=await luckyDrawFindFirstParticipantFirestore(key,"uid",identity.uid);
     else entry=readJson(getEntriesFile(key),[]).find(row=>!row.deleted&&row.uid===identity.uid);
-    res.setHeader("Cache-Control","no-store");res.json({ok:true,entry:publicEntry(validRewardEntry(entry)?entry:null),monthKey:key});
+    const validator=await luckyDrawEntryValidator(key);
+    res.setHeader("Cache-Control","no-store");res.json({ok:true,entry:publicEntry(validator(entry)?entry:null),monthKey:key});
   }catch{res.status(503).json({ok:false,error:"Penyertaan belum dapat disemak."});}
 });
 
@@ -4738,7 +4750,8 @@ app.get("/api/lucky-draw/entries", async (req, res) => {
   const exportAll = req.query.all === "1" || req.query.all === "true" || req.query.export === "1";
   try {
     const {config}=await luckySettings.get();
-    if(!config.showParticipants){const total=useLuckyDrawFirestore()?(await luckyDrawAllEntriesFirestore(key)).length:readJson(getEntriesFile(key),[]).filter(e=>!e.deleted&&(validRewardEntry(e))).length;return res.json({ok:true,monthKey:key,total,entries:[],hidden:true});}
+    const validator=await luckyDrawEntryValidator(key);
+    if(!config.showParticipants){const total=useLuckyDrawFirestore()?(await luckyDrawAllEntriesFirestore(key)).length:readJson(getEntriesFile(key),[]).filter(validator).length;return res.json({ok:true,monthKey:key,total,entries:[],hidden:true});}
     if (useLuckyDrawFirestore()) {
       if (exportAll) {
         const entries = await luckyDrawAllEntriesFirestore(key);
@@ -4753,7 +4766,7 @@ app.get("/api/lucky-draw/entries", async (req, res) => {
     }
 
     const entries = readJson(getEntriesFile(key), []);
-    const active = entries.filter((e) => !e.deleted&&(validRewardEntry(e)));
+    const active = entries.filter(validator);
     active.sort((a,b) => Number(b.joinedAtMs || 0) - Number(a.joinedAtMs || 0));
     if (exportAll) return res.json({ ok: true, storage: "json", monthKey: key, total: active.length, entries: active.map(publicEntry) });
     const limit = Math.max(1, Math.min(500, Number(req.query.limit || 20)));
@@ -4775,10 +4788,11 @@ app.get("/api/lucky-draw/entries/export", requireAdmin, async (req, res) => {
     const winner = useLuckyDrawFirestore() ? await luckyDrawGetWinnerFirestore(key) : readJson(getWinnerFile(key), null);
     const winnerUsername = winner && winner.usernameKey ? String(winner.usernameKey).toLowerCase() : "";
     const headers = ["No","Month","Name","Username","Email","Phone","Referral Valid Count","Joined Date MY","Joined At ISO","Device Hash","IP Hash","Eligible Status","Winner"];
+    const validator=await luckyDrawEntryValidator(key);
     const rows = [headers].concat(await Promise.all(entries.map(async(entry, index) => {
       const username = String(entry.usernameKey || "").toLowerCase();
       const referralCount = Number(entry.referralCount || entry.productShareCount || 0);
-      const eligible = validRewardEntry(entry) ? "ELIGIBLE" : "NOT_ELIGIBLE";
+      const eligible = validator(entry) ? "ELIGIBLE" : "NOT_ELIGIBLE";
       const joinedDate = entry.joinedAt ? new Date(entry.joinedAt).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur" }) : "";
       const short = (v, n) => String(v || "").length > n ? String(v || "").slice(0, n) + "..." : String(v || "");
       return [index + 1, entry.monthKey || key, entry.name || "", entry.usernameKey || "", entry.contactEmail || "", entry.phone || "", referralCount, joinedDate, entry.joinedAt || "", short(entry.deviceFingerprint, 16), short(entry.ipAddress, 10), eligible, winnerUsername && username === winnerUsername ? "YES" : "NO"];
@@ -4793,7 +4807,7 @@ app.get("/api/lucky-draw/entries/export", requireAdmin, async (req, res) => {
 });
 
 // Entry creation is exclusively server-side, atomically on verified completion.
-app.post("/api/lucky-draw/entries", (req,res)=>res.status(409).json({ok:false,code:"REWARDS_REQUIRED",error:"Lengkapkan tiga tugasan AZOBSS Rewards untuk penyertaan automatik."}));
+app.post("/api/lucky-draw/entries", (req,res)=>res.status(409).json({ok:false,code:"REWARDS_REQUIRED",error:"Lengkapkan 350 mata dan lulus kuiz lima soalan AZOBSS Rewards."}));
 
 app.patch("/api/lucky-draw/entries/:id", requireAdmin, async (req, res) => {
   if(!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).some(name=>!['monthKey','name','phone','contactEmail'].includes(name)))return res.status(400).json({ok:false,error:"Identiti, bukti Rewards dan status penyertaan tidak boleh diubah melalui editor."});

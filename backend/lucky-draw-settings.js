@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {DEFAULTS,validateSettings,eligibleEntries,malaysiaMonth,campaignFrom,campaignDeadline,newCampaign,nextMonth} from './lucky-draw-model.js';
-import {validRewardEntry} from './lucky-draw-rewards.js';
+import {validRewardEntry,validQuizRewardEntry} from './lucky-draw-rewards.js';
+import {QUIZ_POLICY} from './rewards-quiz.js';
 export const problem=(status,message)=>Object.assign(new Error(message),{status});
 export function atomicJson(file,value){fs.mkdirSync(path.dirname(file),{recursive:true});const temp=file+'.'+crypto.randomUUID()+'.tmp';try{fs.writeFileSync(temp,JSON.stringify(value,null,2));fs.renameSync(temp,file);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}}
 export function createSettingsStore({db,file,readJson,now=Date.now}){
@@ -41,7 +42,7 @@ export function createSettingsStore({db,file,readJson,now=Date.now}){
  }
  return {get,save,ensure,reference,defaults:DEFAULTS};
 }
-export function createDrawRunner({db,settings,monthRef,participantsRef,winnerRef,now=Date.now,randomInt=crypto.randomInt}){
+export function createDrawRunner({db,settings,monthRef,participantsRef,winnerRef,quizRequired=false,now=Date.now,randomInt=crypto.randomInt}){
  async function run(key,source='schedule'){
   if(source!=='schedule')throw problem(403,'Cabutan rasmi hanya dijalankan mengikut jadual.');
   if(!db)throw problem(503,'Firestore diperlukan untuk cabutan rasmi.');
@@ -62,7 +63,8 @@ export function createDrawRunner({db,settings,monthRef,participantsRef,winnerRef
    const time=now(),due=campaignDeadline(config,campaign);
    if(time<due)throw problem(409,'Cabutan belum dijadualkan.');
    // Late scheduler must not admit entries after the original cutoff.
-   const pool=eligibleEntries(entries.docs.map(doc=>({id:doc.id,...doc.data()})).filter(row=>validRewardEntry(row)&&Number.isFinite(row.joinedAtMs)&&row.joinedAtMs<=due),key);
+   const eligible=quizRequired?validQuizRewardEntry:validRewardEntry;
+   const pool=eligibleEntries(entries.docs.map(doc=>({id:doc.id,...doc.data()})).filter(row=>eligible(row)&&Number.isFinite(row.joinedAtMs)&&row.joinedAtMs<=due),key);
    if(pool.length<campaign.minParticipants){
     let dueMonth=nextMonth(campaign.dueMonth),count=1;
     while(campaignDeadline(config,{dueMonth})<=time){dueMonth=nextMonth(dueMonth);count++;}
@@ -73,6 +75,7 @@ export function createDrawRunner({db,settings,monthRef,participantsRef,winnerRef
    }
    const selected=pool[randomInt(pool.length)];
    const winner={monthKey:key,monthName:new Date(campaign.dueMonth+'-01T00:00:00+08:00').toLocaleDateString('ms-MY',{timeZone:'Asia/Kuala_Lumpur',month:'long',year:'numeric'}),usernameKey:selected.usernameKey,name:selected.name||selected.usernameKey,participantTotal:pool.length,selectedAtMs:time,selectedAt:new Date(time).toISOString(),scheduledAt:due,selectedBy:'schedule',method:'crypto.randomInt',drawId:crypto.randomUUID()};
+   if(quizRequired)winner.quizPolicy=QUIZ_POLICY;
    tx.set(wref,winner);
    tx.set(mref,{winnerUsername:winner.usernameKey,winnerSelectedAt:winner.selectedAt,drawStatus:'closed',updatedAtMs:time},{merge:true});
    tx.set(cref,{campaign:{...campaign,status:'closed',completedMonth:malaysiaMonth(time)}},{merge:true});

@@ -1,6 +1,6 @@
 // Explicit admin-only diagnostic requests. Backend validates Firebase token; no admin key fallback.
 const API='https://azobss-lucky-draw-api.onrender.com';
-const frontendRelease='1785';
+const frontendRelease='1794';
 const fmt=v=>v===true?'LULUS':v===false?'GAGAL':'Belum diuji';
 function render(container,data){
  const rows=[
@@ -21,7 +21,7 @@ function render(container,data){
  if(data.probe)rows.push(['Firestore write',fmt(data.probe.write)],['Firestore read-back',fmt(data.probe.read)],['Firestore cleanup',fmt(data.probe.cleanup)]);
  if(data.simulation){
   const r=data.simulation;
-  rows.push(['Rewards Test Mode (simulasi)',r.joined?'LULUS: '+r.steps.join(' → ')+' mata':'GAGAL'],['Duplicate / self-referral',fmt(r.duplicateBlocked&&r.selfReferralBlocked)],['Pelawat berbeza',fmt(r.distinctVisitorEnforced)],['Satu penyertaan simulasi',fmt(r.oneEntry)]);
+  rows.push(['Rewards Test Mode (simulasi)',r.joined?'LULUS: '+r.steps.join(' → ')+' mata':'GAGAL'],['Duplicate / self-referral',fmt(r.duplicateBlocked&&r.selfReferralBlocked)],['Pelawat berbeza',fmt(r.distinctVisitorEnforced)],['Kuiz 5 soalan',r.quizPassed===true?'LULUS: '+r.quizScore+'/5':'GAGAL'],['Satu penyertaan simulasi',fmt(r.oneEntry)]);
  }
  const out=container.querySelector('[data-rd-results]');out.replaceChildren();
  const dl=document.createElement('dl');dl.className='az-rd-grid';
