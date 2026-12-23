@@ -8,6 +8,7 @@ const csvOnlyProfiles=new Set(['lalamove']);
 const date=value=>value?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(value):'';
 let orders=[],history=[],sender={},selected=new Map(),historySelection=new Set(),mode='prepare',busy=false,query='',nextHistory='';
 let templateFile=null,templateInfo=null;
+let whatsappComposer;
 const maxBatch=50,maxParcels=10;
 const dialog=$('azShippingDialog1799');
 const request=async(action='',method='GET',data)=>{
@@ -207,6 +208,14 @@ async function exportSelected(format){
 async function perform(action,key){
  if(busy)return;
  const paper=$('azShippingPaper1799').value;
+ if(action==='whatsappCourier'||action==='scanCourierQr'){
+  try{
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js');
+   if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy);
+   await whatsappComposer.open(currentRows(),sender,action==='scanCourierQr');
+  }catch(error){notify(error.message,true);}
+  return;
+ }
  if(action==='close'){dialog.close();return;}
  if(action==='closePreview'){$('azShippingPreview1800').hidden=true;return;}
  if(action==='printNow'){$('azShippingPrintFrame1800').contentWindow.focus();$('azShippingPrintFrame1800').contentWindow.print();return;}

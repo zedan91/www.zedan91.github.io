@@ -1,0 +1,173 @@
+/* Courier WhatsApp draft and local QR decoding. */
+function phoneNumber(value){
+ const raw=String(value||'').trim().replace(/^tel:/i,'');
+ if(!/^\+?[\d\s().-]+$/.test(raw))return '';
+ let digits=raw.replace(/\D/g,'');
+ if(digits.startsWith('00'))digits=digits.slice(2);
+ else if(!raw.startsWith('+')&&digits.startsWith('0'))digits='60'+digits.slice(1);
+ return /^[1-9]\d{7,14}$/.test(digits)?digits:'';
+}
+export function parseCourierQr(value){
+ const raw=String(value||'').trim();
+ const direct=phoneNumber(raw);
+ if(direct)return {phone:direct};
+ if(/^BEGIN:VCARD\b/i.test(raw)||/^MECARD:/i.test(raw)){
+  const values=[...raw.matchAll(/(?:^|[\r\n;])TEL(?:;[^:\r\n]*)?:([^\r\n;]+)/gi)].map(match=>phoneNumber(match[1])).filter(Boolean);
+  if(new Set(values).size===1)return {phone:values[0]};
+  return null;
+ }
+ let url;
+ try{url=new URL(/^wa\.me\//i.test(raw)?'https://'+raw:raw);}catch(_){return null;}
+ if(url.username||url.password||url.port)return null;
+ if(url.protocol==='whatsapp:'&&url.hostname==='send'){
+  const phone=phoneNumber(url.searchParams.get('phone'));return phone?{phone}:null;
+ }
+ if(url.protocol!=='https:')return null;
+ if(url.hostname==='wa.me'){
+  const phone=/^\/\d+\/?$/.test(url.pathname)?phoneNumber(url.pathname.replace(/\//g,'')):'';
+  if(phone)return {phone};
+  if(/^\/(?:message|qr)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname))return {link:'https://wa.me'+url.pathname};
+ }
+ if(['api.whatsapp.com','web.whatsapp.com','www.whatsapp.com'].includes(url.hostname)&&/^\/send\/?$/.test(url.pathname)){
+  const phone=phoneNumber(url.searchParams.get('phone'));return phone?{phone}:null;
+ }
+ return null;
+}
+function address(person){
+ return [person.name,person.phone,person.address].map(v=>String(v||'').trim()).filter(Boolean).join('\n');
+}
+export function shippingMessage(records,sender){
+ if(!sender?.name||!sender.phone||!sender.address)throw new Error('Sender details are not ready.');
+ if(!records.length)return 'SENDER / PENGIRIM\n'+address(sender);
+ for(const {recipient,reference} of records){
+  if(!recipient?.name?.trim()||!recipient?.phone?.trim()||!recipient?.address?.trim())throw new Error('Complete recipient details for '+reference+' before sharing.');
+ }
+ const blocks=records.map(record=>{
+  const parcels=record.parcels||[];
+  return ['Order: '+record.reference,'SENDER / PENGIRIM',address(record.sender||sender),'RECIPIENT / PENERIMA',address(record.recipient),
+   'Parcels: '+parcels.length,...parcels.map((p,i)=>[
+    'Parcel '+(i+1)+': '+(p.contents||''),
+    p.weight?'Weight: '+p.weight+' kg':'',
+    p.length&&p.width&&p.height?'Dimensions: '+[p.length,p.width,p.height].join(' × ')+' cm':'',
+    p.fragile?'Fragile - handle with care':''
+   ].filter(Boolean).join('\n'))].join('\n');
+ });
+ return blocks.join('\n\n----------------\n\n');
+}
+export function whatsappTarget(target,message){
+ const base=target.phone?'https://wa.me/'+target.phone:target.link;
+ if(!base||!message.trim())return null;
+ const full=base+'?text='+encodeURIComponent(message);
+ // Browser URL length limits vary. Long batches and opaque QR links can use the copied draft.
+ return target.phone&&full.length<=7000?{url:full,copyFirst:false}:{url:base,copyFirst:true};
+}
+
+let decoderPromise;
+function decoder(){
+ if(window.jsQR)return Promise.resolve(window.jsQR);
+ if(!decoderPromise)decoderPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=new URL('./vendor/jsqr-1.4.0.js',import.meta.url).href;
+  script.onload=()=>window.jsQR?resolve(window.jsQR):reject(new Error('QR reader could not start.'));
+  script.onerror=()=>{script.remove();reject(new Error('QR reader could not load. Try again.'));};
+  document.head.append(script);
+ }).catch(error=>{decoderPromise=null;throw error;});
+ return decoderPromise;
+}
+export function createShippingWhatsApp(parent,copy){
+ const get=id=>parent.querySelector('#azShippingWhatsApp'+id+'1805');
+ const modal=get(''),number=get('Number'),message=get('Message'),status=get('Status'),hint=get('Hint');
+ const camera=get('Camera'),video=get('Video'),imageInput=get('Image'),openLink=get('Open');
+ const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
+ let stream=null,timer=null,operation=0,trigger=null;
+ const showStatus=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
+ function update(){
+  const target=parseCourierQr(number.value),destination=target&&whatsappTarget(target,message.value);
+  if(destination){openLink.href=destination.url;openLink.setAttribute('aria-disabled','false');}
+  else{openLink.removeAttribute('href');openLink.setAttribute('aria-disabled','true');}
+  hint.textContent=destination?.copyFirst?'Copy the message first, then open the QR chat and paste it.':'Check the courier counter number and message before sending in WhatsApp.';
+ }
+ function stopCamera(){
+  operation++;clearTimeout(timer);timer=null;
+  stream?.getTracks().forEach(track=>track.stop());stream=null;
+  video.pause();video.srcObject=null;camera.hidden=true;
+ }
+ function acceptQr(value){
+  const target=parseCourierQr(value);
+  if(!target){number.value='';update();showStatus('This QR does not contain a single phone number or supported WhatsApp chat link. Try another QR.',true);return;}
+  number.value=target.phone?'+'+target.phone:target.link;
+  update();showStatus(target.phone?'Courier number detected. Check it before opening WhatsApp.':'WhatsApp chat QR detected. Copy the message and open the chat.');
+  number.focus();
+ }
+ function decodePixels(source,width,height,readQr){
+  if(!width||!height)return null;
+  const scale=Math.min(1,1280/Math.max(width,height));
+  canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+  context.drawImage(source,0,0,canvas.width,canvas.height);
+  const pixels=context.getImageData(0,0,canvas.width,canvas.height);
+  return readQr(pixels.data,pixels.width,pixels.height)?.data||null;
+ }
+ async function startCamera(){
+  stopCamera();const token=operation;
+  showStatus('Opening camera…');
+  try{
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access is unavailable. Upload a QR image instead.');
+   const readQr=await decoder();
+   if(token!==operation||!modal.open)return;
+   const acquired=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+   if(token!==operation||!modal.open){acquired.getTracks().forEach(track=>track.stop());return;}
+   stream=acquired;video.srcObject=stream;camera.hidden=false;
+   await video.play();
+   if(token!==operation||!modal.open)return;
+   showStatus('Point the camera at the courier counter QR.');
+   function scan(){
+    if(token!==operation||!modal.open)return;
+    try{
+     const value=video.readyState>=2&&decodePixels(video,video.videoWidth,video.videoHeight,readQr);
+     if(value){stopCamera();acceptQr(value);return;}
+     timer=setTimeout(scan,180);
+    }catch(_){stopCamera();showStatus('Unable to read camera. Upload a QR image instead.',true);}
+   }
+   scan();
+  }catch(error){
+   if(token!==operation||!modal.open)return;
+   stopCamera();showStatus(error.name==='NotAllowedError'?'Camera permission denied. Allow camera access or upload a QR image.':error.message||'Camera unavailable. Upload a QR image instead.',true);
+  }
+ }
+ async function scanFile(file){
+  stopCamera();const token=operation;
+  if(!file)return;
+  if(!file.type.startsWith('image/')||file.size>20*1024*1024){showStatus('Choose a QR image up to 20 MB.',true);return;}
+  const url=URL.createObjectURL(file);
+  try{
+   showStatus('Reading QR image…');
+   const img=new Image();img.src=url;
+   const [readQr]=await Promise.all([decoder(),img.decode()]);
+   if(token!==operation||!modal.open)return;
+   const value=decodePixels(img,img.naturalWidth,img.naturalHeight,readQr);
+   if(value)acceptQr(value);else showStatus('No QR code found. Try a sharp, well-lit image.',true);
+  }catch(_){if(token===operation&&modal.open)showStatus('Unable to read this image. Try another QR image.',true);}
+  finally{URL.revokeObjectURL(url);imageInput.value='';}
+ }
+ function clear(){
+  stopCamera();number.value='';message.value='';imageInput.value='';showStatus('');update();
+ }
+ number.addEventListener('input',()=>{showStatus('');update();});
+ message.addEventListener('input',update);
+ get('Scan').addEventListener('click',startCamera);
+ get('Stop').addEventListener('click',()=>{stopCamera();showStatus('Camera stopped.');});
+ imageInput.addEventListener('change',()=>scanFile(imageInput.files[0]));
+ get('Copy').addEventListener('click',async()=>{try{await copy(message.value);showStatus('Message copied.');}catch(error){showStatus(error.message,true);}});
+ openLink.addEventListener('click',event=>{if(openLink.getAttribute('aria-disabled')==='true')event.preventDefault();});
+ get('Close').addEventListener('click',()=>modal.close());
+ modal.addEventListener('close',()=>{clear();if(parent.open)trigger?.focus();});
+ parent.addEventListener('close',()=>{if(modal.open)modal.close();clear();});
+ return {async open(records,sender,scan){
+  if(modal.open)return;
+  const draft=shippingMessage(records,sender);
+  trigger=document.activeElement;clear();
+  message.value=draft;get('Count').textContent=records.length?records.length+' selected order(s)':'Sender only';
+  update();modal.showModal();number.focus();
+  if(scan)await startCamera();
+ }};
+}

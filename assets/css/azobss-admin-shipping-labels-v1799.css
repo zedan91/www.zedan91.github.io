@@ -17,6 +17,30 @@
 #azShippingDialog1799 input[type=checkbox]{accent-color:#49c9d5;width:16px;height:16px;flex:0 0 auto;cursor:pointer}
 .sl-sender{padding:10px 18px;display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #2a435a;font-size:13px;line-height:1.5}
 .sl-sender strong{color:#8ee9ef}
+.sl-sender>div:first-child{min-width:0;overflow-wrap:anywhere}
+.sl-sender-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+#azShippingDialog1799 .sl-whatsapp-button{background:#124d35;border-color:#258b5a;color:#e6fff0}
+#azShippingWhatsApp1805{width:min(560px,calc(100vw - 24px));max-height:92vh;padding:0;margin:auto;color:#e8f0fa;background:#101c2b;border:1px solid #38536d;border-radius:12px;box-shadow:0 14px 48px #020817bb;overflow:auto}
+#azShippingWhatsApp1805::backdrop{background:#020817b8}
+.sl-wa-header,.sl-wa-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid #2a435a}
+.sl-wa-header h3{margin:0;font-size:17px;color:#f1f7ff}
+.sl-wa-content{display:grid;gap:7px;padding:12px 15px}
+.sl-wa-content label{font-size:12px;font-weight:700;color:#c2dae9}
+.sl-wa-number{display:flex;gap:6px;align-items:center}
+.sl-wa-number input{flex:1;min-width:0}
+.sl-wa-number button{flex:none}
+.sl-wa-upload{display:grid;gap:4px}
+.sl-wa-upload input{font-size:12px!important}
+.sl-wa-camera{display:grid;gap:6px}
+.sl-wa-camera[hidden]{display:none}
+.sl-wa-camera video{width:100%;height:min(28vh,220px);object-fit:contain;border:1px solid #38536d;border-radius:8px;background:#08111c}
+.sl-wa-status,.sl-wa-hint{margin:0;font-size:12px;color:#a9c8d8;overflow-wrap:anywhere}
+.sl-wa-status.error{color:#ffb1a9}
+.sl-wa-content textarea{resize:vertical;min-height:100px;max-height:35vh}
+.sl-wa-footer{justify-content:flex-end;border-top:1px solid #2a435a;border-bottom:none}
+.sl-wa-open{border:1px solid #258b5a;border-radius:8px;padding:8px 12px;background:#167e44;color:#f1fff7;text-decoration:none;font-weight:700;white-space:nowrap}
+.sl-wa-open[aria-disabled="true"]{opacity:.45;cursor:default;pointer-events:none}
+@media(max-width:760px){.sl-sender{flex-wrap:wrap}.sl-sender-actions{justify-content:flex-start}.sl-wa-content{padding:10px}.sl-wa-header,.sl-wa-footer{padding:10px}.sl-wa-header h3{font-size:15px}}
 .sl-feedback{padding:6px 18px;margin:0;min-height:30px;font-size:13px;color:#a9c8d8}
 .sl-feedback.error{color:#ffb1a9}
 .sl-workspace{display:grid;grid-template-columns:minmax(260px,35%) minmax(0,1fr);min-height:0;flex:1;overflow:auto;gap:12px;padding:0 18px 14px}

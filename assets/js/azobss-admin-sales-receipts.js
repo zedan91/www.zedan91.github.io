@@ -1,5 +1,5 @@
 import { canCreatePO } from '/assets/js/azobss-po-v1741.mjs';
-import { refForLedger } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1804';
+import { refForLedger } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1805';
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
