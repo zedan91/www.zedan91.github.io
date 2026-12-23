@@ -85,18 +85,80 @@ async function readQrImage(file){
  await img.decode();
  return img;
 }
-export function createShippingWhatsApp(parent,copy){
+export function courierFileFormats(profile,mappedFormat=''){
+ if(['easyparcel-official','gdex','grabexpress'].includes(profile))return ['xlsx'];
+ if(profile==='lalamove')return ['csv'];
+ if(profile==='template')return ['csv','xlsx'].includes(mappedFormat)?[mappedFormat]:[];
+ if(['manifest','ninjavan'].includes(profile))return ['csv','xlsx'];
+ return [];
+}
+export function createShippingWhatsApp(parent,copy,fileOptions){
  const get=id=>parent.querySelector('#azShippingWhatsApp'+id+'1805');
  const modal=get(''),number=get('Number'),message=get('Message'),status=get('Status'),hint=get('Hint');
  const camera=get('Camera'),video=get('Video'),imageInput=get('Image'),openLink=get('Open');
+ const includeFile=get('IncludeFile'),filePanel=get('FilePanel'),profile=get('Profile'),format=get('Format');
+ const prepareButton=get('PrepareFile'),downloadButton=get('DownloadFile'),shareButton=get('NativeShare'),fileNote=get('FileNote'),fileStatus=get('FileStatus');
  const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
  let stream=null,timer=null,operation=0,trigger=null;
+ let file=null,fileDownloaded=false,fileWorking=false,fileOperation=0,selectedKeys=[];
  const showStatus=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
+ const showFileStatus=(text,error=false)=>{fileStatus.textContent=text;fileStatus.classList.toggle('error',error);};
+ const nativeShareAvailable=()=>{try{return !!file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});}catch(_){return false;}};
+ function renderFile(){
+  filePanel.hidden=!includeFile.checked;
+  includeFile.disabled=!selectedKeys.length||fileWorking;
+  profile.disabled=fileWorking;
+  const formats=courierFileFormats(profile.value,fileOptions.mappedFormat());
+  for(const option of format.options)option.disabled=!formats.includes(option.value);
+  if(!formats.includes(format.value))format.value=formats[0]||'';
+  format.disabled=fileWorking||formats.length<=1;
+  prepareButton.disabled=fileWorking||!formats.length;
+  downloadButton.disabled=fileWorking||!file;
+  shareButton.hidden=!nativeShareAvailable();
+  shareButton.disabled=fileWorking||!file;
+  const generic=profile.value==='manifest',mapped=profile.value==='template';
+  fileNote.textContent=generic?'Generic manifest. Use a courier’s official or mapped format when its counter requires specific columns.':mapped?(formats.length?'Uses the template and reviewed mapping in Bulk courier export.':'Configure the courier template and read its columns in Bulk courier export first.'):'Official courier format. Confirm actual parcel details before preparing the file.';
+ }
+ function resetFile(){
+  fileOperation++;file=null;fileDownloaded=false;fileWorking=false;
+  showFileStatus('');renderFile();update();
+ }
+ function downloadFile(){
+  if(!file)return;
+  const url=URL.createObjectURL(file),link=document.createElement('a');
+  link.href=url;link.download=file.name;link.hidden=true;modal.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  fileDownloaded=true;showFileStatus('Downloaded '+file.name+'. Attach it as a document in the courier chat.');
+  update();
+ }
+ async function prepareFile(){
+  if(fileWorking||!includeFile.checked||!selectedKeys.length)return;
+  resetFile();const token=fileOperation;
+  fileWorking=true;renderFile();update();showFileStatus('Preparing courier import file…');
+  try{
+   const selectedProfile=profile.value,selectedFormat=format.value;
+   const result=await fileOptions.prepare(selectedProfile,selectedFormat,selectedKeys.slice());
+   if(token!==fileOperation||!modal.open)return;
+   if(!result.blob?.size)throw new Error('The export returned an empty file.');
+   file=new File([result.blob],result.filename,{type:result.blob.type});
+   const parcels=result.records.reduce((count,record)=>count+record.parcels.length,0);
+   showFileStatus(file.name+' · '+result.records.length+' order(s) · '+parcels+' parcel(s). Ready to share.');
+  }catch(error){if(token===fileOperation&&modal.open)showFileStatus(error.message||'Could not prepare the file.',true);}
+  finally{if(token===fileOperation&&modal.open){fileWorking=false;renderFile();update();}}
+ }
+ async function shareFile(){
+  if(!nativeShareAvailable())return;
+  try{await navigator.share({files:[file],text:message.value});showFileStatus('File handed to your selected sharing app. Verify the courier chat and file.');}
+  catch(error){if(error.name==='AbortError')return;showFileStatus('File sharing unavailable. Download the file and attach it in WhatsApp.',true);}
+ }
  function update(){
   const target=parseCourierQr(number.value),destination=target&&whatsappTarget(target,message.value);
-  if(destination){openLink.href=destination.url;openLink.setAttribute('aria-disabled','false');}
+  const needsFile=includeFile.checked;
+  if(destination&&(!needsFile||file&&!fileWorking)){openLink.href=destination.url;openLink.setAttribute('aria-disabled','false');}
   else{openLink.removeAttribute('href');openLink.setAttribute('aria-disabled','true');}
-  hint.textContent=destination?.copyFirst?'Copy the message first, then open the QR chat and paste it.':'Check the courier counter number and message before sending in WhatsApp.';
+  openLink.textContent=needsFile&&file&&!fileDownloaded?'Download & Open WhatsApp ↗':'Open WhatsApp ↗';
+  const messageHint=destination?.copyFirst?'Copy the message first, then open the QR chat and paste it.':'Check the courier counter number and message before sending in WhatsApp.';
+  hint.textContent=needsFile?(file?'The import file downloads when you open WhatsApp. Attach it as a document, or use Share File if available. '+messageHint:'Prepare the courier import file first. '+messageHint):messageHint;
  }
  function stopCamera(){
   operation++;clearTimeout(timer);timer=null;
@@ -161,15 +223,24 @@ export function createShippingWhatsApp(parent,copy){
   finally{img?.close?.();imageInput.value='';}
  }
  function clear(){
-  stopCamera();number.value='';message.value='';imageInput.value='';showStatus('');update();
+  stopCamera();number.value='';message.value='';imageInput.value='';includeFile.checked=false;selectedKeys=[];showStatus('');resetFile();
  }
  number.addEventListener('input',()=>{showStatus('');update();});
  message.addEventListener('input',update);
  get('Scan').addEventListener('click',startCamera);
  get('Stop').addEventListener('click',()=>{stopCamera();showStatus('Camera stopped.');});
  imageInput.addEventListener('change',()=>scanFile(imageInput.files[0]));
+ includeFile.addEventListener('change',resetFile);
+ profile.addEventListener('change',resetFile);
+ format.addEventListener('change',resetFile);
+ prepareButton.addEventListener('click',prepareFile);
+ downloadButton.addEventListener('click',downloadFile);
+ shareButton.addEventListener('click',shareFile);
  get('Copy').addEventListener('click',async()=>{try{await copy(message.value);showStatus('Message copied.');}catch(error){showStatus(error.message,true);}});
- openLink.addEventListener('click',event=>{if(openLink.getAttribute('aria-disabled')==='true')event.preventDefault();});
+ openLink.addEventListener('click',event=>{
+  if(openLink.getAttribute('aria-disabled')==='true'){event.preventDefault();return;}
+  if(includeFile.checked&&file&&!fileDownloaded)downloadFile();
+ });
  get('Close').addEventListener('click',()=>modal.close());
  modal.addEventListener('close',()=>{clear();if(parent.open)trigger?.focus();});
  parent.addEventListener('close',()=>{if(modal.open)modal.close();clear();});
@@ -177,6 +248,9 @@ export function createShippingWhatsApp(parent,copy){
   if(modal.open)return;
   const draft=shippingMessage(records,sender);
   trigger=document.activeElement;clear();
+  selectedKeys=records.map(record=>record.key);
+  profile.value=fileOptions.preferredProfile(records)||'manifest';
+  format.value='csv';renderFile();
   message.value=draft;get('Count').textContent=records.length?records.length+' selected order(s)':'Sender only';
   update();modal.showModal();number.focus();
   if(scan)await startCamera();

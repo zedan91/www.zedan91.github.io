@@ -187,10 +187,16 @@ async function inspectTemplate(){
  notify('Review the template columns before exporting.');
 }
 async function exportSelected(format){
- const profile=$('azShippingProfile1800').value,body={profile,format};
+ const profile=$('azShippingProfile1800').value;
  const filter=$('azShippingParcelFilter1803')?.value||'all',courier=$('azShippingCourier1800').value;
  if(filter==='untrackedByCourier'&&!courier)throw new Error('Select the courier to filter untracked parcels.');
- body.parcelFilter=filter==='untrackedByCourier'?'untracked:'+courier:filter;
+ const {blob,filename,records}=await prepareExport(profile,format,filter==='untrackedByCourier'?'untracked:'+courier:filter);
+ download(blob,null,filename);
+ const counts=records.map(r=>r.parcels.filter(p=>filter==='all'||!p.trackingNumber&&(filter!=='untrackedByCourier'||p.courier===courier)).length);
+ notify(counts.filter(Boolean).length+' order(s) exported; '+counts.reduce((n,count)=>n+count,0)+(profile==='lalamove'?' parcel(s) prepared for the route. Review stops before booking.':' parcel row(s). Review before booking.'));
+}
+async function prepareExport(profile,format,parcelFilter='all',expectedKeys=null){
+ const body={profile,format,parcelFilter};
  if(excelOnlyProfiles.has(profile)&&format!=='xlsx')throw new Error('This official courier template uses Excel.');
  if(csvOnlyProfiles.has(profile)&&format!=='csv')throw new Error('Lalamove route import requires CSV.');
  if(profile==='template'){
@@ -199,19 +205,32 @@ async function exportSelected(format){
   body.template=template;body.mapping=[...dialog.querySelectorAll('[data-sl-map]')].map(el=>el.value);
   format=template.format;
  }
+ if(expectedKeys&&JSON.stringify(currentRows().map(r=>r.key))!==JSON.stringify(expectedKeys))throw new Error('Selected orders changed. Reopen WhatsApp sharing to prepare the correct file.');
  const records=await save();
  const blob=await request('/export','POST',{...body,keys:records.map(r=>r.key)});
- download(blob,null,'AZOBSS-shipments-'+profile+'.'+format);
- const counts=records.map(r=>r.parcels.filter(p=>filter==='all'||!p.trackingNumber&&(filter!=='untrackedByCourier'||p.courier===courier)).length);
- notify(counts.filter(Boolean).length+' order(s) exported; '+counts.reduce((n,count)=>n+count,0)+(profile==='lalamove'?' parcel(s) prepared for the route. Review stops before booking.':' parcel row(s). Review before booking.'));
+ return {blob,filename:'AZOBSS-shipments-'+profile+'.'+format,records};
 }
 async function perform(action,key){
  if(busy)return;
  const paper=$('azShippingPaper1799').value;
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
-   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1806');
-   if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy);
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1807');
+   if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy,{
+    prepare:async(profile,format,keys)=>{
+     setBusy(true);
+     try{return await prepareExport(profile,format,'all',keys);}
+     finally{setBusy(false);render();}
+    },
+    mappedFormat:()=>templateInfo?.template?.format||'',
+    preferredProfile:rows=>{
+     const courier=$('azShippingCourier1800').value;
+     const parcels=[...new Set(rows.flatMap(row=>row.parcels.map(p=>p.courier)).filter(Boolean))];
+     const carrierProfile={'EasyParcel':'easyparcel-official','Ninja Van':'ninjavan','GDEX':'gdex','GrabExpress':'grabexpress','Lalamove':'lalamove'}[courier||(parcels.length===1?parcels[0]:'')];
+     const chosen=$('azShippingProfile1800').value;
+     return chosen!=='manifest'?chosen:carrierProfile||'manifest';
+    }
+   });
    await whatsappComposer.open(currentRows(),sender,action==='scanCourierQr');
   }catch(error){notify(error.message,true);}
   return;

@@ -32,3 +32,14 @@ test('WhatsApp draft separates selected orders, retains addresses and uses only 
  assert.match(shippingMessage([],sender),/SENDER/);
  assert.throws(()=>shippingMessage([{...records[0],recipient:{name:'Missing'}}],sender),/Complete recipient details/);
 });
+test('WhatsApp attachment uses only file types supported by each courier format',async()=>{
+ const {courierFileFormats}=await modulePromise;
+ for(const profile of ['easyparcel-official','gdex','grabexpress'])assert.deepEqual(courierFileFormats(profile),['xlsx']);
+ assert.deepEqual(courierFileFormats('lalamove'),['csv']);
+ assert.deepEqual(courierFileFormats('ninjavan'),['csv','xlsx']);
+ assert.deepEqual(courierFileFormats('manifest'),['csv','xlsx']);
+ assert.deepEqual(courierFileFormats('template','xlsx'),['xlsx']);
+ assert.deepEqual(courierFileFormats('template','csv'),['csv']);
+ assert.deepEqual(courierFileFormats('template'),[]);
+ assert.deepEqual(courierFileFormats('unknown'),[]);
+});
