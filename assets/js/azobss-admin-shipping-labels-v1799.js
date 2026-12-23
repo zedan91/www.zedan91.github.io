@@ -3,6 +3,7 @@ const BACKEND='https://azobss-backend.onrender.com/api/admin/shipping-labels';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const carriers=['J&T Express','Pos Laju','Ninja Van','GDEX','DHL eCommerce','GrabExpress','Lalamove','Other'];
+const excelOnlyProfiles=new Set(['easyparcel-official','gdex']);
 const date=value=>value?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(value):'';
 let orders=[],history=[],sender={},selected=new Map(),historySelection=new Set(),mode='prepare',busy=false,query='',nextHistory='';
 let templateFile=null,templateInfo=null;
@@ -26,7 +27,7 @@ function setBusy(value){
  busy=value;
  for(const el of dialog.querySelectorAll('[data-sl-action], [data-sl-select], [data-sl-history-select], [data-sl-field], [data-sl-parcel-field]'))el.disabled=value;
  const count=mode==='history'?historySelection.size:selected.size;
- for(const name of ['save','print','pdf','copyBatch','xlsx','csv','assignCourier']){const el=dialog.querySelector('[data-sl-action="'+name+'"]');if(el)el.disabled=value||!count||(['save','assignCourier'].includes(name)&&mode==='history');}
+ for(const name of ['save','print','pdf','copyBatch','xlsx','csv','assignCourier']){const el=dialog.querySelector('[data-sl-action="'+name+'"]');if(el)el.disabled=value||!count||(['save','assignCourier'].includes(name)&&mode==='history')||(name==='csv'&&excelOnlyProfiles.has($('azShippingProfile1800')?.value));}
 }
 export function refForLedger(row){
  if(!row||String(row.status).toLowerCase()!=='paid')return null;
@@ -41,9 +42,9 @@ function prepared(order){
  const parcels=saved?.parcels?.map(p=>({...p}))||Array.from({length:order.trackingNumber?1:Math.max(1,suggestions.length)},(_,index)=>({number:index+1,courier:order.carrier||'',trackingNumber:index===0?order.trackingNumber||'':'',fragile:suggestions[index]?.fragile||false}));
  if(parcels.length===1){
   const p=parcels[0];
-  if(p.contents===undefined)p.contents=order.items.map(i=>i.qty+' × '+i.name).join('; ').slice(0,500);
-  if(p.quantity===undefined)p.quantity=order.items.reduce((n,i)=>n+i.qty,0);
-  if(p.value===undefined&&order.items.every(i=>i.unitPrice>0))p.value=Math.round(order.items.reduce((n,i)=>n+i.qty*i.unitPrice,0)*100)/100;
+  if(!p.contents)p.contents=order.items.map(i=>i.qty+' × '+i.name).join('; ').slice(0,500);
+  if(p.quantity==null||p.quantity==='')p.quantity=order.items.reduce((n,i)=>n+i.qty,0);
+  if((p.value==null||p.value==='')&&order.items.every(i=>i.unitPrice>0))p.value=Math.round(order.items.reduce((n,i)=>n+i.qty*i.unitPrice,0)*100)/100;
  }
  return {key:order.key,source:order.source,id:order.id,reference:order.reference,items:order.items,suggestions,revision:saved?.revision||0,
   recipient:{...order.recipient,...saved?.recipient},parcels};
@@ -85,7 +86,7 @@ function parcelFields(key,parcel,index){
 function parcelDetails(key,parcel,index){
  const hint=selected.get(key)?.suggestions?.[index]?.estimatedWeight;
  const input=(field,title,type='text',step='')=>`<label>${title}<input type="${type}" ${type==='number'?`min="0" step="${step||'any'}"`:''} data-sl-parcel-field="${field}" data-key="${esc(key)}" data-index="${index}" value="${esc(parcel[field]??'')}"></label>`;
- return `<div class="sl-packing"><label class="sl-wide">Parcel contents<textarea rows="2" maxlength="500" data-sl-parcel-field="contents" data-key="${esc(key)}" data-index="${index}">${esc(parcel.contents||'')}</textarea></label>${input('quantity','Item quantity','number','1')}${input('value','Declared value (RM)','number','.01')}${input('weight','Packed weight (kg)','number','.001')}${input('length','Length (cm)','number','.1')}${input('width','Width (cm)','number','.1')}${input('height','Height (cm)','number','.1')}${input('hsCode','HS code (international)')}${input('originCountry','Country of origin')}${hint?`<small class="sl-wide">Checkout weight estimate: ${esc(hint)} kg. Confirm actual packed weight.</small>`:''}</div>`;
+ return `<div class="sl-packing"><label class="sl-wide">Parcel contents<textarea rows="2" maxlength="500" data-sl-parcel-field="contents" data-key="${esc(key)}" data-index="${index}">${esc(parcel.contents||'')}</textarea></label>${input('quantity','Item quantity','number','1')}${input('value','Declared value (RM)','number','.01')}${input('weight','Packed weight (kg)','number','.001')}${input('length','Length (cm)','number','.1')}${input('width','Width (cm)','number','.1')}${input('height','Height (cm)','number','.1')}${input('hsCode','HS code (international)')}${input('originCountry','Country of origin')}<label>Dangerous goods (Ninja Van)<select data-sl-parcel-field="dangerousGoods" data-key="${esc(key)}" data-index="${index}"><option value="">Select</option><option value="no" ${parcel.dangerousGoods==='no'?'selected':''}>No</option><option value="yes" ${parcel.dangerousGoods==='yes'?'selected':''}>Yes</option></select></label>${hint?`<small class="sl-wide">Checkout weight estimate: ${esc(hint)} kg. Confirm actual packed weight.</small>`:''}</div>`;
 }
 function recipientFields(row){return [['postcode','Postcode'],['city','City'],['state','State'],['country','Country'],['email','Email (optional)'],['company','Company (optional)']].map(([field,label])=>`<label>${label}<input data-sl-field="${field}" data-key="${esc(row.key)}" value="${esc(row.recipient[field]||'')}"></label>`).join('');}
 function renderDetails(){
@@ -183,6 +184,7 @@ async function inspectTemplate(){
 }
 async function exportSelected(format){
  const profile=$('azShippingProfile1800').value,body={profile,format};
+ if(excelOnlyProfiles.has(profile)&&format!=='xlsx')throw new Error('This official courier template uses Excel.');
  if(profile==='template'){
   const template=await templatePayload();
   if(!templateInfo||JSON.stringify(templateInfo.template)!==JSON.stringify(template))throw new Error('Read the template columns and review the mapping first.');
@@ -243,7 +245,7 @@ if(dialog){
  $('azShippingOpen1799')?.addEventListener('click',()=>open());
  $('azShippingSearch1799').addEventListener('input',e=>{query=e.target.value;renderList();});
  $('azShippingFilter1800')?.addEventListener('change',renderList);
- $('azShippingProfile1800')?.addEventListener('change',e=>{$('azShippingTemplate1800').hidden=e.target.value!=='template';});
+ $('azShippingProfile1800')?.addEventListener('change',e=>{$('azShippingTemplate1800').hidden=e.target.value!=='template';setBusy(busy);});
  $('azShippingFile1800')?.addEventListener('change',()=>{templateFile=null;templateInfo=null;$('azShippingMapping1800').textContent='';$('azShippingSheet1800').innerHTML='<option value="0">First sheet</option>';});
  ['prepare','history'].forEach(value=>$('azShipping'+(value==='prepare'?'Prepare':'History')+'1799').addEventListener('click',()=>{if(!busy){mode=value;render();}}));
  dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button){e.preventDefault();perform(button.dataset.slAction,button.dataset.key);}});
@@ -251,6 +253,7 @@ if(dialog){
   const el=e.target;
   if(el.dataset.slSelect){selectOrder(el.dataset.slSelect,el.checked);render();return;}
   if(el.dataset.slHistorySelect){if(el.checked&&historySelection.size<maxBatch)historySelection.add(el.dataset.slHistorySelect);else historySelection.delete(el.dataset.slHistorySelect);render();return;}
+  if(el.dataset.slParcelField==='dangerousGoods'){const parcel=selected.get(el.dataset.key)?.parcels[Number(el.dataset.index)];if(parcel)parcel.dangerousGoods=el.value;return;}
   const row=selected.get(el.dataset.key);
   if(row&&el.dataset.slField==='count'){const count=Number(el.value);if(count<row.parcels.length&&row.parcels.slice(count).some(p=>p.trackingNumber)){notify('Remove existing tracking details before reducing parcel count.',true);renderDetails();return;}row.parcels=Array.from({length:count},(_,i)=>row.parcels[i]||{number:i+1,courier:row.parcels[0]?.courier||'',trackingNumber:'',fragile:false});renderDetails();}
  });
