@@ -2,8 +2,9 @@
 const BACKEND='https://azobss-backend.onrender.com/api/admin/shipping-labels';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const carriers=['J&T Express','Pos Laju','Ninja Van','GDEX','DHL eCommerce','GrabExpress','Lalamove','Other'];
+const carriers=['J&T Express','Pos Laju','Ninja Van','GDEX','EasyParcel','DHL eCommerce','GrabExpress','Lalamove','Other'];
 const excelOnlyProfiles=new Set(['easyparcel-official','gdex']);
+const csvOnlyProfiles=new Set(['lalamove']);
 const date=value=>value?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(value):'';
 let orders=[],history=[],sender={},selected=new Map(),historySelection=new Set(),mode='prepare',busy=false,query='',nextHistory='';
 let templateFile=null,templateInfo=null;
@@ -27,7 +28,7 @@ function setBusy(value){
  busy=value;
  for(const el of dialog.querySelectorAll('[data-sl-action], [data-sl-select], [data-sl-history-select], [data-sl-field], [data-sl-parcel-field]'))el.disabled=value;
  const count=mode==='history'?historySelection.size:selected.size;
- for(const name of ['save','print','pdf','copyBatch','xlsx','csv','assignCourier']){const el=dialog.querySelector('[data-sl-action="'+name+'"]');if(el)el.disabled=value||!count||(['save','assignCourier'].includes(name)&&mode==='history')||(name==='csv'&&excelOnlyProfiles.has($('azShippingProfile1800')?.value));}
+ for(const name of ['save','print','pdf','copyBatch','xlsx','csv','assignCourier']){const el=dialog.querySelector('[data-sl-action="'+name+'"]');if(el)el.disabled=value||!count||(['save','assignCourier'].includes(name)&&mode==='history')||(name==='csv'&&excelOnlyProfiles.has($('azShippingProfile1800')?.value))||(name==='xlsx'&&csvOnlyProfiles.has($('azShippingProfile1800')?.value));}
 }
 export function refForLedger(row){
  if(!row||String(row.status).toLowerCase()!=='paid')return null;
@@ -40,6 +41,7 @@ function prepared(order){
  const saved=history.find(r=>r.key===order.key);
  const suggestions=order.suggestedParcels||[];
  const parcels=saved?.parcels?.map(p=>({...p}))||Array.from({length:order.trackingNumber?1:Math.max(1,suggestions.length)},(_,index)=>({number:index+1,courier:order.carrier||'',trackingNumber:index===0?order.trackingNumber||'':'',fragile:suggestions[index]?.fragile||false}));
+ if(saved&&!order.trackingManaged&&order.trackingNumber&&!parcels.some(p=>p.trackingNumber)){Object.assign(parcels[0],{courier:order.carrier,trackingNumber:order.trackingNumber});}
  if(parcels.length===1){
   const p=parcels[0];
   if(!p.contents)p.contents=order.items.map(i=>i.qty+' × '+i.name).join('; ').slice(0,500);
@@ -81,19 +83,19 @@ function renderList(){
 }
 function parcelFields(key,parcel,index){
  const options=[...new Set([...carriers,parcel.courier].filter(Boolean))];
- return `<div class="sl-parcel"><b>Parcel ${index+1}</b><label>Courier<select data-sl-parcel-field="courier" data-key="${esc(key)}" data-index="${index}"><option value="">Select courier</option>${options.map(x=>`<option ${x===parcel.courier?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label><label>Tracking number<input maxlength="80" value="${esc(parcel.trackingNumber||'')}" data-sl-parcel-field="trackingNumber" data-key="${esc(key)}" data-index="${index}" placeholder="Enter when available"></label><label class="sl-fragile"><input type="checkbox" data-sl-parcel-field="fragile" data-key="${esc(key)}" data-index="${index}" ${parcel.fragile?'checked':''}> Fragile</label></div>`;
+ return `<div class="sl-parcel"><b>Parcel ${index+1}</b><label>Courier<select data-sl-parcel-field="courier" data-key="${esc(key)}" data-index="${index}"><option value="">Select courier</option>${options.map(x=>`<option ${x===parcel.courier?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label><label>Tracking number<input maxlength="80" value="${esc(parcel.trackingNumber||'')}" data-sl-parcel-field="trackingNumber" data-key="${esc(key)}" data-index="${index}" placeholder="Enter when available"></label><label class="sl-fragile"><input type="checkbox" data-sl-parcel-field="fragile" data-key="${esc(key)}" data-index="${index}" ${parcel.fragile?'checked':''}> Fragile</label><label class="sl-wide">Tracking share link (GrabExpress / Lalamove, optional)<input type="url" maxlength="1024" data-sl-parcel-field="trackingLink" data-key="${esc(key)}" data-index="${index}" value="${esc(parcel.trackingLink||'')}" placeholder="Paste courier share link"></label></div>`;
 }
 function parcelDetails(key,parcel,index){
- const hint=selected.get(key)?.suggestions?.[index]?.estimatedWeight;
+ const suggestion=selected.get(key)?.suggestions?.[index],hint=suggestion?.estimatedWeight;
  const input=(field,title,type='text',step='')=>`<label>${title}<input type="${type}" ${type==='number'?`min="0" step="${step||'any'}"`:''} data-sl-parcel-field="${field}" data-key="${esc(key)}" data-index="${index}" value="${esc(parcel[field]??'')}"></label>`;
- return `<div class="sl-packing"><label class="sl-wide">Parcel contents<textarea rows="2" maxlength="500" data-sl-parcel-field="contents" data-key="${esc(key)}" data-index="${index}">${esc(parcel.contents||'')}</textarea></label>${input('quantity','Item quantity','number','1')}${input('value','Declared value (RM)','number','.01')}${input('weight','Packed weight (kg)','number','.001')}${input('length','Length (cm)','number','.1')}${input('width','Width (cm)','number','.1')}${input('height','Height (cm)','number','.1')}${input('hsCode','HS code (international)')}${input('originCountry','Country of origin')}<label>Dangerous goods (Ninja Van)<select data-sl-parcel-field="dangerousGoods" data-key="${esc(key)}" data-index="${index}"><option value="">Select</option><option value="no" ${parcel.dangerousGoods==='no'?'selected':''}>No</option><option value="yes" ${parcel.dangerousGoods==='yes'?'selected':''}>Yes</option></select></label>${hint?`<small class="sl-wide">Checkout weight estimate: ${esc(hint)} kg. Confirm actual packed weight.</small>`:''}</div>`;
+ return `<div class="sl-packing"><label class="sl-wide">Parcel contents<textarea rows="2" maxlength="500" data-sl-parcel-field="contents" data-key="${esc(key)}" data-index="${index}">${esc(parcel.contents||'')}</textarea></label>${input('quantity','Item quantity','number','1')}${input('value','Declared value (RM)','number','.01')}${input('weight','Packed weight (kg)','number','.001')}${input('length','Length (cm)','number','.1')}${input('width','Width (cm)','number','.1')}${input('height','Height (cm)','number','.1')}${input('hsCode','HS code (international)')}${input('originCountry','Country of origin')}<label>Dangerous goods (Ninja Van)<select data-sl-parcel-field="dangerousGoods" data-key="${esc(key)}" data-index="${index}"><option value="">Select</option><option value="no" ${parcel.dangerousGoods==='no'?'selected':''}>No</option><option value="yes" ${parcel.dangerousGoods==='yes'?'selected':''}>Yes</option></select></label>${hint?`<small class="sl-wide">Checkout estimate: ${esc(hint)} kg${suggestion.itemCount?' · '+esc(suggestion.itemCount)+' item(s)':''}. Confirm actual contents and packing.</small>`:''}</div>`;
 }
 function recipientFields(row){return [['postcode','Postcode'],['city','City'],['state','State'],['country','Country'],['email','Email (optional)'],['company','Company (optional)']].map(([field,label])=>`<label>${label}<input data-sl-field="${field}" data-key="${esc(row.key)}" value="${esc(row.recipient[field]||'')}"></label>`).join('');}
 function renderDetails(){
  const host=$('azShippingDetails1799');
  if(mode==='history'){
   const rows=history.filter(record=>historySelection.has(record.key));
-  host.innerHTML=rows.length?rows.map(record=>`<article class="sl-edit-card"><header><h3>${esc(record.reference)}</h3><span>${record.parcels.length} parcel(s)</span></header><div class="sl-address-text"><strong>${esc(record.recipient.name)}</strong><br>${esc(record.recipient.phone)}<br>${esc(record.recipient.address)}</div><div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(record.key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(record.key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="copyAll" data-key="${esc(record.key)}">Copy All Details</button></div><ul class="sl-record-tracking">${record.parcels.map(p=>`<li>Parcel ${p.number} · ${esc(p.courier||'No courier')} · ${esc(p.trackingNumber||'No tracking number')}</li>`).join('')}</ul><details><summary>Shipping history (${record.history?.length||0})</summary><ol>${(record.history||[]).slice().reverse().map(event=>`<li>${esc(date(event.atMs))} · ${esc(event.action)}<br>${esc((event.parcels||[]).map(p=>p.trackingNumber||'Label prepared').join(', '))}</li>`).join('')}</ol></details></article>`).join(''):'<p class="sl-empty">Select a past shipment to see tracking and print labels again.</p>';
+  host.innerHTML=rows.length?rows.map(record=>`<article class="sl-edit-card"><header><h3>${esc(record.reference)}</h3><span>${record.parcels.length} parcel(s)</span></header><div class="sl-address-text"><strong>${esc(record.recipient.name)}</strong><br>${esc(record.recipient.phone)}<br>${esc(record.recipient.address)}</div><div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(record.key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(record.key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="copyAll" data-key="${esc(record.key)}">Copy All Details</button></div><ul class="sl-record-tracking">${record.parcels.map(p=>`<li>Parcel ${p.number} · ${esc(p.courier||'No courier')} · ${esc(p.trackingNumber||'No tracking number')}${p.trackingUrl&&/^https:\/\//i.test(p.trackingUrl)?' · <a href="'+esc(p.trackingUrl)+'" target="_blank" rel="noopener noreferrer">Track parcel ↗</a>':''}</li>`).join('')}</ul><details><summary>Shipping history (${record.history?.length||0})</summary><ol>${(record.history||[]).slice().reverse().map(event=>`<li>${esc(date(event.atMs))} · ${esc(event.action)}<br>${esc((event.parcels||[]).map(p=>p.trackingNumber||'Label prepared').join(', '))}</li>`).join('')}</ol></details></article>`).join(''):'<p class="sl-empty">Select a past shipment to see tracking and print labels again.</p>';
  }else{
   host.innerHTML=selected.size?[...selected.values()].map(row=>`<article class="sl-edit-card"><header><h3>${esc(row.reference)}</h3><label>Parcels<select data-sl-field="count" data-key="${esc(row.key)}">${Array.from({length:maxParcels},(_,i)=>`<option value="${i+1}" ${row.parcels.length===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label></header><div class="sl-recipient"><label>Recipient name<input data-sl-field="name" data-key="${esc(row.key)}" value="${esc(row.recipient.name)}" maxlength="120"></label><label>Phone<input data-sl-field="phone" data-key="${esc(row.key)}" value="${esc(row.recipient.phone)}" maxlength="40"></label><label class="sl-wide">Delivery address<textarea rows="3" data-sl-field="address" data-key="${esc(row.key)}" maxlength="500">${esc(row.recipient.address)}</textarea></label>${recipientFields(row)}</div><div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(row.key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(row.key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="copyAll" data-key="${esc(row.key)}">Copy All Details</button></div><div class="sl-parcels">${row.parcels.map((parcel,index)=>parcelFields(row.key,parcel,index)+parcelDetails(row.key,parcel,index)).join('')}</div></article>`).join(''):'<p class="sl-empty">Select one or more orders to prepare shipping labels.</p>';
  }
@@ -121,6 +123,7 @@ async function open(refs=[]){
  if(!dialog.open)dialog.showModal();
  mode='prepare';query='';$('azShippingSearch1799').value='';
  if($('azShippingFilter1800'))$('azShippingFilter1800').value='all';
+ if($('azShippingParcelFilter1803'))$('azShippingParcelFilter1803').value='all';
  if($('azShippingPreview1800'))$('azShippingPreview1800').hidden=true;
  await refresh(refs);
 }
@@ -149,7 +152,7 @@ async function save(){
  return records;
 }
 const addressText=value=>[value.name,value.phone,value.address].filter(Boolean).join('\n');
-function allText(record){return ['Order: '+record.reference,'FROM',addressText(record.sender||sender),'TO',addressText(record.recipient),...record.parcels.map((p,i)=>['Parcel '+(i+1)+'/'+record.parcels.length,[p.courier,p.trackingNumber,p.fragile?'Fragile':''].filter(Boolean).join(' | '),p.contents?'Contents: '+p.contents:'',p.quantity?'Quantity: '+p.quantity:'',p.value!=null&&p.value!==''?'Value: RM '+p.value:'',p.weight?'Packed weight: '+p.weight+' kg':'',p.length&&p.width&&p.height?'Dimensions: '+[p.length,p.width,p.height].join(' × ')+' cm':''].filter(Boolean).join('\n'))].join('\n');}
+function allText(record){return ['Order: '+record.reference,'FROM',addressText(record.sender||sender),'TO',addressText(record.recipient),...record.parcels.map((p,i)=>['Parcel '+(i+1)+'/'+record.parcels.length,[p.courier,p.trackingNumber,p.fragile?'Fragile':''].filter(Boolean).join(' | '),p.contents?'Contents: '+p.contents:'',p.quantity?'Quantity: '+p.quantity:'',p.value!=null&&p.value!==''?'Value: RM '+p.value:'',p.trackingNumber&&(p.trackingLink||p.trackingUrl)?'Track: '+(p.trackingLink||p.trackingUrl):'',p.weight?'Packed weight: '+p.weight+' kg':'',p.length&&p.width&&p.height?'Dimensions: '+[p.length,p.width,p.height].join(' × ')+' cm':''].filter(Boolean).join('\n'))].join('\n');}
 async function copy(text){
  if(!text)throw new Error('Nothing to copy.');
  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return;}
@@ -184,7 +187,11 @@ async function inspectTemplate(){
 }
 async function exportSelected(format){
  const profile=$('azShippingProfile1800').value,body={profile,format};
+ const filter=$('azShippingParcelFilter1803')?.value||'all',courier=$('azShippingCourier1800').value;
+ if(filter==='untrackedByCourier'&&!courier)throw new Error('Select the courier to filter untracked parcels.');
+ body.parcelFilter=filter==='untrackedByCourier'?'untracked:'+courier:filter;
  if(excelOnlyProfiles.has(profile)&&format!=='xlsx')throw new Error('This official courier template uses Excel.');
+ if(csvOnlyProfiles.has(profile)&&format!=='csv')throw new Error('Lalamove route import requires CSV.');
  if(profile==='template'){
   const template=await templatePayload();
   if(!templateInfo||JSON.stringify(templateInfo.template)!==JSON.stringify(template))throw new Error('Read the template columns and review the mapping first.');
@@ -194,7 +201,8 @@ async function exportSelected(format){
  const records=await save();
  const blob=await request('/export','POST',{...body,keys:records.map(r=>r.key)});
  download(blob,null,'AZOBSS-shipments-'+profile+'.'+format);
- notify(records.length+' order(s) exported; '+records.reduce((n,r)=>n+r.parcels.length,0)+' parcel row(s). Review before booking.');
+ const counts=records.map(r=>r.parcels.filter(p=>filter==='all'||!p.trackingNumber&&(filter!=='untrackedByCourier'||p.courier===courier)).length);
+ notify(counts.filter(Boolean).length+' order(s) exported; '+counts.reduce((n,count)=>n+count,0)+(profile==='lalamove'?' parcel(s) prepared for the route. Review stops before booking.':' parcel row(s). Review before booking.'));
 }
 async function perform(action,key){
  if(busy)return;
@@ -208,7 +216,7 @@ async function perform(action,key){
  if(action==='assignCourier'){
   const courier=$('azShippingCourier1800').value;
   if(!courier){notify('Select a courier first.',true);return;}
-  for(const row of selected.values())for(const parcel of row.parcels)if(!parcel.trackingNumber)parcel.courier=courier;
+  for(const row of selected.values())for(const parcel of row.parcels)if(!parcel.trackingNumber){parcel.courier=courier;parcel.trackingLink='';}
   renderDetails();notify('Courier applied to selected parcels without tracking.');return;
  }
  if(action==='refresh'){await refresh();return;}
@@ -260,7 +268,10 @@ if(dialog){
  dialog.addEventListener('input',e=>{
   const el=e.target,row=selected.get(el.dataset.key);if(!row)return;
   if(el.dataset.slField&&el.dataset.slField!=='count')row.recipient[el.dataset.slField]=el.value;
-  if(el.dataset.slParcelField){const parcel=row.parcels[Number(el.dataset.index)];if(parcel)parcel[el.dataset.slParcelField]=el.type==='checkbox'?el.checked:el.value;}
+  if(el.dataset.slParcelField){const parcel=row.parcels[Number(el.dataset.index)];if(parcel){
+  parcel[el.dataset.slParcelField]=el.type==='checkbox'?el.checked:el.value;
+  if(el.dataset.slParcelField==='trackingNumber'&&!el.value.trim()||el.dataset.slParcelField==='courier'){parcel.trackingLink='';const link=dialog.querySelector('[data-sl-parcel-field="trackingLink"][data-key="'+el.dataset.key+'"][data-index="'+el.dataset.index+'"]');if(link)link.value='';}
+ }}
  });
  window.AZOBSSShippingLabels=Object.freeze({open,refForLedger});
 }

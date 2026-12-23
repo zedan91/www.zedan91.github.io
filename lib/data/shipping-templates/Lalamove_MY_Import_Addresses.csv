@@ -1,0 +1,15 @@
+﻿1. Address,2. Name,3. Phone,4. Block/floor
+"the number and street name
+OR name of the building
+
+e.g. 21 High Street","the name of the recipient
+on this particular stop
+
+e.g. John Doe","the phone number (with or without phone code)
+of the recipient on this particular stop
+
+e.g. 65878778 or 85265878778 or +85265878778","enter the block, floor, room or any additional information
+about the address on this particular stop
+
+e.g. 13th floor, room 21"
+Enter here...,Enter here...,Enter here...,Enter here...
