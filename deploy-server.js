@@ -3734,7 +3734,7 @@ function azToyyibTxReference(tx = {}, fallback = "") {
 function azPaBmClassifyToyyib1753(result, billCode) {
   if (!Array.isArray(result)) return { state:"unknown" };
   if (result.length === 0) return { state:"unpaid" };
-  let paidTx = null, unresolved = false, pending = false;
+  let paidTx = null, unresolved = false, pending = false, awaitingChannel = false;
   for (const tx of result) {
     if (!tx || typeof tx !== "object" || Array.isArray(tx)) { unresolved = true; continue; }
     const ref = String(tx.billCode || tx.billcode || tx.BillCode || tx.bill_code || "").trim();
@@ -3742,12 +3742,20 @@ function azPaBmClassifyToyyib1753(result, billCode) {
     if (azToyyibTxPaid(tx)) { paidTx = tx; continue; }
     const statuses = [tx.billpaymentStatus,tx.billPaymentStatus,tx.billpayment_status,tx.paymentStatus,tx.payment_status,tx.transaction_status,tx.transactionStatus,tx.transaction_status_id]
       .map(v=>String(v ?? "").trim().toLowerCase()).filter(Boolean);
+    // A newly opened ToyyibPay bill can contain status 4 with an explicitly
+    // empty payment channel. Allow the same bill to be reopened, while
+    // retaining the order and requiring provider-confirmed closure to replace it.
+    if (statuses.length && statuses.every(v=>v==="4") &&
+        typeof tx.billpaymentChannel==="string" && tx.billpaymentChannel.trim()==="") {
+      awaitingChannel = true;
+      continue;
+    }
     if (statuses.some(v=>["2","4","pending","processing"].includes(v))) pending = true;
     // A failed payment attempt is not proof the underlying bill has been closed.
     if (!statuses.length || !statuses.every(v=>["3","failed","fail","cancelled","canceled","declined","rejected","unsuccessful"].includes(v))) unresolved = true;
   }
   if (paidTx) return {state:"paid",tx:paidTx};
-  return {state:unresolved?"unknown":"unpaid",reason:unresolved?(pending?"gateway_pending":"gateway_response_unknown"):undefined};
+  return {state:unresolved?"unknown":awaitingChannel?"awaiting-channel":"unpaid",reason:unresolved?(pending?"gateway_pending":"gateway_response_unknown"):undefined};
 }
 
 // v1754: ToyyibPay may return plain-text "No data found!" for bills
@@ -23528,7 +23536,7 @@ async function handler(req, res) {
           return reply(200,{ok:true,state:"paid",paid:true,verified:true,...refs});
         }
         const status = String(order.status || "").toLowerCase();
-        const noPaymentRecorded = ["unpaid","no-record"].includes(outcome.state);
+        const noPaymentRecorded = ["unpaid","no-record","awaiting-channel"].includes(outcome.state);
         if (status === "paid" || order.superseded || order.autoDuplicateSuperseded)
           return reply(200,{ok:true,state:"unknown",reason:"order_requires_review",...refs});
         if (order.paBmGatewayClosed1754 === true && status === "void" && noPaymentRecorded)
@@ -23554,7 +23562,7 @@ async function handler(req, res) {
             if (String(order?.status || "").toLowerCase() === "paid") return reply(200,{ok:true,state:"paid",paid:true,verified:true,...refs});
             return reply(200,{ok:true,state:"unknown",reason:"paid_sync_pending",...refs});
           }
-          if (!["unpaid","no-record"].includes(after.state) || String(order.status || "").toLowerCase() === "paid")
+          if (!["unpaid","no-record","awaiting-channel"].includes(after.state) || String(order.status || "").toLowerCase() === "paid")
             return reply(200,{ok:true,state:"unknown",reason:after.reason || "gateway_pending_or_unknown",canClose:true,...refs});
           const closedOrder = {...order,status:"void",paymentStatus:"void",paBmGatewayClosed1754:true,paBmGatewayClosedAt1754:new Date().toISOString()};
           // Require durable persistence before authorizing another bill.
@@ -23576,7 +23584,7 @@ async function handler(req, res) {
           productType:item.productType,itemCode:item.itemCode,negeri:item.negeri,variant:item.variant || "",amount:Number(item.amount)
         }));
         if (!items.length) return reply(200,{ok:true,state:"unknown",reason:"order_items_missing",canClose:true,...refs});
-        return reply(200,{ok:true,state:"resume",...refs,items,canClose:true,noRecord:outcome.state==="no-record",paymentUrl:`${TOYYIB_BASE_URL}/${encodeURIComponent(refs.billCode)}`});
+        return reply(200,{ok:true,state:"resume",...refs,items,canClose:true,noRecord:outcome.state==="no-record",awaitingChannel:outcome.state==="awaiting-channel",paymentUrl:`${TOYYIB_BASE_URL}/${encodeURIComponent(refs.billCode)}`});
       } catch (err) {
         console.warn("PA/BM exact payment status v1753:",err?.message || err);
         return reply(503,{ok:false,state:"unknown",reason:"gateway_or_server_error"});

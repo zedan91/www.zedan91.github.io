@@ -335,3 +335,33 @@ test('v1779 cancellation refusal stays pending; manual retry needs no artificial
  assert.equal(f.pending().billCode,'');assert.equal(f.window.azobssPaBmCheckoutGate1753(),true);
  assert.deepEqual(f.calls.map(c=>c.opts.method),['GET','POST','POST']);
 });
+
+test('v1796 status 4 with an explicitly empty channel resumes only the original bill',async()=>{
+ const abandoned={billpaymentStatus:'4',billpaymentChannel:'',billStatus:'0',billpaymentInvoiceNo:'test-invoice'};
+ assert.equal(classify([abandoned]),'awaiting-channel');
+ assert.equal(classify([abandoned,{billpaymentStatus:'2'}]),'unknown');
+ assert.equal(classify([{...abandoned,billpaymentChannel:'FPX B2C'}]),'unknown');
+ assert.equal(classify([{...abandoned,billpaymentStatus:'2'}]),'unknown');
+ assert.equal(classify([abandoned,{billpaymentStatus:'1'}]),'paid');
+ const result=await gatewayFixture({queries:[{state:'awaiting-channel'}]});
+ assert.equal(result.data.state,'resume');assert.equal(result.data.awaitingChannel,true);
+ assert.equal(result.data.paymentUrl,'https://toyyibpay.com/bill-A');
+ assert.equal(result.deactivations,0);assert.equal(result.persisted,0);
+ const f=fixture({fetch:()=>response(result.data)});
+ await f.check();assert.equal(f.elements.payPaBmToyyibButton.textContent,'Sambung Pembayaran');
+ assert.equal(f.elements.paBmPaidPurchasesLink.hidden,true);assert.equal(f.elements.paBmCloseBill1754.hidden,false);
+ assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);assert.equal(f.calls.length,1);
+ f.advance(31000);
+ f.docHandlers.click({target:{closest:()=>true},preventDefault(){},stopImmediatePropagation(){}});
+ await flush();assert.equal(f.window.location.href,'https://toyyibpay.com/bill-A');
+ assert.equal(f.calls.length,2);assert.ok(f.calls.every(c=>c.opts.method==='GET'));
+});
+
+test('v1796 an abandoned bill can be replaced only after the gateway confirms deactivation',async()=>{
+ const success=await gatewayFixture({method:'POST',queries:[{state:'awaiting-channel'},{state:'awaiting-channel'}]});
+ assert.equal(success.data.state,'closed');assert.equal(success.persisted,1);
+ const refused=await gatewayFixture({method:'POST',queries:[{state:'awaiting-channel'}],inactive:{status:'failed',result:'Bill has pending transaction process'}});
+ assert.equal(refused.data.state,'unknown');assert.equal(refused.persisted,0);
+ const raced=await gatewayFixture({method:'POST',queries:[{state:'awaiting-channel'},{state:'unknown',reason:'gateway_pending'}]});
+ assert.equal(raced.data.state,'unknown');assert.equal(raced.persisted,0);
+});

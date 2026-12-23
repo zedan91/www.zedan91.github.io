@@ -6365,14 +6365,9 @@ document.addEventListener('click',function(event){
   if(view?.state==='resume' && !view.paid){
     event.preventDefault();event.stopImmediatePropagation();
     if(!azobssPaBmCanResume1753(view)){azobssCheckPaBmToyyibReturn(true);return;}
-    // A stale result is checked again before opening an existing bill.
-    if(Date.now()-Number(view.checkedAt||0)>30000){azobssCheckPaBmToyyibReturn(true);return;}
-    const resumeUrl=azobssPaBmSafeResumeUrl1753(view.resumeUrl,view.billCode);
-    if(!resumeUrl)return;
-    view.autoDone=false;view.state='checking';
-    azobssSavePaBmPendingReturn(view.orderId,view.billCode);
-    azobssPaBmVerificationMessage1436('Membuka semula bil asal. Jangan bayar semula jika akaun bank telah didebit.','checking');
-    window.location.href=resumeUrl;
+    // Recheck a stale result and reopen the exact bill on the same click.
+    if(Date.now()-Number(view.checkedAt||0)>30000){azobssCheckPaBmToyyibReturn(true,false,true);return;}
+    azobssPaBmOpenOriginalBill1796(view);
     return;
   }
   if(azobssPaBmCheckoutBusy1753||pending.orderId||pending.billCode|| (view && !view.paid && ['checking','delayed'].includes(view.state))){
@@ -6382,6 +6377,15 @@ document.addEventListener('click',function(event){
   }
 },true);
 
+function azobssPaBmOpenOriginalBill1796(view){
+  if(view!==azobssPaBmView1436 || view.paid || !azobssPaBmCanResume1753(view))return;
+  const resumeUrl=azobssPaBmSafeResumeUrl1753(view.resumeUrl,view.billCode);
+  if(!resumeUrl)return;
+  view.autoDone=false;
+  azobssSavePaBmPendingReturn(view.orderId,view.billCode);
+  azobssPaBmVerificationMessage1436('Membuka semula bil asal...','checking');
+  window.location.href=resumeUrl;
+}
 function azobssPaBmSameView1436(view, orderId, billCode){
   return !!view && !(orderId && view.orderId && view.orderId!==String(orderId)) && !(billCode && view.billCode && view.billCode!==String(billCode)) && !!((orderId && view.orderId===String(orderId)) || (billCode && view.billCode===String(billCode)));
 }
@@ -6430,9 +6434,9 @@ function azobssPaBmRefreshStatus1436(){
     const canResume=state==='resume' && azobssPaBmCanResume1753(view);
     if(pay){pay.dataset.paymentState=state;pay.disabled=false;pay.textContent=canResume?'Sambung Pembayaran':'Semak Status Bayaran';}
     if(retry){retry.hidden=false;retry.disabled=false;}
-    if(purchases)purchases.hidden=false;
+    if(purchases)purchases.hidden=canResume;
     if(status && state==='resume'){
-      const msg=canResume?'Bil asal belum dibayar. Sambung pembayaran yang sama. Jangan bayar semula jika akaun bank telah didebit.':
+      const msg=canResume?'Sambung pembayaran menggunakan bil asal. Jika bank telah didebit, semak status dahulu.':
         'Item troli berbeza daripada bil asal. Pilih Batalkan Bil Asal jika tidak membuat bayaran, kemudian teruskan pembayaran.';
       if(status.textContent!==msg)status.textContent=msg;
     }
@@ -6572,7 +6576,7 @@ function azobssResetPaBmPaymentStatusIfIdle(force){
   }catch(e){}
 }
 
-async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
+async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false,resumeAfterCheck=false){
   if(window.__azobssPaBmReturnCheckActive || azobssPaBmCheckoutBusy1753)return;
   if(!/^\/PA-BM\/?$/i.test(window.location.pathname||''))return;
   if(Date.now()<Number(window.__azobssPaBmReturnPollingSuppressedUntil||0))return;
@@ -6667,7 +6671,9 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
       if(resumeUrl&&signature){
         view.resumeUrl=resumeUrl;view.cartSignature=signature;view.checkedAt=Date.now();
         azobssSavePaBmPendingReturn(data.orderId,data.billCode);
-        azobssPaBmVerificationMessage1436('Bil asal belum dibayar.','resume');return;
+        azobssPaBmVerificationMessage1436('Bil asal belum dibayar.','resume');
+        if(resumeAfterCheck)azobssPaBmOpenOriginalBill1796(view);
+        return;
       }
     }
     const reasonText={gateway_pending:'ToyyibPay melaporkan transaksi masih pending (TP-PENDING). Bil baharu belum boleh dibuat.',gateway_response_unknown:'Respons ToyyibPay tidak dapat ditafsirkan (TP-RESPONSE).',gateway_pending_or_unknown:'Status transaksi belum dapat disahkan (TP-UNKNOWN).',order_requires_review:'Rekod pesanan memerlukan semakan (ORDER-REVIEW).',gateway_not_closed:'ToyyibPay belum mengesahkan pembatalan bil (TP-NOT-CLOSED).',bill_not_resumable:'Bil asal tidak boleh disambung. Batalkan bil asal untuk meneruskan.',order_items_missing:'Butiran troli bil asal tidak lengkap.',paid_sync_pending:'Pengesahan bayaran sedang diselaraskan.'};
@@ -6690,7 +6696,7 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false){
     if(deadline!==null)clearTimeout(deadline);
     if(view.verifyController===controller)view.verifyController=null;
     window.__azobssPaBmReturnCheckActive=false;
-    if(current() && view.state==='checking')azobssPaBmVerificationMessage1436('Status bayaran belum disahkan. Tekan Semak Semula.','delayed');
+    if(current() && view.state==='checking' && !(resumeAfterCheck && view.autoDone===false))azobssPaBmVerificationMessage1436('Status bayaran belum disahkan. Tekan Semak Semula.','delayed');
     if(current() && retryPending1779)azobssPaBmQueueRetry1779(view);
   }
 }
@@ -9888,7 +9894,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1795';
+  var VERSION_TEXT = 'v1796';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 
