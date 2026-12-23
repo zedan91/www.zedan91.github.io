@@ -1952,7 +1952,7 @@ body[data-dashboard-page="admin"] .topbar{
 <link rel="stylesheet" href="/assets/css/azobss-global-compact-font-more-nav.css?v=1496">
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
 <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1741">
-<link rel="stylesheet" href="/assets/css/azobss-admin-shipping-labels-v1799.css">
+<link rel="stylesheet" href="/assets/css/azobss-admin-shipping-labels-v1799.css?v=1800">
 <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1644">
 <link rel="stylesheet" href="/assets/css/azobss-admin-service-workspace.css?v=1641">
 <link rel="stylesheet" href="/assets/css/azobss-admin-finance.css?v=1616">
@@ -9629,7 +9629,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1799"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1800"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -11203,10 +11203,33 @@ document.addEventListener('click', async function(e){
       <button type="button" id="azShippingMore1799" data-sl-action="moreHistory" hidden>Load more history</button>
       <button type="button" data-sl-action="selectAll">Select filtered</button>
       <button type="button" data-sl-action="clear">Clear selection</button>
+        <select id="azShippingFilter1800" aria-label="Shipment status"><option value="all">All shipments</option><option value="missing">Missing address</option><option value="ready">Address ready</option><option value="untracked">Awaiting tracking</option><option value="tracked">Tracking recorded</option></select>
     </div>
     <div class="sl-sender"><div><strong>Sender</strong><br><span id="azShippingSender1799"></span></div><button type="button" data-sl-action="copySender">Copy Sender</button></div>
     <p class="sl-feedback" id="azShippingFeedback1799" role="status" aria-live="polite"></p>
+      <details class="sl-export" id="azShippingExport1800">
+        <summary>Bulk courier export</summary>
+        <div class="sl-export-controls">
+          <label>Courier<select id="azShippingCourier1800"><option value="">Select courier</option><option>J&amp;T Express</option><option>Pos Laju</option><option>Ninja Van</option><option>GDEX</option><option>DHL eCommerce</option><option>GrabExpress</option><option>Lalamove</option><option>Other</option></select></label>
+          <button type="button" data-sl-action="assignCourier">Apply to selected</button>
+          <label>Export type<select id="azShippingProfile1800"><option value="manifest">AZOBSS parcel manifest</option><option value="easyparcel">EasyParcel – column mapping</option><option value="template">Fill courier XLSX / CSV template</option></select></label>
+          <button type="button" data-sl-action="xlsx">Export Excel</button><button type="button" data-sl-action="csv">Export CSV</button>
+        </div>
+        <div id="azShippingTemplate1800" hidden>
+          <label>Blank courier template <input type="file" id="azShippingFile1800" accept=".xlsx,.csv"></label>
+          <label>Worksheet <select id="azShippingSheet1800"><option value="0">First sheet</option></select></label>
+          <label>Header row <input id="azShippingHeader1800" type="number" min="1" max="20" value="1"></label>
+          <button type="button" data-sl-action="inspectTemplate">Read columns</button>
+          <div id="azShippingMapping1800" class="sl-mapping"></div>
+        </div>
+        <p class="sl-export-note">One row per parcel. Confirm packed weight, contents and value before courier import. For a provider-specific template, review the column mapping and any remaining required fields.</p>
+        <nav class="sl-portal-links" aria-label="Courier portals"><a href="https://www.jtexpress.my/shipping" target="_blank" rel="noopener">J&amp;T Single</a><a href="https://www.jtexpress.my/batch-shipping" target="_blank" rel="noopener">Batch</a><a href="https://www.jtexpress.my/mps-shipping" target="_blank" rel="noopener">MPS</a><a href="https://www.jtexpress.my/international-order" target="_blank" rel="noopener">International</a><a href="https://app.easyparcel.com/" target="_blank" rel="noopener">EasyParcel</a><a href="https://dashboard.ninjavan.co/" target="_blank" rel="noopener">Ninja Van</a><a href="https://sendparcel.pos.com.my/" target="_blank" rel="noopener">Pos Laju</a><a href="https://express.grab.com/" target="_blank" rel="noopener">GrabExpress</a></nav>
+      </details>
     <div class="sl-workspace"><div class="sl-list" id="azShippingList1799"></div><div class="sl-details" id="azShippingDetails1799"></div></div>
+      <section id="azShippingPreview1800" class="sl-preview" hidden>
+        <div><strong>Print preview</strong><button type="button" data-sl-action="closePreview">Back to labels</button><button type="button" class="sl-primary" data-sl-action="printNow">Print Now</button></div>
+        <iframe id="azShippingPrintFrame1800" title="Shipping labels print preview"></iframe>
+      </section>
     <footer class="sl-footer"><span id="azShippingSelected1799">0 orders · 0 labels</span><div class="sl-footer-actions">
       <button type="button" data-sl-action="copyBatch">Copy All Details</button>
       <label><span class="sr-only">Paper size</span><select id="azShippingPaper1799" aria-label="Paper size"><option value="A4">A4 · 4 labels/page</option><option value="A5">A5 · 2 labels/page</option><option value="A6">A6 · 1 label/page</option></select></label>
@@ -11216,7 +11239,7 @@ document.addEventListener('click', async function(e){
     </div></footer>
   </div>
 </dialog>
-<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1799" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
+<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1800" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1577"></script>
 <script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1671"></script>
