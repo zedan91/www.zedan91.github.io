@@ -23552,13 +23552,22 @@ async function handler(req, res) {
           return reply(200,{ok:true,state:"unknown",reason:"order_requires_review",...refs});
         if (order.paBmGatewayClosed1754 === true && status === "void" && noPaymentRecorded)
           return reply(200,{ok:true,state:"closed",...refs});
-        // v1755: an ambiguous/pending read must not hide the cancellation action.
-        // Only an exact owned bill may be submitted to the provider's inactiveBill
-        // endpoint. This is NOT permission to create a replacement: require positive
-        // deactivation AND a fresh unambiguous unpaid read and durable closure.
+        const created = azAutomaticCheckoutCreatedMs(order);
+        const resumable = ["pending","unpaid","new","created","processing","failed","cancelled","canceled","declined","rejected"].includes(status) && created>0;
+        const resumeExpired = resumable && Date.now()-created>=AZOBSS_PA_BM_RESUME_WINDOW_MS;
+        const checkBill = parsed.query.checkBill === "1";
+        const automaticClose = req.method === "POST" && parsed.query.autoClose === "1";
+        // An automatic request must independently establish that the exact owned
+        // bill is unpaid and beyond the resume window or already inactive.
+        if (automaticClose) {
+          if (!noPaymentRecorded)
+            return reply(200,{ok:true,state:"unknown",reason:outcome.reason || "gateway_pending_or_unknown",canClose:true,...refs});
+          if (!resumable || (!resumeExpired && (!checkBill || await azPaBmCheckBillPage1797(refs.billCode)!=="inactive")))
+            return reply(200,{ok:true,state:"unknown",reason:"auto_close_not_eligible",canClose:true,...refs});
+        }
+        // Both cancellation paths require provider-confirmed deactivation, a
+        // fresh unambiguous unpaid read and durable closure before replacement.
         if (req.method === "POST") {
-          // Explicit customer cancellation only. ToyyibPay must positively
-          // deactivate the bill (its API refuses in-flight transactions).
           if (!TOYYIB_SECRET_KEY) return reply(503,{ok:false,state:"unknown",reason:"gateway_configuration",...refs});
           const inactive = await postToyyib("inactiveBill",{secretKey:TOYYIB_SECRET_KEY,billCode:refs.billCode},{signal:AbortSignal.timeout(10000)});
           const inactiveMessage = String(inactive?.result || "").trim();
@@ -23575,35 +23584,42 @@ async function handler(req, res) {
           }
           if (!["unpaid","no-record","awaiting-channel"].includes(after.state) || String(order.status || "").toLowerCase() === "paid")
             return reply(200,{ok:true,state:"unknown",reason:after.reason || "gateway_pending_or_unknown",canClose:true,...refs});
-          const closedOrder = {...order,status:"void",paymentStatus:"void",paBmGatewayClosed1754:true,paBmGatewayClosedAt1754:new Date().toISOString()};
-          // Require durable persistence before authorizing another bill.
-          const persisted = await azPersistPremiumOrder(closedOrder);
-          if (!persisted?.ok) return reply(503,{ok:false,state:"unknown",reason:"closure_not_saved",...refs});
-          upsertPremiumOrder(closedOrder);
-          return reply(200,{ok:true,state:"closed",...refs});
+          return await azWithOrderFinalizeLock(order,async()=>{
+            // Serialize the durable state change with payment finalization.
+            const latest = await azReloadPremiumOrder(order);
+            if (knownPaid(latest)) return reply(200,{ok:true,state:"paid",paid:true,verified:true,...refs});
+            if (String(latest.status || "").toLowerCase()==="paid" || latest.superseded || latest.autoDuplicateSuperseded)
+              return reply(200,{ok:true,state:"unknown",reason:"order_requires_review",...refs});
+            if (latest.paBmGatewayClosed1754===true && String(latest.status || "").toLowerCase()==="void")
+              return reply(200,{ok:true,state:"closed",...refs});
+            const closedOrder = {...latest,status:"void",paymentStatus:"void",paBmGatewayClosed1754:true,paBmGatewayClosedAt1754:new Date().toISOString()};
+            const persisted = await azPersistPremiumOrder(closedOrder);
+            if (!persisted?.ok) return reply(503,{ok:false,state:"unknown",reason:"closure_not_saved",...refs});
+            upsertPremiumOrder(closedOrder);
+            return reply(200,{ok:true,state:"closed",...refs});
+          });
         }
         if (!noPaymentRecorded)
           return reply(200,{ok:true,state:"unknown",reason:outcome.reason || "gateway_pending_or_unknown",canClose:true,...refs});
         // Only a recorded closed/expired bill beyond its configured 3-day
         // lifetime may release the cart for a NEW checkout.
-        const created = azAutomaticCheckoutCreatedMs(order);
         if (outcome.state==="unpaid" && ["expired","void"].includes(status) && created>0 && Date.now()-created>3*86400000)
           return reply(200,{ok:true,state:"closed",...refs});
-        if (!["pending","unpaid","new","created","processing","failed","cancelled","canceled","declined","rejected"].includes(status) ||
-            !created) return reply(200,{ok:true,state:"unknown",reason:"bill_not_resumable",canClose:true,...refs});
-        if (Date.now()-created>=AZOBSS_PA_BM_RESUME_WINDOW_MS)
-          return reply(200,{ok:true,state:"cancel",reason:"bill_resume_expired",canClose:true,...refs});
-        const checkBill = parsed.query.checkBill === "1";
+        if (!resumable) return reply(200,{ok:true,state:"unknown",reason:"bill_not_resumable",canClose:true,...refs});
+        if (resumeExpired)
+          return reply(200,{ok:true,state:"cancel",reason:"bill_resume_expired",canClose:true,autoCloseAllowed:true,...refs});
         if (checkBill) {
           const availability = await azPaBmCheckBillPage1797(refs.billCode);
-          if (availability === "inactive") return reply(200,{ok:true,state:"cancel",reason:"bill_inactive",canClose:true,...refs});
+          if (availability === "inactive") return reply(200,{ok:true,state:"cancel",reason:"bill_inactive",canClose:true,autoCloseAllowed:true,...refs});
           if (availability !== "active") return reply(200,{ok:true,state:"unknown",reason:"gateway_bill_unavailable",canClose:true,...refs});
+          if (Date.now()-created>=AZOBSS_PA_BM_RESUME_WINDOW_MS)
+            return reply(200,{ok:true,state:"cancel",reason:"bill_resume_expired",canClose:true,autoCloseAllowed:true,...refs});
         }
         const items = (Array.isArray(order.paBmItems)?order.paBmItems:[]).map(item=>({
           productType:item.productType,itemCode:item.itemCode,negeri:item.negeri,variant:item.variant || "",amount:Number(item.amount)
         }));
         if (!items.length) return reply(200,{ok:true,state:"unknown",reason:"order_items_missing",canClose:true,...refs});
-        return reply(200,{ok:true,state:"resume",...refs,items,canClose:true,noRecord:outcome.state==="no-record",awaitingChannel:outcome.state==="awaiting-channel",billPageChecked:checkBill,paymentUrl:`${TOYYIB_BASE_URL}/${encodeURIComponent(refs.billCode)}`});
+        return reply(200,{ok:true,state:"resume",...refs,items,canClose:true,noRecord:outcome.state==="no-record",awaitingChannel:outcome.state==="awaiting-channel",billPageChecked:checkBill,resumeRemainingMs:Math.max(0,AZOBSS_PA_BM_RESUME_WINDOW_MS-(Date.now()-created)),paymentUrl:`${TOYYIB_BASE_URL}/${encodeURIComponent(refs.billCode)}`});
       } catch (err) {
         console.warn("PA/BM exact payment status v1753:",err?.message || err);
         return reply(503,{ok:false,state:"unknown",reason:"gateway_or_server_error"});

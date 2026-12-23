@@ -220,15 +220,16 @@ test('404 is diagnosed without clearing an unresolved payment',async()=>{
 const routeStart=backend.indexOf('    if (pathname === "/api/pa-bm/payment-status-v1753"');
 const routeEnd=backend.indexOf('    if (pathname === "/api/verify-payment"',routeStart);
 const routeSource=backend.slice(routeStart,routeEnd);
-async function gatewayFixture({method='GET',queries=[{state:'no-record'}],inactive={status:'success',result:'Bill status changed to inactive'},persist=true,owner='user-A',age=0,checkBill=false,availability='active'}={}){
+async function gatewayFixture({method='GET',queries=[{state:'no-record'}],inactive={status:'success',result:'Bill status changed to inactive'},persist=true,owner='user-A',age=0,checkBill=false,availability='active',autoClose=false,paidAtLock=false}={}){
  let order={orderId:'order-A',billCode:'bill-A',user:{uid:'user-A'},status:'pending',paymentMethod:'toyyibpay',createdAtMs:Date.now()-age,paBmItems:unpaidRows};
  let deactivations=0, persisted=0;
  const ctx=vm.createContext({console:{warn(){}},Date,AbortSignal,JSON,String,Number,Array,encodeURIComponent,
-  pathname:'/api/pa-bm/payment-status-v1753',req:{method},res:{},parsed:{query:{orderId:'order-A',billCode:'bill-A',checkBill:checkBill?'1':''}},
+  pathname:'/api/pa-bm/payment-status-v1753',req:{method},res:{},parsed:{query:{orderId:'order-A',billCode:'bill-A',checkBill:checkBill?'1':'',autoClose:autoClose?'1':''}},
   send:(res,code,body)=>({code,...JSON.parse(body)}),azRateLimitOrSend:()=>false,azCommissionIdentityFromRequest:async()=>({uid:owner}),cleanPremiumText:x=>String(x),findPremiumOrderByAnyDeep:async()=>order,isPaBmPremiumOrder:()=>true,isPublicPaPremiumOrder:()=>false,
   azReloadPremiumOrder:async()=>order,azPaBmQueryTransactions1754:async()=>queries.shift()||{state:'unknown'},TOYYIB_SECRET_KEY:'mock',TOYYIB_BASE_URL:'https://toyyibpay.com',
   AZOBSS_PA_BM_RESUME_WINDOW_MS:30*60*1000,azPaBmCheckBillPage1797:async()=>availability,
   postToyyib:async(ep)=>{assert.equal(ep,'inactiveBill');deactivations++;return inactive;},azPersistPremiumOrder:async(o)=>{persisted++;return {ok:persist};},upsertPremiumOrder:o=>{order=o;return o;},azAutomaticCheckoutCreatedMs:o=>o.createdAtMs,
+  azWithOrderFinalizeLock:async(o,fn)=>{if(paidAtLock)order={...order,status:'paid',toyyibVerifiedAt:'now'};return fn();},
   azToyyibTxReference:()=>'',azFinalizePaidOrderOnce:async(o)=>{order={...o,status:'paid',toyyibVerifiedAt:'now'};return order;}
  });
  const data=await vm.runInContext('(async()=>{'+routeSource+'})()',ctx);
@@ -402,4 +403,48 @@ test('v1797 bill-page check accepts only a recognized active or inactive HTML re
  assert.equal(await check('<h2>Select payment method</h2><button>Online Banking</button>'),'active');
  assert.equal(await check('<h2>Maintenance</h2>'),'unknown');
  assert.equal(await check('<b> This bill is inactive </b>',false),'unknown');
+});
+
+test('v1798 automatic closure requires independently checked expiry and unambiguous unpaid status',async()=>{
+ const expired=await gatewayFixture({age:31*60*1000,queries:[{state:'awaiting-channel'}]});
+ assert.equal(expired.data.autoCloseAllowed,true);assert.equal(expired.deactivations,0);
+ const fresh=await gatewayFixture({method:'POST',autoClose:true,queries:[{state:'awaiting-channel'}]});
+ assert.equal(fresh.data.reason,'auto_close_not_eligible');assert.equal(fresh.deactivations,0);
+ const active=await gatewayFixture({method:'POST',autoClose:true,checkBill:true,availability:'active'});
+ assert.equal(active.data.reason,'auto_close_not_eligible');assert.equal(active.deactivations,0);
+ const pending=await gatewayFixture({method:'POST',autoClose:true,age:31*60*1000,queries:[{state:'unknown',reason:'gateway_pending'}]});
+ assert.equal(pending.data.reason,'gateway_pending');assert.equal(pending.deactivations,0);
+ const old=await gatewayFixture({method:'POST',autoClose:true,age:31*60*1000,queries:[{state:'awaiting-channel'},{state:'awaiting-channel'}]});
+ assert.equal(old.data.state,'closed');assert.equal(old.deactivations,1);assert.equal(old.persisted,1);
+ const inactive=await gatewayFixture({method:'POST',autoClose:true,checkBill:true,availability:'inactive',queries:[{state:'no-record'},{state:'no-record'}]});
+ assert.equal(inactive.data.state,'closed');assert.equal(inactive.persisted,1);
+ const refused=await gatewayFixture({method:'POST',autoClose:true,age:31*60*1000,inactive:{status:'failed',result:'Bill has pending transaction process'}});
+ assert.equal(refused.data.reason,'gateway_pending');assert.equal(refused.persisted,0);
+ const paidRace=await gatewayFixture({method:'POST',autoClose:true,age:31*60*1000,queries:[{state:'no-record'},{state:'no-record'}],paidAtLock:true});
+ assert.equal(paidRace.data.state,'paid');assert.equal(paidRace.persisted,0);
+});
+
+test('v1798 expired bill closes automatically and checkout is enabled only after confirmation',async()=>{
+ const f=fixture({fetch:(url,opts)=>opts.method==='POST'?response({state:'closed'}):response({state:'cancel',reason:'bill_resume_expired',canClose:true,autoCloseAllowed:true})});
+ await f.check();assert.deepEqual(f.calls.map(c=>c.opts.method),['GET','POST']);assert.match(f.calls[1].url,/autoClose=1/);
+ assert.equal(f.elements.payPaBmToyyibButton.textContent,'Teruskan Pembayaran');assert.equal(f.window.azobssPaBmCheckoutGate1753(),true);assert.equal(f.clears(),0);
+ const refused=fixture({fetch:(url,opts)=>opts.method==='POST'?response({state:'unknown',revision:1755,reason:'gateway_pending',canClose:true}):response({state:'cancel',reason:'bill_resume_expired',canClose:true,autoCloseAllowed:true})});
+ await refused.check();assert.equal(refused.window.azobssPaBmCheckoutGate1753(),false);assert.equal(refused.pending().billCode,'bill-A');
+ await refused.check(true);assert.equal(refused.calls.filter(c=>c.opts.method==='POST').length,1);assert.equal(refused.elements.payPaBmToyyibButton.textContent,'Batalkan Bil Asal');
+});
+
+test('v1798 open checkout rechecks once when the server resume window expires',async()=>{
+ const f=fixture({fetch:()=>response({state:'resume',revision:1755,canClose:true,paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows,resumeRemainingMs:1000})});
+ await f.check();const timer=[...f.timers.entries()].find(([id,t])=>t.ms===1100);assert.ok(timer);
+ f.setFetch((url,opts)=>opts.method==='POST'?response({state:'closed'}):response({state:'cancel',reason:'bill_resume_expired',canClose:true,autoCloseAllowed:true}));
+ f.advance(1100);f.timers.delete(timer[0]);timer[1].fn();await flush();
+ assert.deepEqual(f.calls.map(c=>c.opts.method),['GET','GET','POST']);assert.equal(f.elements.payPaBmToyyibButton.textContent,'Teruskan Pembayaran');
+ assert.equal(f.timers.size,0);
+});
+
+test('v1798 early inactivation discovered on resume closes automatically without opening inactive page',async()=>{
+ const f=fixture({fetch:(url,opts)=>opts.method==='POST'?response({state:'closed'}):url.includes('checkBill=1')?response({state:'cancel',reason:'bill_inactive',canClose:true,autoCloseAllowed:true}):response({state:'resume',paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows,canClose:true})});
+ await f.check();f.docHandlers.click({target:{closest:()=>true},preventDefault(){},stopImmediatePropagation(){}});await flush();
+ assert.deepEqual(f.calls.map(c=>c.opts.method),['GET','GET','POST']);assert.match(f.calls[2].url,/autoClose=1&checkBill=1/);
+ assert.equal(f.window.location.href,'https://example.org/PA-BM/');assert.equal(f.elements.payPaBmToyyibButton.textContent,'Teruskan Pembayaran');
 });
