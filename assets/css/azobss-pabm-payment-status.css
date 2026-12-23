@@ -10,6 +10,7 @@ body.pa-bm-page #pabmStoreCartPanel #paymentCtaWrap #paBmToyyibStatus[data-payme
 body.pa-bm-page #pabmStoreCartPanel #payPaBmToyyibButton[data-payment-state="paid"]{background:#0d674c;color:#dcfce7;border-color:#2a9d71;box-shadow:none;cursor:default}
 
 /* v1779: unresolved bill is a status action, not a disabled green pay CTA. */
+body.pa-bm-page #pabmStoreCartPanel #payPaBmToyyibButton[data-payment-state="cancel"]:not([aria-busy="true"]),
 body.pa-bm-page #pabmStoreCartPanel #payPaBmToyyibButton[data-payment-state="delayed"]:not([aria-busy="true"]) {
   background:#8a5515!important;border-color:#e5ae58!important;color:#fff7e6!important;opacity:1!important;cursor:pointer;
 }

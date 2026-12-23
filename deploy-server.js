@@ -3772,6 +3772,22 @@ async function azPaBmQueryTransactions1754(billCode) {
   return outcome;
 }
 
+// The transaction API does not expose a reliable bill-availability flag.
+const AZOBSS_PA_BM_RESUME_WINDOW_MS = 30 * 60 * 1000;
+async function azPaBmCheckBillPage1797(billCode) {
+  try {
+    const response = await fetch(TOYYIB_BASE_URL + "/" + encodeURIComponent(billCode), {
+      method:"GET",redirect:"error",signal:AbortSignal.timeout(8000),
+      headers:{"Accept":"text/html","Cache-Control":"no-cache"}
+    });
+    if (!response.ok || !String(response.headers.get("content-type") || "").includes("text/html")) return "unknown";
+    const html = await response.text();
+    if (/<b>\s*This bill is inactive\s*<\/b>/i.test(html)) return "inactive";
+    if (/Select payment method/i.test(html) && /Online Banking|DuitNow QR/i.test(html)) return "active";
+    return "unknown";
+  } catch (_) { return "unknown"; }
+}
+
 async function azVerifyToyyibPaidTransaction(order = {}) {
   const billCode = cleanPremiumText(order.billCode || order.billcode || "", 100);
   if (!billCode) return { paid:false, reason:"missing_bill_code" };
@@ -23130,22 +23146,17 @@ async function handler(req, res) {
             } catch (draftError) {
               console.warn('PA/BM reusable-order cart draft persist skipped:', draftError && (draftError.message || draftError));
             }
-            return send(res, 200, JSON.stringify({
-              ok:true, success:true, reused:true, idempotent:true, patch:1370,
-              orderId:reusableOrder.orderId, billCode:reusableOrder.billCode,
-              paymentUrl:reusableOrder.paymentUrl, url:reusableOrder.paymentUrl, redirectUrl:reusableOrder.paymentUrl,
-              invoiceNo:reusableOrder.invoiceNo || "", status:"pending",
-              amount:totalAmount, amountSen, baseAmount:baseTotalAmount, baseAmountSen:Math.round(baseTotalAmount*100),
-              priceAdjustmentPercent:Number(reusableOrder.priceAdjustmentPercent || 0),
-              priceAdjustmentByCategory:reusableOrder.priceAdjustmentByCategory || priceAdjustmentByCategory, unit:items.length
-            }, null, 2), "application/json");
+            return send(res,409,JSON.stringify({
+              ok:false,pendingRecoveryRequired:true,orderId:reusableOrder.orderId || "",billCode:reusableOrder.billCode || "",
+              error:"Bil terdahulu perlu disemak sebelum meneruskan pembayaran."
+            }),"application/json",{"Cache-Control":"no-store"});
           }
 
 
           // v1753: cancelled/failed transaction attempts may leave their bill open.
           // Never mint a second bill for the same cart while a previous bill is
           // still payable or its status is ambiguous. Let the exact status UI
-          // recover it instead. Existing reusable pending orders above are reused.
+          // recover it instead. Existing reusable pending orders also go through verification.
           const priorRows1753 = await azLoadRecentAutomaticOrdersForFingerprint(350);
           const priorBill1753 = priorRows1753.find(row=>{
             if(!isPaBmPremiumOrder(row) || row.superseded || row.autoDuplicateSuperseded ||
@@ -23579,12 +23590,20 @@ async function handler(req, res) {
         if (outcome.state==="unpaid" && ["expired","void"].includes(status) && created>0 && Date.now()-created>3*86400000)
           return reply(200,{ok:true,state:"closed",...refs});
         if (!["pending","unpaid","new","created","processing","failed","cancelled","canceled","declined","rejected"].includes(status) ||
-            !created || Date.now()-created>=3*86400000) return reply(200,{ok:true,state:"unknown",reason:"bill_not_resumable",canClose:true,...refs});
+            !created) return reply(200,{ok:true,state:"unknown",reason:"bill_not_resumable",canClose:true,...refs});
+        if (Date.now()-created>=AZOBSS_PA_BM_RESUME_WINDOW_MS)
+          return reply(200,{ok:true,state:"cancel",reason:"bill_resume_expired",canClose:true,...refs});
+        const checkBill = parsed.query.checkBill === "1";
+        if (checkBill) {
+          const availability = await azPaBmCheckBillPage1797(refs.billCode);
+          if (availability === "inactive") return reply(200,{ok:true,state:"cancel",reason:"bill_inactive",canClose:true,...refs});
+          if (availability !== "active") return reply(200,{ok:true,state:"unknown",reason:"gateway_bill_unavailable",canClose:true,...refs});
+        }
         const items = (Array.isArray(order.paBmItems)?order.paBmItems:[]).map(item=>({
           productType:item.productType,itemCode:item.itemCode,negeri:item.negeri,variant:item.variant || "",amount:Number(item.amount)
         }));
         if (!items.length) return reply(200,{ok:true,state:"unknown",reason:"order_items_missing",canClose:true,...refs});
-        return reply(200,{ok:true,state:"resume",...refs,items,canClose:true,noRecord:outcome.state==="no-record",awaitingChannel:outcome.state==="awaiting-channel",paymentUrl:`${TOYYIB_BASE_URL}/${encodeURIComponent(refs.billCode)}`});
+        return reply(200,{ok:true,state:"resume",...refs,items,canClose:true,noRecord:outcome.state==="no-record",awaitingChannel:outcome.state==="awaiting-channel",billPageChecked:checkBill,paymentUrl:`${TOYYIB_BASE_URL}/${encodeURIComponent(refs.billCode)}`});
       } catch (err) {
         console.warn("PA/BM exact payment status v1753:",err?.message || err);
         return reply(503,{ok:false,state:"unknown",reason:"gateway_or_server_error"});

@@ -148,11 +148,11 @@ test('purchase link stays on PA/BM despite the root base URL and focuses the lis
 
 const unpaidRows=[{productType:'PA',itemCode:'123',negeri:'SELANGOR',amount:3}];
 test('verified unpaid open bill permits resuming the original exact bill, not creating a new one',async()=>{
- const f=fixture({fetch:()=>response({state:'resume',paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows})});
+ const f=fixture({fetch:url=>response({state:'resume',paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows,billPageChecked:url.includes('checkBill=1')})});
  await f.check();assert.equal(f.elements.payPaBmToyyibButton.textContent,'Sambung Pembayaran');assert.equal(f.elements.payPaBmToyyibButton.disabled,false);
  assert.equal(f.pending().orderId,'order-A');assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
  let stopped=0;f.docHandlers.click({target:{closest:()=>true},preventDefault(){},stopImmediatePropagation(){stopped++;}});
- assert.equal(stopped,1);assert.equal(f.window.location.href,'https://toyyibpay.com/bill-A');
+ await flush();assert.equal(stopped,1);assert.equal(f.window.location.href,'https://toyyibpay.com/bill-A');
 });
 test('unsafe URL or different cart does not allow resuming old bill',async()=>{
  const bad=fixture({fetch:()=>response({state:'resume',paymentUrl:'https://toyyibpay.com.evil.org/bill-A',items:unpaidRows})});
@@ -220,13 +220,14 @@ test('404 is diagnosed without clearing an unresolved payment',async()=>{
 const routeStart=backend.indexOf('    if (pathname === "/api/pa-bm/payment-status-v1753"');
 const routeEnd=backend.indexOf('    if (pathname === "/api/verify-payment"',routeStart);
 const routeSource=backend.slice(routeStart,routeEnd);
-async function gatewayFixture({method='GET',queries=[{state:'no-record'}],inactive={status:'success',result:'Bill status changed to inactive'},persist=true,owner='user-A'}={}){
- let order={orderId:'order-A',billCode:'bill-A',user:{uid:'user-A'},status:'pending',paymentMethod:'toyyibpay',createdAtMs:Date.now(),paBmItems:unpaidRows};
+async function gatewayFixture({method='GET',queries=[{state:'no-record'}],inactive={status:'success',result:'Bill status changed to inactive'},persist=true,owner='user-A',age=0,checkBill=false,availability='active'}={}){
+ let order={orderId:'order-A',billCode:'bill-A',user:{uid:'user-A'},status:'pending',paymentMethod:'toyyibpay',createdAtMs:Date.now()-age,paBmItems:unpaidRows};
  let deactivations=0, persisted=0;
  const ctx=vm.createContext({console:{warn(){}},Date,AbortSignal,JSON,String,Number,Array,encodeURIComponent,
-  pathname:'/api/pa-bm/payment-status-v1753',req:{method},res:{},parsed:{query:{orderId:'order-A',billCode:'bill-A'}},
+  pathname:'/api/pa-bm/payment-status-v1753',req:{method},res:{},parsed:{query:{orderId:'order-A',billCode:'bill-A',checkBill:checkBill?'1':''}},
   send:(res,code,body)=>({code,...JSON.parse(body)}),azRateLimitOrSend:()=>false,azCommissionIdentityFromRequest:async()=>({uid:owner}),cleanPremiumText:x=>String(x),findPremiumOrderByAnyDeep:async()=>order,isPaBmPremiumOrder:()=>true,isPublicPaPremiumOrder:()=>false,
   azReloadPremiumOrder:async()=>order,azPaBmQueryTransactions1754:async()=>queries.shift()||{state:'unknown'},TOYYIB_SECRET_KEY:'mock',TOYYIB_BASE_URL:'https://toyyibpay.com',
+  AZOBSS_PA_BM_RESUME_WINDOW_MS:30*60*1000,azPaBmCheckBillPage1797:async()=>availability,
   postToyyib:async(ep)=>{assert.equal(ep,'inactiveBill');deactivations++;return inactive;},azPersistPremiumOrder:async(o)=>{persisted++;return {ok:persist};},upsertPremiumOrder:o=>{order=o;return o;},azAutomaticCheckoutCreatedMs:o=>o.createdAtMs,
   azToyyibTxReference:()=>'',azFinalizePaidOrderOnce:async(o)=>{order={...o,status:'paid',toyyibVerifiedAt:'now'};return order;}
  });
@@ -347,9 +348,10 @@ test('v1796 status 4 with an explicitly empty channel resumes only the original 
  assert.equal(result.data.state,'resume');assert.equal(result.data.awaitingChannel,true);
  assert.equal(result.data.paymentUrl,'https://toyyibpay.com/bill-A');
  assert.equal(result.deactivations,0);assert.equal(result.persisted,0);
- const f=fixture({fetch:()=>response(result.data)});
+ const f=fixture({fetch:url=>response({...result.data,billPageChecked:url.includes('checkBill=1')})});
  await f.check();assert.equal(f.elements.payPaBmToyyibButton.textContent,'Sambung Pembayaran');
  assert.equal(f.elements.paBmPaidPurchasesLink.hidden,true);assert.equal(f.elements.paBmCloseBill1754.hidden,false);
+ assert.equal(f.elements.paBmVerifyAgainButton.hidden,true);
  assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);assert.equal(f.calls.length,1);
  f.advance(31000);
  f.docHandlers.click({target:{closest:()=>true},preventDefault(){},stopImmediatePropagation(){}});
@@ -364,4 +366,40 @@ test('v1796 an abandoned bill can be replaced only after the gateway confirms de
  assert.equal(refused.data.state,'unknown');assert.equal(refused.persisted,0);
  const raced=await gatewayFixture({method:'POST',queries:[{state:'awaiting-channel'},{state:'unknown',reason:'gateway_pending'}]});
  assert.equal(raced.data.state,'unknown');assert.equal(raced.persisted,0);
+});
+
+test('v1797 old unpaid bills and inactive recent bills require confirmed cancellation',async()=>{
+ const old=await gatewayFixture({age:31*60*1000,queries:[{state:'awaiting-channel'}]});
+ assert.equal(old.data.state,'cancel');assert.equal(old.data.reason,'bill_resume_expired');assert.equal(old.deactivations,0);
+ const inactive=await gatewayFixture({checkBill:true,availability:'inactive',queries:[{state:'awaiting-channel'}]});
+ assert.equal(inactive.data.state,'cancel');assert.equal(inactive.data.reason,'bill_inactive');assert.equal(inactive.persisted,0);
+ const active=await gatewayFixture({checkBill:true,availability:'active'});
+ assert.equal(active.data.state,'resume');assert.equal(active.data.billPageChecked,true);
+ const unavailable=await gatewayFixture({checkBill:true,availability:'unknown'});
+ assert.equal(unavailable.data.state,'unknown');assert.equal(unavailable.data.reason,'gateway_bill_unavailable');
+ const pending=await gatewayFixture({age:31*60*1000,queries:[{state:'unknown',reason:'gateway_pending'}]});
+ assert.equal(pending.data.state,'unknown');assert.equal(pending.persisted,0);
+});
+
+test('v1797 active bill becomes inactive on click, then primary cancellation restores checkout',async()=>{
+ const f=fixture({fetch:()=>response({state:'resume',paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows,canClose:true})});
+ await f.check();assert.equal(f.elements.paBmVerifyAgainButton.hidden,true);
+ f.setFetch(url=>{assert.match(url,/checkBill=1/);return response({state:'cancel',reason:'bill_inactive',canClose:true});});
+ const click=()=>f.docHandlers.click({target:{closest:()=>true},preventDefault(){},stopImmediatePropagation(){}});
+ click();await flush();assert.equal(f.window.location.href,'https://example.org/PA-BM/');
+ assert.equal(f.elements.payPaBmToyyibButton.textContent,'Batalkan Bil Asal');
+ assert.equal(f.elements.paBmCloseBill1754.hidden,true);assert.equal(f.elements.paBmVerifyAgainButton.hidden,true);
+ assert.equal(f.window.azobssPaBmCheckoutGate1753(),false);
+ f.setFetch((url,opts)=>{assert.equal(opts.method,'POST');return response({state:'closed'});});
+ click();await flush();assert.equal(f.elements.payPaBmToyyibButton.textContent,'Teruskan Pembayaran');
+ assert.equal(f.window.azobssPaBmCheckoutGate1753(),true);assert.equal(f.clears(),0);
+});
+
+test('v1797 bill-page check accepts only a recognized active or inactive HTML response',async()=>{
+ backendContext.TOYYIB_BASE_URL='https://toyyibpay.com';backendContext.AbortSignal=AbortSignal;
+ const check=async(html,ok=true)=>{backendContext.fetch=async (url,opts)=>{assert.equal(url,'https://toyyibpay.com/bill-A');assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');return {ok,headers:{get:()=> 'text/html'},text:async()=>html};};return backendContext.azPaBmCheckBillPage1797('bill-A');};
+ assert.equal(await check('<b> This bill is inactive </b>'),'inactive');
+ assert.equal(await check('<h2>Select payment method</h2><button>Online Banking</button>'),'active');
+ assert.equal(await check('<h2>Maintenance</h2>'),'unknown');
+ assert.equal(await check('<b> This bill is inactive </b>',false),'unknown');
 });
