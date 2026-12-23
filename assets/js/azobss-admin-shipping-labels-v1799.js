@@ -3,7 +3,7 @@ const BACKEND='https://azobss-backend.onrender.com/api/admin/shipping-labels';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const carriers=['J&T Express','Pos Laju','Ninja Van','GDEX','EasyParcel','DHL eCommerce','GrabExpress','Lalamove','Other'];
-const excelOnlyProfiles=new Set(['easyparcel-official','gdex']);
+const excelOnlyProfiles=new Set(['easyparcel-official','gdex','grabexpress']);
 const csvOnlyProfiles=new Set(['lalamove']);
 const date=value=>value?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(value):'';
 let orders=[],history=[],sender={},selected=new Map(),historySelection=new Set(),mode='prepare',busy=false,query='',nextHistory='';
