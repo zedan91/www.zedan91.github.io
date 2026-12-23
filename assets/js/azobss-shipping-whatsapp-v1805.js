@@ -64,15 +64,26 @@ export function whatsappTarget(target,message){
 
 let decoderPromise;
 function decoder(){
- if(window.jsQR)return Promise.resolve(window.jsQR);
- if(!decoderPromise)decoderPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src=new URL('./vendor/jsqr-1.4.0.js',import.meta.url).href;
-  script.onload=()=>window.jsQR?resolve(window.jsQR):reject(new Error('QR reader could not start.'));
-  script.onerror=()=>{script.remove();reject(new Error('QR reader could not load. Try again.'));};
-  document.head.append(script);
- }).catch(error=>{decoderPromise=null;throw error;});
+ if(!decoderPromise)decoderPromise=import('./vendor/jsqr-1.4.0.js?v=1806').then(({default:readQr})=>{
+  if(typeof readQr!=='function')throw new Error('QR reader could not start.');
+  return readQr;
+ }).catch(()=>{decoderPromise=null;throw new Error('QR reader could not load. Try again.');});
  return decoderPromise;
+}
+async function readQrImage(file){
+ if(typeof createImageBitmap==='function'){
+  try{return await createImageBitmap(file);}catch(_){/* Try the browser image decoder. */}
+ }
+ const data=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>reject(new Error('Unable to read the selected file.'));
+  reader.readAsDataURL(file);
+ });
+ const img=new Image();
+ img.src=data;
+ await img.decode();
+ return img;
 }
 export function createShippingWhatsApp(parent,copy){
  const get=id=>parent.querySelector('#azShippingWhatsApp'+id+'1805');
@@ -138,16 +149,16 @@ export function createShippingWhatsApp(parent,copy){
   stopCamera();const token=operation;
   if(!file)return;
   if(!file.type.startsWith('image/')||file.size>20*1024*1024){showStatus('Choose a QR image up to 20 MB.',true);return;}
-  const url=URL.createObjectURL(file);
+  let img;
   try{
    showStatus('Reading QR image…');
-   const img=new Image();img.src=url;
-   const [readQr]=await Promise.all([decoder(),img.decode()]);
+   const readQr=await decoder();
+   img=await readQrImage(file);
    if(token!==operation||!modal.open)return;
-   const value=decodePixels(img,img.naturalWidth,img.naturalHeight,readQr);
+   const value=decodePixels(img,img.naturalWidth||img.width,img.naturalHeight||img.height,readQr);
    if(value)acceptQr(value);else showStatus('No QR code found. Try a sharp, well-lit image.',true);
-  }catch(_){if(token===operation&&modal.open)showStatus('Unable to read this image. Try another QR image.',true);}
-  finally{URL.revokeObjectURL(url);imageInput.value='';}
+  }catch(error){if(token===operation&&modal.open)showStatus(error.message||'Unable to read this image. Try another QR image.',true);}
+  finally{img?.close?.();imageInput.value='';}
  }
  function clear(){
   stopCamera();number.value='';message.value='';imageInput.value='';showStatus('');update();

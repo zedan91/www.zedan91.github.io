@@ -210,7 +210,7 @@ async function perform(action,key){
  const paper=$('azShippingPaper1799').value;
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
-   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js');
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1806');
    if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy);
    await whatsappComposer.open(currentRows(),sender,action==='scanCourierQr');
   }catch(error){notify(error.message,true);}
