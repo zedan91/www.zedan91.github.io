@@ -35,3 +35,40 @@ test('official carrier export rejects incomplete or already-tracked parcels with
  await assert.rejects(exportFile(records,{profile:'gdex',format:'csv'}),/requires XLSX/);
  assert.equal(parcelModel([{dangerousGoods:'no'}])[0].dangerousGoods,'no');assert.throws(()=>parcelModel([{dangerousGoods:'unknown'}]),/Yes or No/);
 });
+
+test('GDEX compacts long product descriptions while retaining exact model, recipient and stored contents',async()=>{
+ const models=[
+  '1 × Acer Aspire Lite 15 Productivity Laptop [AL15-32P-C6X3]',
+  'Laptop GPU Cooling Fan',
+  'ASUS ROG Strix GeForce RTX 5070 Ti OC Edition Graphics Card',
+  'Kingston FURY Beast RGB DDR5 6000MT/s 32GB Memory (KF560C36BBEA-32)',
+  'Extra long model description SKU-12345678901234567890123456789012345678',
+  'Cooler Master HYPER 212 SPECTRUM V3; ASUS PRIME B650M-A WIFI II',
+ ];
+ const shipments=models.map((contents,index)=>record('QA-GDEX-'+index,index%2?second:first,[{...parcel,quantity:index===5?2:1,contents,fragile:index===0}]));
+ const before=JSON.stringify(shipments);
+ const output=await exportFile(shipments,{profile:'gdex',format:'xlsx'});
+ const w=new ExcelJS.Workbook();await w.xlsx.load(output.bytes);
+ const r=actual(w.getWorksheet('Template'));
+ assert.equal(r.length,models.length);
+ assert.equal(r[0].Content,'Acer Aspire Lite 15 AL15-32P-C6X3 Laptop');
+ assert.equal(r[1].Content,models[1]);
+ assert.match(r[0]['Customer Note 2 (MAX 50 Chars)'],/Productivity/);
+ assert.match(r[2].Content,/5070 Ti/);
+ assert.match(r[3].Content,/KF560C36BBEA-32/);
+ assert.ok(r[4].Content.includes('SKU-12345678901234567890123456789012345678')||r[4]['Customer Note 2 (MAX 50 Chars)'].includes('SKU-12345678901234567890123456789012345678'));
+ assert.match(r[5]['Customer Note 2 (MAX 50 Chars)'],/2 items/);
+ for(const [i,row] of r.entries()){
+  assert.ok(row.Content.length>0&&row.Content.length<=40);
+  assert.ok(row['Customer Note 2 (MAX 50 Chars)'].length<=50);
+  assert.equal(row.Name,i%2?second.name:first.name);
+  assert.equal(row['Customer Note 1 (MAX 50 Chars)'],'QA-GDEX-'+i+'-1');
+  assert.equal(row['Value Of Content(RM)'],175);
+ }
+ assert.equal(JSON.stringify(shipments),before);
+ for(const [profile,sheet,column] of [['easyparcel-official','order','Item Name *'],['ninjavan','Sheet 1','PARCEL DESCRIPTION']]){
+  const original=await exportFile(shipments.slice(0,1),{profile,format:'xlsx'});
+  const book=new ExcelJS.Workbook();await book.xlsx.load(original.bytes);
+  assert.equal(actual(book.getWorksheet(sheet))[0][column],models[0]);
+ }
+});
