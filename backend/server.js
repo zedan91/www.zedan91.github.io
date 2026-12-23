@@ -4660,12 +4660,22 @@ const luckyRewards=createRewards({guard:rewardsGuard,quizRequired:true,
  hops:Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")),
  getIdentity:getFirebaseAdminIdentity,getAuthUser:uid=>admin.auth().getUser(uid)
 });
+const luckyInterest=createRewards({guard:rewardsGuard,interestOnly:true,quizRequired:true,
+ db:luckyDrawDb,settings:luckySettings,
+ monthRef:()=>{throw Error("Interest cannot write an official campaign.");},
+ participantsRef:()=>{throw Error("Interest cannot write official participants.");},
+ winnerRef:key=>luckyDrawDb.collection("azobssRewardsInterestMonths").doc(key),
+ secret:process.env.AZOBSS_REWARDS_HMAC_SECRET||"",
+ hops:Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")),
+ getIdentity:getFirebaseAdminIdentity,getAuthUser:uid=>admin.auth().getUser(uid)
+});
 async function activeLuckyKey(requested){
  const {campaign}=await luckySettings.get();
  return !requested||requested===monthKey()?campaign.key:requested;
 }
 const luckyRunner = createDrawRunner({db:luckyDrawDb,settings:luckySettings,readJson,getWinnerFile,getEntriesFile,monthRef:luckyDrawMonthRef,participantsRef:luckyDrawParticipantsRef,winnerRef:luckyDrawWinnerRef,quizRequired:true});
 function rewardsComplianceApproved(){return process.env.AZOBSS_REWARDS_COMPLIANCE_APPROVED==="true";}
+function rewardsInterestEnabled(){return !rewardsComplianceApproved()&&process.env.AZOBSS_REWARDS_INTEREST_OPEN==="true";}
 let rewardsLastScheduler=null;
 const rewardsDiagnosticLimits=new Map();
 let rewardsDiagnosticBusy=false;
@@ -4701,9 +4711,9 @@ app.post("/api/admin/rewards/diagnostics",async(req,res)=>{
 });
 
 const rewardsBurst=new Map();let rewardsBurstMinute=-1;
-function rewardsHandler(handler,{readProgress=false}={}){return async(req,res)=>{
+function rewardsHandler(handler,{readProgress=false,interestHandler=null}={}){return async(req,res)=>{
  res.setHeader("Cache-Control","no-store");
- try{if(!readProgress&&!rewardsComplianceApproved())return res.status(403).json({ok:false,code:"REWARDS_COMPLIANCE_PENDING",error:"Kempen Rewards belum dibuka — menunggu kelulusan pematuhan."});const ip=rewardsClientIp(req,Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")));
+ try{const interest=!!interestHandler&&rewardsInterestEnabled();if(!readProgress&&!rewardsComplianceApproved()&&!interest)return res.status(403).json({ok:false,code:"REWARDS_COMPLIANCE_PENDING",error:"Cabutan rasmi belum dibuka — menunggu kelulusan pematuhan."});const ip=rewardsClientIp(req,Number(process.env.AZOBSS_REWARDS_PROXY_HOPS ?? (process.env.RENDER?"1":"0")));
   if(ip){const minute=Math.floor(Date.now()/60000);
    if(rewardsBurstMinute!==minute){rewardsBurst.clear();rewardsBurstMinute=minute;}
    const old=rewardsBurst.get(ip);
@@ -4711,7 +4721,10 @@ function rewardsHandler(handler,{readProgress=false}={}){return async(req,res)=>
    rewardsBurst.set(ip,{minute,count:(old?.count||0)+1});
   }
   let result;
-  if(readProgress&&!rewardsComplianceApproved())result=await luckyRewards.preview(req);
+  if(interest){
+   try{result=await interestHandler(req);}
+   catch(error){if(readProgress&&error.code==="DRAW_CLOSED")result=await luckyInterest.preview(req,"DRAW_CLOSED");else throw error;}
+  }else if(readProgress&&!rewardsComplianceApproved())result=await luckyRewards.preview(req);
   else {
    try{result=await handler(req);}
    catch(error){if(readProgress&&error.code==="DRAW_CLOSED")result=await luckyRewards.preview(req,"DRAW_CLOSED");else throw error;}
@@ -4722,13 +4735,13 @@ function rewardsHandler(handler,{readProgress=false}={}){return async(req,res)=>
   res.status(error.status||503).json({ok:false,code:error.status?error.code:"REWARDS_UNAVAILABLE",...(error.code==="REWARDS_BOT_REQUIRED"?{sitekey:error.sitekey}:{}),error:error.status?error.message:"Rewards belum dapat disemak. Cuba semula."});
  }
 };}
-app.post("/api/lucky-draw/rewards/status",rewardsHandler(luckyRewards.start,{readProgress:true}));
-app.post("/api/lucky-draw/rewards/claim",rewardsHandler(luckyRewards.claim));
+app.post("/api/lucky-draw/rewards/status",rewardsHandler(luckyRewards.start,{readProgress:true,interestHandler:luckyInterest.start}));
+app.post("/api/lucky-draw/rewards/claim",rewardsHandler(luckyRewards.claim,{interestHandler:luckyInterest.claim}));
 app.post("/api/lucky-draw/rewards/quiz",rewardsHandler(luckyRewards.submitQuiz));
 // GET must not create an entry or trust client-supplied credentials.
 app.get("/api/lucky-draw/eligibility", (req,res)=>res.status(409).json({ok:false,purchaseRequired:false,purchasePolicy:REWARDS_POLICY,error:"Gunakan halaman AZOBSS Rewards terkini."}));
 app.get("/api/lucky-draw/settings", async (req,res)=>{
-  try {const data=await luckySettings.get();res.setHeader("Cache-Control","no-store");res.json({ok:true,...data,nextDrawAt:data.nextDrawAt,serverTime:Date.now(),settingsProtocol:1,purchasePolicy:PURCHASE_POLICY,complianceApproved:rewardsComplianceApproved()});}
+  try {const data=await luckySettings.get();res.setHeader("Cache-Control","no-store");res.json({ok:true,...data,nextDrawAt:data.nextDrawAt,serverTime:Date.now(),settingsProtocol:1,purchasePolicy:PURCHASE_POLICY,complianceApproved:rewardsComplianceApproved(),interestOpen:rewardsInterestEnabled()&&data.config.registrationOpen});}
   catch {res.status(503).json({ok:false,error:"Tetapan Lucky Draw belum dapat dimuatkan."});}
 });
 app.put("/api/lucky-draw/settings", requireAdmin, async (req,res)=>{

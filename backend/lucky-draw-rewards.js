@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
-import {validateSettings,scheduledAt,malaysiaMonth} from './lucky-draw-model.js';
+import {validateSettings,scheduledAt,malaysiaMonth,nextMonth} from './lucky-draw-model.js';
 import {QUIZ_POLICY,QUIZ_TOTAL,quizQuestions,gradeQuiz} from './rewards-quiz.js';
 export const REWARDS_POLICY='azobss-rewards-v1780';
+export const INTEREST_POLICY='azobss-rewards-interest-v1795';
+export const INTEREST_TTL_GROUPS=Object.freeze(['azobssInterestProfiles','azobssInterestTokens','azobssInterestLocks','azobssInterestReviews','azobssInterestReferralClaims']);
 export const REWARDS_POINTS=Object.freeze({account:100,referral:200,share:50});
 export const problem=(status,code,message)=>Object.assign(new Error(message),{status,code});
 export function points(row){return (row?.accountVerified?100:0)+(row?.referralUid?200:0)+(row?.shareUid?50:0);}
@@ -39,22 +41,26 @@ export function validateVisitor(owner,visitor,kind,now){
   if(owner.referralUid===visitor.uid||owner.referralDeviceHash===visitor.deviceHash||owner.referralIpHash===visitor.ipHash)throw problem(409,'DISTINCT_VISITOR','Perkongsian mesti disahkan oleh pelawat lain dengan peranti dan IP berbeza.');
  }else throw problem(400,'INVALID_ACTION','Tugasan tidak sah.');
 }
-export function createRewards({db,settings,monthRef,participantsRef,winnerRef,secret,hops,getIdentity,getAuthUser,guard,quizRequired=false,now=Date.now}){
+export function createRewards({db,settings,monthRef,participantsRef,winnerRef,secret,hops,getIdentity,getAuthUser,guard,quizRequired=false,interestOnly=false,now=Date.now}){
  const keyNow=()=>malaysiaMonth(now());
- const activeKey=async()=>settings.ensure?(await settings.ensure()).campaign.key:keyNow();
- const previewKey=async()=>settings.get?(await settings.get()).campaign.key:keyNow();
+ const activeKey=async()=>interestOnly?keyNow():settings.ensure?(await settings.ensure()).campaign.key:keyNow();
+ const previewKey=async()=>interestOnly?keyNow():settings.get?(await settings.get()).campaign.key:keyNow();
  const digest=(type,value)=>crypto.createHmac('sha256',secret).update(JSON.stringify([type,value])).digest('hex');
- const root=key=>db.collection('azobssRewardsMonths').doc(key);
- const profiles=key=>root(key).collection('profiles');
- const tokens=key=>root(key).collection('tokens');
- const locks=key=>root(key).collection('locks');
+ const root=key=>db.collection(interestOnly?'azobssRewardsInterestMonths':'azobssRewardsMonths').doc(key);
+ const profiles=key=>root(key).collection(interestOnly?INTEREST_TTL_GROUPS[0]:'profiles');
+ const tokens=key=>root(key).collection(interestOnly?INTEREST_TTL_GROUPS[1]:'tokens');
+ const locks=key=>root(key).collection(interestOnly?INTEREST_TTL_GROUPS[2]:'locks');
+ const reviews=key=>root(key).collection(interestOnly?INTEREST_TTL_GROUPS[3]:'reviews');
+ const retained=(key,row)=>interestOnly?{...row,expiresAt:new Date(Date.parse(nextMonth(key)+'-01T00:00:00+08:00')+90*86400000)}:row;
+ const consent=req=>req.body?.interestConsent===INTEREST_POLICY;
  const lockRefs=(key,row)=>[locks(key).doc('device_'+row.deviceHash),locks(key).doc('ip_'+row.ipHash),locks(key).doc('email_'+row.emailKey)];
  const getData=snap=>snap.exists?snap.data():null;
  const passed=row=>row?.quizPolicy===QUIZ_POLICY&&row?.quizScore===QUIZ_TOTAL&&Number.isFinite(row.quizPassedAt);
  const isEntry=quizRequired?validQuizRewardEntry:validRewardEntry;
  const status=row=>({points:points(row),accountVerified:!!row?.accountVerified,referralVerified:!!row?.referralUid,shareVerified:!!row?.shareUid,
-  eligible:qualified(row)&&(!quizRequired||passed(row)),joined:!!row?.joined&&(!quizRequired||passed(row)),token:row?.token||'',policy:REWARDS_POLICY,monthKey:row?.monthKey||keyNow(),
-  ...(quizRequired?{quizRequired:true,quizPassed:passed(row),quizScore:row?.quizScore??null,quizRetryAt:row?.quizRetryAt||0,...(qualified(row)&&!passed(row)?{quizQuestions:quizQuestions()}:{} )}:{})});
+  eligible:!interestOnly&&qualified(row)&&(!quizRequired||passed(row)),joined:!interestOnly&&!!row?.joined&&(!quizRequired||passed(row)),token:row?.token||'',policy:REWARDS_POLICY,monthKey:row?.monthKey||keyNow(),
+  ...(interestOnly?{interestOnly:true,interestPolicy:INTEREST_POLICY,interestRegistered:row?.interestConsentVersion===INTEREST_POLICY,interestCompleted:row?.interestConsentVersion===INTEREST_POLICY&&qualified(row)}:
+    quizRequired?{quizRequired:true,quizPassed:passed(row),quizScore:row?.quizScore??null,quizRetryAt:row?.quizRetryAt||0,...(qualified(row)&&!passed(row)?{quizQuestions:quizQuestions()}:{} )}:{})});
  async function identity(req,key){
   if(!db||!secret||secret.length<32)throw problem(503,'REWARDS_SETUP','Rewards belum dikonfigurasi. Hubungi AZOBSS.');
   const id=await getIdentity(req);
@@ -67,16 +73,17 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
  }
  function assertOpen(record,winner,key){
   const config=validateSettings(record?.config||{}), campaign=record?.campaign;
+  if(interestOnly){if(!config.registrationOpen)throw problem(403,'DRAW_CLOSED','Pendaftaran minat dijeda.');return;}
   if((campaign&&(campaign.key!==key||campaign.status==="closed"))||winner.exists||!config.registrationOpen||(scheduledAt(config,campaign?.dueMonth||key)!==null&&now()>=scheduledAt(config,campaign?.dueMonth||key)))throw problem(403,'DRAW_CLOSED','Penyertaan ditutup atau dijeda.');
  }
  function checkLocks(snapshots,uid){
   if(snapshots.some(x=>x.exists&&x.data().uid!==uid))throw problem(409,'DUPLICATE_NETWORK_DEVICE','Akaun, e-mel, peranti atau IP ini telah digunakan oleh akaun lain bulan ini.');
  }
- function writeLocks(tx,refs,uid){for(const ref of refs)tx.set(ref,{uid},{merge:true});}
+ function writeLocks(tx,refs,uid,key){for(const ref of refs)tx.set(ref,retained(key,{uid}),{merge:true});}
  async function recordReview(key,id,kind,error){
   if(!['DUPLICATE_NETWORK_DEVICE','DISTINCT_VISITOR','VISITOR_USED','SELF_REWARD','TEMPORARY_EMAIL'].includes(error.code))return;
-  const ref=root(key).collection('reviews').doc(digest('review',id.uid+'|'+kind+'|'+error.code));
-  await db.runTransaction(async tx=>{const snap=await tx.get(ref),previous=getData(snap);tx.set(ref,{username:id.username,kind,reason:error.code,state:'held',firstAt:previous?.firstAt||now(),lastAt:now(),attempts:(previous?.attempts||0)+1});});
+  const ref=reviews(key).doc(digest('review',id.uid+'|'+kind+'|'+error.code));
+  await db.runTransaction(async tx=>{const snap=await tx.get(ref),previous=getData(snap);tx.set(ref,retained(key,{username:id.username,kind,reason:error.code,state:'held',firstAt:previous?.firstAt||now(),lastAt:now(),attempts:(previous?.attempts||0)+1}));});
  }
  // Read-only account progress while campaign is closed. Never creates profiles,
  // tokens, locks, reward credits, or competition entries.
@@ -99,6 +106,14 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
  }
  async function start(req){
   const key=await activeKey(),identityRow=await identity(req,key),{authEmail,...id}=identityRow,ref=profiles(key).doc(id.uid),refs=lockRefs(key,id);
+  if(interestOnly&&!consent(req)){
+   const previous=await db.runTransaction(async tx=>{
+    const [snap,cfg]=await Promise.all([tx.get(ref),tx.get(settings.reference())]);
+    assertOpen(cfg.exists?cfg.data():{},null,key);
+    return getData(snap);
+   });
+   if(!previous)return {...status({monthKey:key,accountVerified:true}),interestConsentRequired:true};
+  }
   try{await guard?.check(req,identityRow,'status',ref);}catch(error){await recordReview(key,id,'account',error).catch(()=>{});throw error;}
   return db.runTransaction(async tx=>{
    const [snap,winner,cfg,...ls]=await Promise.all([tx.get(ref),tx.get(winnerRef(key)),tx.get(settings.reference()),...refs.map(r=>tx.get(r))]);
@@ -113,12 +128,14 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
    }
    checkLocks(ls,id.uid);
    const token=crypto.randomBytes(24).toString('hex');
-   const row={...id,token,monthKey:key,accountVerified:true,startedAt:now(),joined:false};
-   tx.create(ref,row);tx.create(tokens(key).doc(token),{uid:id.uid});writeLocks(tx,refs,id.uid);
+   if(interestOnly&&!consent(req))throw problem(403,'INTEREST_CONSENT_REQUIRED','Sahkan notis pendaftaran minat dahulu.');
+   const row=retained(key,{...id,token,monthKey:key,accountVerified:true,startedAt:now(),joined:false,...(interestOnly?{interestConsentVersion:INTEREST_POLICY,interestConsentAt:now()}:{})});
+   tx.create(ref,row);tx.create(tokens(key).doc(token),retained(key,{uid:id.uid}));writeLocks(tx,refs,id.uid,key);
    return status(row);
   }).catch(async error=>{await recordReview(key,id,'account',error).catch(()=>{});throw error;});
  }
  async function claim(req){
+  if(interestOnly&&!consent(req))throw problem(403,'INTEREST_CONSENT_REQUIRED','Sahkan notis pendaftaran minat dahulu.');
   const key=await activeKey(),identityRow=await identity(req,key),{authEmail,...visitor}=identityRow;
   const token=String(req.body?.token||''),kind=String(req.body?.kind||'');
   if(!/^[a-f0-9]{48}$/.test(token)||!['referral','share'].includes(kind))throw problem(400,'INVALID_LINK','Pautan Rewards tidak sah atau tamat.');
@@ -137,28 +154,29 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
    }
    // One visitor may validate one task per campaign; referral also one lifetime.
    const claimRef=locks(key).doc('visitor_'+digest('visitor',visitor.uid));
-   const foreverRef=db.collection('azobssRewardsReferralClaims').doc(digest('referral',visitor.uid));
+   const foreverRef=db.collection(interestOnly?INTEREST_TTL_GROUPS[4]:'azobssRewardsReferralClaims').doc(digest('referral',interestOnly?key+'|'+visitor.uid:visitor.uid));
    const refs=lockRefs(key,visitor);
    const [claimSnap,foreverSnap, ...ls]=await Promise.all([tx.get(claimRef),tx.get(foreverRef),...refs.map(r=>tx.get(r))]);
    checkLocks(ls,visitor.uid);
    if(claimSnap.exists||(kind==='referral'&&foreverSnap.exists))throw problem(409,'VISITOR_USED','Akaun ini sudah mengesahkan tugasan lain.');
    const next={...owner,[field]:visitor.uid,[kind+'DeviceHash']:visitor.deviceHash,[kind+'IpHash']:visitor.ipHash,[kind+'At']:now()};
    let entryRef=null,entry=null;
-   if(!quizRequired&&qualified(next)&&!next.joined){
+   if(!interestOnly&&!quizRequired&&qualified(next)&&!next.joined){
     entryRef=participantsRef(key).doc(owner.username);
     const existing=await tx.get(entryRef);
     if(existing.exists&&!existing.data().deleted&&validRewardEntry(existing.data()))throw problem(409,'ALREADY_JOINED','Penyertaan sudah direkodkan.');
     next.joined=true;
     entry={id:key+'_'+owner.username,monthKey:key,usernameKey:owner.username,uid:owner.uid,name:owner.username,inviteCode:owner.username,rewardsPolicy:REWARDS_POLICY,rewardPoints:350,accountVerified:true,referralUid:next.referralUid,shareUid:next.shareUid,referralCount:1,productShareCount:1,deviceFingerprint:owner.deviceHash,ipAddress:owner.ipHash,joinedAtMs:now(),joinedAt:new Date(now()).toISOString(),deleted:false};
    }
-   tx.set(ownerRef,next);tx.create(claimRef,{uid:visitor.uid,owner:owner.uid,kind,at:now()});
-   if(kind==='referral')tx.create(foreverRef,{owner:owner.uid,monthKey:key,at:now()});
-   writeLocks(tx,refs,visitor.uid);
+   tx.set(ownerRef,retained(key,next));tx.create(claimRef,retained(key,{uid:visitor.uid,owner:owner.uid,kind,at:now(),...(interestOnly?{interestConsentVersion:INTEREST_POLICY,interestConsentAt:now()}:{})}));
+   if(kind==='referral')tx.create(foreverRef,retained(key,{owner:owner.uid,monthKey:key,at:now()}));
+   writeLocks(tx,refs,visitor.uid,key);
    if(entryRef){tx.set(entryRef,entry);tx.set(monthRef(key),{updatedAtMs:now()},{merge:true});}
    return {ok:true,already:false};
   }).catch(async error=>{await recordReview(key,visitor,kind,error).catch(()=>{});throw error;});
  }
  async function submitQuiz(req){
+  if(interestOnly)throw problem(403,'REWARDS_COMPLIANCE_PENDING','Pendaftaran minat sahaja; cabutan rasmi belum dibuka.');
   if(!quizRequired)throw problem(404,'QUIZ_UNAVAILABLE','Kuiz tidak tersedia.');
   const score=gradeQuiz(req.body?.answers);
   if(score===null)throw problem(400,'QUIZ_ANSWERS','Jawab semua lima soalan.');
@@ -195,9 +213,9 @@ export function createRewards({db,settings,monthRef,participantsRef,winnerRef,se
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key))throw problem(400,'INVALID_MONTH','Bulan tidak sah.');
   const snap=await profiles(key).get(),rows=snap.docs.map(doc=>doc.data());
   const clicks=rows.flatMap(row=>['referral','share'].filter(kind=>row[kind+'Uid']).map(kind=>({ref:row.username,valid:true,duplicate:false,reason:kind==='referral'?'REFERRAL_VERIFIED':'SHARE_VERIFIED',clickedAt:new Date(row[kind+'At']).toISOString()}))).sort((a,b)=>b.clickedAt.localeCompare(a.clickedAt));
-  const reviewSnap=await root(key).collection('reviews').get(),reviews=reviewSnap.docs.map(d=>d.data());
-  const held=reviews.map(row=>({ref:row.username,valid:false,duplicate:row.reason!=='TEMPORARY_EMAIL',reason:'HELD_FOR_REVIEW: '+row.reason+' ('+row.kind+')',clickedAt:new Date(row.lastAt).toISOString()}));
-  return {summary:{validClicks:clicks.length,uniqueSharers:rows.filter(row=>row.referralUid||row.shareUid).length,selfClicks:reviews.filter(x=>x.reason==='SELF_REWARD').length,duplicateClicks:reviews.filter(x=>!['SELF_REWARD','TEMPORARY_EMAIL'].includes(x.reason)).length,completed:rows.filter(qualified).length,held:reviews.length},clicks:[...clicks,...held].sort((a,b)=>b.clickedAt.localeCompare(a.clickedAt)).slice(0,limit)};
+  const reviewSnap=await reviews(key).get(),reviewRows=reviewSnap.docs.map(d=>d.data());
+  const held=reviewRows.map(row=>({ref:row.username,valid:false,duplicate:row.reason!=='TEMPORARY_EMAIL',reason:'HELD_FOR_REVIEW: '+row.reason+' ('+row.kind+')',clickedAt:new Date(row.lastAt).toISOString()}));
+  return {summary:{validClicks:clicks.length,uniqueSharers:rows.filter(row=>row.referralUid||row.shareUid).length,selfClicks:reviewRows.filter(x=>x.reason==='SELF_REWARD').length,duplicateClicks:reviewRows.filter(x=>!['SELF_REWARD','TEMPORARY_EMAIL'].includes(x.reason)).length,completed:rows.filter(qualified).length,held:reviewRows.length},clicks:[...clicks,...held].sort((a,b)=>b.clickedAt.localeCompare(a.clickedAt)).slice(0,limit)};
  }
  return {start,claim,status,audit,preview,submitQuiz};
 }

@@ -1,6 +1,6 @@
 // Explicit admin-only diagnostic requests. Backend validates Firebase token; no admin key fallback.
 const API='https://azobss-lucky-draw-api.onrender.com';
-const frontendRelease='1794';
+const frontendRelease='1795';
 const fmt=v=>v===true?'LULUS':v===false?'GAGAL':'Belum diuji';
 function render(container,data){
  const rows=[

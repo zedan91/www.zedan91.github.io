@@ -8,10 +8,10 @@ class FakeDb{
  snap(ref){return {exists:this.data.has(ref.path),data:()=>structuredClone(this.data.get(ref.path))};}
  runTransaction(fn){const p=this.queue.then(async()=>{const writes=[];const tx={get:async ref=>{assert.equal(writes.length,0,'Firestore reads must precede writes');return this.snap(ref);},set:(ref,value,options)=>writes.push({ref,value,options}),create:(ref,value)=>{assert.ok(!this.data.has(ref.path));writes.push({ref,value});}};const result=await fn(tx);for(const {ref,value,options} of writes)this.data.set(ref.path,{...(options?.merge?this.data.get(ref.path):{}),...structuredClone(value)});return result;});this.queue=p.catch(()=>{});return p;}
 }
-async function env(quizRequired=false){
+async function env(quizRequired=false,interestOnly=false){
  const {createRewards}=await M,db=new FakeDb();let clock=Date.parse('2026-12-21T00:00:00Z');const date=()=>clock;
  const cfg=db.ref('config/current'),winner=key=>db.ref('draw/'+key+'/meta/winner'),participants=key=>db.coll('draw/'+key+'/participants');
- const accounts=new Map();const r=createRewards({db,settings:{reference:()=>cfg},monthRef:key=>db.ref('draw/'+key),participantsRef:participants,winnerRef:winner,secret:'x'.repeat(64),hops:0,getIdentity:async req=>req.identity,getAuthUser:async uid=>accounts.get(uid),quizRequired,now:date});
+ const accounts=new Map();const r=createRewards({db,settings:{reference:()=>cfg},monthRef:key=>db.ref('draw/'+key),participantsRef:participants,winnerRef:winner,secret:'x'.repeat(64),hops:0,getIdentity:async req=>req.identity,getAuthUser:async uid=>accounts.get(uid),quizRequired,interestOnly,now:date});
  function req(uid,ip,device=uid,createdAt=clock,verified=true){
   const email=uid+'@example.test';accounts.set(uid,{email,emailVerified:verified,disabled:false,metadata:{creationTime:new Date(createdAt).toISOString()}});
   return {identity:{uid,username:uid,authEmail:email,emailVerified:verified},headers:{},socket:{remoteAddress:ip},body:{deviceId:'dev_'+device.padEnd(20,'x')}};
@@ -119,4 +119,34 @@ test('an existing active pre-quiz participant needs quiz; an old record is upgra
  assert.equal((await submit(rightAnswers)).joined,true);
  assert.equal((await M).validQuizRewardEntry(db.data.get(entryRef)),true);
  assert.equal([...db.data.keys()].filter(k=>k.includes('/participants/')).length,1);
+});
+test('interest enrollment requires consent, records 100/300/350, and never creates official entries or quiz',async()=>{
+ const {INTEREST_POLICY}=await M,{r,db,req,advance,claim}=await env(true,true);
+ const owner=req('interestowner','192.0.2.1');const preview=await r.start(owner);
+ assert.equal(preview.points,100);assert.equal(preview.interestConsentRequired,true);assert.equal(preview.token,'');assert.equal(db.data.size,0);
+ owner.body.interestConsent=INTEREST_POLICY;
+ const started=await r.start(owner);assert.equal(started.interestRegistered,true);assert.equal(started.points,100);assert.equal(started.eligible,false);
+ const token=started.token;assert.match(token,/^[a-f0-9]{48}$/);
+ advance();const referral=req('interestfriend','192.0.2.2');
+ await assert.rejects(()=>claim(referral,token,'referral'),e=>e.code==='INTEREST_CONSENT_REQUIRED');
+ referral.body.interestConsent=INTEREST_POLICY;await claim(referral,token,'referral');
+ assert.equal((await r.start(owner)).points,300);
+ advance();const visitor=req('interestvisitor','192.0.2.3');visitor.body.interestConsent=INTEREST_POLICY;
+ await claim(visitor,token,'share');
+ const complete=await r.start(owner);assert.equal(complete.points,350);assert.equal(complete.interestCompleted,true);
+ assert.equal(complete.joined,false);assert.equal(complete.eligible,false);assert.equal(complete.quizQuestions,undefined);
+ owner.body.answers=rightAnswers;await assert.rejects(()=>r.submitQuiz(owner),e=>e.code==='REWARDS_COMPLIANCE_PENDING');
+ assert.ok([...db.data.keys()].every(key=>key.startsWith('azobssRewardsInterestMonths/')||key.startsWith('azobssInterestReferralClaims/')));
+ for(const row of db.data.values())assert.equal(row.expiresAt.toISOString(),'2027-03-31T16:00:00.000Z');
+});
+test('interest registration uses calendar month and admin pause applies even before consent',async()=>{
+ const {INTEREST_POLICY}=await M,{r,db,req,advance,cfg}=await env(true,true);
+ db.data.set(cfg.path,{config:{registrationOpen:false}});
+ const owner=req('interestmonth','192.0.2.1');
+ await assert.rejects(()=>r.start(owner),e=>e.code==='DRAW_CLOSED');
+ db.data.set(cfg.path,{config:{registrationOpen:true}});
+ owner.body.interestConsent=INTEREST_POLICY;const dec=await r.start(owner);
+ advance(15*86400000);const jan=await r.start(owner);
+ assert.equal(dec.monthKey,'2026-12');assert.equal(jan.monthKey,'2027-01');
+ assert.notEqual(dec.token,jan.token);assert.equal(jan.points,100);
 });

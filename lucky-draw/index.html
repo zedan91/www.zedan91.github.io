@@ -1446,7 +1446,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 .az-r-task{display:grid;grid-template-columns:38px 1fr 22px;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid #444}
 .az-r-icon{display:grid;place-items:center;background:#080808;border-radius:10px;height:36px;font-size:18px}.az-r-task strong{font-size:14px}.az-r-task em{display:block;font-size:12px;color:#42d99c;font-style:normal;margin-top:3px}.az-r-check{color:#a2a2a2;font-size:20px}.az-r-task[data-done="true"] .az-r-check{color:#42d99c}
 #az-r-state{background:#080808;border-radius:10px;padding:16px;text-align:center;margin-top:16px}#az-r-state strong{display:block;margin-bottom:5px}#az-r-state[data-state="joined"]{border:1px solid #42d99c;color:#42d99c}#az-r-state[data-state="review"]{border:1px solid #d8ab55;color:#f7d38a}
-#az-r-quiz{margin-top:14px;padding:12px;border:1px solid #39574e;border-radius:10px;background:#141f1d}#az-r-quiz[hidden]{display:none}#az-r-quiz fieldset{border:0;border-bottom:1px solid #39574e;padding:10px 0;margin:0;min-width:0}#az-r-quiz legend{font-weight:700;padding:0;margin-bottom:7px;white-space:normal}#az-r-quiz label{display:flex;align-items:flex-start;gap:8px;padding:6px 0;font-size:.9rem;cursor:pointer}#az-r-quiz input[type="radio"]{width:16px;height:16px;flex:0 0 16px;accent-color:#35d9a1}#az-r-quiz button{width:100%;margin-top:12px}#az-r-quiz-result{display:block;margin-top:8px}
+#az-r-interest{margin-top:14px;padding:12px;border:1px solid #39574e;border-radius:10px;background:#141f1d}#az-r-interest[hidden]{display:none}#az-r-interest p{font-size:.86rem;line-height:1.5;margin:8px 0}#az-r-interest button{width:100%;margin-top:10px}#az-r-interest-result{display:block;margin-top:8px}.az-r-interest-consent{display:flex;align-items:flex-start;gap:8px;font-size:.86rem}.az-r-interest-consent input{accent-color:#35d9a1;flex:0 0 16px}#az-r-quiz{margin-top:14px;padding:12px;border:1px solid #39574e;border-radius:10px;background:#141f1d}#az-r-quiz[hidden]{display:none}#az-r-quiz fieldset{border:0;border-bottom:1px solid #39574e;padding:10px 0;margin:0;min-width:0}#az-r-quiz legend{font-weight:700;padding:0;margin-bottom:7px;white-space:normal}#az-r-quiz label{display:flex;align-items:flex-start;gap:8px;padding:6px 0;font-size:.9rem;cursor:pointer}#az-r-quiz input[type="radio"]{width:16px;height:16px;flex:0 0 16px;accent-color:#35d9a1}#az-r-quiz button{width:100%;margin-top:12px}#az-r-quiz-result{display:block;margin-top:8px}
 #ld-join .rules,#ld-join .mini-status-grid,#ld-join #luckyJoinChecklist{display:none!important}
 #az-r-policy{margin:14px 0;font-size:13px;line-height:1.6}#az-r-policy summary{cursor:pointer;font-weight:700}#az-r-policy li{margin:5px 0}
 @media(max-width:480px){#az-rewards-progress{padding:12px}.az-r-task{gap:8px}#az-r-value{font-size:29px}}
@@ -1560,7 +1560,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <div aria-hidden="true" id="prizeDescScrollHint">Scroll untuk baca semua description</div>
 </div>
 </div>
-</div><div class="panel ld-join-panel" id="ld-join"><span class="ld-eyebrow" id="ld-join-kicker">TIGA LANGKAH MUDAH</span><h2 id="ld-join-title">Peluang anda bermula di sini.</h2><div id="az-rewards-progress" class="az-rewards-card"><div class="az-r-head"><div><strong>🏆 AZOBSS REWARDS</strong><small id="az-r-month">Monthly Competition</small></div><span id="az-r-free">FREE ENTRY</span></div><div class="az-r-points"><small id="az-r-label">Your Reward Points</small><div><strong id="az-r-value">0 / 350</strong><span id="az-r-percent">0%</span></div><progress id="az-r-bar" max="350" value="0" aria-label="Reward points"></progress></div><div id="az-r-tasks"></div><div id="az-r-verify-wrap" hidden style="margin:10px 0"><button type="button" class="btn" id="az-r-verify-email">Sahkan E-mel</button><small id="az-r-verify-note" role="status" style="display:block;margin-top:6px"></small></div><div id="az-r-state" role="status" aria-live="polite"><strong id="az-r-state-title">Competition Entry Locked</strong><small id="az-r-state-note">Complete all three requirements.</small></div><form id="az-r-quiz" hidden><strong id="az-r-quiz-title">Kuiz Rewards · 5 soalan</strong><div id="az-r-quiz-questions"></div><button class="btn" type="submit" id="az-r-quiz-submit">Semak jawapan &amp; sertai</button><small id="az-r-quiz-result" role="status" aria-live="polite"></small></form></div><ul class="rules">
+</div><div class="panel ld-join-panel" id="ld-join"><span class="ld-eyebrow" id="ld-join-kicker">TIGA LANGKAH MUDAH</span><h2 id="ld-join-title">Peluang anda bermula di sini.</h2><div id="az-rewards-progress" class="az-rewards-card"><div class="az-r-head"><div><strong>🏆 AZOBSS REWARDS</strong><small id="az-r-month">Monthly Competition</small></div><span id="az-r-free">FREE ENTRY</span></div><div class="az-r-points"><small id="az-r-label">Your Reward Points</small><div><strong id="az-r-value">0 / 350</strong><span id="az-r-percent">0%</span></div><progress id="az-r-bar" max="350" value="0" aria-label="Reward points"></progress></div><div id="az-r-tasks"></div><div id="az-r-verify-wrap" hidden style="margin:10px 0"><button type="button" class="btn" id="az-r-verify-email">Sahkan E-mel</button><small id="az-r-verify-note" role="status" style="display:block;margin-top:6px"></small></div><div id="az-r-state" role="status" aria-live="polite"><strong id="az-r-state-title">Competition Entry Locked</strong><small id="az-r-state-note">Complete all three requirements.</small></div><form id="az-r-interest" hidden><strong id="az-r-interest-title">Daftar minat anda</strong><p id="az-r-interest-notice"></p><label class="az-r-interest-consent"><input type="checkbox" id="az-r-interest-consent" required><span id="az-r-interest-consent-text">Saya bersetuju dengan notis pendaftaran minat.</span></label><button class="btn" id="az-r-interest-submit" type="submit">Daftar minat</button><small id="az-r-interest-result" role="status" aria-live="polite"></small></form><form id="az-r-quiz" hidden><strong id="az-r-quiz-title">Kuiz Rewards · 5 soalan</strong><div id="az-r-quiz-questions"></div><button class="btn" type="submit" id="az-r-quiz-submit">Semak jawapan &amp; sertai</button><small id="az-r-quiz-result" role="status" aria-live="polite"></small></form></div><ul class="rules">
 <li>Daftar akaun dan sahkan e-mel (+100 mata).</li>
 <li>Referral pelanggan baharu yang layak (+200 mata).</li>
 <li>Kongsi website dan dapatkan pengesahan (+50 mata).</li>
@@ -1599,7 +1599,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <li>Referral dan perkongsian disahkan oleh dua pelawat berbeza.</li>
 </ul>
 </div>
-<details id="az-r-policy"><summary>Terma penyertaan / Competition terms &amp; privacy notice</summary>
+<details id="az-r-policy"><summary>Terma penyertaan / Competition terms &amp; privacy notice</summary><p><b>Pendaftaran minat / Interest registration:</b> Pendaftaran minat ialah aktiviti percuma yang berasingan daripada penyertaan cabutan rasmi. Mata minat dikira bagi bulan semasa, tidak boleh dibeli, dipindah atau ditebus. AZOBSS ENTERPRISE menggunakan UID dan nama pengguna, pengesahan e-mel, rekod persetujuan, token jemputan, masa, rekod tugasan, pengecam e-mel, pelayar dan IP berasaskan HMAC untuk mengurus minat serta mengelakkan penyalahgunaan. Data diproses melalui Firebase dan Render, termasuk kemungkinan pemprosesan di luar Malaysia; akses terhad kepada petugas sah dan penyedia teknikal. Rekod mempunyai tempoh tamat 90 hari selepas akhir bulan, dan dipadam melalui polisi Firebase TTL. Untuk akses, pembetulan, penarikan persetujuan atau pertanyaan, hubungi <a href="mailto:zedan9107@gmail.com">zedan9107@gmail.com</a> atau 011-356 00723. Pendaftaran sukarela; maklumat pengesahan diperlukan untuk merekod mata.</p><p><b>Interest registration notice:</b> This free activity records interest separately from official draw entry. Interest points are recorded for the current month and cannot be bought, transferred or redeemed. AZOBSS ENTERPRISE processes UID, username, verified email status, consent record, invitation token, timestamps, task records, HMAC email/browser/IP identifiers to administer interest and prevent abuse. Firebase and Render may process data outside Malaysia; access is restricted to authorized personnel and technical providers. Records expire 90 days after month-end and are deleted by Firebase TTL. Contact zedan9107@gmail.com or 011-356 00723 to request access, correction, withdrawal of consent or make enquiries. Registration is voluntary; verification is required to record points.</p>
 <p><b>BM:</b> Penyertaan percuma, hadiah ditaja AZOBSS. Tiga tugasan disahkan dalam kempen bulanan diperlukan; 350 mata melayakkan peserta menjawab kuiz lima soalan. Semua jawapan mesti betul untuk satu penyertaan dalam cabutan rawak. Mata bukan wang atau diskaun, tidak boleh ditebus, dibeli atau dipindah. Tiada peluang tambahan melalui mata tambahan. Jemput dan kongsi hanya dengan persetujuan penerima melalui saluran dibenarkan. Akaun palsu, self-referral dan penyertaan berulang ditolak. Padanan IP atau peranti ditahan daripada menerima mata atau penyertaan; hubungi AZOBSS untuk semakan. Kelayakan dan penebusan hadiah tertakluk kepada semakan identiti dan terma kempen yang diluluskan. Pengguna yang pernah membeli produk untuk peraduan terdahulu boleh menghubungi AZOBSS untuk semakan hak terdahulu.</p>
 <p><b>Notis data:</b> UID, nama pengguna, pengesahan e-mel, rekod tugasan, markah dan masa cubaan kuiz, pengecam browser dan IP dalam bentuk HMAC digunakan bagi pengesahan kelayakan, pencegahan penyalahgunaan dan audit. Rekod disimpan dalam Firebase; nama pengguna dan keputusan boleh dipaparkan dalam senarai peserta/pemenang. Hash bukan jaminan anonimiti. Hubungi AZOBSS melalui saluran rasmi untuk akses, pembetulan atau pertanyaan data. Jangan sertai jika tidak bersetuju. Had permintaan automatik dan semakan domain e-mel digunakan. Jika diaktifkan, Cloudflare Turnstile memproses isyarat browser/rangkaian untuk pengesahan bot automatik; tiada OTP telefon atau teka-teki keselamatan diwajibkan. Polisi pengekalan data dan terma kempen muktamad perlu disahkan sebelum pelancaran.</p>
 <p><b>EN:</b> Free entry, no purchase. Three verified tasks in the monthly campaign earn 350 non-transferable, non-redeemable points and unlock a five-question quiz. Answer all five correctly for one entry in the random draw. Extra points do not increase chances. Duplicate network or browser matches prevent credit and entry pending review; contact AZOBSS. Share only with consenting recipients through permitted channels. Account ID, username, email verification, activity timestamps, quiz score and attempt times, browser identifier and IP HMAC are used for eligibility, fraud prevention and audit in Firebase. Usernames and results may be displayed publicly. Contact AZOBSS for data access, correction or questions. Automatic rate limits and email-domain checks apply. If enabled, Cloudflare Turnstile processes browser/network signals for automatic bot verification. No phone OTP or anti-bot puzzle is required. Final campaign terms and retention rules require approval before launch.</p></details><div class="status-note" id="joinStatus">Login dahulu untuk aktifkan Lucky Draw.</div>
@@ -1745,7 +1745,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <div class="status-note" id="abuseAuditStatus"></div>
 </div></section></div><div class="ld-dialog-footer"><p id="ld-settings-status" role="status" aria-live="polite">Perubahan hanya diterbitkan selepas Simpan tetapan.</p><div><button class="btn dark" type="button" id="ld-preview-settings">Pratonton</button><button class="btn green" type="submit" id="ld-save-settings">Simpan tetapan</button></div></div></form></dialog>
 </section><footer>© 2026 AZOBSS. All rights reserved.</footer></main>
-<script type="module" src="/assets/js/azobss-lucky-draw-studio.js?v=1794"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1794"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
+<script type="module" src="/assets/js/azobss-lucky-draw-studio.js?v=1795"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1795"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <a aria-label="WhatsApp" class="whatsapp" href="https://alvo.chat/6nZ2" rel="noopener" target="_blank"></a>
 <script id="az-lucky-draw-correct-api-url-migration-408">
 (function(){
@@ -2560,7 +2560,8 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       const button=document.getElementById('azRewardClaim'), result=document.getElementById('azRewardVisitorResult');
       button.disabled=true;
       try{
-        const {res,data}=await rewardsRequest('claim',{...rewardsIncoming,deviceId:getDeviceId()});
+        const interest=window.azLuckyInterestOpen===true||purchaseStatus.rewards?.interestOnly===true;
+        const {res,data}=await rewardsRequest('claim',{...rewardsIncoming,deviceId:getDeviceId(),...(interest?{interestConsent:'azobss-rewards-interest-v1795'}:{})});
         if(!res.ok||!data.ok)throw Error(data.error||tr('purchaseCheckFailed'));
         rewardsClaimed=true;localStorage.removeItem('azobssRewardsIncoming');
         result.textContent=luckyDrawLang==='en'?'Link verified. Thank you!':'Pautan disahkan. Terima kasih!';
@@ -2668,11 +2669,40 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       const paused=r.campaignPaused===true||purchaseStatus.code==='REWARDS_COMPLIANCE_PENDING'||purchaseStatus.code==='DRAW_CLOSED';
       const joined=r.joined===true&&r.disqualified!==true&&n===350;
       const quizReady=logged&&r.quizRequired&&n===350&&!r.quizPassed&&!paused&&!held&&!r.disqualified;
+      const interest=r.interestOnly===true||window.azLuckyInterestOpen===true;
+      const interestForm=$r('az-r-interest');
+      interestForm.hidden=!(logged&&r.interestOnly&&r.interestConsentRequired&&!paused&&!held);
+      const interestUid=String(readUser()?.uid||'');
+      if(interestForm.hidden||interestForm.dataset.uid!==interestUid){interestForm.reset();interestForm.dataset.uid=interestUid;$r('az-r-interest-result').textContent='';}
+      $r('az-r-interest-title').textContent=en?'Register your interest':'Daftar minat anda';
+      $r('az-r-interest-notice').textContent=en?'Your verified account, task records and hashed network/browser identifiers are used to record interest and prevent duplicate activity. Records expire 90 days after the end of the month. Participation is voluntary.':'Akaun disahkan, rekod tugasan dan pengecam rangkaian/pelayar dalam bentuk hash digunakan untuk merekod minat serta mencegah pendua. Rekod tamat tempoh 90 hari selepas akhir bulan. Penyertaan sukarela.';
+      $r('az-r-interest-consent-text').textContent=en?'I agree to the interest registration notice.':'Saya bersetuju dengan notis pendaftaran minat.';
+      $r('az-r-interest-submit').textContent=en?'Register interest':'Daftar minat';
       const state=$r('az-r-state');state.dataset.state=held?'review':paused?'locked':joined?'joined':'locked';
       $r('az-r-state-title').textContent=r.disqualified?(en?'Entry removed':'Penyertaan dibatalkan'):held?(en?'⏳ Verification under review':'⏳ Pengesahan perlu semakan'):paused?(en?'🔒 Campaign paused':'🔒 Kempen belum dibuka'):joined?(en?'✓ Entry confirmed':'✓ Penyertaan Disahkan'):quizReady?(en?'350 points complete — take the quiz':'350 mata lengkap — jawab kuiz'):(en?'Complete the requirements':'Lengkapkan syarat penyertaan');
       $r('az-r-state-note').textContent=held?(en?'Contact AZOBSS. No additional entry is granted.':'Hubungi AZOBSS. Tiada penyertaan tambahan diluluskan.'):error|| (paused?(r.accountVerified?(en?'Email verified. Points shown for reference; entry and invitation links remain locked.':'E-mel disahkan. Mata dipaparkan sebagai rujukan; penyertaan dan pautan jemputan masih dikunci.'):(en?'Verify your own account email. Entry remains closed.':'Sahkan e-mel akaun sendiri. Penyertaan masih ditutup.')):joined?(en?'Tasks and quiz verified. One entry recorded.':'Tugasan dan kuiz disahkan. Satu penyertaan direkodkan.'):quizReady?(en?'Answer all five correctly to enter the random draw.':'Jawab kelima-lima soalan dengan betul untuk menyertai cabutan rawak.'):(en?'Complete all three requirements.':'Lengkapkan ketiga-tiga tugasan.'));
+      if(interest&&!paused&&!held&&!r.disqualified){
+        state.dataset.state=r.interestCompleted?'joined':'locked';
+        $r('az-r-state-title').textContent=r.interestCompleted?(en?'✓ Interest complete · 350 points':'✓ Minat lengkap · 350 mata'):r.interestRegistered?(en?'Interest registered':'Minat didaftarkan'):(en?'Interest registration open':'Pendaftaran minat dibuka');
+        $r('az-r-state-note').textContent=error||(r.interestRegistered?(en?'Record your monthly Rewards interest. The official draw requires a separate opening.':'Rekod minat Rewards bulanan anda. Penyertaan rasmi akan dibuka secara berasingan.'):(en?'Sign in and verify your email to register your interest.':'Log masuk dan sahkan e-mel untuk mendaftar minat.'));
+      }
       paintRewardsQuiz(r,quizReady,en);
     }
+    let interestBusy=false;
+    document.getElementById('az-r-interest').addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(interestBusy||event.currentTarget.hidden)return;
+      const uid=String(readUser()?.uid||''),button=document.getElementById('az-r-interest-submit'),note=document.getElementById('az-r-interest-result');
+      if(!document.getElementById('az-r-interest-consent').checked)return;
+      interestBusy=true;button.disabled=true;note.textContent=luckyDrawLang==='en'?'Registering…':'Mendaftarkan minat…';
+      try{
+        const {res,data}=await rewardsRequest('status',{deviceId:getDeviceId(),interestConsent:'azobss-rewards-interest-v1795'});
+        if(uid!==String(readUser()?.uid||''))return;
+        if(!res.ok||!data.ok||!data.interestRegistered)throw Error(data.error||tr('purchaseCheckFailed'));
+        ++purchaseCheckSequence;purchaseStatus={uid,eligible:false,error:'',rewards:data};updateInvitePanel();
+      }catch(error){if(uid===String(readUser()?.uid||''))note.textContent=error.message;}
+      finally{interestBusy=false;button.disabled=false;}
+    });
     let quizSignature='',quizBusy=false;
     function paintRewardsQuiz(r,visible,en){
       const form=document.getElementById('az-r-quiz');
@@ -2740,20 +2770,22 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
       els.inviteCode.textContent=user?.usernameKey||user?.name||'-';
       els.shareStatus.textContent=(r.points||0)+' / 350 '+(en?'points':'mata');
       if(els.inviteLink)els.inviteLink.value=rewardUrl('referral')||(!logged?tr('loginPlaceholder'):
+        r.interestOnly&&!r.interestRegistered?(en?'Register interest first.':'Daftar minat terlebih dahulu.'):
         r.campaignPaused?(en?'Invitation link available when the campaign opens.':'Pautan jemputan tersedia apabila kempen dibuka.'):
         purchaseStatus.code==='EMAIL_VERIFICATION_REQUIRED'?(en?'Verify your account email first.':'Sahkan e-mel akaun sendiri dahulu.'):
         purchaseStatus.error?(en?'Link not available. Check Rewards status again.':'Pautan belum tersedia. Semak semula status Rewards.'):
         (en?'Checking account and invitation link…':'Menyemak akaun dan pautan jemputan…'));
-      if(els.productRequirementText)els.productRequirementText.textContent=tr('productRequirement');
+      if(els.productRequirementText)els.productRequirementText.textContent=r.interestOnly?(en?'Complete 350 interest points for this month.':'Lengkapkan 350 mata minat bulan ini.'):tr('productRequirement');
       els.joinButton.hidden=true;els.joinButton.disabled=true;
       els.copyButton.disabled=!r.token;
       els.shareButton.disabled=!r.token||!r.referralVerified;
       if(els.confirmShareButton)els.confirmShareButton.disabled=!logged;
       const visitor=document.getElementById('azRewardVisitor');
       if(visitor){visitor.hidden=!rewardsIncoming;document.getElementById('azRewardClaim').disabled=!logged||rewardsClaimed||r.campaignPaused===true;
-      document.getElementById('azRewardVisitorNote').textContent=en?'You received a Rewards link. Sign in, verify your email and confirm voluntarily.':'Anda menerima pautan Rewards. Log masuk, sahkan e-mel dan tekan pengesahan jika bersetuju.';}
+      document.getElementById('azRewardVisitorNote').textContent=r.interestOnly?(en?'Verify this interest link voluntarily. By confirming you agree to the interest notice (account and task data expire 90 days after month-end).':'Sahkan pautan minat ini secara sukarela. Dengan mengesahkan, anda bersetuju dengan notis minat (data akaun dan tugasan tamat tempoh 90 hari selepas akhir bulan).'):(en?'You received a Rewards link. Sign in, verify your email and confirm voluntarily.':'Anda menerima pautan Rewards. Log masuk, sahkan e-mel dan tekan pengesahan jika bersetuju.');}
       updateJoinChecklist(user,!!r.referralVerified,joined);paintRewardsCard(r,logged,en);
       if(r.disqualified)setStatus(en?'Entry removed. Contact AZOBSS.':'Penyertaan dibatalkan. Hubungi AZOBSS.',true);
+      else if(r.interestOnly&&!r.campaignPaused)setStatus(r.interestCompleted?(en?'350 interest points recorded.':'350 mata minat direkodkan.'):r.interestRegistered?(en?'Interest registered. Complete your points.':'Minat didaftarkan. Lengkapkan mata anda.'):(en?'Register your interest below.':'Daftar minat anda.'));
       else if(joined)setStatus(en?'350 points and quiz complete — entry recorded.':'350 mata dan kuiz lengkap — penyertaan direkodkan.');
       else if(r.quizRequired&&r.points===350&&!r.campaignPaused&&!r.networkChanged)setStatus(en?'Complete the five-question quiz.':'Lengkapkan kuiz lima soalan.');
       else if(luckyDrawWinnerSelected)setStatus(tr('drawClosed'));
@@ -3876,7 +3908,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
     if (isAdmin(readUser())) loadReferralAudit();
     window.azobssLongSessionInterval(function(){if(document.hidden)return;loadEntries();loadWinner();loadReferralStatus(readUser()).then(updateInvitePanel);}, 60000);
   </script>
-<script src="/assets/js/azobss-global-auth.js?v=1794" type="module"></script><script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><script id="azobss-shop-cart-js">
+<script src="/assets/js/azobss-global-auth.js?v=1795" type="module"></script><script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><script id="azobss-shop-cart-js">
 (function(){
   if(window.__azobssShopCartReady) return; window.__azobssShopCartReady=true;
   const getKey=()=>window.__azobssCurrentCartKey||'azobss_shop_cart_guest_v1';

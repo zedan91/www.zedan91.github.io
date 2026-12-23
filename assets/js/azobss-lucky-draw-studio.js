@@ -1,7 +1,7 @@
 import {DEFAULTS,validateSettings,scheduledAt,malaysiaMonth,publicCampaignState} from '/backend/lucky-draw-model.js?v=1785';
 const $=id=>document.getElementById(id),bridge=window.azLuckyBridge;
 if(!bridge)throw Error('Lucky Draw integration unavailable');
-let campaign=null,serverDeadline=null,complianceApproved=false,campaignLocked=false;
+let campaign=null,serverDeadline=null,complianceApproved=false,campaignLocked=false,interestEnabled=false;
 let saved={...DEFAULTS},config={...DEFAULTS},revision=0,ready=false,loading=false,saving=false,preview=false,sound=false;
 let spinning=false,testSpin=false,wheelNames=[],animation=null,audio=null,lastWheelKey='',alive=true,confettiTimer=null;
 const dialog=$('ld-settings'),form=$('ld-settings-form'),canvas=$('ld-wheel'),ctx=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -13,6 +13,7 @@ const text=(id,ms,english)=>{if($(id))$(id).textContent=en()?english:ms;};
 function status(message,error=false){$('ld-settings-status').textContent=message;$('ld-settings-status').classList.toggle('error',error);}
 function paint(){
  const state=bridge.state(),english=en(),total=state.total||0,deadline=serverDeadline??scheduledAt(config,malaysiaMonth()),minimum=campaign?.minParticipants??config.minParticipants,phase=publicCampaignState({ready,approved:complianceApproved,winner:state.winner,registrationOpen:config.registrationOpen,deadline}),closed=phase!=='open';
+ const interestOpen=ready&&interestEnabled&&!complianceApproved&&config.registrationOpen;
  document.body.dataset.ldTheme=config.theme;document.body.style.setProperty('--ld-accent',config.accent);
  $('ld-title').textContent=phase==='not-open'?(english?'AZOBSS Monthly Rewards — Coming soon':'AZOBSS Rewards Bulanan — Akan dibuka'):config[english?'titleEn':'titleMs'];$('ld-intro').textContent=config[english?'subtitleEn':'subtitleMs'];$('ld-campaign-badge').textContent=config[english?'badgeEn':'badgeMs'];
  $('ld-edition').textContent=new Intl.DateTimeFormat(english?'en-MY':'ms-MY',{timeZone:'Asia/Kuala_Lumpur',month:'short',year:'numeric'}).format(new Date(deadline||Date.now())).toUpperCase();
@@ -48,10 +49,22 @@ function paint(){
  else text('ld-progress-note',(carry?'Ditangguhkan — hadiah & penyertaan dikekalkan. ':'')+(minimum-total)+' lagi untuk capai minimum.',(carry?'Deferred — prize and entries retained. ':'')+(minimum-total)+' more entries to reach minimum.');
  text('minimumParticipantsNote','Minimum '+minimum+' peserta sah. Cabutan automatik 10 malam MYT pada hari terakhir bulan. Jika belum cukup, hadiah dan penyertaan sah dibawa ke bulan berikutnya.','Minimum '+minimum+' verified entries. Automatic draw at 10 PM MYT on the last day of the month. If below minimum, prize and entries carry forward.');
  text('drawSummaryStatus',...labels[phase]);
+ if(interestOpen){
+  text('ld-title','AZOBSS Rewards — Pendaftaran minat dibuka','AZOBSS Rewards — Interest registration open');
+  text('ld-intro','Daftar minat dan lengkapkan 350 mata bulanan. Penyertaan cabutan rasmi akan diumumkan apabila kempen dibuka.','Register your interest and complete 350 monthly points. Official draw entry will be announced when the campaign opens.');
+  text('ld-hero-join','Daftar minat ↗','Register interest ↗');
+  text('ld-pass-note','Lengkapkan 350 mata minat','Complete 350 interest points');
+  text('ld-account-label','Satu akaun setiap bulan','One account per month');
+  text('ld-draw-status','CABUTAN RASMI BELUM DIBUKA','OFFICIAL DRAW NOT OPEN');
+  text('ld-join-title','Daftar minat AZOBSS Rewards','Register your Rewards interest');
+  text('ld-stage-note','Pendaftaran minat dibuka. Jadual cabutan rasmi masih tertakluk kepada pengesahan.','Interest registration is open. The official draw schedule remains subject to confirmation.');
+  text('ld-terms','Pendaftaran minat percuma. 100 mata pengesahan akaun, 200 referral sah, 50 perkongsian disahkan. Mata minat dikira untuk bulan semasa. Terma penyertaan rasmi akan terpakai apabila kempen dibuka.','Free interest registration. 100 points for verified account, 200 qualified referral, 50 verified share. Interest points belong to the current month. Official entry terms apply once the draw campaign opens.');
+  text('ld-progress-note','Pendaftaran minat dibuka; kiraan peserta rasmi kekal berasingan.','Interest registration is open; official entries are counted separately.');
+ }
  $('joinLuckyDrawButton').disabled=$('joinLuckyDrawButton').disabled||!state.purchaseEligible;
  $('resetWinnerButton').disabled=true;
  if(closed){$('joinLuckyDrawButton').disabled=true;if(!state.winner){const notes={checking:['Menyemak status kempen pada server…','Checking campaign status…'],'not-open':['Kempen belum dibuka. Pautan referral dan perkongsian masih dikunci.','Campaign not open. Referral and sharing links remain locked.'],paused:['Penyertaan dijeda oleh penganjur.','Entries paused by the organizer.'],deadline:['Waktu jadual telah tiba. Menunggu keputusan rasmi atau penangguhan daripada server.','Scheduled time reached. Awaiting official result or deferral.']};
- if(notes[phase])text('joinStatus',...notes[phase]);const step=$('luckyStepJoin');step.querySelector('strong').textContent=labels[phase][english?1:0];step.querySelector('small').textContent=english?'Wait for an update from AZOBSS.':'Nantikan makluman daripada AZOBSS.';step.classList.remove('ok');step.classList.add('closed');}}
+ if(interestOpen)text('joinStatus','Pendaftaran minat dibuka. Daftar dan lengkapkan 350 mata.','Interest registration is open. Register and complete 350 points.');else if(notes[phase])text('joinStatus',...notes[phase]);const step=$('luckyStepJoin');step.querySelector('strong').textContent=interestOpen?(english?'Interest registration':'Pendaftaran minat'):labels[phase][english?1:0];step.querySelector('small').textContent=english?'Wait for an update from AZOBSS.':'Nantikan makluman daripada AZOBSS.';step.classList.remove('ok');step.classList.add('closed');}}
  document.querySelector('.ld-community-grid .participants').hidden=!config.showParticipants;document.querySelector('.ld-community-grid .winner-history-panel').hidden=!config.showHistory;
  $('ld-sound').disabled=!config.soundEnabled;$('ld-sound').title=config.soundEnabled?(english?'Toggle sound':'Hidup/matikan bunyi'):(english?'Sound is disabled by the organizer':'Bunyi dimatikan oleh penganjur');
  if(!bridge.isAdmin()&&dialog.open)dialog.close();
@@ -66,7 +79,7 @@ async function loadSettings({force=false}={}){
  try{const response=await bridge.apiFetch('/api/lucky-draw/settings',{cache:'no-store'}),data=await response.json();if(!response.ok||!data.ok||data.settingsProtocol!==1||data.purchasePolicy!=='azobss-rewards-v1780')throw Error();
   if(!data.campaign||!Number.isFinite(data.nextDrawAt))throw Error('Campaign protocol unavailable');
   const oldKey=window.azLuckyCampaignKey,oldDue=serverDeadline;
-  campaign=data.campaign;serverDeadline=data.nextDrawAt;complianceApproved=data.complianceApproved===true;campaignLocked=data.campaignLocked===true;
+  campaign=data.campaign;serverDeadline=data.nextDrawAt;complianceApproved=data.complianceApproved===true;campaignLocked=data.campaignLocked===true;interestEnabled=data.interestOpen===true;window.azLuckyInterestOpen=interestEnabled;
   window.azLuckyCampaignKey=campaign.key;window.azLuckyCampaign=campaign;window.azLuckyComplianceApproved=complianceApproved;
   saved=validateSettings(data.config);revision=data.revision;ready=true;preview=false;activate(saved);fill();
   if(oldKey!==campaign.key||oldDue!==serverDeadline)await bridge.refresh();status('Tetapan semasa dimuatkan. Perubahan diterbitkan selepas Simpan tetapan.');
