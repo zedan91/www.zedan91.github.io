@@ -4,7 +4,7 @@ const {createPcShopRuntime}=require('../lib/azobss-pc-shop-runtime');
 const {adminRequestPatch,customerDecisionPatch}=require('../lib/azobss-pc-requests-v1530');
 function fixture(){
  const deliveryProvider=arguments[0], fixtureVisibility=arguments[1], extraProducts=arguments[2]||[];
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'azobss-requests-1530-')),saved=new Map(),fetches=[];let chain=Promise.resolve();
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'azobss-requests-1530-')),saved=new Map(),fetches=[];let chain=Promise.resolve(),failLedger=false;
  const write=(n,v)=>{const p=path.join(dir,n);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(v));};
  write('PC-Build/pc-shop-products-v1487.json',{products:[{id:'fixture-hardware',type:'hardware',name:fixtureVisibility?'Trusted Fixture RAM 1530':'Trusted Fixture RAM',category:'RAM',brand:'Acer',snapshotPrice:100,snapshotPriceClear:true,snapshotCheckedAt:new Date().toISOString(),sourceVerified:true,specVerified:true,mediaVerified:true,specs:['DDR5 16GB'],sourceName:'Fixture Supplier'},...extraProducts,...(fixtureVisibility?[{id:'fixture-alt',type:'hardware',name:'Trusted Fixture RAM 1530',brand:'Acer',category:'RAM',snapshotPrice:100,snapshotPriceClear:true}]:[])]});
  write('PC-Build/pc-build-data.json',{builds:[]});write('PC-Build/catalog/v1496/sources.json',{sources:[]});
@@ -12,7 +12,10 @@ function fixture(){
  write('Tempah-Servis-IT/laptop-parts.json',{products:[{id:'known-adapter',name:'Trusted fixture adapter',category:'Adapter',price:120}]});
  const clone=x=>x===undefined?undefined:structuredClone(x);
  const collection=name=>({filters:[],doc(id){return {key:name+'/'+id,async get(){const x=saved.get(this.key);return {exists:x!==undefined,data:()=>clone(x)};},async set(v,o={}){saved.set(this.key,o.merge?{...saved.get(this.key),...clone(v)}:clone(v));},async delete(){saved.delete(this.key);}};},where(k,_op,v){this.filters.push([k,v]);return this;},orderBy(){return this;},limit(){return this;},async get(){return {forEach:fn=>{for(const [key,value] of saved)if(key.startsWith(name+'/')&&this.filters.every(([k,v])=>value[k]===v))fn({id:key.split('/')[1],data:()=>clone(value)});}};}});
- const db={collection,runTransaction(fn){const work=chain.then(async()=>{const writes=[];const value=await fn({get:r=>r.get(),set:(r,v,o)=>writes.push([r,v,o])});for(const [r,v,o] of writes)await r.set(v,o);return value;});chain=work.catch(()=>{});return work;}};
+ const db={collection,runTransaction(fn){const work=chain.then(async()=>{const writes=[];const value=await fn({get:r=>r.get(),set:(r,v,o)=>{
+   if(failLedger&&r.key.startsWith('purchaseLogs/'))throw Error('fixture ledger unavailable');
+   writes.push([r,v,o]);
+  },delete:r=>writes.push([r])});for(const [r,v,o] of writes){if(v===undefined)await r.delete();else await r.set(v,o);}return value;});chain=work.catch(()=>{});return work;}};
  const runtime=createPcShopRuntime({visibility:fixtureVisibility,rootDir:dir,deliveryProvider,getDb:()=>db,getUserIdentity:async req=>Object.hasOwn(req,'identity')?req.identity:{uid:'customer-1',username:'Fixture Customer',email:'fixture@example.invalid'},getAdminIdentity:async req=>req.admin?{isAdmin:true}:null,readBody:async req=>req.body,send:(res,status,body)=>Object.assign(res,{status,body:JSON.parse(body)}),pcBuildFetch:async url=>{fetches.push(url);throw Error('Supplier network not permitted in fixture');}});
  const call=async(method,pathname,body={},extra={})=>{const res={};await runtime.handle({method,body,...extra},res,{pathname});return res;};
  const createCurrent=(extra={})=>call('POST','/api/pc-shop/orders',{items:[{productId:'fixture-hardware',qty:2}],shippingMethod:'Pickup at AZOBSS',customerName:'Fixture Customer',customerPhone:'0100000000',...extra});
@@ -26,7 +29,7 @@ function fixture(){
  const decision=(id,body,extra={})=>call('POST','/api/pc-shop/orders/'+id+'/decision',body,extra);
  const row=id=>clone(saved.get('pcShopOrders/'+id));
  const publish=id=>patch(id,{publishQuote:true,stockConfirmed:true,shippingConfirmed:true,confirmedItemTotal:300,shippingCharge:0});
- return {saved,fetches,call,create,createCurrent,patch,decision,row,publish,recordPayment:runtime.recordOnlineInvoicePayment,close(){assert.ok(path.resolve(dir).startsWith(path.resolve(os.tmpdir())+path.sep));assert.ok(path.basename(dir).startsWith('azobss-requests-1530-'));fs.rmSync(dir,{recursive:true,force:true});}};
+ return {saved,fetches,call,create,createCurrent,patch,decision,row,publish,failLedger:value=>{failLedger=value;},recordPayment:runtime.recordOnlineInvoicePayment,close(){assert.ok(path.resolve(dir).startsWith(path.resolve(os.tmpdir())+path.sep));assert.ok(path.basename(dir).startsWith('azobss-requests-1530-'));fs.rmSync(dir,{recursive:true,force:true});}};
 }
 test('even a forged checkout is saved as an unpaid request with trusted models, quantities and no supplier network call',async()=>{
  const f=fixture();try{const r=await f.create({intent:'checkout',stockConfirmed:true,priceConfirmed:true,customerApproval:'accepted',paymentStatus:'paid',invoiceNo:'FAKE',items:[{productId:'fixture-hardware',qty:2,name:'FORGED',unitPrice:1,unitCost:1}]});assert.equal(r.status,201);const o=r.body.order;assert.equal(o.intent,'quote');assert.equal(o.requestOnly,true);assert.equal(o.status,'quote-requested');assert.equal(o.invoiceNo,'');assert.equal(o.paymentStatus,'not-ready');assert.equal(o.stockConfirmed,false);assert.equal(o.priceConfirmed,false);assert.equal(o.items[0].name,'Trusted Fixture RAM');assert.equal(o.items[0].qty,2);assert.ok(o.referenceSubtotal>2);assert.equal(o.items[0].unitCost,undefined);assert.deepEqual(o.items[0].specs,['DDR5 16GB']);assert.equal([...f.saved.keys()].filter(k=>k.startsWith('purchaseLogs/')).length,0);assert.deepEqual(f.fetches,[]);}finally{f.close();}
@@ -346,9 +349,27 @@ test('direct CHIP checkout invoices snapshot items at the server total and handl
   const payment={pcOrderId:id,pcInvoiceNo:order.invoiceNo,pcInvoiceVersion:1,amountSen:Math.round(total*100),user:{uid:'customer-1'},orderId:'mock-chip'};
   assert.ok((await f.recordPayment(payment,'stripe','ref')).issue);
   assert.ok((await f.recordPayment({...payment,amountSen:10},'chip','ref')).issue);
-  assert.equal((await f.recordPayment(payment,'chip','ref')).row.paymentStatus,'paid');
+  const ledgerKey='purchaseLogs/pcshop-'+id;
+  f.failLedger(true);
+  await assert.rejects(f.recordPayment(payment,'chip','ref'),/fixture ledger unavailable/);
+  assert.equal(f.row(id).paymentStatus,'pending');
+  assert.equal(f.saved.get(ledgerKey).status,'pending');
+  f.failLedger(false);
+  const [paid,replayed]=await Promise.all([
+    f.recordPayment({...payment,paymentFeeSen:163},'chip','ref'),
+    f.recordPayment(payment,'chip','ref')
+  ]);
+  assert.equal(paid.row.paymentStatus,'paid');
+  assert.equal(replayed.row.receiptNo,paid.row.receiptNo);
+  assert.equal(replayed.row.paidAtMs,paid.row.paidAtMs);
+  assert.ok((await f.recordPayment({...payment,orderId:'other-payment'},'chip','other-ref')).issue);
   assert.equal((await f.call('GET','/api/pc-shop/orders/'+id+'/documents/receipt')).body.document.total,total);
-  assert.equal(f.saved.get('purchaseLogs/pcshop-'+id).status,'paid');
+  const ledger=f.saved.get(ledgerKey);
+  assert.equal(ledger.status,'paid');
+  assert.equal(ledger.shippingMethod,'Courier');
+  assert.equal(ledger.paymentFee,1.63);
+  assert.equal(ledger.receiptNo,paid.row.receiptNo);
+  assert.deepEqual([...f.saved.keys()].filter(key=>key.startsWith('purchaseLogs/')),[ledgerKey]);
   assert.deepEqual(f.fetches,[]);
  }finally{f.close();}
 });

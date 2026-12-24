@@ -1,9 +1,9 @@
 import { canCreatePO } from '/assets/js/azobss-po-v1741.mjs';
-import { refForLedger, readShipmentStatuses, shipmentLabels, shipmentRefKey, isPickupSale } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1813';
+import { refForLedger, readShipmentStatuses, shipmentLabels, shipmentRefKey, isPickupSale } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1814';
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
-import { getFirestore, collection, doc, getDocs, getDocFromServer, addDoc, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
+import { getFirestore, collection, doc, documentId, where, orderBy, getDocs, getDocFromServer, addDoc, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
 
 const firebaseConfig={apiKey:'AIzaSyDuf03esBSpddXAOwuP-uOmHVRp54pZyr8',authDomain:'azobss.firebaseapp.com',projectId:'azobss',storageBucket:'azobss.firebasestorage.app',messagingSenderId:'159277716405',appId:'1:159277716405:web:17d8924b6b6380e2b77ffc'};
 const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
@@ -707,9 +707,11 @@ function normalizeManual(id,x={}){
 function isInternalAutoCheckoutAttempt(x={}){
   const publicPa=x.publicPaPurchase===true||/^public-pa-rm\d+$/i.test(String(x.productId||''))||
     /^public-pa(?:-|$)/i.test(String(x.source||x.paymentSource||''));
+  const pcInvoicePayment=[x.source,x.paymentSource,x.productId]
+    .some(value=>String(value||'').trim().toLowerCase()==='pc-invoice-payment');
   const status=normalizeStatus(x.status||x.paymentStatus,x.paid===true);
   const unverifiedPublicPa=publicPa&&!isRecognizedPayment(status)&&status!=='refunded';
-  return unverifiedPublicPa|| x.hiddenFromSalesReceipts===true || x.autoDuplicateSuperseded===true || String(x.cancelReason||'').toLowerCase()==='duplicate-auto-checkout-paid' || x.checkoutCreateFailed===true;
+  return pcInvoicePayment||unverifiedPublicPa|| x.hiddenFromSalesReceipts===true || x.autoDuplicateSuperseded===true || String(x.cancelReason||'').toLowerCase()==='duplicate-auto-checkout-paid' || x.checkoutCreateFailed===true;
 }
 function normalizeWebsite(id,x={},sourceName='purchaseLogs'){
   const status=normalizeStatus(x.status||x.paymentStatus,x.paid===true);
@@ -803,7 +805,20 @@ async function loadData(options={}){
     try{repairedCount=await repairDuplicateManualNumbers()}catch(repairError){console.warn('Duplicate document number repair skipped:',repairError)}
     if(repairedCount)manualRows=await freshManualRows();
     const map=new Map();
-    purchaseSnap.forEach(d=>{const x=d.data()||{};if(isAdminTestRecord(x)||isInternalAutoCheckoutAttempt(x))return;const row=normalizeWebsite(d.id,x,'purchaseLogs');map.set(websiteDedupKey(row),row)});
+    const addWebsitePurchase = d => {
+      const x = d.data() || {};
+      if (isAdminTestRecord(x) || isInternalAutoCheckoutAttempt(x)) return;
+      const row = normalizeWebsite(d.id,x,'purchaseLogs');
+      map.set(websiteDedupKey(row),row);
+    };
+    purchaseSnap.forEach(addWebsitePurchase);
+    if (purchaseSnap.size === FIRESTORE_LIST_LIMIT) {
+      // The default query is ordered by document ID and may omit pcshop-* records.
+      const pcPurchases = await getDocs(query(collection(db,'purchaseLogs'),
+        where('source','==','pc-shop'),
+        orderBy(documentId(),'desc'), limit(FIRESTORE_LIST_LIMIT)));
+      pcPurchases.forEach(addWebsitePurchase);
+    }
     premium.forEach((x,i)=>{
       if(isAdminTestRecord(x)||isManualInvoicePaymentOrder(x)||isInternalAutoCheckoutAttempt(x))return;
       const id=String(x.orderId||x.docId||x.id||x.billCode||('premium-'+i));const row=normalizeWebsite(id,x,'premiumOrders');const k=websiteDedupKey(row);const existing=map.get(k);

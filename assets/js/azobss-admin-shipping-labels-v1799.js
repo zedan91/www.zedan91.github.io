@@ -266,7 +266,7 @@ async function perform(action,key){
  const paper=$('azShippingPaper1799').value;
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
-   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1813');
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1814');
    if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy,{
     prepare:async(profile,format,keys)=>{
      setBusy(true);

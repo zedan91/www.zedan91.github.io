@@ -4698,7 +4698,7 @@ async function azFinalizePaidOrderOnce(order = {}, req, opts = {}) {
     const verifiedByStripe = verifiedPayment && requestedPaymentMethod.includes("stripe");
     const verifiedByChip = verifiedPayment && requestedPaymentMethod === "chip";
     const stripeSession = opts.stripeSession || latest.stripeSession || null;
-    latest = upsertPremiumOrder({
+    const verifiedOrder = {
       ...latest,
       status: "paid",
       paymentMethod: requestedPaymentMethod,
@@ -4717,13 +4717,14 @@ async function azFinalizePaidOrderOnce(order = {}, req, opts = {}) {
       paymentVerificationSource: verifiedByChip ? "chip-api" : verifiedByStripe ? (opts.verificationSource || "stripe-api") : (verifiedByToyyib ? "toyyibpay-api" : (opts.verificationSource || latest.paymentVerificationSource || "")),
       ...(verifiedByChip && Number.isSafeInteger(opts.feeSen) ? { paymentFee: opts.feeSen / 100, paymentFeeSen: opts.feeSen } : {}),
       callbackTrustBypass: opts.callbackTrustBypass || latest.callbackTrustBypass || false
-    });
-    if (latest.pcOrderId && latest.source === 'pc-invoice-payment') {
-      const result = await azPcShopRuntime.recordOnlineInvoicePayment(latest, requestedPaymentMethod, paymentReference);
-      latest = upsertPremiumOrder({ ...latest, status:result.issue ? 'payment-review' : 'paid', pcPaymentReviewIssue: result.issue || '' });
+    };
+    if (verifiedOrder.pcOrderId && verifiedOrder.source === 'pc-invoice-payment') {
+      const result = await azPcShopRuntime.recordOnlineInvoicePayment(verifiedOrder, requestedPaymentMethod, paymentReference);
+      latest = upsertPremiumOrder({ ...verifiedOrder, status:result.issue ? 'payment-review' : 'paid', pcPaymentReviewIssue: result.issue || '' });
       if (!(await azPersistPremiumOrder(latest)).ok) throw azBusinessPaymentError('Invoice payment record could not be saved.', 503);
       return latest;
     }
+    latest = upsertPremiumOrder(verifiedOrder);
     if (verifiedByStripe) {
       try { latest = await azSyncStripeFeeForPaidOrder(latest); }
       catch (stripeFeeError) { console.warn("Stripe real fee sync skipped:", stripeFeeError && (stripeFeeError.message || stripeFeeError)); }
@@ -25503,6 +25504,7 @@ async function handler(req, res) {
           shippingCounterCsvSchema: 1,
           shippingSaleItemsSchema: 1,
           shippingDispatchStatusSchema: 1,
+          pcPaidPurchaseLogSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
           serviceIntakePdfInMemory: Boolean(PDFDocument),

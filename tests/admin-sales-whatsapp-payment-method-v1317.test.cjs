@@ -32,3 +32,17 @@ test('PDF never renders dormant ToyyibPay QR when active method is Maybank',()=>
   assert.match(pdf,/const method=clean\(row\.paymentMethod\|\|row\.verifiedPaymentMethod\)\.toLowerCase\(\);/);
   assert.match(pdf,/method==='maybank'/);
 });
+
+test('Sales & Receipts counts a PC sale once and keeps its gateway payment out of the ledger',()=>{
+  const vm=require('node:vm');
+  const code=sales.match(/function isInternalAutoCheckoutAttempt\([\s\S]*?\n\}/)[0];
+  const classify=vm.runInNewContext(code+';isInternalAutoCheckoutAttempt',{
+    normalizeStatus:(status,paid)=>status||(paid?'paid':'pending'),
+    isRecognizedPayment:status=>status==='paid'
+  });
+  assert.equal(classify({source:'pc-shop',orderId:'AZO-2026-000042',status:'paid'}),false);
+  assert.equal(classify({source:'pc-invoice-payment',pcOrderId:'AZO-2026-000042',status:'paid'}),true);
+  assert.equal(classify({productId:'pc-invoice-payment',status:'pending'}),true);
+  assert.equal(classify({paymentSource:'pc-invoice-payment',status:'paid'}),true);
+  assert.equal(classify({source:'public-pa-web',status:'paid'}),false);
+});
