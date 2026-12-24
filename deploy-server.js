@@ -25500,6 +25500,7 @@ async function handler(req, res) {
           ok: true,
           server: "AZOBSS Backend Running",
           shippingLabelConsignmentSchema: 1,
+          shippingCounterCsvSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
           serviceIntakePdfInMemory: Boolean(PDFDocument),

@@ -48,6 +48,7 @@ test('WhatsApp attachment uses only file types supported by each courier format'
  const {courierFileFormats}=await modulePromise;
  for(const profile of ['easyparcel-official','gdex','grabexpress'])assert.deepEqual(courierFileFormats(profile),['xlsx']);
  assert.deepEqual(courierFileFormats('lalamove'),['csv']);
+ assert.deepEqual(courierFileFormats('counter-csv'),['csv']);
  assert.deepEqual(courierFileFormats('ninjavan'),['csv','xlsx']);
  assert.deepEqual(courierFileFormats('manifest'),['csv','xlsx']);
  assert.deepEqual(courierFileFormats('template','xlsx'),['xlsx']);

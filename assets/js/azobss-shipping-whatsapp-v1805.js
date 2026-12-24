@@ -110,7 +110,7 @@ async function readQrImage(file){
 }
 export function courierFileFormats(profile,mappedFormat=''){
  if(['easyparcel-official','gdex','grabexpress'].includes(profile))return ['xlsx'];
- if(profile==='lalamove')return ['csv'];
+ if(['lalamove','counter-csv'].includes(profile))return ['csv'];
  if(profile==='template')return ['csv','xlsx'].includes(mappedFormat)?[mappedFormat]:[];
  if(['manifest','ninjavan'].includes(profile))return ['csv','xlsx'];
  return [];
@@ -141,7 +141,7 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
   shareButton.hidden=!nativeShareAvailable();
   shareButton.disabled=fileWorking||!file;
   const generic=profile.value==='manifest',mapped=profile.value==='template';
-  fileNote.textContent=generic?'Generic manifest. Confirm packed weight and dimensions. Use a courier’s official or mapped format when its counter requires specific columns.':mapped?(formats.length?'Uses the template and reviewed mapping in Bulk courier export.':'Configure the courier template and read its columns in Bulk courier export first.'):'Official courier format. Confirm actual parcel details before preparing the file.';
+  fileNote.textContent=profile.value==='counter-csv'?'Compact domestic counter CSV, one row per untracked parcel. Confirm any blank weight or dimensions at the counter. Use an official or mapped template for automatic import.':generic?'Generic manifest. Confirm packed weight and dimensions. Use a courier’s official or mapped format when its counter requires specific columns.':mapped?(formats.length?'Uses the template and reviewed mapping in Bulk courier export.':'Configure the courier template and read its columns in Bulk courier export first.'):'Official courier format. Confirm actual parcel details before preparing the file.';
  }
  function resetFile(){
   fileOperation++;file=null;fileDownloaded=false;fileWorking=false;deviceShareFailed=false;

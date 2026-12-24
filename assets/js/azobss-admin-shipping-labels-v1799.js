@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const carriers=['J&T Express','Pos Laju','Ninja Van','GDEX','EasyParcel','DHL eCommerce','GrabExpress','Lalamove','Other'];
 const excelOnlyProfiles=new Set(['easyparcel-official','gdex','grabexpress']);
-const csvOnlyProfiles=new Set(['lalamove']);
+const csvOnlyProfiles=new Set(['lalamove','counter-csv']);
 const date=value=>value?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(value):'';
 let orders=[],history=[],sender={},selected=new Map(),historySelection=new Set(),mode='prepare',busy=false,query='',nextHistory='';
 let templateFile=null,templateInfo=null;
@@ -219,7 +219,7 @@ async function exportSelected(format){
 async function prepareExport(profile,format,parcelFilter='all',expectedKeys=null){
  const body={profile,format,parcelFilter};
  if(excelOnlyProfiles.has(profile)&&format!=='xlsx')throw new Error('This official courier template uses Excel.');
- if(csvOnlyProfiles.has(profile)&&format!=='csv')throw new Error('Lalamove route import requires CSV.');
+ if(csvOnlyProfiles.has(profile)&&format!=='csv')throw new Error(profile==='counter-csv'?'The compact counter format requires CSV.':'Lalamove route import requires CSV.');
  if(profile==='template'){
   const template=await templatePayload();
   if(!templateInfo||JSON.stringify(templateInfo.template)!==JSON.stringify(template))throw new Error('Read the template columns and review the mapping first.');
@@ -229,14 +229,14 @@ async function prepareExport(profile,format,parcelFilter='all',expectedKeys=null
  if(expectedKeys&&JSON.stringify(currentRows().map(r=>r.key))!==JSON.stringify(expectedKeys))throw new Error('Selected orders changed. Reopen WhatsApp sharing to prepare the correct file.');
  const records=await save();
  const blob=await request('/export','POST',{...body,keys:records.map(r=>r.key)});
- return {blob,filename:'AZOBSS-shipments-'+profile+'.'+format,records};
+ return {blob,filename:profile==='counter-csv'?'AZOBSS-counter-shipments.csv':'AZOBSS-shipments-'+profile+'.'+format,records};
 }
 async function perform(action,key){
  if(busy)return;
  const paper=$('azShippingPaper1799').value;
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
-   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1810');
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1811');
    if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy,{
     prepare:async(profile,format,keys)=>{
      setBusy(true);

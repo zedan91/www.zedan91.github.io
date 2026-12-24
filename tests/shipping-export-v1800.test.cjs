@@ -60,3 +60,33 @@ test('generic and mapped manifests include accurate address type, consignment an
  assert.equal(output.worksheets[0].getCell('D2').value,'School');assert.equal(output.worksheets[0].getCell('E2').value,'Document');assert.equal(output.worksheets[0].getCell('F2').value,'Paid By Receiver');
  await assert.rejects(exportFile([one],{profile:'template',format:'xlsx',template,mapping:[...mapping.slice(0,5),'']}),/Map Courier Payment Type/);
 });
+
+test('domestic counter CSV contains only necessary fields and preserves separate parcels, local phone and postcode text',async()=>{
+ const a={...records[0],sender:{...sender,phone:'+60 11-2345 6789'},recipient:{...records[0].recipient,phone:'0060 11-2345 6780',addressType:'Office'},parcels:[{...records[0].parcels[0],trackingNumber:'',weight:'',value:0,dangerousGoods:'no'},{...records[0].parcels[0],number:2,trackingNumber:'',weight:1.25,value:75,quantity:2,contents:'Cooling Fan',courierPaymentType:'Paid By Receiver',fragile:true,dangerousGoods:'yes'}]};
+ const b={...records[1],parcels:[{...records[1].parcels[0],trackingNumber:''}]};
+ const before=JSON.stringify([a,b]);
+ const csv=await exportFile([a,b],{profile:'counter-csv',format:'csv'});
+ const workbook=new ExcelJS.Workbook();await workbook.csv.read(require('node:stream').Readable.from([csv.bytes]),{map:String});
+ const sheet=workbook.worksheets[0],head=sheet.getRow(1).values.slice(1),data=sheet.getRows(2,3).map(row=>Object.fromEntries(head.map((key,i)=>[key,row.getCell(i+1).text])));
+ assert.equal(head.length,25);assert.equal(data.length,3);
+ assert.deepEqual(data.map(r=>r['Parcel Reference']),['Order-A-1','Order-A-2','Order-B-1']);
+ assert.deepEqual(data.map(r=>r['Receiver Name']),['Customer A','Customer A','Customer B']);
+ assert.equal(data[0]['Sender Phone Number'],'01123456789');assert.equal(data[0]['Receiver Phone Number'],'01123456780');assert.equal(data[0]['Receiver Postcode'],'01000');
+ assert.equal(data[0]['Sender Address'],'1 Jalan Ujian');assert.equal(data[0]['Receiver Address'],'1 Jalan Ujian');assert.equal(data[0]['Receiver City'],'Kangar');assert.equal(data[0]['Receiver State'],'Perlis');
+ assert.equal(data[0]['Receiver Address Type'],'Office');assert.equal(data[0]['Item Value (RM)'],'0');assert.equal(data[0]['Weight (kg)'],'');
+ assert.equal(data[1]['Item Name'],'Cooling Fan');assert.equal(data[1].Quantity,'2');assert.equal(data[1]['Weight (kg)'],'1.25');assert.equal(data[1]['Courier Payment Type'],'Paid By Receiver');assert.equal(data[1].Fragile,'Yes');assert.equal(data[1]['Dangerous Goods'],'Yes');
+ for(const excluded of ['Sender Address 1','Receiver Address 2','Order Reference','Parcel Count','Receiver Email','Receiver Company','Tracking Number','Tracking URL','Currency','HS Code','Country of Origin','Payment Type'])assert.ok(!head.includes(excluded));
+ assert.equal(JSON.stringify([a,b]),before);
+ const filtered=await exportFile([a,b],{profile:'counter-csv',format:'csv',parcelFilter:'untracked:J&T Express'});assert.ok(filtered.bytes.toString().includes('Order-A-2'));
+});
+test('counter CSV rejects already tracked, international, incomplete or duplicate shipment records and Excel format',async()=>{
+ const base={...records[0],parcels:[{...records[0].parcels[0],trackingNumber:''}]};
+ const run=rows=>exportFile(rows,{profile:'counter-csv',format:'csv'});
+ await assert.rejects(run([records[0]]),/tracking already exists/);
+ await assert.rejects(run([{...base,recipient:{...base.recipient,country:'Singapore'}}]),/domestic Malaysia/);
+ await assert.rejects(run([{...base,recipient:{...base.recipient,phone:'1234'}}]),/phone numbers/);
+ await assert.rejects(run([{...base,recipient:{...base.recipient,postcode:'123'}}]),/postcodes/);
+ await assert.rejects(run([{...base,parcels:[{...base.parcels[0],value:''}]}]),/Item Value/);
+ await assert.rejects(run([base,base]),/unique parcel references/);
+ await assert.rejects(exportFile([base],{profile:'counter-csv',format:'xlsx'}),/requires CSV/);
+});
