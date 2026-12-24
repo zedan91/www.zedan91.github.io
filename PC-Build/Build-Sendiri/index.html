@@ -355,7 +355,7 @@ function mergeLive(fallback,live){const by=new Map((live?.categories||[]).map(c=
 function normTokens(text){return String(text||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(x=>x.length>=2&&!['amd','intel','nvidia','geforce','radeon','graphics','motherboard','storage','power','supply','casing','case','gb','mhz','nvme','ssd'].includes(x))}
 function bestOption(catId,text){const c=cat(catId),want=normTokens(text);if(!c||!want.length)return null;let best=null,score=0;for(const p of c.options||[]){const have=new Set(normTokens(p.label));let sc=want.reduce((n,t)=>n+(have.has(t)?1:0),0);if(String(p.label).toLowerCase().includes(String(text).toLowerCase()))sc+=4;if(sc>score){score=sc;best=p}}return score>=1?best:null}
 async function applyPresetIfRequested(){const preset=new URLSearchParams(location.search).get('preset');if(!preset)return;try{const d=await fetch('../pc-build-data.json',{cache:'no-store'}).then(r=>r.json());const b=(d.builds||[]).find(x=>x.id===preset);if(!b)return;const map={CPU:'',GPU:'gpu',Motherboard:'',RAM:'ram',Storage:'ssd',PSU:'psu',Casing:'case',Case:'case',Cooler:'cooler'};for(const [k,v] of b.parts||[]){let cid=map[k]||'';if(k==='CPU')cid=/intel/i.test(v)?'intel-cpu':'amd-cpu';if(k==='Motherboard')cid=/\b(H610|B660|B760|Z690|Z790|H810|B860|Z890|INTEL)\b/i.test(v)?'intel-mobo':'amd-mobo';if(!cid)continue;const p=bestOption(cid,v);if(p){STATE.lines[cid]=[{productId:p.id,qty:1}]}}}catch(_e){}}
-let azCustomLatest='',azCustomHardwareUpgrades=false,azCustomPerformanceRam=false,azCustomExpandedProfiles=false,azCustomPolicy=null,azCustomAdminRows=null,azCustomAdminVerified=false,azCustomAdminGeneration=0;
+let azCustomLatest='',azCustomHardwareUpgrades=false,azCustomPerformanceRam=false,azCustomExpandedProfiles=true,azCustomPolicy=null,azCustomAdminRows=null,azCustomAdminVerified=false,azCustomAdminGeneration=0;
 function syncPcMode(){
  const custom=new URLSearchParams(location.search).get('mode')==='custom';
  document.documentElement.dataset.pcMode=custom?'custom':'build';
@@ -501,8 +501,8 @@ let builderLoading=null,shareRestored=false,presetApplied=false;
 function load(){if(builderLoading)return builderLoading;$('#builderRetry').hidden=true;$('#azCustomRetry').hidden=true;builderLoading=loadBuilderCatalog().finally(()=>{builderLoading=null;});return builderLoading;}
 async function loadBuilderCatalog(){
  let snapshot,policy;
+  const retried=async read=>{try{return await read();}catch{await new Promise(resolve=>setTimeout(resolve,1200));return read();}};
  try{
-  const retried=async read=>{try{return await read();}catch(error){await new Promise(resolve=>setTimeout(resolve,1200));return read();}};
   const visibility=window.AZOBSSPcVisibility;
   [snapshot,policy]=await Promise.all([
    retried(async()=>{const response=await fetch(FALLBACK,{cache:'no-cache',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Catalogue unavailable');const payload=await response.json();if(!Array.isArray(payload.products))throw Error('Invalid catalogue');return payload;}),
@@ -516,14 +516,20 @@ async function loadBuilderCatalog(){
  $('#catalogStatus').textContent='Ready - '+SEARCH_INDEX.length+' komponen - Menyemak kemas kini...';selectionNotice('Harga rujukan; stok dan harga akhir disahkan sebelum bayaran.');render();renderCustomProfiles();
  if(document.documentElement.dataset.pcMode!=='custom'&&!location.hash&&!presetApplied){await applyPresetIfRequested();presetApplied=true;const dropped=sanitizeLoadedState();if(dropped.length)selectionNotice(dropped.join(' | '),true);render();}
  try{
-  const response=await fetch(API,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('HTTP '+response.status);const live=await response.json();if(!live.ok||!Array.isArray(live.products))throw Error('Invalid catalogue');
+  const live=await retried(async()=>{
+   const response=await fetch(API,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const payload=await response.json();
+   if(!payload.ok||!Array.isArray(payload.products))throw Error('Invalid catalogue');
+   return payload;
+  });
   const visibility=window.AZOBSSPcVisibility;
   if(live.visibility)visibility.accept(live.visibility);
   const nextPolicy=visibility.policy()||policy;
   azCustomPolicy=nextPolicy;
   azCustomHardwareUpgrades=live.capabilities?.customPcCoolingCase1726===true;
   azCustomPerformanceRam=live.capabilities?.customPcRamOptions1734===true;
-  azCustomExpandedProfiles=live.capabilities?.customPcExpanded1822===true;
+  azCustomExpandedProfiles=live.capabilities?.customPcExpanded1822!==false;
   const withdrawn=new Set(snapshot.withdrawnIds||[]);live.products=live.products.filter(p=>!withdrawn.has(p.id)||String(p.sourceLatestDate||'')>azCustomLatest);
   const liveDate=live.products.filter(p=>/^VNP-/.test(String(p.id))).map(p=>String(p.sourceLatestDate||'')).sort().pop();if(liveDate>azCustomLatest)azCustomLatest=liveDate;
   CATALOG=build(window.AZOBSSPcBuilder1546.mergeProducts(snapshot.products,live.products,nextPolicy));normalizeCatalog();const dropped=sanitizeLoadedState();
@@ -573,7 +579,7 @@ pickerList.addEventListener('focusout',()=>{preview.hidden=true;});
 pickerList.addEventListener('error',e=>{if(e.target.matches?.('img')&&!e.target.src.includes('pc-product-unavailable.svg'))e.target.src='/assets/images/pc-product-unavailable.svg';},true);
 $('#azCustomRetry').onclick=()=>load();$('#builderRetry').onclick=()=>load();$('#modalClose').onclick=()=>$('#productModal').classList.remove('open');$('#productModal').onclick=e=>{if(e.target===$('#productModal'))$('#productModal').classList.remove('open')};let pickerSearchTimer;$('#modalSearch').addEventListener('input',()=>{clearTimeout(pickerSearchTimer);pickerSearchTimer=setTimeout(()=>{MODAL.page=1;renderProductList();},120);});$('#quoteClose').onclick=()=>$('#quoteModal').classList.remove('open');$('#quoteModal').onclick=e=>{if(e.target===$('#quoteModal'))$('#quoteModal').classList.remove('open')};$('#resetBtn').onclick=()=>{if(confirm('Reset semua pilihan build?')){STATE.lines={};ensureState();history.replaceState(null,'',location.pathname);render()}};$('#nextBtn').onclick=showQuote;$('#copyBtn').onclick=copySpec;$('#shareBtn').onclick=async()=>{const u=new URL(location.pathname,location.origin),code=shareCode();if(!code){alert('Choose your components first.');return;}u.hash='s='+code;try{await navigator.clipboard.writeText(u.toString());$('#shareBtn').textContent='Link disalin ✓';setTimeout(()=>$('#shareBtn').textContent='Share Build',1300)}catch(_e){prompt('Copy link:',u.toString())}};$('#waBtn').onclick=saveBuildList;$('#globalSearch').addEventListener('focus',openGlobalSearch);document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='k'){e.preventDefault();openGlobalSearch()}if(e.key==='Escape'){$('#productModal').classList.remove('open');$('#quoteModal').classList.remove('open')}});load();refreshCustomAdmin();
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1825" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1826" type="module"></script>
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
 <a class="az-tech-whatsapp-fab" href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer" aria-label="Hubungi AZOBSS di WhatsApp"><img src="/assets/images/whatsapp-bootstrap.svg" alt="" width="26" height="26"></a>
 </body></html>
