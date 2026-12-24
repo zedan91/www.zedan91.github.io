@@ -20,16 +20,28 @@ test('courier QR parser safely accepts numbers, WhatsApp contact links and singl
 test('WhatsApp draft separates selected orders, retains addresses and uses only validated courier destination',async()=>{
  const {shippingMessage,whatsappTarget,parseCourierQr}=await modulePromise;
  const sender={name:'AZOBSS',phone:'01135600723',address:'Tingkat 1, 30-1B, Batu Caves'};
- const records=[{reference:'A-1',recipient:{name:'Alpha',phone:'0123456789',address:'12 Jalan A'},parcels:[{contents:'Laptop',weight:3,fragile:true}]},{reference:'A-2',recipient:{name:'Beta',phone:'0134567890',address:'34 Jalan B'},parcels:[{contents:'Fan'}]}];
+ const records=[{reference:'AZR-A-1',recipient:{name:'Alpha',phone:'0123456789',address:'12 Jalan A 18300 Gua Musang Kelantan',postcode:'18300',city:'Gua Musang',state:'Kelantan',country:'Malaysia'},parcels:[{contents:'Laptop',weight:3,fragile:true}]},{reference:'A-2',recipient:{name:'Beta',phone:'0134567890',address:'34 Jalan B'},parcels:[{contents:'Fan'}]}];
  const draft=shippingMessage(records,sender);
- assert.match(draft,/Order: A-1[\s\S]*Alpha[\s\S]*Order: A-2[\s\S]*Beta/);
+ assert.equal(draft.includes('AZR-A-1'),false);
+ assert.equal(draft.includes('A-2'),false);
+ const sections=draft.split('\n\n----------------\n\n');
+ assert.equal(sections.length,2);
+ assert.match(sections[0],/\*SENDER \/ PENGIRIM\*\nAZOBSS\n\+601135600723/);
+ assert.match(sections[0],/\*RECIPIENT \/ PENERIMA\*\nAlpha\n\+60123456789\n12 Jalan A\n18300, Gua Musang, Kelantan, Malaysia/);
+ assert.match(sections[0],/\*PARCEL \/ BUNGKUSAN\*\nLaptop\nWeight: 3 kg\nFragile - handle with care/);
+ assert.equal(sections[0].includes('Beta'),false);
+ assert.match(sections[1],/Beta\n\+60134567890\n34 Jalan B/);
+ const withReferences=shippingMessage(records,sender,true).split('\n\n----------------\n\n');
+ assert.ok(withReferences[0].endsWith('Receipt: AZR-A-1'));
+ assert.ok(withReferences[1].endsWith('Order reference: A-2'));
+ assert.equal(shippingMessage([records[0]],sender,true),withReferences[0]);
  assert.match(draft,/Tingkat 1, 30-1B/);assert.match(draft,/Laptop/);
  const target=whatsappTarget(parseCourierQr('01135600723'),draft);
  assert.equal(new URL(target.url).pathname,'/601135600723');
  assert.equal(new URL(target.url).searchParams.get('text'),draft);assert.equal(target.copyFirst,false);
  assert.deepEqual(whatsappTarget(parseCourierQr('https://wa.me/message/ABCDEF'),draft),{url:'https://wa.me/message/ABCDEF',copyFirst:true});
  assert.deepEqual(whatsappTarget(parseCourierQr('01135600723'),'A'.repeat(8000)),{url:'https://wa.me/601135600723',copyFirst:true});
- assert.match(shippingMessage([],sender),/SENDER/);
+ assert.equal(shippingMessage([],sender,true),'*SENDER / PENGIRIM*\nAZOBSS\n+601135600723\nTingkat 1, 30-1B, Batu Caves');
  assert.throws(()=>shippingMessage([{...records[0],recipient:{name:'Missing'}}],sender),/Complete recipient details/);
 });
 test('WhatsApp attachment uses only file types supported by each courier format',async()=>{
@@ -42,4 +54,16 @@ test('WhatsApp attachment uses only file types supported by each courier format'
  assert.deepEqual(courierFileFormats('template','csv'),['csv']);
  assert.deepEqual(courierFileFormats('template'),[]);
  assert.deepEqual(courierFileFormats('unknown'),[]);
+});
+
+test('WhatsApp draft includes missing address locality and handles multiple parcels without repeating an existing locality',async()=>{
+ const {shippingMessage}=await modulePromise;
+ const sender={name:'AZOBSS',phone:'01135600723',address:'Batu Caves'};
+ const record={reference:'AZR-123',recipient:{name:'Alpha',phone:'+60 12-345 6789',address:'12 Jalan A',postcode:'50088',city:'Kuala Lumpur',state:'Kuala Lumpur',country:'Malaysia'},parcels:[{contents:'1 × Laptop',weight:2,length:35,width:25,height:10},{contents:'1 × Monitor'}]};
+ const draft=shippingMessage([record],sender);
+ assert.match(draft,/12 Jalan A\n50088, Kuala Lumpur, Malaysia/);
+ assert.match(draft,/Parcel 1 \/ 2\n1 × Laptop\nWeight: 2 kg\nDimensions: 35 × 25 × 10 cm\n\nParcel 2 \/ 2\n1 × Monitor/);
+ const full=shippingMessage([{...record,recipient:{...record.recipient,address:'12 Jalan A, 50088 Kuala Lumpur, Malaysia'}}],sender);
+ assert.match(full,/12 Jalan A\n50088, Kuala Lumpur, Malaysia/);
+ assert.equal((full.match(/50088/g)||[]).length,1);
 });

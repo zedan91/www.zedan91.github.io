@@ -34,23 +34,42 @@ export function parseCourierQr(value){
  return null;
 }
 function address(person){
- return [person.name,person.phone,person.address].map(v=>String(v||'').trim()).filter(Boolean).join('\n');
+ const clean=value=>String(value||'').trim();
+ const original=clean(person.address);
+ const parts=[person.postcode,person.city,person.state,person.country].map(clean).filter(Boolean);
+ const locality=parts.filter((part,index)=>parts.findIndex(value=>value.toLowerCase()===part.toLowerCase())===index);
+ const escape=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const hasPart=part=>new RegExp('(?:^|[\\s,])'+escape(part)+'(?:$|[\\s,])','i').test(original);
+ const present=locality.filter(hasPart);
+ const missing=locality.filter(part=>!hasPart(part));
+ // Split a recognised trailing postcode/city/state from the street without discarding any other address text.
+ const suffix=present.length&&person.postcode&&present[0]===clean(person.postcode)
+  ? original.match(new RegExp('[\\s,]+('+present.map(escape).join('[\\s,]+')+')$','i')):null;
+ const lines=suffix?[original.slice(0,suffix.index),locality.join(', ')]:[original,missing.join(', ')];
+ const phone=phoneNumber(person.phone);
+ return [clean(person.name),phone?'+'+phone:clean(person.phone),...lines].filter(Boolean).join('\n');
 }
-export function shippingMessage(records,sender){
+export function shippingMessage(records,sender,includeReference=false){
  if(!sender?.name||!sender.phone||!sender.address)throw new Error('Sender details are not ready.');
- if(!records.length)return 'SENDER / PENGIRIM\n'+address(sender);
+ if(!records.length)return '*SENDER / PENGIRIM*\n'+address(sender);
  for(const {recipient,reference} of records){
   if(!recipient?.name?.trim()||!recipient?.phone?.trim()||!recipient?.address?.trim())throw new Error('Complete recipient details for '+reference+' before sharing.');
  }
  const blocks=records.map(record=>{
   const parcels=record.parcels||[];
-  return ['Order: '+record.reference,'SENDER / PENGIRIM',address(record.sender||sender),'RECIPIENT / PENERIMA',address(record.recipient),
-   'Parcels: '+parcels.length,...parcels.map((p,i)=>[
-    'Parcel '+(i+1)+': '+(p.contents||''),
-    p.weight?'Weight: '+p.weight+' kg':'',
-    p.length&&p.width&&p.height?'Dimensions: '+[p.length,p.width,p.height].join(' × ')+' cm':'',
-    p.fragile?'Fragile - handle with care':''
-   ].filter(Boolean).join('\n'))].join('\n');
+  const reference=String(record.reference||'').trim();
+  const parcelLines=parcels.map((p,i)=>[
+   parcels.length>1?'Parcel '+(i+1)+' / '+parcels.length:'',
+   String(p.contents||'').trim()||'Parcel '+(i+1),
+   p.weight?'Weight: '+p.weight+' kg':'',
+   p.length&&p.width&&p.height?'Dimensions: '+[p.length,p.width,p.height].join(' × ')+' cm':'',
+   p.fragile?'Fragile - handle with care':''
+  ].filter(Boolean).join('\n'));
+  return ['*SENDER / PENGIRIM*\n'+address(record.sender||sender),
+   '*RECIPIENT / PENERIMA*\n'+address(record.recipient),
+   '*PARCEL / BUNGKUSAN*\n'+parcelLines.join('\n\n'),
+   includeReference&&reference?(/^AZR-/i.test(reference)?'Receipt: ':'Order reference: ')+reference:''
+  ].filter(Boolean).join('\n\n');
  });
  return blocks.join('\n\n----------------\n\n');
 }
@@ -96,11 +115,12 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
  const get=id=>parent.querySelector('#azShippingWhatsApp'+id+'1805');
  const modal=get(''),number=get('Number'),message=get('Message'),status=get('Status'),hint=get('Hint');
  const camera=get('Camera'),video=get('Video'),imageInput=get('Image'),openLink=get('Open');
- const includeFile=get('IncludeFile'),filePanel=get('FilePanel'),profile=get('Profile'),format=get('Format');
+ const includeReference=get('IncludeReference'),includeFile=get('IncludeFile'),filePanel=get('FilePanel'),profile=get('Profile'),format=get('Format');
  const prepareButton=get('PrepareFile'),downloadButton=get('DownloadFile'),shareButton=get('NativeShare'),fileNote=get('FileNote'),fileStatus=get('FileStatus');
  const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
  let stream=null,timer=null,operation=0,trigger=null;
  let file=null,fileDownloaded=false,fileWorking=false,fileOperation=0,selectedKeys=[];
+ let draftRecords=[],draftSender=null;
  const showStatus=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
  const showFileStatus=(text,error=false)=>{fileStatus.textContent=text;fileStatus.classList.toggle('error',error);};
  const nativeShareAvailable=()=>{try{return !!file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});}catch(_){return false;}};
@@ -223,10 +243,14 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
   finally{img?.close?.();imageInput.value='';}
  }
  function clear(){
-  stopCamera();number.value='';message.value='';imageInput.value='';includeFile.checked=false;selectedKeys=[];showStatus('');resetFile();
+  stopCamera();number.value='';message.value='';imageInput.value='';includeReference.checked=false;includeReference.disabled=true;draftRecords=[];draftSender=null;includeFile.checked=false;selectedKeys=[];showStatus('');resetFile();
  }
  number.addEventListener('input',()=>{showStatus('');update();});
  message.addEventListener('input',update);
+ includeReference.addEventListener('change',()=>{
+  message.value=shippingMessage(draftRecords,draftSender,includeReference.checked);
+  update();
+ });
  get('Scan').addEventListener('click',startCamera);
  get('Stop').addEventListener('click',()=>{stopCamera();showStatus('Camera stopped.');});
  imageInput.addEventListener('change',()=>scanFile(imageInput.files[0]));
@@ -248,6 +272,7 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
   if(modal.open)return;
   const draft=shippingMessage(records,sender);
   trigger=document.activeElement;clear();
+  draftRecords=records;draftSender=sender;includeReference.disabled=!records.length;
   selectedKeys=records.map(record=>record.key);
   profile.value=fileOptions.preferredProfile(records)||'manifest';
   format.value='csv';renderFile();
