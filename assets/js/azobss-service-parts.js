@@ -19,6 +19,16 @@
   })[char]);
   const searchKey = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
   const priced = part => Number.isFinite(part.price) && part.price > 0;
+  const referencePrice = part => priced(part) ? 'Harga rujukan ' + money(part.price) : 'Minta harga';
+  const referenceDate = part => {
+    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(part.priceCheckedAt || '');
+    return iso ? iso[3] + '/' + iso[2] + '/' + iso[1] : '';
+  };
+  const stockMessage = part => {
+    const date = priced(part) && referenceDate(part);
+    if (date) return 'Rujukan ' + date + ' · Sahkan harga dan stok';
+    return 'Harga dan stok perlu disahkan';
+  };
   const unitPrice = item => Number(item.unitPrice) || 0;
   const isPart = item => item.productId.startsWith('ITPART-');
   const quantity = item => Math.max(1, Number(item.qty) || 1);
@@ -120,8 +130,8 @@
           '<img loading="lazy" src="' + esc(part.image) + '" alt=""></button>' +
         '<div class="part-copy"><small>' + esc(part.category) + '</small>' +
           '<h3><button class="part-name" type="button"' + detailButton + '>' + name + '</button></h3>' +
-          '<strong class="part-price">' + (priced(part) ? money(part.price) : 'Harga perlu disahkan') + '</strong>' +
-          '<small class="part-availability">' + (priced(part) ? 'Stok perlu disahkan' : 'Semakan harga dan stok') + '</small>' +
+          '<strong class="part-price">' + esc(referencePrice(part)) + '</strong>' +
+          '<small class="part-availability">' + esc(stockMessage(part)) + '</small>' +
           '<div class="part-actions"><button class="btn primary" type="button" data-add-part="' + id + '">＋ Add to Cart</button>' +
           '<button class="btn secondary" type="button"' + detailButton + '>Lihat spesifikasi</button></div></div></article>';
     }).join('') || '<div class="parts-empty"><h3>Tiada padanan</h3><p>Cuba nombor alat ganti, atau tempah pemeriksaan jika anda kurang pasti.</p>' +
@@ -212,9 +222,9 @@
     }[part.category] || 'Semak model penuh, nombor alat ganti, jenis pemasangan dan connector.';
     get('partsSpecBody').innerHTML = '<div class="part-detail"><img class="part-spec-image" src="' +
       esc(part.image) + '" alt="' + esc(title(part)) + '"><div><strong class="part-price">' +
-      (priced(part) ? money(part.price) : 'Harga perlu disahkan') + '</strong><p class="parts-note">Harga alat ganti sahaja. Pilih penghantaran atau ambil sendiri semasa checkout.</p>' +
+      esc(referencePrice(part)) + '</strong><p class="parts-note">' + esc(stockMessage(part)) + '. Harga alat ganti sahaja. Pilih penghantaran atau ambil sendiri semasa checkout.</p>' +
       '<button type="button" class="btn primary" id="partsSpecAdd">＋ Add to Cart</button>' +
-      '<a href="https://wa.me/601135600723?text=' + encodeURIComponent('Salam AZOBSS, saya ingin semak keserasian dan stok ' + part.name) +
+      '<a href="https://wa.me/601135600723?text=' + encodeURIComponent('Salam AZOBSS, saya ingin semak harga, stok dan keserasian ' + part.name) +
       '" target="_blank" rel="noopener noreferrer" class="part-help">Tanya melalui WhatsApp ↗</a></div></div>' +
       '<div class="part-spec-content">' + details + '<h4>' + (part.deviceScope === 'accessory' ? 'Peranti rujukan' : 'Model laptop rujukan') + '</h4>' +
       models + '<p class="parts-note">' + esc(fit) + (part.specReview ? ' ' + esc(part.specReview) : '') + '</p></div>';
@@ -303,7 +313,7 @@
 
   async function load() {
     try {
-      const response = await fetch('/Tempah-Servis-IT/laptop-parts.json?v=1606');
+      const response = await fetch('/Tempah-Servis-IT/laptop-parts.json?v=1817');
       if (!response.ok) throw Error('Katalog belum tersedia');
       const data = await response.json();
       catalog = data.products.map(part => {
