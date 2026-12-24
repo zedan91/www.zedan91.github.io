@@ -21,6 +21,38 @@ test('all office builds identify the integrated GPU in cards, saved cart rows an
  assert.deepEqual(model.productGraphicsSpecs({name:'Ryzen 5 5500GT',category:'AMD CPUs',specs:['Integrated graphics: Radeon™ Graphics']}),['Graphics: AMD Radeon Vega 7']);
  assert.deepEqual(model.productGraphicsSpecs({name:'Ryzen 5 5500GT / 5500',optionLabel:'5500',category:'AMD CPUs',specs:['Integrated graphics: Discrete Graphics Card Required']}),['Integrated graphics: Discrete Graphics Card Required']);
 });
+test('D35G RGB names agree across add-ons, specs, existing carts and server checkout',()=>{
+ const catalog=builder.catalog(pub.products,templates);
+ const preset=custom.resolve(catalog,pub.latestSourceDate,compat,{performanceRam:true}).find(row=>row.id==='gaming-entry');
+ assert.ok(preset.ready);
+ const byId=new Map(pub.products.map(p=>[p.id,p]));
+ for(const [code,index] of [['r5',0],['r6',1]]){
+  const productId='VNP-00e805235c88--'+index,source=byId.get(productId);
+  assert.match(source.name,/\bRGB RGB\b/);
+  const option=preset.optionGroups.find(g=>g.id==='ram').options.find(option=>option.code===code);
+  const shown=source.name.replace('RGB RGB','RGB')+' × 2';
+  assert.equal(option.name,shown);
+  const configured=custom.configure(preset,[code,'c1'],compat);
+  const cart=custom.prepareCart(configured,[]).items[0];
+  const legacy={...cart,specs:cart.specs.map(s=>s.startsWith('RAM: ')?s.replace('RGB','RGB RGB'):s)};
+  const checkout=custom.resolveBundle({productId:cart.productId,qty:1},part=>{
+   const p=byId.get(part.productId);
+   return p&&{name:p.name,category:p.category,specs:p.specs,unitPrice:p.price};
+  });
+  assert.equal(custom.presentation(configured).fullSpecs.find(s=>s.label==='RAM').value,shown);
+  assert.ok(cart.specs.includes('RAM: '+shown));
+  assert.ok(custom.cartSpecs(legacy).includes('RAM: '+shown));
+  for(const item of [cart,checkout]){
+   const component=item.bundleComponents.find(p=>p.productId===productId);
+   assert.equal(component.name,source.name.replace('RGB RGB','RGB'));
+   assert.equal(component.qty,2);
+   assert.equal(component.unitPrice,source.price);
+   assert.equal(item.unitPrice,configured.total);
+  }
+  assert.ok(checkout.specs.includes('RAM: '+shown));
+  assert.match(legacy.specs.find(s=>s.startsWith('RAM: ')),/RGB RGB/);
+ }
+});
 test('all presets expose casing photos with correct catalogue IDs and explicit photo kind',()=>{
  assert.equal(profiles.length,29);
  const products=new Map(pub.products.map(p=>[p.id,p]));

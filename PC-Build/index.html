@@ -545,7 +545,7 @@ window.addEventListener('azobss:source-prices-change',()=>schedulePcRender(false
 try{let lastAdmin=isAdminViewer();syncRetailerStoreAccess();new MutationObserver(()=>{const now=isAdminViewer();syncRetailerStoreAccess();if(now!==lastAdmin){lastAdmin=now;window.dispatchEvent(new Event('azobss:pc-admin-view-change'));schedulePcRender(false);renderCustomBuilder()}}).observe(document.body,{attributes:true,attributeFilter:['class','data-role']});window.addEventListener('storage',()=>{syncRetailerStoreAccess();schedulePcRender(false)});setTimeout(syncRetailerStoreAccess,250);setTimeout(syncRetailerStoreAccess,1200)}catch(_e){}
 
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1822" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1823" type="module"></script>
 <script defer src="/assets/js/azobss-pc-image-editor-v1508.js?v=1509"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-storefront-v1512.css?v=1756-devices1">
 <link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1778">
@@ -562,7 +562,7 @@ try{let lastAdmin=isAdminViewer();syncRetailerStoreAccess();new MutationObserver
 <script defer src="/assets/js/azobss-tech-delivery.js?v=1688-f5acfcaa0282"></script>
 <script defer src="/assets/js/azobss-pc-builder-v1546.js?v=1721"></script>
 <script defer src="/assets/js/azobss-pc-compatibility.js?v=1602"></script>
-<script defer src="/assets/js/azobss-custom-pc-v1707.js?v=1822"></script>
+<script defer src="/assets/js/azobss-custom-pc-v1707.js?v=1823"></script>
 <script defer src="/assets/js/azobss-custom-pc-details-v1718.js?v=1778"></script>
 <script defer src="/assets/js/azobss-pc-shop-v1487.js?v=1822"></script>
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>

@@ -81,6 +81,7 @@
  const useLabels=Object.freeze({office:'Office Use',gaming:'Gaming Use',creator:'Creator / 3D',workstation:'Workstation / AI'});
  const levelLabels=Object.freeze({Entry:'Entry Level',Mid:'Mid Range',High:'High Performance',Flagship:'Flagship'});
  const componentLabels=Object.freeze({'intel-cpu':'CPU','amd-cpu':'CPU','intel-mobo':'Motherboard','amd-mobo':'Motherboard',gpu:'GPU',ram:'RAM',ssd:'SSD',hdd:'HDD',cooler:'Cooler',psu:'PSU',case:'Casing',monitor:'Monitor',keyboard:'Keyboard',mouse:'Mouse'});
+ const componentName=value=>String(value??'').replace(/\bRGB(?:\s+RGB)+\b/gi,'RGB');
  const componentOrder=['CPU','GPU','Motherboard','RAM','SSD','HDD','Cooler','PSU','Casing','Monitor','Keyboard','Mouse'];
  const accessoryChoices={
   monitor:[['m1','e6cf88a1825c',0],['m2','cb923c09aa1b',0],['m3','ed91e2748cd0',0]],
@@ -150,13 +151,13 @@
   const upgrades=choices(profile);
   return configurationGroups.filter(id=>hardwareUpgrades||!['cooler','case'].includes(id)).map(id=>{
    const current=profile.entries.find(entry=>id==='connectivity'?entry.cat.endsWith('-mobo'):entry.cat===id);
-   const defaultLabel=id==='connectivity'?(current.p.id==='VNP-5ccc9a6c4a87--0'?'Ethernet':'Ethernet + Wi-Fi'):(current?current.p.label+(current.qty>1?' × '+current.qty:''):'None');
+   const defaultLabel=id==='connectivity'?(current.p.id==='VNP-5ccc9a6c4a87--0'?'Ethernet':'Ethernet + Wi-Fi'):(current?componentName(current.p.label)+(current.qty>1?' × '+current.qty:''):'None');
    const options=upgrades[id].flatMap(([code,part])=>{
     const memory=id==='ram'?memoryFamily.get(part[1]):null;
     if(memory&&!performanceRam)return [];
     const candidate=byId.get(componentId(part)),qty=part[3]||1;
     if(candidate?.cat!==part[0]||!isCurrent(candidate.p,date))return [];
-    const name=candidate.p.label.replace(/\bRGB RGB\b/g,'RGB')+(qty>1?' × '+qty:'');
+    const name=componentName(candidate.p.label)+(qty>1?' × '+qty:'');
     return [{code,part,p:candidate.p,qty,recommendation:memory?.tag,name:id==='connectivity'?'Wi-Fi + Bluetooth · '+name:name,delta:candidate.p.price*qty-(current?current.p.price*current.qty:0)}];
    });
    return {id,label:firstGroupLabels[id],defaultLabel,defaultPhoto:current?.p.image||'',options};
@@ -366,7 +367,7 @@
   return model.intelModelCase(['AZOBSS Custom PC',hardware,profile?.cartLabel||profile?.title].filter(Boolean).join(' · '));
  }
  function componentSpecs(components,expectsDedicatedGpu=false){
-  const specs=components.map(p=>({label:componentLabels[p.cat]||p.cat,value:model.intelModelCase(p.name)+(p.qty>1?' × '+p.qty:'')}));
+  const specs=components.map(p=>({label:componentLabels[p.cat]||p.cat,value:model.intelModelCase(componentName(p.name))+(p.qty>1?' × '+p.qty:'')}));
   const cpu=components.find(p=>p.cat.endsWith('-cpu'));
   const igpu=!expectsDedicatedGpu&&!components.some(p=>p.cat==='gpu')&&cpu&&model.integratedGraphics(cpu.name,cpu.specs);
   if(igpu)specs.push({label:'GPU',value:igpu});
@@ -518,7 +519,7 @@
   return components.every(part=>part.name)?displayTitle(profile,components):null;
  }
  function cartSpecs(item){
-  const specs=Array.isArray(item?.specs)?item.specs.filter(value=>typeof value==='string'&&value.trim()):[];
+  const specs=Array.isArray(item?.specs)?item.specs.filter(value=>typeof value==='string'&&value.trim()).map(componentName):[];
   const profile=bundleProfile(item?.productId||item?.id);
   if(profile&&!profile.parts.some(([cat])=>cat==='gpu')){
    const cpu=specs.map(value=>value.trim().match(processorSpec)?.[1]).find(Boolean);
@@ -553,7 +554,7 @@
   if(!old&&cart.length>=24)throw Error('Your cart can contain up to 24 items.');
   const unitPrice=entries.reduce((sum,e)=>sum+Math.round(e.p.price*100)*e.qty,0)/100;
   const photo=presentation(profile).photo;
-  const bundleComponents=entries.map(e=>({productId:e.p.id,name:e.p.label,qty:e.qty,unitPrice:e.p.price,category:e.cat}));
+  const bundleComponents=entries.map(e=>({productId:e.p.id,name:componentName(e.p.label),qty:e.qty,unitPrice:e.p.price,category:e.cat}));
   const specParts=bundleComponents.map(e=>({...e,cat:e.category}));
   const row={...old,productId:id,name:displayTitle(preset,specParts),category:'Custom PC',qty,unitPrice,image:photo?.preview||photo?.image||'',specs:componentSpecs(specParts).map(e=>e.label+': '+e.value),itemType:'pc-build',bundleType:'custom-pc',maxQty:maxBundleQty(preset),bundleComponents,priceMode:'azobss-selling',priceStatus:'snapshot',priceCheckedAt:entries[0].p.priceCheckedAt,requiresConfirmation:true};
   return {items:old?cart.map(p=>String(p.productId||p.id)===id?row:p):[...cart,row],selection:[[id,quantity]]};
@@ -573,7 +574,7 @@
   for(const part of bundleParts(profile)){
    const item=resolvePart(part);
    if(!item||!Number.isFinite(item.unitPrice)||item.unitPrice<=0)return null;
-   components.push({productId:part.productId,cat:part.cat,name:item.name,category:item.category,specs:item.specs,qty:part.qty,unitPrice:item.unitPrice,unitCost:item.unitCost,priceCheckedAt:item.priceCheckedAt});
+   components.push({productId:part.productId,cat:part.cat,name:componentName(item.name),category:item.category,specs:item.specs,qty:part.qty,unitPrice:item.unitPrice,unitCost:item.unitCost,priceCheckedAt:item.priceCheckedAt});
   }
   const costsKnown=components.every(c=>Number.isFinite(c.unitCost)&&c.unitCost>0);
   const sum=field=>components.reduce((n,c)=>n+Math.round(c[field]*100)*c.qty,0)/100;
