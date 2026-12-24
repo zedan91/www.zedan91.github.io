@@ -91,3 +91,12 @@
 .sl-dispatch-state[data-state="pickup"],.sl-dispatch-state[data-state="unknown"]{border-color:#486177;background:#1b2c3c;color:#c8dbef}
 .sl-dispatch-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .az-sr-parcel-status{margin-top:5px}
+
+.sl-queue{display:flex;flex-wrap:wrap;gap:6px;padding:7px 18px;border-bottom:1px solid #2a435a}
+#azShippingDialog1799 .sl-queue button{padding:5px 9px;font-size:.8rem}
+.sl-waybill-controls{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:5px 0 10px;font-size:.8rem}
+.sl-waybill-preview{padding:12px 18px;min-height:0;max-height:none;flex:0 1 auto;overflow:auto}
+.sl-waybill-preview p{margin:6px 0 9px}
+.sl-waybill-preview>div{justify-content:flex-start;flex-wrap:wrap}
+.sl-waybill-preview a{font-weight:700;color:#8ee9ef;padding:7px}
+@media(max-width:580px){.sl-queue{padding-inline:9px}.sl-waybill-preview{padding-inline:9px}}

@@ -8,8 +8,9 @@ const csvOnlyProfiles=new Set(['lalamove','counter-csv']);
 const date=value=>value?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(value):'';
 let orders=[],history=[],sender={},selected=new Map(),historySelection=new Set(),mode='prepare',busy=false,query='',nextHistory='';
 let templateFile=null,templateInfo=null;
+let queueFilter='',waybillUploadKey='',printJob=null,noticeRun=0;
 let whatsappComposer;
-const maxBatch=50,maxParcels=10;
+const maxBatch=50,maxParcels=10,maxWaybillBytes=2*1024*1024;
 const dialog=$('azShippingDialog1799');
 const request=async(action='',method='GET',data,timeout=65000)=>{
  const headers={'Content-Type':'application/json',...await window.azobssGetFirebaseAuthHeaders?.(true)};
@@ -25,11 +26,71 @@ const request=async(action='',method='GET',data,timeout=65000)=>{
 function notify(message,error=false){
  const el=$('azShippingFeedback1799');el.textContent=message;el.classList.toggle('error',error);
 }
+const queueLabels={packing:'Perlu Dibungkus','awaiting-waybill':'Menunggu Waybill',ready:'Sedia Dicetak',printed:'Sudah Dicetak'};
+const queueActions={packingQueue:'packing',awaitingQueue:'awaiting-waybill',readyQueue:'ready',printedQueue:'printed'};
+function printState(record,order){
+ if(record?.printed)return 'printed';
+ return statusFor(record,order).state==='not-shipped'?record?.waybillQueue||'packing':'';
+}
+async function refreshWaybillNotice(){
+ const run=++noticeRun;
+ try{
+  const {ready=0}=await request('/waybills/notice','GET',undefined,10000);
+  if(run!==noticeRun)return;
+  const label='Sedia Dicetak'+(ready?' ('+(ready>maxBatch?'50+':ready)+')':'');
+  const notice=$('azWaybillNotice1815');
+  if(notice){notice.textContent=label;notice.hidden=!ready;}
+  $('azWaybillReady1815').textContent=label;
+ }catch(_){}
+}
+function closeWaybillPreview(){
+ if(printJob)URL.revokeObjectURL(printJob.url);
+ printJob=null;
+ $('azWaybillPreview1815').hidden=true;
+ $('azWaybillPdf1815').removeAttribute('href');
+}
+function updateSaved(records){
+ for(const record of records){
+  const index=history.findIndex(row=>row.key===record.key);
+  if(index>=0)history[index]=record;else history.unshift(record);
+  const draft=selected.get(record.key);
+  if(draft)draft.revision=record.revision;
+ }
+ void refreshWaybillNotice();
+}
+function queueView(filter){
+ queueFilter=filter;mode='prepare';
+ selected.clear();historySelection.clear();
+ $('azShippingFilter1800').value='all';
+ closeWaybillPreview();render();
+}
+function waybillControls(record,order){
+ const state=printState(record,order),current=statusFor(record,order).state;
+ const label=state?'<span class="sl-state">'+esc(queueLabels[state])+'</span>':'';
+ return '<div class="sl-waybill-controls">'+label+
+  (record?.waybill?'<span>'+record.waybill.pages+' halaman PDF</span>':'')+
+  (record&&current==='not-shipped'?'<button type="button" data-sl-action="attachWaybill" data-key="'+esc(record.key)+'">'+(record.waybill?'Ganti PDF Waybill':'Muat Naik PDF Waybill')+'</button>':'')+'</div>';
+}
+function changedWaybillDetails(row,record){
+ if(mode==='history'||!record)return false;
+ const printInputs=data=>JSON.stringify([
+  ['name','phone','address','postcode','state','city','country','addressType'].map(key=>String(data.recipient?.[key]||'').trim()),
+  data.parcels.map(parcel=>['courier','trackingNumber','consignmentType','courierPaymentType'].map(key=>String(parcel[key]||'').trim()))
+ ]);
+ return printInputs(row)!==printInputs(record);
+}
 function setBusy(value){
  busy=value;
  for(const el of dialog.querySelectorAll('[data-sl-action], [data-sl-select], [data-sl-history-select], [data-sl-field], [data-sl-parcel-field]'))el.disabled=value;
  const rows=currentRows();
  const count=rows.length;
+ const packButton=dialog.querySelector('[data-sl-action="pack"]');
+ const printButton=dialog.querySelector('[data-sl-action="printWaybills"]');
+ const reprintButton=dialog.querySelector('[data-sl-action="reprintWaybills"]');
+ packButton.disabled=value||mode!=='prepare'||!count||rows.some(row=>statusFor(recordFor(row.key),orderFor(row.key)).state!=='not-shipped')||!rows.some(row=>!recordFor(row.key)?.packedAtMs);
+ printButton.disabled=value||!count||!rows.every(row=>printState(recordFor(row.key),orderFor(row.key))==='ready'&&!changedWaybillDetails(row,recordFor(row.key)));
+ reprintButton.disabled=value||!count||!rows.every(row=>printState(recordFor(row.key),orderFor(row.key))==='printed'&&!changedWaybillDetails(row,recordFor(row.key)));
+ dialog.querySelector('[data-sl-action="confirmWaybillPrint"]').disabled=value||!printJob?.opened;
  const dispatchButton=dialog.querySelector('[data-sl-action="dispatch"]');
  const saved=rows.map(row=>recordFor(row.key));
  if(dispatchButton)dispatchButton.disabled=value||!count||saved.some(record=>!record)||!saved.some(record=>record&&statusFor(record,orderFor(record.key)).state==='not-shipped');
@@ -96,7 +157,7 @@ function matches(row){
  const filter=$('azShippingFilter1800')?.value||'all';
  const state=statusFor(record,mode==='history'?orderFor(row.key):row).state;
  const pass=filter==='all'||filter===state||(filter==='shipped'&&state==='delivered')||(filter==='missing'&&!ready)||(filter==='ready'&&ready)||(filter==='tracked'&&hasTracking)||(filter==='untracked'&&!hasTracking);
- return pass&&(!needle||[row.reference,row.orderNo,recipient?.name,recipient?.phone,recipient?.address,...(row.items||[]).map(x=>x.name),...(record?.parcels||[]).flatMap(x=>[x.courier,x.trackingNumber])].join(' ').toLowerCase().includes(needle));
+ return (!queueFilter||printState(record,orderFor(row.key)||row)===queueFilter)&&pass&&(!needle||[row.reference,row.orderNo,recipient?.name,recipient?.phone,recipient?.address,...(row.items||[]).map(x=>x.name),...(record?.parcels||[]).flatMap(x=>[x.courier,x.trackingNumber])].join(' ').toLowerCase().includes(needle));
 }
 function tracked(record){return record?.parcels?.filter(p=>p.trackingNumber).length||0;}
 function renderList(){
@@ -132,9 +193,9 @@ function renderDetails(){
  const host=$('azShippingDetails1799');
  if(mode==='history'){
   const rows=history.filter(record=>historySelection.has(record.key));
-  host.innerHTML=rows.length?rows.map(record=>`<article class="sl-edit-card"><div class="sl-card-head"><header><h3>${esc(record.reference)}</h3><span>${record.parcels.length} parcel(s)</span></header>${quickActions(record.key)}</div>${dispatchControls(record,orderFor(record.key))}<div class="sl-address-text"><strong>${esc(record.recipient.name)}</strong><br>${esc(record.recipient.phone)}<br>${esc(record.recipient.address)}<br>Address type: ${esc(record.recipient.addressType||'Home')}</div><ul class="sl-record-tracking">${record.parcels.map(p=>`<li>Parcel ${p.number} · ${esc(p.consignmentType||'Parcel')} · ${esc(p.courierPaymentType||'Paid By Me')} · ${esc(p.courier||'No courier')} · ${esc(p.trackingNumber||'No tracking number')}${p.trackingUrl&&/^https:\/\//i.test(p.trackingUrl)?' · <a href="'+esc(p.trackingUrl)+'" target="_blank" rel="noopener noreferrer">Track parcel ↗</a>':''}</li>`).join('')}</ul><details><summary>Shipping history (${record.history?.length||0})</summary><ol>${(record.history||[]).slice().reverse().map(event=>`<li>${esc(date(event.atMs))} · ${esc(event.action)}<br>${esc((event.parcels||[]).map(p=>p.trackingNumber||'Label prepared').join(', '))}</li>`).join('')}</ol></details></article>`).join(''):'<p class="sl-empty">Select a past shipment to see tracking and print labels again.</p>';
+  host.innerHTML=rows.length?rows.map(record=>`<article class="sl-edit-card"><div class="sl-card-head"><header><h3>${esc(record.reference)}</h3><span>${record.parcels.length} parcel(s)</span></header>${quickActions(record.key)}</div>${dispatchControls(record,orderFor(record.key))}${waybillControls(record,orderFor(record.key))}<div class="sl-address-text"><strong>${esc(record.recipient.name)}</strong><br>${esc(record.recipient.phone)}<br>${esc(record.recipient.address)}<br>Address type: ${esc(record.recipient.addressType||'Home')}</div><ul class="sl-record-tracking">${record.parcels.map(p=>`<li>Parcel ${p.number} · ${esc(p.consignmentType||'Parcel')} · ${esc(p.courierPaymentType||'Paid By Me')} · ${esc(p.courier||'No courier')} · ${esc(p.trackingNumber||'No tracking number')}${p.trackingUrl&&/^https:\/\//i.test(p.trackingUrl)?' · <a href="'+esc(p.trackingUrl)+'" target="_blank" rel="noopener noreferrer">Track parcel ↗</a>':''}</li>`).join('')}</ul><details><summary>Shipping history (${record.history?.length||0})</summary><ol>${(record.history||[]).slice().reverse().map(event=>`<li>${esc(date(event.atMs))} · ${esc(event.action)}<br>${esc((event.parcels||[]).map(p=>p.trackingNumber||'Label prepared').join(', '))}</li>`).join('')}</ol></details></article>`).join(''):'<p class="sl-empty">Select a past shipment to see tracking and print labels again.</p>';
  }else{
-  host.innerHTML=selected.size?[...selected.values()].map(row=>`<article class="sl-edit-card"><div class="sl-card-head"><header><h3>${esc(row.reference)}</h3><label>Parcels<select data-sl-field="count" data-key="${esc(row.key)}">${Array.from({length:maxParcels},(_,i)=>`<option value="${i+1}" ${row.parcels.length===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label></header>${quickActions(row.key)}</div>${dispatchControls(recordFor(row.key),orderFor(row.key))}<div class="sl-recipient"><label>Recipient name<input data-sl-field="name" data-key="${esc(row.key)}" value="${esc(row.recipient.name)}" maxlength="120"></label><label>Phone<input data-sl-field="phone" data-key="${esc(row.key)}" value="${esc(row.recipient.phone)}" maxlength="40"></label><label class="sl-wide">Delivery address<textarea rows="3" data-sl-field="address" data-key="${esc(row.key)}" maxlength="500">${esc(row.recipient.address)}</textarea></label>${recipientFields(row)}</div><div class="sl-parcels">${row.parcels.map((parcel,index)=>parcelFields(row.key,parcel,index)+parcelDetails(row.key,parcel,index)).join('')}</div></article>`).join(''):'<p class="sl-empty">Select one or more orders to prepare shipping labels.</p>';
+  host.innerHTML=selected.size?[...selected.values()].map(row=>`<article class="sl-edit-card"><div class="sl-card-head"><header><h3>${esc(row.reference)}</h3><label>Parcels<select data-sl-field="count" data-key="${esc(row.key)}">${Array.from({length:maxParcels},(_,i)=>`<option value="${i+1}" ${row.parcels.length===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label></header>${quickActions(row.key)}</div>${dispatchControls(recordFor(row.key),orderFor(row.key))}${waybillControls(recordFor(row.key),orderFor(row.key))}<div class="sl-recipient"><label>Recipient name<input data-sl-field="name" data-key="${esc(row.key)}" value="${esc(row.recipient.name)}" maxlength="120"></label><label>Phone<input data-sl-field="phone" data-key="${esc(row.key)}" value="${esc(row.recipient.phone)}" maxlength="40"></label><label class="sl-wide">Delivery address<textarea rows="3" data-sl-field="address" data-key="${esc(row.key)}" maxlength="500">${esc(row.recipient.address)}</textarea></label>${recipientFields(row)}</div><div class="sl-parcels">${row.parcels.map((parcel,index)=>parcelFields(row.key,parcel,index)+parcelDetails(row.key,parcel,index)).join('')}</div></article>`).join(''):'<p class="sl-empty">Select one or more orders to prepare shipping labels.</p>';
  }
  const rows=mode==='history'?history.filter(r=>historySelection.has(r.key)):[...selected.values()];
  $('azShippingSelected1799').textContent=`${rows.length} orders · ${rows.reduce((n,row)=>n+row.parcels.length,0)} labels`;
@@ -144,6 +205,7 @@ function render(){
  $('azShippingSender1799').textContent=[sender.name,sender.address,sender.phone].filter(Boolean).join(' · ');
  $('azShippingPrepare1799').ariaPressed=String(mode==='prepare');$('azShippingHistory1799').ariaPressed=String(mode==='history');
  $('azShippingMore1799').hidden=mode!=='history'||!nextHistory;
+ for(const [action,state] of Object.entries(queueActions))dialog.querySelector('[data-sl-action="'+action+'"]').setAttribute('aria-pressed',String(queueFilter===state));
  renderList();renderDetails();
 }
 async function refresh(refs=[]){
@@ -154,11 +216,12 @@ async function refresh(refs=[]){
   for(const ref of refs){const order=orders.find(row=>row.source===ref.source&&row.id===ref.id);if(order)selectOrder(order.key,true);}
   notify(refs.length&&selected.size!==refs.length?'Some selected records are not eligible paid delivery orders or are outside the recent record list.':'Choose orders or search by receipt, customer or tracking number.');
  }catch(error){notify(error.message,true);}
- finally{setBusy(false);render();}
+ finally{setBusy(false);render();void refreshWaybillNotice();}
 }
-async function open(refs=[]){
+async function open(refs=[],filter=''){
  if(!dialog.open)dialog.showModal();
- mode='prepare';query='';$('azShippingSearch1799').value='';
+ mode='prepare';queueFilter=filter;query='';$('azShippingSearch1799').value='';
+ closeWaybillPreview();
  if($('azShippingFilter1800'))$('azShippingFilter1800').value='all';
  if($('azShippingParcelFilter1803'))$('azShippingParcelFilter1803').value='all';
  if($('azShippingPreview1800'))$('azShippingPreview1800').hidden=true;
@@ -182,10 +245,12 @@ async function save(){
  if(mode==='history')return rows;
  const response=await request('/save','POST',{entries:rows.map(({source,id,revision,recipient,parcels})=>({source,id,revision,recipient,parcels}))});
  const records=response.records;
+ const noticeChanged=records.some(record=>(recordFor(record.key)?.waybillQueue==='ready')!==(record.waybillQueue==='ready'));
  records.forEach(record=>{
   const i=history.findIndex(r=>r.key===record.key);if(i>=0)history[i]=record;else history.unshift(record);
   const current=selected.get(record.key);if(current)Object.assign(current,{revision:record.revision,recipient:{...record.recipient},parcels:record.parcels.map(p=>({...p}))});
  });
+ if(noticeChanged)void refreshWaybillNotice();
  return records;
 }
 const addressText=value=>[value.name,value.phone,value.address].filter(Boolean).join('\n');
@@ -266,7 +331,7 @@ async function perform(action,key){
  const paper=$('azShippingPaper1799').value;
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
-   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1814');
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1815');
    if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy,{
     prepare:async(profile,format,keys)=>{
      setBusy(true);
@@ -284,6 +349,61 @@ async function perform(action,key){
    });
    await whatsappComposer.open(currentRows(),sender,action==='scanCourierQr');
   }catch(error){notify(error.message,true);}
+  return;
+ }
+ if(Object.hasOwn(queueActions,action)){queueView(queueActions[action]);return;}
+ if(action==='attachWaybill'){
+  const record=recordFor(key);
+  if(!record||!record.parcels.every(parcel=>parcel.courier&&parcel.trackingNumber)){
+   notify('Simpan kurier dan tracking untuk semua bungkusan dahulu.',true);return;
+  }
+  const draft=selected.get(key);
+  if(draft&&changedWaybillDetails(draft,record)){notify('Simpan perubahan penerima atau tracking sebelum memuat naik waybill.',true);return;}
+  waybillUploadKey=key;$('azWaybillFile1815').click();return;
+ }
+ if(action==='cancelWaybillPrint'){closeWaybillPreview();setBusy(false);return;}
+ if(action==='pack'){
+  if(!window.confirm('Sahkan semua bungkusan bagi pesanan dipilih sudah siap dibungkus.'))return;
+  setBusy(true);
+  try{
+   const saved=await save();
+   const {records}=await request('/waybills/pack','POST',{entries:saved.map(({key,revision})=>({key,revision}))});
+   updateSaved(records);notify(records.length+' pesanan ditanda sudah dibungkus.');
+   if(queueFilter)selected.clear();
+  }catch(error){notify(error.message,true);}
+  finally{setBusy(false);render();}
+  return;
+ }
+ if(action==='printWaybills'||action==='reprintWaybills'){
+  const reprint=action==='reprintWaybills',records=currentRows().map(row=>recordFor(row.key));
+  if(!records.length||records.some(row=>!row))return;
+  closeWaybillPreview();
+  $('azShippingPreview1800').hidden=true;
+  setBusy(true);
+  try{
+   const jobId=crypto.randomUUID();
+   const file=await request('/waybills/batch','POST',{jobId,reprint,entries:records.map(({key,revision})=>({key,revision}))});
+   const url=URL.createObjectURL(file);
+   printJob={jobId,url,opened:false};
+   $('azWaybillPdf1815').href=url;
+   $('azWaybillBatchTitle1815').textContent=(reprint?'Cetak semula ':'Cetak ')+records.length+' waybill pesanan';
+   $('azWaybillPreview1815').hidden=false;
+   $('azWaybillPdf1815').focus();
+  }catch(error){notify(error.message,true);}
+  finally{setBusy(false);}
+  return;
+ }
+ if(action==='confirmWaybillPrint'){
+  if(!printJob?.opened)return;
+  setBusy(true);notify('Menyimpan pengesahan cetakan�');
+  try{
+   const {records}=await request('/waybills/confirm','POST',{jobId:printJob.jobId});
+   updateSaved(records);closeWaybillPreview();
+   if(!records.length)await refresh();
+   if(queueFilter==='ready'){selected.clear();historySelection.clear();}
+   notify('Cetakan waybill telah disahkan.');
+  }catch(error){notify(error.message,true);}
+  finally{setBusy(false);render();}
   return;
  }
  if(action==='close'){dialog.close();return;}
@@ -324,6 +444,7 @@ async function perform(action,key){
     const draft=selected.get(updated.key);if(draft)draft.revision=updated.revision;
    }
    window.dispatchEvent(new CustomEvent('azobss:shipment-status-changed',{detail:result.records.map(record=>({source:record.source,id:record.id,...statusFor(record,orderFor(record.key))}))}));
+   void refreshWaybillNotice();
    notify(shipped?`${result.records.length} pesanan ditandakan sudah dihantar.`:'Tanda dihantar dibatalkan.');
   }catch(error){notify(error.message,true);}finally{setBusy(false);render();}
   return;
@@ -349,11 +470,38 @@ async function perform(action,key){
 }
 if(dialog){
  $('azShippingOpen1799')?.addEventListener('click',()=>open());
+ $('azWaybillNotice1815')?.addEventListener('click',()=>open([],'ready'));
+ window.addEventListener('azobss:sales-receipts-updated',refreshWaybillNotice);
+ $('azWaybillPdf1815').addEventListener('click',()=>{
+  if(printJob){printJob.opened=true;setBusy(busy);}
+ });
+ dialog.addEventListener('close',closeWaybillPreview);
+ $('azWaybillFile1815').addEventListener('change',async event=>{
+  const file=event.target.files[0],record=recordFor(waybillUploadKey);
+  event.target.value='';waybillUploadKey='';
+  if(!file||!record)return;
+  if(file.size>maxWaybillBytes){notify('Fail PDF maksimum 2 MB.',true);return;}
+  const references=record.parcels.map(parcel=>parcel.trackingNumber).join(', ');
+  if(!window.confirm('Sahkan PDF kurier ini untuk '+record.reference+' dan semua tracking berikut: '+references))return;
+  setBusy(true);
+  try{
+   const data=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+    reader.onerror=()=>reject(new Error('Fail PDF tidak dapat dibaca.'));
+    reader.readAsDataURL(file);
+   });
+   const {records}=await request('/waybills/attach','POST',{key:record.key,revision:record.revision,pdf:data});
+   updateSaved(records);
+   notify(records[0]?.waybillQueue==='ready'?'Sedia Dicetak: '+record.reference+'.':'PDF waybill disimpan. Tandakan dibungkus apabila bungkusan siap.');
+  }catch(error){notify(error.message,true);}
+  finally{setBusy(false);render();}
+ });
  $('azShippingSearch1799').addEventListener('input',e=>{query=e.target.value;renderList();});
  $('azShippingFilter1800')?.addEventListener('change',renderList);
  $('azShippingProfile1800')?.addEventListener('change',e=>{$('azShippingTemplate1800').hidden=e.target.value!=='template';setBusy(busy);});
  $('azShippingFile1800')?.addEventListener('change',()=>{templateFile=null;templateInfo=null;$('azShippingMapping1800').textContent='';$('azShippingSheet1800').innerHTML='<option value="0">First sheet</option>';});
- ['prepare','history'].forEach(value=>$('azShipping'+(value==='prepare'?'Prepare':'History')+'1799').addEventListener('click',()=>{if(!busy){mode=value;render();}}));
+ ['prepare','history'].forEach(value=>$('azShipping'+(value==='prepare'?'Prepare':'History')+'1799').addEventListener('click',()=>{if(!busy){mode=value;queueFilter='';render();}}));
  dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button){e.preventDefault();perform(button.dataset.slAction,button.dataset.key);}});
  dialog.addEventListener('change',e=>{
   const el=e.target;
@@ -370,6 +518,7 @@ if(dialog){
   parcel[el.dataset.slParcelField]=el.type==='checkbox'?el.checked:el.value;
   if(el.dataset.slParcelField==='trackingNumber'&&!el.value.trim()||el.dataset.slParcelField==='courier'){parcel.trackingLink='';const link=dialog.querySelector('[data-sl-parcel-field="trackingLink"][data-key="'+el.dataset.key+'"][data-index="'+el.dataset.index+'"]');if(link)link.value='';}
  }}
+  setBusy(busy);
  });
  window.AZOBSSShippingLabels=Object.freeze({open,refForLedger});
 }

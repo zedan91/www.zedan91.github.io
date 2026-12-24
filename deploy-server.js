@@ -21815,7 +21815,7 @@ async function handler(req, res) {
     if (pathname === "/api/software-stats/admin-set" && req.method === "POST" && azRateLimitOrSend(req, res, "software-stats-admin-set", 10, 10 * 60 * 1000)) return;
     if (pathname === "/api/admin/shipping-labels" || pathname.startsWith("/api/admin/shipping-labels/")) {
       if (azRateLimitOrSend(req,res,"admin-shipping-labels",100,5*60*1000)) return;
-      return shippingRoute(req,res,{pathname,parsed,getDb:getAzobssBackendDb,adminIdentity:azAdminIdentityFromRequest,readBinary:readBinaryBody,send,PDFDocument});
+      return shippingRoute(req,res,{pathname,parsed,getDb:getAzobssBackendDb,getBucket:documentManagerOptions.getBucket,adminIdentity:azAdminIdentityFromRequest,readBinary:readBinaryBody,send,PDFDocument});
     }
     if (pathname.startsWith("/api/admin/finance/")) {
       if (azRateLimitOrSend(req,res,"admin-finance",120,5*60*1000)) return;
@@ -25505,6 +25505,7 @@ async function handler(req, res) {
           shippingSaleItemsSchema: 1,
           shippingDispatchStatusSchema: 1,
           pcPaidPurchaseLogSchema: 1,
+          shippingWaybillQueueSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
           serviceIntakePdfInMemory: Boolean(PDFDocument),
