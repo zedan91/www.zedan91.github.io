@@ -1,5 +1,5 @@
 {
-  "version": 1818,
+  "version": 1819,
   "byId": {
     "emarque-v53066810589464": {
       "images": [
@@ -7287,7 +7287,16 @@
     "VNP-ac55efc82c58--0": {
       "specs": [
         "Print output: Monochrome"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/19e4aeb9b1a7a22e76493b06.webp",
+      "images": [
+        "/PC-Build/images/shop/19e4aeb9b1a7a22e76493b06.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Epson LQ-590IIN",
+      "imageSourceUrl": "https://www.epson.com.my/For-Work/Printers/Dot-Matrix/Epson-LQ-590IIN-Dot-Matrix-Printer/p/C11CF39502",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-a8af0fb9e4aa--0": {
       "specs": [
@@ -7438,7 +7447,19 @@
         "Functions: Print, Scan, Copy",
         "Connectivity: Wi-Fi",
         "Print output: Monochrome"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/68699f690a1416ac31ff7545.webp",
+      "images": [
+        "/PC-Build/images/shop/68699f690a1416ac31ff7545.webp",
+        "/PC-Build/images/shop/68154b79a8374f8ac417099e.webp",
+        "/PC-Build/images/shop/e1d88f43755c921f0ee779ff.webp",
+        "/PC-Build/images/shop/fa356ad5544feeb0c9f3c6b7.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HP Laser MFP 135w",
+      "imageSourceUrl": "https://sieuviet.vn/may-in-laser-den-trang-da-chuc-nang-hp-135w-4zb83a-in-copy-scan-wifi",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-53a37f93fe4f--0": {
       "specs": [
@@ -7461,7 +7482,19 @@
         "Functions: Print, Scan, Copy",
         "Connectivity: Wi-Fi",
         "Print output: Colour"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/2b75d64e65c313e2ae540633.webp",
+      "images": [
+        "/PC-Build/images/shop/2b75d64e65c313e2ae540633.webp",
+        "/PC-Build/images/shop/c0ed46c316eff8ec23e9beff.webp",
+        "/PC-Build/images/shop/b4f8d5a5336dc445f47e2f54.webp",
+        "/PC-Build/images/shop/537887df717a42c37eebae00.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HP Color LaserJet Pro MFP M283fdw",
+      "imageSourceUrl": "https://gcc.luluhypermarket.com/en-ae/hp-color-laserjet-pro-mfp-m283fdw-colour-laser-multifunction-printer/p/1689784/",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-620952d9b844--0": {
       "specs": [
@@ -8648,12 +8681,32 @@
     "VNP-3798fa117513--0": {
       "specs": [
         "Operating system: Android 9"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/eee47dfb5ccb23e2a01ceecd.webp",
+      "images": [
+        "/PC-Build/images/shop/eee47dfb5ccb23e2a01ceecd.webp",
+        "/PC-Build/images/shop/67bf885e494685a253205212.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Yaber L1",
+      "imageSourceUrl": "https://www.pccomponentes.fr/projecteur-portable-yaber-l1-720p-150-led-lcd-smart-tv-wi-fi-6-bluetooth",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-442456dc3029--0": {
       "specs": [
         "Operating system: Android 9"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/003607478c6181d64feb4dca.webp",
+      "images": [
+        "/PC-Build/images/shop/003607478c6181d64feb4dca.webp",
+        "/PC-Build/images/shop/9797438c55ce75b6d3ddd0c2.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Yaber Pro U6",
+      "imageSourceUrl": "https://aihome.com.my/product/yaber-pro-u6-entertainment-projector/",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-a8585af278de--0": {
       "specs": [
@@ -11780,7 +11833,17 @@
         "Capacity: 128GB",
         "Model: Kingston Canvas Go! Plus SDXC"
       ],
-      "specSourceUrl": "https://www.kingston.com/datasheets/SDG4_en.pdf"
+      "specSourceUrl": "https://www.kingston.com/datasheets/SDG4_en.pdf",
+      "image": "/PC-Build/images/shop/f1555aa364eee8e0f97417fb.webp",
+      "images": [
+        "/PC-Build/images/shop/f1555aa364eee8e0f97417fb.webp",
+        "/PC-Build/images/shop/0dd12333d6af51c9c412ab9c.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Kingston Canvas Go! Plus SDG4 128GB",
+      "imageSourceUrl": "https://www.kingstonstore.com.br/products/sdg4-128gb",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-67f984d3b07b--2": {
       "specs": [
@@ -11793,7 +11856,18 @@
         "Capacity: 256GB",
         "Model: Kingston Canvas Go! Plus SDXC"
       ],
-      "specSourceUrl": "https://www.kingston.com/datasheets/SDG4_en.pdf"
+      "specSourceUrl": "https://www.kingston.com/datasheets/SDG4_en.pdf",
+      "image": "/PC-Build/images/shop/1743784d75162969a82b8aaf.webp",
+      "images": [
+        "/PC-Build/images/shop/1743784d75162969a82b8aaf.webp",
+        "/PC-Build/images/shop/f617bde6d09b29c6f286091c.webp",
+        "/PC-Build/images/shop/5080560a20c8494e139a9b27.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Kingston Canvas Go! Plus SDG4 256GB",
+      "imageSourceUrl": "https://golchhacomputer.com/product/10065-kingston-256gb-canvas-go-plus-sdxc-card-up-to-200mb-s-uhs-i-u3-v30-sdg4-256gb",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-67f984d3b07b--3": {
       "specs": [
@@ -11806,7 +11880,18 @@
         "Capacity: 512GB",
         "Model: Kingston Canvas Go! Plus SDXC"
       ],
-      "specSourceUrl": "https://www.kingston.com/datasheets/SDG4_en.pdf"
+      "specSourceUrl": "https://www.kingston.com/datasheets/SDG4_en.pdf",
+      "image": "/PC-Build/images/shop/f9f4557c2555e8e47184d749.webp",
+      "images": [
+        "/PC-Build/images/shop/f9f4557c2555e8e47184d749.webp",
+        "/PC-Build/images/shop/0e667d2d488784f443f71676.webp",
+        "/PC-Build/images/shop/4d0647107b6ee997923492b4.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Kingston Canvas Go! Plus SDG4 512GB",
+      "imageSourceUrl": "https://www.kns.ru/product/karta-pamyati-kingston-canvas-go-plus-512gb-sdg4-512gb/",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-ffe7b4c91f8e--0": {
       "brand": "AOC",
@@ -13552,7 +13637,16 @@
         "Sequential write: Up to 150 MB/s",
         "Capacity: 128GB"
       ],
-      "specSourceUrl": "https://americas.lexar.com/product/lexar-professional-silver-plus-microsdxc-uhs-i-card/"
+      "specSourceUrl": "https://americas.lexar.com/product/lexar-professional-silver-plus-microsdxc-uhs-i-card/",
+      "image": "/PC-Build/images/shop/4d076b5db822f52a761a0353.webp",
+      "images": [
+        "/PC-Build/images/shop/4d076b5db822f52a761a0353.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Lexar Professional SILVER PLUS microSDXC 128GB 205 MB/s",
+      "imageSourceUrl": "https://www.lcegroup.co.uk/New/Lexar-Silver-Plus-128GB-UHS-I-V30-%28205MBs%29-microSDXC_196917.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-7d09cdc5e959--2": {
       "specs": [
@@ -14749,6 +14843,411 @@
       "imageSourceUrl": "https://www.sandisk.com/products/memory-cards/sd-cards/sandisk-extreme-pro-uhs-i-sd",
       "photoUnavailable": false,
       "localImageVerified": true
+    },
+    "VNP-ed789407c838--0": {
+      "image": "/PC-Build/images/shop/7c79c3b2827415a17e27248a.webp",
+      "images": [
+        "/PC-Build/images/shop/7c79c3b2827415a17e27248a.webp",
+        "/PC-Build/images/shop/95431c5e895a19444de7d3b8.webp",
+        "/PC-Build/images/shop/d5808eb9c512e7f68c888a2f.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Razer BlackWidow V4 X Green Switch",
+      "imageSourceUrl": "https://www.nbplaza.com.my/keyboard/12555-razer-blackwidow-v4-x-wired-mechanical-gaming-keyboard.html",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Razer BlackWidow V4 X Green Switch",
+      "displayName": "Razer BlackWidow V4 X Green Switch",
+      "brand": "Razer"
+    },
+    "VNP-22da853e6d2e--0": {
+      "image": "/PC-Build/images/shop/7e586cab8c433497e78b5892.webp",
+      "images": [
+        "/PC-Build/images/shop/7e586cab8c433497e78b5892.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Razer BlackWidow V3 Mini HyperSpeed Black",
+      "imageSourceUrl": "https://www.walmart.com/ip/804763313",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Razer BlackWidow V3 Mini HyperSpeed Black",
+      "displayName": "Razer BlackWidow V3 Mini HyperSpeed Black",
+      "brand": "Razer"
+    },
+    "VNP-e1d6d1b1da33--0": {
+      "image": "/PC-Build/images/shop/cb7c4987f046e4c66c6272ac.webp",
+      "images": [
+        "/PC-Build/images/shop/cb7c4987f046e4c66c6272ac.webp",
+        "/PC-Build/images/shop/b8781c944783a17a355a1e13.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Samsung Odyssey G3 LS27AG320",
+      "imageSourceUrl": "https://bluearm.ph/products/samsung-odyssey-g3-ls27ag320nexxp-27?srsltid=AfmBOoqGx2DeEQAm78SktzOpZwCnI75mcioQXblSNjh3yBXXggLVMWVK",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-e715f549df3a--0": {
+      "image": "/PC-Build/images/shop/da04a01690b3f7827be46c35.webp",
+      "images": [
+        "/PC-Build/images/shop/da04a01690b3f7827be46c35.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "MSI G27C4X",
+      "imageSourceUrl": "https://www.ralik.my/products/msi-optix-g27c4x?srsltid=AfmBOorkISO_TxlWKD4xFNWVuTQwB1gkdgK-8oSAZ6LEf4cmaBwvim3h",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "MSI G27C4X",
+      "displayName": "MSI G27C4X",
+      "brand": "MSI"
+    },
+    "VNP-57cbc511e01f--0": {
+      "image": "/PC-Build/images/shop/2d9dcf3520a63a46a3709de7.webp",
+      "images": [
+        "/PC-Build/images/shop/2d9dcf3520a63a46a3709de7.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "MSI G274QPF",
+      "imageSourceUrl": "https://www.nextstore.com.kw/msi-g274qpf-27-gaming-monitors-ips-panel-170hz-refresh-rate-1ms-response-time-2k-wqhd-2560-x1440-resolution-adjustable-stand-9s6-3cc29h-076.html",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "MSI G274QPF",
+      "displayName": "MSI G274QPF",
+      "brand": "MSI"
+    },
+    "VNP-16ef49b0d103--0": {
+      "image": "/PC-Build/images/shop/e18da484d872e89e95396299.webp",
+      "images": [
+        "/PC-Build/images/shop/e18da484d872e89e95396299.webp",
+        "/PC-Build/images/shop/92cca0e9c9b229ca78fbf2cb.webp",
+        "/PC-Build/images/shop/3c0635219a54d10f3032db8a.webp",
+        "/PC-Build/images/shop/b0202ff9133bb1d0aed69a8c.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "MSI G32CQ5P",
+      "imageSourceUrl": "https://www.ryans.com/msi-g32cq5p-31.5-inch-wqhd-display-dual-hdmi-dp-curved-gaming-monitor",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "MSI G32CQ5P",
+      "displayName": "MSI G32CQ5P",
+      "brand": "MSI"
+    },
+    "VNP-bb724343442b--0": {
+      "image": "/PC-Build/images/shop/87416f768155ea9f075270b5.webp",
+      "images": [
+        "/PC-Build/images/shop/87416f768155ea9f075270b5.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "MSI Optix MAG321QR",
+      "imageSourceUrl": "https://easypc.com.ph/products/msi-mag321qr-31-5-165hz-2k-wqhd-ips-gaming-monitor",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "MSI Optix MAG321QR",
+      "displayName": "MSI Optix MAG321QR",
+      "brand": "MSI"
+    },
+    "VNP-7600562d4e20--0": {
+      "image": "/PC-Build/images/shop/bf4fa0e61e8c15428a95686b.webp",
+      "images": [
+        "/PC-Build/images/shop/bf4fa0e61e8c15428a95686b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HPE Aruba Instant On 1430 16G R8R47A",
+      "imageSourceUrl": "https://www.brwood.com.my/showproducts/productid/4392599/cid/274341/hp-aruba-r8r47a-instant-on-1430-16g-switch/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-267f4f02406d--0": {
+      "image": "/PC-Build/images/shop/2d98b5e123f08a19c01a8e15.webp",
+      "images": [
+        "/PC-Build/images/shop/2d98b5e123f08a19c01a8e15.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HPE Aruba Instant On 1930 24G JL682A",
+      "imageSourceUrl": "https://24h.pchome.com.tw/prod/DRAFD7-A900B3ZGL",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-c249f91711dc--0": {
+      "image": "/PC-Build/images/shop/117cba1418cf98d51f2547d4.webp",
+      "images": [
+        "/PC-Build/images/shop/117cba1418cf98d51f2547d4.webp",
+        "/PC-Build/images/shop/2f4cd74a538e6a0005cb893d.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "D-Link DGS-F1210-26PS-E",
+      "imageSourceUrl": "https://www.dlink.com.au/business-solutions/DGS-F1210-26PS-E-26-Port-Gigabit-Smart-Managed-PoE-Switch",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-2168ca808ff4--0": {
+      "image": "/PC-Build/images/shop/e12a63391a2fa6721a46e9a9.webp",
+      "images": [
+        "/PC-Build/images/shop/e12a63391a2fa6721a46e9a9.webp",
+        "/PC-Build/images/shop/823d488f2988ed1acfb16c62.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SanDisk Extreme microSDXC 128GB 190 MB/s",
+      "imageSourceUrl": "https://www.astrindo.co.id/sandisk/sandisk-microsdxc-extreme-card-128gb-uhs-i-u3-class-10-speed-up-to-190mbs-sdsqxaa-128g-gn6mn",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-2168ca808ff4--1": {
+      "image": "/PC-Build/images/shop/9eafd9f632e642f7be19b0fa.webp",
+      "images": [
+        "/PC-Build/images/shop/9eafd9f632e642f7be19b0fa.webp",
+        "/PC-Build/images/shop/6e54c899a49edc86885e5b98.webp",
+        "/PC-Build/images/shop/96d8cddc87ef19392197db42.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SanDisk Extreme microSDXC 256GB 190 MB/s",
+      "imageSourceUrl": "https://www.gpnteknoloji.com/urun/sandisk-extreme-256gb-190-130mb-s-microsdxc-uhs-i-a2-v30-4k-kamera-drone-hafiza-karti-sdsqxav-256g-gn6mn",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-656cfcd42383--0": {
+      "image": "/PC-Build/images/shop/a06d3bdf2fe5a219d85ef6dc.webp",
+      "images": [
+        "/PC-Build/images/shop/a06d3bdf2fe5a219d85ef6dc.webp",
+        "/PC-Build/images/shop/8c2fd8ba253d65f635bc27cd.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Lexar High-Endurance microSDXC 64GB",
+      "imageSourceUrl": "https://www.x-kom.pl/p/1333707-karta-pamieci-microsd-lexar-64gb-microsdxc-high-endurance-uhs-i-c10-a1-v30-u3.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-656cfcd42383--1": {
+      "image": "/PC-Build/images/shop/83122fbfb868e851df932720.webp",
+      "images": [
+        "/PC-Build/images/shop/83122fbfb868e851df932720.webp",
+        "/PC-Build/images/shop/f201c6e416aa9cbb8ecd0801.webp",
+        "/PC-Build/images/shop/e0d2d31738542ba1c553f7e2.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Lexar High-Endurance microSDXC 128GB",
+      "imageSourceUrl": "https://www.camerahouse.com.au/lexar-high-endurance-microsdhc-xc-128gb-memory-card",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-d533ca65cf72--0": {
+      "image": "/PC-Build/images/shop/9a65ac82f0ac50030e2171e1.webp",
+      "images": [
+        "/PC-Build/images/shop/9a65ac82f0ac50030e2171e1.webp",
+        "/PC-Build/images/shop/d02148f0fafd8faf5ed4a5ab.webp",
+        "/PC-Build/images/shop/d4fbfc9a4b4cda8972b20264.webp",
+        "/PC-Build/images/shop/934d56f12baad2fb7c7a306f.webp",
+        "/PC-Build/images/shop/e58943673e49c5a252d151d9.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Epson EB-E12",
+      "imageSourceUrl": "https://www.unbox.my/epson-eb-e12-3lcd-xga-3600-lumens-business-multimedia-projector",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Epson EB-E12",
+      "displayName": "Epson EB-E12",
+      "brand": "Epson",
+      "specs": [
+        "Native resolution: 1024 × 768 (XGA)"
+      ],
+      "specSourceUrl": "https://www.unbox.my/epson-eb-e12-3lcd-xga-3600-lumens-business-multimedia-projector"
+    },
+    "VNP-95597987de36--0": {
+      "image": "/PC-Build/images/shop/55fdf0182e1347038ae9045c.webp",
+      "images": [
+        "/PC-Build/images/shop/55fdf0182e1347038ae9045c.webp",
+        "/PC-Build/images/shop/40adaf4fb647fc2ae6b545c8.webp",
+        "/PC-Build/images/shop/684dd9c3a45e17d05818bd33.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Epson CO-FH01",
+      "imageSourceUrl": "https://www.grex.com.my/product_details/view/EPSON-CO-FH01-SMART-PROJECTOR--3000-LUMENS-FHD-5W-SPEAKER-PORTABLE-AND-COMPACT--BUNDLED-HDMI-CABLE-WHITE/4669",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Epson CO-FH01",
+      "displayName": "Epson CO-FH01",
+      "brand": "Epson",
+      "specs": [
+        "Native resolution: 1920 × 1080 (Full HD)"
+      ],
+      "specSourceUrl": "https://www.grex.com.my/product_details/view/EPSON-CO-FH01-SMART-PROJECTOR--3000-LUMENS-FHD-5W-SPEAKER-PORTABLE-AND-COMPACT--BUNDLED-HDMI-CABLE-WHITE/4669"
+    },
+    "VNP-dd6e9fd717c4--0": {
+      "image": "/PC-Build/images/shop/94d59d6be1a1bc54e2ab2b80.webp",
+      "images": [
+        "/PC-Build/images/shop/94d59d6be1a1bc54e2ab2b80.webp",
+        "/PC-Build/images/shop/a7442788e6cac7dca9fa7cfd.webp",
+        "/PC-Build/images/shop/9958950695f001b228f2acb5.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Epson EB-FH54",
+      "imageSourceUrl": "https://www.epson.com.tw/%E5%95%86%E7%94%A8%E7%B3%BB%E5%88%97/%E6%8A%95%E5%BD%B1%E6%A9%9F/%E5%95%86%E5%8B%99%E6%87%89%E7%94%A8%E6%8A%95%E5%BD%B1%E6%A9%9F/EB-FH54/p/V11HB59054",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Epson EB-FH54",
+      "displayName": "Epson EB-FH54",
+      "brand": "Epson",
+      "specs": [
+        "Native resolution: 1920 × 1080 (Full HD)"
+      ],
+      "specSourceUrl": "https://www.epson.com.tw/%E5%95%86%E7%94%A8%E7%B3%BB%E5%88%97/%E6%8A%95%E5%BD%B1%E6%A9%9F/%E5%95%86%E5%8B%99%E6%87%89%E7%94%A8%E6%8A%95%E5%BD%B1%E6%A9%9F/EB-FH54/p/V11HB59054"
+    },
+    "VNP-988bd87b4cbf--0": {
+      "image": "/PC-Build/images/shop/02555fef335efaccf71c2757.webp",
+      "images": [
+        "/PC-Build/images/shop/02555fef335efaccf71c2757.webp",
+        "/PC-Build/images/shop/3f6367f0be7b9e80e58aedb0.webp",
+        "/PC-Build/images/shop/d52de1dff3252f192ad7115b.webp",
+        "/PC-Build/images/shop/9e7ff85151ae1e7a001a438e.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "ViewSonic PA503XE",
+      "imageSourceUrl": "https://www.viewsonic.com/np/products/projectors/PA503XE",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "ViewSonic PA503XE",
+      "displayName": "ViewSonic PA503XE",
+      "brand": "ViewSonic",
+      "specs": [
+        "Native resolution: 1024 × 768 (XGA)"
+      ],
+      "specSourceUrl": "https://www.viewsonic.com/np/products/projectors/PA503XE"
+    },
+    "VNP-fe848a004cbc--0": {
+      "image": "/PC-Build/images/shop/ee4bb438300921a687ff3a87.webp",
+      "images": [
+        "/PC-Build/images/shop/ee4bb438300921a687ff3a87.webp",
+        "/PC-Build/images/shop/d395351340505b86f4176fb4.webp",
+        "/PC-Build/images/shop/077a6770087c6e176c9d64fe.webp",
+        "/PC-Build/images/shop/ec3697d37fc7dd9a08849d62.webp",
+        "/PC-Build/images/shop/87c52987fe9e7dddd6000227.webp",
+        "/PC-Build/images/shop/a9597304f47136e666ad5233.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "AOPEN QF13",
+      "imageSourceUrl": "https://www.aopen.com/TW_ch/products_info/QF13",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "AOPEN QF13",
+      "displayName": "AOPEN QF13",
+      "brand": "AOPEN",
+      "specs": [
+        "Native resolution: 1920 × 1080 (Full HD)"
+      ],
+      "specSourceUrl": "https://www.aopen.com/TW_ch/products_info/QF13"
+    },
+    "VNP-acf947c57b78--0": {
+      "image": "/PC-Build/images/shop/ac3669c260963938726d903f.webp",
+      "images": [
+        "/PC-Build/images/shop/ac3669c260963938726d903f.webp",
+        "/PC-Build/images/shop/05e3cfb95eea34c8a435a7ba.webp",
+        "/PC-Build/images/shop/a45637294a8afade14fa4135.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Yaber T2 Plus",
+      "imageSourceUrl": "https://www.syd.com.tr/urun/yaber-t2-plus",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-0566b6795d80--0": {
+      "image": "/PC-Build/images/shop/024c85848334a8849c680894.webp",
+      "images": [
+        "/PC-Build/images/shop/024c85848334a8849c680894.webp",
+        "/PC-Build/images/shop/4c24db62c05269a0fad481a1.webp",
+        "/PC-Build/images/shop/d3971d6eddbd1a4b9aa7aecc.webp",
+        "/PC-Build/images/shop/be6d6c899696cd6bbcadbb91.webp",
+        "/PC-Build/images/shop/fd49252a7523eb3dafb5239b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Yaber K2s",
+      "imageSourceUrl": "https://mediamart.vn/may-chieu/may-chieu-thong-minh-yaber-k2s",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-9e1b00ccd2dd--0": {
+      "image": "/PC-Build/images/shop/5c6655906bb9b1e8f05ee5dd.webp",
+      "images": [
+        "/PC-Build/images/shop/5c6655906bb9b1e8f05ee5dd.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Creative Pebble Modern 2.0",
+      "imageSourceUrl": "https://sg.creative.com/p/speakers/creative-pebble",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Creative Pebble Modern 2.0",
+      "displayName": "Creative Pebble Modern 2.0",
+      "brand": "Creative"
+    },
+    "VNP-f7fda1ab03b2--0": {
+      "image": "/PC-Build/images/shop/d9ae9011bfb95490a1f7f51f.webp",
+      "images": [
+        "/PC-Build/images/shop/d9ae9011bfb95490a1f7f51f.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Shokz OpenFit Air T511",
+      "imageSourceUrl": "https://www.jollybuy.com/outeraudio/Goods/Detail/P09272734310",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Shokz OpenFit Air T511",
+      "displayName": "Shokz OpenFit Air T511",
+      "brand": "Shokz"
+    },
+    "VNP-64e4e948ea0f--1": {
+      "image": "/PC-Build/images/shop/ffe4c72343a8233b6aa1f833.webp",
+      "images": [
+        "/PC-Build/images/shop/ffe4c72343a8233b6aa1f833.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Skullcandy Sesh ANC",
+      "imageSourceUrl": "https://www.maccenter.vn/SkullCandy-SeshANC-Black.aspx",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Skullcandy Sesh ANC",
+      "displayName": "Skullcandy Sesh ANC",
+      "brand": "Skullcandy"
+    },
+    "VNP-32373e1c0d89--0": {
+      "image": "/PC-Build/images/shop/47b83d2c75ed204765641fb7.webp",
+      "images": [
+        "/PC-Build/images/shop/47b83d2c75ed204765641fb7.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Right Power Titan PRO 1K 1000VA",
+      "imageSourceUrl": "https://asashi.com.my/english/ws.item/53352/POWER/UPS/Right-Power-Titan-Pro-1K-1000VA-True-Online-UPS---Titan-Pro-1K/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-ef3ed0b339db--0": {
+      "image": "/PC-Build/images/shop/28cab8c0b958b4128e0f3cda.webp",
+      "images": [
+        "/PC-Build/images/shop/28cab8c0b958b4128e0f3cda.webp",
+        "/PC-Build/images/shop/70591c65650ad50ae3294f05.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Right Power Titan PRO 3K 3000VA",
+      "imageSourceUrl": "https://server2u.com/shop/titan-pro-3k-right-power-titan-pro-3kva-tower-ups-60890",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-52d5b725e786--0": {
+      "image": "/PC-Build/images/shop/cee0b3371e5e4e745c815769.webp",
+      "images": [
+        "/PC-Build/images/shop/cee0b3371e5e4e745c815769.webp",
+        "/PC-Build/images/shop/5368648ba2dc2bd66bfa447f.webp",
+        "/PC-Build/images/shop/45813d881ac6fc141ff46b25.webp",
+        "/PC-Build/images/shop/24beef8e91ca531a87e97fd8.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Epson EB-X06",
+      "imageSourceUrl": "https://www.pasoundcenter.com/product/41943-52046/epson-eb-x06-%E0%B9%82%E0%B8%9B%E0%B8%A3%E0%B9%80%E0%B8%88%E0%B8%84%E0%B9%80%E0%B8%95%E0%B8%AD%E0%B8%A3%E0%B9%8C-xga-3lcd",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Epson EB-X06",
+      "displayName": "Epson EB-X06",
+      "brand": "Epson",
+      "specs": [
+        "Native resolution: 1024 × 768 (XGA)"
+      ],
+      "specSourceUrl": "https://www.pasoundcenter.com/product/41943-52046/epson-eb-x06-%E0%B9%82%E0%B8%9B%E0%B8%A3%E0%B9%80%E0%B8%88%E0%B8%84%E0%B9%80%E0%B8%95%E0%B8%AD%E0%B8%A3%E0%B9%8C-xga-3lcd"
     }
   }
 }
