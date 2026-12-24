@@ -25502,6 +25502,7 @@ async function handler(req, res) {
           shippingLabelConsignmentSchema: 1,
           shippingCounterCsvSchema: 1,
           shippingSaleItemsSchema: 1,
+          shippingDispatchStatusSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
           serviceIntakePdfInMemory: Boolean(PDFDocument),

@@ -66,3 +66,13 @@ test('legacy single parcel recovers missing sale contents, quantity and value wi
  const unpriced={items:[{name:'Laptop A',qty:1,unitPrice:0}]};
  assert.deepEqual(completeItemsFromOrder([parcel],unpriced),[{...parcel,contents:'1 × Laptop A',quantity:1}]);
 });
+
+test('shipment handover status distinguishes saved labels, tracking, manual dispatch and fulfilment',()=>{
+ const {shipmentStatus}=require('../lib/azobss-shipping-labels.cjs');
+ const tracked={parcels:[{trackingNumber:'ASSIGNED-001'}]};
+ assert.deepEqual(shipmentStatus(tracked),{state:'not-shipped',dispatchedAtMs:0,carrierStatus:''});
+ assert.deepEqual(shipmentStatus({...tracked,dispatchedAtMs:123}),{state:'shipped',dispatchedAtMs:123,carrierStatus:''});
+ assert.equal(shipmentStatus(tracked,'in-transit').state,'shipped');
+ assert.equal(shipmentStatus(tracked,'delivered').state,'delivered');
+ assert.equal(shipmentStatus(tracked,'packed').state,'not-shipped');
+});

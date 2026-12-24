@@ -85,7 +85,7 @@ test('WhatsApp shows selected address and consignment metadata without filling m
 test('J&T Smart Input uses consecutive local phone digits so the portal cannot mistake formatting for address text',async()=>{
  const source=fs.readFileSync(path.join(__dirname,'../assets/js/azobss-admin-shipping-labels-v1799.js'),'utf8');
  const vm=require('node:vm');const ctx={document:{getElementById:()=>null}};
- vm.runInNewContext(source.replace(/export function /g,'function '),ctx);
+ vm.runInNewContext(source.replace(/^export (?=(?:async )?function |const )/gm,''),ctx);
  const input={name:'QA Customer',address:'PT 12 TEST ROAD 18300 GUA MUSANG KELANTAN',postcode:'18300',city:'Gua Musang',state:'Kelantan',country:'Malaysia'};
  for(const phone of ['+6011-1234 5678','0060 11 1234 5678','011-1234 5678','601112345678']){
   assert.equal(ctx.jtSmartInput({...input,phone}),'QA Customer 01112345678 PT 12 TEST ROAD 18300 GUA MUSANG KELANTAN Malaysia');

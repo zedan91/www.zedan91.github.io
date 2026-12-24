@@ -1,5 +1,5 @@
 import { canCreatePO } from '/assets/js/azobss-po-v1741.mjs';
-import { refForLedger } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1812';
+import { refForLedger, readShipmentStatuses, shipmentLabels, shipmentRefKey, isPickupSale } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1813';
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
@@ -25,6 +25,27 @@ window.__azSalesReceiptsModuleVersion=1380;
 let manualRows=[];
 let websiteRows=[];
 let visibleRows=[];
+let parcelStatuses=new Map(),parcelStatusRun=0;
+function parcelStatus(row){
+ if(isPickupSale(row))return {state:'pickup'};
+ const ref=refForLedger(row);
+ return ref?parcelStatuses.get(shipmentRefKey(ref))||{state:'unknown'}:null;
+}
+function parcelStatusBadge(row){
+ const status=parcelStatus(row);if(!status)return '';
+ const label=shipmentLabels[status.state]||'Status penghantaran belum tersedia';
+ const when=status.dispatchedAtMs?formatDate(status.dispatchedAtMs):'';
+ return `<div class="az-sr-parcel-status"><span class="sl-dispatch-state" data-state="${esc(status.state)}">${esc(label)}</span>${when?`<div class="az-sr-subtext">${esc(when)}</div>`:''}</div>`;
+}
+async function refreshParcelStatuses(){
+ const run=++parcelStatusRun;
+ try{
+  const statuses=await readShipmentStatuses([...manualRows,...websiteRows].map(refForLedger).filter(Boolean));
+  if(run!==parcelStatusRun)return;
+  parcelStatuses=new Map(statuses.map(status=>[shipmentRefKey(status),status]));
+  applyFilters();
+ }catch(error){console.warn('Shipping status could not be loaded:',error.message);}
+}
 let currentPage=1;
 let editingDocId='';
 let editingOriginalStatus='';
@@ -810,7 +831,7 @@ async function loadData(options={}){
     });
     websiteRows=filterStalePaidDuplicateWebsiteRows([...map.values()].filter(row=>!isAdminTestRecord(row))).map(row=>applyReceiptDeliveryState(applyAutoInvoiceEdit(row)));
     selectedRowIds.clear();
-    currentPage=1;lastSuccessfulLoadAt=Date.now();applyFilters();
+    currentPage=1;lastSuccessfulLoadAt=Date.now();applyFilters();void refreshParcelStatuses();
     try{window.dispatchEvent(new CustomEvent('azobss:sales-receipts-updated',{detail:{manual:manualRows.length,website:websiteRows.length}}))}catch(_e){}
     if(info)info.textContent=`Loaded ${manualRows.length} manual quotation / invoice / receipt record(s) and ${websiteRows.length} website sale record(s).`;
   })().catch(e=>{
@@ -866,7 +887,7 @@ function paymentFilterGroup(row){
     &&String(row.recordedPaymentMethod).trim().toLowerCase()==='bank-transfer')return 'maybank-azobss';
   return 'maybank-unspecified';
 }
-function getFilters(){return {q:String(el('salesReceiptSearch')?.value||'').trim().toLowerCase(),category:el('salesReceiptCategory')?.value||'all',status:el('salesReceiptStatus')?.value||'all',source:el('salesReceiptSource')?.value||'all',payment:el('salesReceiptPaymentFilter')?.value||'all',sort:el('salesReceiptSort')?.value||'newest',from:el('salesReceiptFrom')?.value||'',to:el('salesReceiptTo')?.value||''}}
+function getFilters(){return {q:String(el('salesReceiptSearch')?.value||'').trim().toLowerCase(),category:el('salesReceiptCategory')?.value||'all',status:el('salesReceiptStatus')?.value||'all',source:el('salesReceiptSource')?.value||'all',payment:el('salesReceiptPaymentFilter')?.value||'all',shipment:el('salesReceiptShipmentFilter1813')?.value||'all',sort:el('salesReceiptSort')?.value||'newest',from:el('salesReceiptFrom')?.value||'',to:el('salesReceiptTo')?.value||''}}
 function applyFilters(){
   const f=getFilters();let rows=[...manualRows,...websiteRows];
   const from=f.from?new Date(f.from+'T00:00:00').getTime():0;const to=f.to?new Date(f.to+'T23:59:59.999').getTime():0;
@@ -876,7 +897,9 @@ function applyFilters(){
     const kind=documentKindForStatus(r.status);
     const viewMatch=salesReceiptDocView==='all'||(salesReceiptDocView==='quotation'?kind==='quotation':salesReceiptDocView==='invoice'?kind==='invoice':salesReceiptDocView==='receipt'?kind==='receipt':salesReceiptDocView==='pending'?['pending','deposit-paid'].includes(normalizeStatus(r.status)):salesReceiptDocView==='paid'?normalizeStatus(r.status)==='paid':true);
     const sourceMatch=f.source==='service-note'?isServiceNoteSale(r):f.source==='all'||r.source===f.source;
-    return viewMatch&&(!f.q||hay.includes(f.q))&&statusMatch&&sourceMatch&&(f.payment==='all'||paymentFilterGroup(r)===f.payment)&&rowMatchesCategory(r,f.category)&&(!from||r.saleDateMs>=from)&&(!to||r.saleDateMs<=to);
+    const shipment=f.shipment==='all'?'':parcelStatus(r)?.state;
+    const shipmentMatch=f.shipment==='all'||f.shipment===shipment||(f.shipment==='shipped'&&shipment==='delivered');
+    return shipmentMatch&&viewMatch&&(!f.q||hay.includes(f.q))&&statusMatch&&sourceMatch&&(f.payment==='all'||paymentFilterGroup(r)===f.payment)&&rowMatchesCategory(r,f.category)&&(!from||r.saleDateMs>=from)&&(!to||r.saleDateMs<=to);
   });
   rows.sort((a,b)=>{
     if(f.sort==='oldest')return a.saleDateMs-b.saleDateMs;
@@ -1006,7 +1029,7 @@ function renderTable(){
     const profitValue=paid?num(r.profit):0;
     const profitCell=paid?money(profitValue):`<span class="az-sr-unrecognized">${money(0)}</span><div class="az-sr-subtext">Not recognized</div>`;
     const serviceRef=isServiceNoteSale(r)?`<div class="az-sr-subtext">${esc(r.sourceServiceIntakeReference)}</div>`:'';
-    return `<tr class="${selected?'az-sr-row-selected':''}" data-sr-table-row="${rowId}"><td class="az-sr-select-cell"><input class="az-sr-row-select" type="checkbox" data-sr-select="${rowId}" aria-label="Select ${esc(label)} ${esc(docNo)}"${selected?' checked':''}></td><td><div class="az-sr-doc-kind ${docType}">${docLabel}</div><div class="az-sr-receipt-no">${esc(docNo)}</div><div class="az-sr-subtext">${formatDate(currentDocumentDateMs(r))}</div></td><td><div class="az-sr-customer">${esc(r.customerName)}</div><div class="az-sr-subtext">${esc(r.customerPhone||r.customerEmail||'-')}</div></td><td>${sourcePill(r)}${serviceRef}<div class="az-sr-subtext">${esc(categoryLabel(r.category))}</div></td><td class="az-sr-items-payment">${itemHtml}<div class="az-sr-subtext">${esc(paymentMethodDisplay(r))}</div></td><td class="az-sr-qty-cell">${esc(qtyText)}</td><td>${statusPill(r.status,r)}${receiptDeliveryBadge(r)}</td><td class="az-sr-money">${grossCell}</td><td class="az-sr-money">${costCell}</td><td class="az-sr-money ${profitValue>=0?'az-sr-profit':'az-sr-loss'}">${profitCell}</td><td><div class="az-sr-actions">${actions.join('')}</div></td></tr>`;
+    return `<tr class="${selected?'az-sr-row-selected':''}" data-sr-table-row="${rowId}"><td class="az-sr-select-cell"><input class="az-sr-row-select" type="checkbox" data-sr-select="${rowId}" aria-label="Select ${esc(label)} ${esc(docNo)}"${selected?' checked':''}></td><td><div class="az-sr-doc-kind ${docType}">${docLabel}</div><div class="az-sr-receipt-no">${esc(docNo)}</div><div class="az-sr-subtext">${formatDate(currentDocumentDateMs(r))}</div></td><td><div class="az-sr-customer">${esc(r.customerName)}</div><div class="az-sr-subtext">${esc(r.customerPhone||r.customerEmail||'-')}</div></td><td>${sourcePill(r)}${serviceRef}<div class="az-sr-subtext">${esc(categoryLabel(r.category))}</div></td><td class="az-sr-items-payment">${itemHtml}<div class="az-sr-subtext">${esc(paymentMethodDisplay(r))}</div></td><td class="az-sr-qty-cell">${esc(qtyText)}</td><td>${statusPill(r.status,r)}${receiptDeliveryBadge(r)}${parcelStatusBadge(r)}</td><td class="az-sr-money">${grossCell}</td><td class="az-sr-money">${costCell}</td><td class="az-sr-money ${profitValue>=0?'az-sr-profit':'az-sr-loss'}">${profitCell}</td><td><div class="az-sr-actions">${actions.join('')}</div></td></tr>`;
   }).join('')||'<tr><td colspan="11"><div class="az-sr-empty">No quotation, invoice or receipt matches the current filter.</div></td></tr>';
   if(el('salesReceiptPageInfo'))el('salesReceiptPageInfo').textContent=`Page ${currentPage} / ${pages} • ${visibleRows.length} record(s)`;
   if(el('salesReceiptPrev'))el('salesReceiptPrev').disabled=currentPage<=1;if(el('salesReceiptNext'))el('salesReceiptNext').disabled=currentPage>=pages;
@@ -2162,7 +2185,7 @@ function selectSalesReceiptView(view){
   if(el('salesReceiptPurchaseOrdersPanel'))el('salesReceiptPurchaseOrdersPanel').hidden=!purchasing;
   document.dispatchEvent(new CustomEvent('azobss:sales-receipts-view',{detail:{view}}));
 }
-function clearFilters(){salesReceiptDocView='all';selectSalesReceiptView('all');['salesReceiptSearch','salesReceiptFrom','salesReceiptTo'].forEach(id=>{if(el(id))el(id).value=''});if(el('salesReceiptCategory'))el('salesReceiptCategory').value='all';if(el('salesReceiptStatus'))el('salesReceiptStatus').value='all';if(el('salesReceiptSource'))el('salesReceiptSource').value='all';if(el('salesReceiptPaymentFilter'))el('salesReceiptPaymentFilter').value='all';if(el('salesReceiptSort'))el('salesReceiptSort').value='newest';currentPage=1;applyFilters()}
+function clearFilters(){salesReceiptDocView='all';selectSalesReceiptView('all');['salesReceiptSearch','salesReceiptFrom','salesReceiptTo'].forEach(id=>{if(el(id))el(id).value=''});if(el('salesReceiptCategory'))el('salesReceiptCategory').value='all';if(el('salesReceiptStatus'))el('salesReceiptStatus').value='all';if(el('salesReceiptSource'))el('salesReceiptSource').value='all';if(el('salesReceiptPaymentFilter'))el('salesReceiptPaymentFilter').value='all';if(el('salesReceiptShipmentFilter1813'))el('salesReceiptShipmentFilter1813').value='all';if(el('salesReceiptSort'))el('salesReceiptSort').value='newest';currentPage=1;applyFilters()}
 async function createPoFromReceipt(button){
   const row=findRow(button.dataset.srCreatePo);
   if(!canCreatePO(row))return notify('Only saved paid hardware receipts can create a purchase order.',true);
@@ -2175,10 +2198,15 @@ async function createPoFromReceipt(button){
 }
 function bind(){
   if(window.__azSalesReceiptsBound)return;window.__azSalesReceiptsBound=true;
+  window.addEventListener('azobss:shipment-status-changed',event=>{
+    ++parcelStatusRun;
+    for(const status of event.detail||[])parcelStatuses.set(shipmentRefKey(status),status);
+    applyFilters();
+  });
   document.addEventListener('click',e=>{const po=e.target.closest('[data-sr-create-po]');if(po){e.preventDefault();createPoFromReceipt(po);}});
   document.addEventListener('click',e=>{const button=e.target.closest('[data-sr-shipping]');if(button){const ref=refForLedger(findRow(button.dataset.srShipping));if(ref)window.AZOBSSShippingLabels.open([ref]);}});
   el('salesReceiptBulkShipping')?.addEventListener('click',()=>window.AZOBSSShippingLabels.open(getSelectedRows().map(refForLedger).filter(Boolean)));
-  ['salesReceiptSearch','salesReceiptCategory','salesReceiptStatus','salesReceiptSource','salesReceiptPaymentFilter','salesReceiptSort','salesReceiptFrom','salesReceiptTo'].forEach(id=>el(id)?.addEventListener(id==='salesReceiptSearch'?'input':'change',()=>{currentPage=1;applyFilters()}));
+  ['salesReceiptSearch','salesReceiptCategory','salesReceiptStatus','salesReceiptSource','salesReceiptPaymentFilter','salesReceiptShipmentFilter1813','salesReceiptSort','salesReceiptFrom','salesReceiptTo'].forEach(id=>el(id)?.addEventListener(id==='salesReceiptSearch'?'input':'change',()=>{currentPage=1;applyFilters()}));
   el('salesReceiptNewQuotation')?.addEventListener('click',openQuotationForm);el('salesReceiptNew')?.addEventListener('click',()=>openForm());el('salesReceiptRefresh')?.addEventListener('click',()=>loadData({force:true}));el('salesReceiptExport')?.addEventListener('click',exportCsv);el('salesReceiptClearFilters')?.addEventListener('click',clearFilters);el('salesReceiptPrev')?.addEventListener('click',()=>{if(currentPage>1){currentPage--;renderTable()}});el('salesReceiptNext')?.addEventListener('click',()=>{const p=Math.ceil(visibleRows.length/PAGE_SIZE);if(currentPage<p){currentPage++;renderTable()}});
   el('salesReceiptDocViews')?.addEventListener('click',e=>{
     const button=e.target.closest('[data-sr-doc-view]');
