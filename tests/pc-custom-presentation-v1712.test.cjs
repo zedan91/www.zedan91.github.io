@@ -61,7 +61,7 @@ test('D35G RGB names agree across add-ons, gallery, specs, existing carts and se
  }
 });
 test('all presets expose casing photos with correct catalogue IDs and explicit photo kind',()=>{
- assert.equal(profiles.length,29);
+ assert.equal(profiles.length,42);
  const products=new Map(pub.products.map(p=>[p.id,p]));
  for(const p of profiles){
   if(!p.ready){

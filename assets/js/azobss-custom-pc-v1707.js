@@ -21,7 +21,7 @@
  {id:'creator-pro-64',use:'creator',level:'High',title:'Creator Pro 64GB',parts:[['amd-cpu','a0f2a3dd1a1a',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','12538618932f',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
  {id:'workstation-render',use:'workstation',level:'High',title:'Workstation Render 24GB',parts:[['amd-cpu','0dec0e287fa0',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]}
  ];
- const profiles=[...originalProfiles,
+ const baseProfiles=[...originalProfiles,
  {id:'office-intel-14400',use:'office',level:'Mid',title:'Office Core i5 / 1TB',
   desc:'A 10-core Intel Core i5 for spreadsheets, browser-based tools and office work.',
   parts:[['intel-cpu','ee91d7b51a0c',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',0,2],['ssd','e97780995418',1],
@@ -71,6 +71,61 @@
   parts:[['amd-cpu','f50489a073dd',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',3],
    ['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]}
  ];
+ const cpuProfiles=[
+ {id:'office-i7-12700',use:'office',level:'Mid',title:'Office Core i7-12700 / 32GB',
+  desc:'Core i7, integrated graphics and 32 GB of RAM for multitasking and business applications.',
+  parts:[['intel-cpu','6fc916d7e3b4',0],['intel-mobo','b5d2c4d6de2a',0],['ram','c28b40d0cf37',1,2],['ssd','e97780995418',1],
+   ['cooler','1e2046384577',0],['psu','58a7c683bd9a',0],['case','9e78d2da84da',0]]},
+ {id:'office-ultra7-265',use:'office',level:'High',title:'Office Core Ultra 7 265 / 32GB',
+  desc:'Core Ultra 7 with integrated graphics, DDR5 and Wi-Fi for a high-multitasking office PC.',
+  parts:[['intel-cpu','bc70b30485b7',0],['intel-mobo','5dbefd3ce0c9',0],['ram','f523aa8b8c3c',1,2],['ssd','e97780995418',1],
+   ['cooler','1e2046384577',0],['psu','58a7c683bd9a',0],['case','9e78d2da84da',0]]},
+ {id:'office-ryzen7-9700x',use:'office',level:'High',title:'Office Ryzen 7 9700X / 32GB',
+  desc:'An eight-core AM5 desktop with integrated Radeon graphics, 32 GB DDR5 and a 1 TB NVMe SSD.',
+  parts:[['amd-cpu','b31f65a284e4',0],['amd-mobo','ba962e3693f0',0],['ram','f523aa8b8c3c',1,2],['ssd','e97780995418',1],
+   ['cooler','1e2046384577',0],['psu','58a7c683bd9a',0],['case','9e78d2da84da',0]]},
+ {id:'gaming-i7-14700f',use:'gaming',level:'Mid',title:'Gaming Core i7-14700F / RTX 5060 Ti',
+  desc:'A 20-core Core i7 with an RTX 5060 Ti 16GB and 32 GB DDR5 for gaming and streaming.',
+  parts:[['intel-cpu','1ef7c18b3f44',0],['intel-mobo','a99092f32e7d',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',1],
+   ['gpu','dc91fcd031ee',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',0],['case','06492202ca19',0]]},
+ {id:'gaming-ultra5-225f',use:'gaming',level:'Mid',title:'Gaming Core Ultra 5 225F / RTX 5060',
+  desc:'Core Ultra 5, 32 GB DDR5 and dedicated RTX graphics for 1080p gaming.',
+  parts:[['intel-cpu','3e59cd039655',0],['intel-mobo','5dbefd3ce0c9',0],['ram','f523aa8b8c3c',1,2],['ssd','e97780995418',1],
+   ['gpu','2d039add953d',0],['cooler','1e2046384577',0],['psu','23abf7dd7ba2',0],['case','9e78d2da84da',0]]},
+ {id:'gaming-ultra7-265kf',use:'gaming',level:'High',title:'Gaming Core Ultra 7 265KF / RX 9070 XT',
+  desc:'Core Ultra 7 on Z890 with Radeon RX 9070 XT 16GB and a 2 TB NVMe SSD.',
+  parts:[['intel-cpu','5d707da1b178',0],['intel-mobo','78c21eeeac02',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],
+   ['gpu','3fd1478c1bcc',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'gaming-ryzen5-7500x3d',use:'gaming',level:'Mid',title:'Gaming Ryzen 5 7500X3D / RX 9060 XT',
+  desc:'Ryzen X3D on AM5 with a 16 GB Radeon GPU, 32 GB DDR5 and 1 TB storage.',
+  parts:[['amd-cpu','5e9e8eab8b66',0],['amd-mobo','ba962e3693f0',0],['ram','f523aa8b8c3c',1,2],['ssd','e97780995418',1],
+   ['gpu','bf8687975531',0],['cooler','1e2046384577',0],['psu','23abf7dd7ba2',0],['case','9e78d2da84da',0]]},
+ {id:'gaming-ryzen7-9850x3d',use:'gaming',level:'Flagship',title:'Gaming Ryzen 7 9850X3D / RTX 5080',
+  desc:'An X3D gaming PC with an RTX 5080, 32 GB DDR5 and a 2 TB NVMe SSD.',
+  parts:[['amd-cpu','fb000bd09388',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',1,2],['ssd','e46398678464',2],
+   ['gpu','c31f5c9fd529',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'creator-i7-14700',use:'creator',level:'High',title:'Creator Core i7-14700 / RTX 5070',
+  desc:'A 20-core Core i7 with Quick Sync, RTX graphics, 64 GB DDR5 and a 2 TB NVMe SSD.',
+  parts:[['intel-cpu','e7c2cc257c61',0],['intel-mobo','a99092f32e7d',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],
+   ['gpu','ad7efab2e9a7',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'creator-ultra7-270k-plus',use:'creator',level:'High',title:'Creator Core Ultra 7 270K Plus / RTX 5070 Ti',
+  desc:'A 24-core Core Ultra 7 with 64 GB DDR5 and 16 GB RTX graphics for demanding editing and rendering.',
+  parts:[['intel-cpu','8e2263d85a44',0],['intel-mobo','78c21eeeac02',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',2],
+   ['gpu','12538618932f',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'creator-ryzen9-9900x3d',use:'creator',level:'High',title:'Creator Ryzen 9 9900X3D / RTX 5070 Ti',
+  desc:'A 12-core Ryzen 9 with 64 GB DDR5 and 4 TB NVMe storage for large creative projects.',
+  parts:[['amd-cpu','a138a41d48ec',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',3],
+   ['gpu','12538618932f',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'workstation-ultra9-285k',use:'workstation',level:'Flagship',title:'Workstation Core Ultra 9 285K / RTX PRO 4000',
+  desc:'Core Ultra 9, 64 GB DDR5 and a 24 GB workstation GPU for professional 3D and local AI.',
+  parts:[['intel-cpu','c1aeb4ce6df8',0],['intel-mobo','78c21eeeac02',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',3],
+   ['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]},
+ {id:'workstation-ryzen9-9950x3d',use:'workstation',level:'Flagship',title:'Workstation Ryzen 9 9950X3D / RTX PRO 4000',
+  desc:'A 16-core Ryzen 9, 64 GB DDR5 and a 24 GB workstation GPU for 3D and local AI.',
+  parts:[['amd-cpu','e62f88ddbb23',0],['amd-mobo','7d071baaae5e',0],['ram','f523aa8b8c3c',2,2],['ssd','e46398678464',3],
+   ['gpu','3d2320a371a9',0],['cooler','09f1e8ddeb40',0],['psu','23abf7dd7ba2',1],['case','06492202ca19',0]]}
+ ].map(profile=>({...profile,currentOnly:true}));
+ const profiles=[...baseProfiles,...cpuProfiles];
  // Keep the catalogue photo for cart and fallback. The card uses a cutout of its casing reference.
  const casePhotos=Object.freeze({
   'VNP-e181218c6fbc--0':{image:'/PC-Build/images/shop/9515d2dd3eddcc5cdf1c196b.webp',preview:'/PC-Build/images/custom-pc/elite-500-v1716.webp',kind:'model',name:'Cooler Master Elite 500'},
@@ -411,9 +466,10 @@
    ]
   };
  }
- function resolve(catalog,latestDate,compat,{hardwareUpgrades=true,performanceRam=false,expandedProfiles=true}={}){
+ function resolve(catalog,latestDate,compat,{hardwareUpgrades=true,performanceRam=false,expandedProfiles=true,expandedCpuProfiles=true}={}){
   const by=new Map((catalog.categories||[]).flatMap(c=>(c.options||[]).map(p=>[p.id,{cat:c.id,p}])));
-  return (expandedProfiles?profiles:originalProfiles).map(profile=>{
+  const selectedProfiles=!expandedProfiles?originalProfiles:expandedCpuProfiles?profiles:baseProfiles;
+  return selectedProfiles.map(profile=>{
    const missing=[],entries=[],pendingEntries=[];for(const [cat,key,index,qty=1] of profile.parts){const id='VNP-'+key+'--'+index,row=by.get(id);
     if(!row||row.cat!==cat||!isCurrent(row.p,latestDate)){
      missing.push(id);
@@ -428,6 +484,7 @@
   }).sort((a,b)=>(a.total??Infinity)-(b.total??Infinity));
  }
  function profileVisible(profile,policy){
+  if(profile.currentOnly&&!profile.ready)return false;
   if(!policy?.ok||!Array.isArray(policy.hiddenProductIds)||!Array.isArray(policy.hiddenStoreIds))return false;
   const hiddenIds=new Set(policy.hiddenProductIds.map(value=>String(value).toLowerCase()));
   const hiddenStores=new Set(policy.hiddenStoreIds.map(value=>String(value).toLowerCase()));
@@ -442,7 +499,7 @@
   const latestDate=rows.reduce((latest,p)=>String(p.sourceLatestDate||'')>latest?String(p.sourceLatestDate):latest,date);
   const categories=[...new Set([...profiles.flatMap(profile=>profile.parts.map(([id])=>id)),...Object.keys(accessoryChoices)])].map(id=>({id}));
   const catalog=builder.catalog(builder.mergeProducts(snapshot.products,rows,policy).map(p=>({...p,...(snapshot.media?.[p.id]||{})})),categories);
-  return resolve(catalog,latestDate,compat,{hardwareUpgrades:snapshot.hardwareUpgrades===true,performanceRam:snapshot.performanceRam===true,expandedProfiles:snapshot.expandedProfiles!==false}).filter(profile=>profile.ready&&profileVisible(profile,policy)).map(profile=>{
+  return resolve(catalog,latestDate,compat,{hardwareUpgrades:snapshot.hardwareUpgrades===true,performanceRam:snapshot.performanceRam===true,expandedProfiles:snapshot.expandedProfiles!==false,expandedCpuProfiles:snapshot.expandedCpuProfiles!==false}).filter(profile=>profile.ready&&profileVisible(profile,policy)).map(profile=>{
    const view=presentation(profile),photo=view.photo;
    return {
     id:bundleId(profile.id),type:'custom-pc',catalogGroup:'custom',category:'Custom PC',brand:'AZOBSS',storeId:'azobss',storeName:'AZOBSS',

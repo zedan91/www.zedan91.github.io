@@ -16,7 +16,7 @@ test('complete feed retains IDs, accepts a price update, and is idempotent',()=>
 test('custom profiles use verified exact IDs and dynamic totals, ordered by price',()=>{
  const resolve=products=>custom.resolve(builder.catalog(products,templates),pub.latestSourceDate,compat);
  const profiles=resolve(pub.products),ready=profiles.filter(p=>p.ready);
- assert.equal(profiles.length,29);
+ assert.equal(profiles.length,42);
  assert.deepEqual(ready.map(p=>p.id).sort(),expectedReady);
  for(const p of profiles.filter(p=>!p.ready)){
   const missing=custom.bundleParts(p).filter(part=>!current(rowsById.get(part.productId))).map(part=>part.productId).sort();
