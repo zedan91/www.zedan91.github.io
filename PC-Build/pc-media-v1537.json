@@ -1,5 +1,5 @@
 {
-  "version": 1819,
+  "version": 1820,
   "byId": {
     "emarque-v53066810589464": {
       "images": [
@@ -6356,7 +6356,16 @@
         "Delivery format: ESD",
         "Platform: WIN & MAC",
         "Version: 2024"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/c5a9bfd0d4dc0cd8795221cc.webp",
+      "images": [
+        "/PC-Build/images/shop/c5a9bfd0d4dc0cd8795221cc.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Microsoft Office Home & Business 2024 ESD",
+      "imageSourceUrl": "https://www.assismatica.pt/pt/produto/ep2-06606/microsoft-office-2024-home-and-business-multi-language-licenca-digital-ep2-06606",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-59e5a5202f29--0": {
       "specs": [
@@ -7109,7 +7118,17 @@
       "specs": [
         "Functions: Print, Scan, Copy",
         "Print output: Colour"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/ff25d6e6bfdde0e99965b20b.webp",
+      "images": [
+        "/PC-Build/images/shop/ff25d6e6bfdde0e99965b20b.webp",
+        "/PC-Build/images/shop/b09cb85f76daac13386414c1.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HP DeskJet Ink Advantage 2336",
+      "imageSourceUrl": "https://www.startech.com.bd/hp-deskjet-ink-advantage-2336-all-in-one-printer",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-45b63d9102f4--0": {
       "specs": [
@@ -7130,14 +7149,34 @@
         "Functions: Print, Scan, Copy",
         "Connectivity: Wi-Fi",
         "Print output: Colour"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/9b5f80a5c102f5675cff09e6.webp",
+      "images": [
+        "/PC-Build/images/shop/9b5f80a5c102f5675cff09e6.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HP ENVY 6075",
+      "imageSourceUrl": "https://www.bestbuy.com/site/questions/envy-6075-wireless-all-in-one-inkjet-printer-with-2-years-of-hp-instant-ink-white/6421442",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-01bdc124cf06--0": {
       "specs": [
         "Functions: Print, Scan, Copy",
         "Connectivity: Wi-Fi",
         "Print output: Colour"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/47f5ab47408ce3ee92982fc7.webp",
+      "images": [
+        "/PC-Build/images/shop/47f5ab47408ce3ee92982fc7.webp",
+        "/PC-Build/images/shop/06dc329001054c19e01bee08.webp",
+        "/PC-Build/images/shop/a6abab94f631b76d2260af8b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HP DeskJet Plus Ink Advantage 6475",
+      "imageSourceUrl": "https://www.hdstore.com.py/multifuncion/hp-deskjet-6475-aio-impresora-multifuncion-327.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-73f08dbd659c--0": {
       "specs": [
@@ -7501,7 +7540,16 @@
         "Functions: Print, Scan, Copy",
         "Connectivity: Wi-Fi",
         "Print output: Colour"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/4511423abc649431583db408.webp",
+      "images": [
+        "/PC-Build/images/shop/4511423abc649431583db408.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HP OfficeJet Pro 7740",
+      "imageSourceUrl": "https://ayoubcomputers.com/hp-officejet-pro-7740-wide-format-all-in-one-printer-7740/",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-c4029b8c182a--0": {
       "specs": [
@@ -8529,7 +8577,18 @@
         "Resolution class: 4K",
         "Operating system: Android 13",
         "Touch: 20 points"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/d7d57d427b515cdef9f5d4f2.webp",
+      "images": [
+        "/PC-Build/images/shop/d7d57d427b515cdef9f5d4f2.webp",
+        "/PC-Build/images/shop/345c8a2dd8330917fe5397a6.webp",
+        "/PC-Build/images/shop/e747cc416585385d44694f30.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Hisense 65MR6DE",
+      "imageSourceUrl": "https://www.ctens.com/hisense-65mr6de-65-advanced-interactive-display-hisense-65mr6de",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-c4ea9fd264f3--0": {
       "specs": [
@@ -8537,7 +8596,19 @@
         "Resolution class: 4K",
         "Operating system: Android 13",
         "Touch: 20 points"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/6f82c096707c9e52d40815a8.webp",
+      "images": [
+        "/PC-Build/images/shop/6f82c096707c9e52d40815a8.webp",
+        "/PC-Build/images/shop/92ab75f755f17795bf5c8429.webp",
+        "/PC-Build/images/shop/150de0f9aae4506fd630ec10.webp",
+        "/PC-Build/images/shop/ff0822ac449487b3ccfe6a50.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Hisense 75MR6DE",
+      "imageSourceUrl": "https://www.bechtle.com/ch/shop/hisense-goboard-live-75mr6de-touch--4738845-40--p",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-d61d53fcb2f1--0": {
       "specs": [
@@ -8545,7 +8616,17 @@
         "Resolution class: 4K",
         "Operating system: Android 13",
         "Touch: 20 points"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/18be30cebc7692c544f1e672.webp",
+      "images": [
+        "/PC-Build/images/shop/18be30cebc7692c544f1e672.webp",
+        "/PC-Build/images/shop/cd770b28e7afbaac8e0bbcb7.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Hisense 86MR6DE",
+      "imageSourceUrl": "https://www.simplyavs.co.uk/hisense-goboard-86mr6de.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-803e2cedad4e--0": {
       "specs": [
@@ -8588,7 +8669,16 @@
     "VNP-8d1f8f0e01bf--0": {
       "specs": [
         "Camera resolution: 2 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/becf195b99e2fcf64ee5188b.webp",
+      "images": [
+        "/PC-Build/images/shop/becf195b99e2fcf64ee5188b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "EZVIZ C3TN 2MP",
+      "imageSourceUrl": "https://brother-mart.com/products/c3tn-2mp-full-hd-cctv-camera-price-in-nepal",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-69e04bb392ba--0": {
       "specs": [
@@ -8609,12 +8699,30 @@
     "VNP-6083c059f9e5--0": {
       "specs": [
         "Camera resolution: 4 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/27d92a1f5a346d2e872fbe4c.webp",
+      "images": [
+        "/PC-Build/images/shop/27d92a1f5a346d2e872fbe4c.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "EZVIZ C6N 4MP",
+      "imageSourceUrl": "https://www.ezviz.com/us/product/c6n-4mp/39027",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-e39853bf8627--0": {
       "specs": [
         "Camera resolution: 4 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/15e06df9148239b6fdf0486a.webp",
+      "images": [
+        "/PC-Build/images/shop/15e06df9148239b6fdf0486a.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "EZVIZ C6 4MP",
+      "imageSourceUrl": "https://starlight-kw.com/ar/products/c6-ezviz-wifi-camera-indoor",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-2cbc0b9c0c1a--0": {
       "specs": [
@@ -8651,32 +8759,90 @@
     "VNP-df5ae20cca32--0": {
       "specs": [
         "Camera resolution: 4 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/90bcfb2f0dbd1640e9949edb.webp",
+      "images": [
+        "/PC-Build/images/shop/90bcfb2f0dbd1640e9949edb.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "EZVIZ H8c 4MP",
+      "imageSourceUrl": "https://menkar.vn/camera-ezviz-h8c-4mp-2k-ip-wifi-ptz-ngoai-troi-ghi-hinh-mau-ban-dem-menkar-store",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-2aca7699d146--0": {
       "specs": [
         "Camera resolution: 2 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/66423ceddd7a8f170f1768fd.webp",
+      "images": [
+        "/PC-Build/images/shop/66423ceddd7a8f170f1768fd.webp",
+        "/PC-Build/images/shop/84106607f5b4181224084a72.webp",
+        "/PC-Build/images/shop/dd57d558c62bfa0c5821bafe.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "IMOU Ranger 2 2MP",
+      "imageSourceUrl": "https://itvplus.net/camera-wifi-imou-ranger-2-a2-new-2021-chip-hinh-anh-the-he-moi-2021",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-bd3f39b64b3d--0": {
       "specs": [
         "Camera resolution: 4 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/1c5fc485256112e8c300a9e0.webp",
+      "images": [
+        "/PC-Build/images/shop/1c5fc485256112e8c300a9e0.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "IMOU Ranger 2 4MP",
+      "imageSourceUrl": "https://www.atozcomputer.com.bd/dahua-ipc-a42p-d-imou-4mp-wi-fi-pan-tilt-camera",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-ab4f63737cd8--0": {
       "specs": [
         "Camera resolution: 2 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/287ed20627a6f8d7911415bd.webp",
+      "images": [
+        "/PC-Build/images/shop/287ed20627a6f8d7911415bd.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "IMOU Ranger 2C 2MP",
+      "imageSourceUrl": "https://vitinhminhhoang.vn/san-pham/camera-imou-ranger-2c-ipc-ta22cp-d-2mp-1080p-wifi-khong-day-tich-hop-mic-va-loa/",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-ff9c5bca0a1a--0": {
       "specs": [
         "Camera resolution: 2 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/cffcf2eda330a066f45e6d43.webp",
+      "images": [
+        "/PC-Build/images/shop/cffcf2eda330a066f45e6d43.webp",
+        "/PC-Build/images/shop/7875f02c1abcb7f1f508bf41.webp",
+        "/PC-Build/images/shop/6679a069323bd272657c0dc4.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "IMOU Cruiser 2MP",
+      "imageSourceUrl": "https://viethansecurity.com/camera-quan-sat-wifi-imou-ipc-s22fp.html?srsltid=AfmBOoqt4mGYb4JrnxJ8ZmDd_otujoGtYlDVkxUn-qaPJy1E5EAohoAz",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-c8b758cc8de3--0": {
       "specs": [
         "Camera resolution: 4 MP"
-      ]
+      ],
+      "image": "/PC-Build/images/shop/5d3bb0fbaba234b23cf7aa58.webp",
+      "images": [
+        "/PC-Build/images/shop/5d3bb0fbaba234b23cf7aa58.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "IMOU Cell 2 4MP",
+      "imageSourceUrl": "https://www.sodimac.com.pe/sodimac-pe/articulo/123142671/Camara-Seguridad-Wi-Fi-Inalambrico-CELL-2-4MP-Bateria-Recargable/123142673",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-3798fa117513--0": {
       "specs": [
@@ -11730,7 +11896,16 @@
         "Capacity: 64GB",
         "Model: Kingston Canvas Select Plus microSDXC"
       ],
-      "specSourceUrl": "https://www.kingston.com/datasheets/SDCS3_us.pdf"
+      "specSourceUrl": "https://www.kingston.com/datasheets/SDCS3_us.pdf",
+      "image": "/PC-Build/images/shop/c90ba4f965936e53368ce197.webp",
+      "images": [
+        "/PC-Build/images/shop/c90ba4f965936e53368ce197.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Kingston Canvas Select Plus SDCS3 64GB",
+      "imageSourceUrl": "https://www.adacomputers.com/p/memorije-kartice-kingston-sdcs364gbspmicrosdxc64gbclass10-u1100mbs-85mbs",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-0a353d7ec6f5--1": {
       "specs": [
@@ -11820,7 +11995,17 @@
         "Capacity: 64GB",
         "Model: Kingston Canvas Go! Plus SDXC"
       ],
-      "specSourceUrl": "https://www.kingston.com/datasheets/SDG4_en.pdf"
+      "specSourceUrl": "https://www.kingston.com/datasheets/SDG4_en.pdf",
+      "image": "/PC-Build/images/shop/d82e9e8d74d305613c07d1dc.webp",
+      "images": [
+        "/PC-Build/images/shop/d82e9e8d74d305613c07d1dc.webp",
+        "/PC-Build/images/shop/07328f403bedfc8035edc730.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Kingston Canvas Go! Plus SDG4 64GB 200 MB/s",
+      "imageSourceUrl": "https://www.smallman.com.tr/kingston-sdg4-64gb-64gb-sdxc-canvas-go-plus-gen4-200mb-s-c10-uhs-i-u3-v30-hafiza-karti",
+      "photoUnavailable": false,
+      "localImageVerified": true
     },
     "VNP-67f984d3b07b--1": {
       "specs": [
@@ -15248,6 +15433,876 @@
         "Native resolution: 1024 × 768 (XGA)"
       ],
       "specSourceUrl": "https://www.pasoundcenter.com/product/41943-52046/epson-eb-x06-%E0%B9%82%E0%B8%9B%E0%B8%A3%E0%B9%80%E0%B8%88%E0%B8%84%E0%B9%80%E0%B8%95%E0%B8%AD%E0%B8%A3%E0%B9%8C-xga-3lcd"
+    },
+    "VNP-bba6c8cbdb7c--0": {
+      "image": "/PC-Build/images/shop/3fadb9040e8909c3a7e64abb.webp",
+      "images": [
+        "/PC-Build/images/shop/3fadb9040e8909c3a7e64abb.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Philips Evnia 27M2C5200W",
+      "imageSourceUrl": "https://www.cmspg.com/showproducts/productid/5900733/cid/628551/philips-27m2c5200w-envia-curve-fast-va-gaming-280hz-03ms-lcd/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-ed6302002bde--0": {
+      "image": "/PC-Build/images/shop/8c8dda0330d7dd7b5edeaecb.webp",
+      "images": [
+        "/PC-Build/images/shop/8c8dda0330d7dd7b5edeaecb.webp",
+        "/PC-Build/images/shop/878643bfb5e1e66cfa1a2b01.webp",
+        "/PC-Build/images/shop/48c1293bf3a7c9a77b3370f1.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Cooler Master GA22FC",
+      "imageSourceUrl": "https://ynstore.vn/products/man-hinh-cooler-master-ga22fc-21-5-inch-full-hd-va-100hz-1ms-chong-anh-sang-xanh",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-a2eb6fd9b354--0": {
+      "image": "/PC-Build/images/shop/e88342b5b51fd9ed60fa831e.webp",
+      "images": [
+        "/PC-Build/images/shop/e88342b5b51fd9ed60fa831e.webp",
+        "/PC-Build/images/shop/f0be5da082ecedae3fdeb965.webp",
+        "/PC-Build/images/shop/71e43b88816aeb44c33bc518.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Cooler Master GM27-FFS",
+      "imageSourceUrl": "https://www.jib.co.th/web/product/readProduct/60119/GM27-FFS",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-2505cf75850f--0": {
+      "image": "/PC-Build/images/shop/efe3c97c2761fbc8ef21c04a.webp",
+      "images": [
+        "/PC-Build/images/shop/efe3c97c2761fbc8ef21c04a.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "TOTOLINK SW24G2",
+      "imageSourceUrl": "https://brightstarcomp.com/products/totolink-sw24g2-24-port-gigabit-desktop-layer-2-managed-switch",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-c94a111fa222--0": {
+      "image": "/PC-Build/images/shop/3ff3b2ad22e50dedbecbdc42.webp",
+      "images": [
+        "/PC-Build/images/shop/3ff3b2ad22e50dedbecbdc42.webp",
+        "/PC-Build/images/shop/6df34ceb7e3cfe981de13e39.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "HPE Networking Instant On 1430 8G R8R46A",
+      "imageSourceUrl": "https://www.mwave.com.au/product/hpe-aruba-instant-on-1430-8port-class-4-poe-64w-switch-ac72011?srsltid=AfmBOoobfSVoH4iWji64s_us_1cJHl1TWEo2TETqCnobrz_TcxFSm1j1",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-dc11f850823c--0": {
+      "image": "/PC-Build/images/shop/64fcaafd9e09886f9302b8e6.webp",
+      "images": [
+        "/PC-Build/images/shop/64fcaafd9e09886f9302b8e6.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "D-Link DGS-F1006P-E",
+      "imageSourceUrl": "https://www2.dlink.com/in/en/products/dgs-f1006p-e-4ge-poe-1ge-uplink-250m-poe-switch",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-4fecbcf48fd3--0": {
+      "image": "/PC-Build/images/shop/2326ec7d97dbb9fe52da3162.webp",
+      "images": [
+        "/PC-Build/images/shop/2326ec7d97dbb9fe52da3162.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "D-Link DGS-1008P 52W",
+      "imageSourceUrl": "https://www.fvs-cctv.com/8-port-poe-switch",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-4f3dc6c5c3ee--0": {
+      "image": "/PC-Build/images/shop/ecdcc12420a7d302ad6e7217.webp",
+      "images": [
+        "/PC-Build/images/shop/ecdcc12420a7d302ad6e7217.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "D-Link DGS-F1100-10PS-E 96W",
+      "imageSourceUrl": "https://www.starlink.qa/en/products/d-link-10-port-10-100-1000base-t-long-range-250m-poe-smart-switch-with-8-poe-ports-2-sfp-ports-96w-poe-power-budget",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-ddb69902fb5a--0": {
+      "image": "/PC-Build/images/shop/20fa6b81b8c90e50d6ea977a.webp",
+      "images": [
+        "/PC-Build/images/shop/20fa6b81b8c90e50d6ea977a.webp",
+        "/PC-Build/images/shop/ad311055cb340a94066d34d8.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "D-Link DWR-932 D3",
+      "imageSourceUrl": "https://gspremiumstores.com/product/d-link-dwr-932-d3-4g-lte-n300-mobile-router-with-oled-display/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-23d8f6320e1e--0": {
+      "image": "/PC-Build/images/shop/ebc54f66f5a95881f18ee713.webp",
+      "images": [
+        "/PC-Build/images/shop/ebc54f66f5a95881f18ee713.webp",
+        "/PC-Build/images/shop/8aeb4119ebb674e668797c55.webp",
+        "/PC-Build/images/shop/4b91887f341cf47fe69b12cd.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "D-Link DWR-921",
+      "imageSourceUrl": "https://www.electronicscrazy.sg/d-link-dwr-921-4g-lte-wireless-n300-router/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-25c4a7aa6ba2--0": {
+      "image": "/PC-Build/images/shop/24968c99b9817aa283c64a3a.webp",
+      "images": [
+        "/PC-Build/images/shop/24968c99b9817aa283c64a3a.webp",
+        "/PC-Build/images/shop/f0c7a5dd9a551e4f7b9702d7.webp",
+        "/PC-Build/images/shop/5db6730249a682ab93d0098b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "EZVIZ Solar Charging Panel-E USB-C",
+      "imageSourceUrl": "https://www.emimikos.gr/EZVIZ-CS-CMT-Solar-Panel-E-Type-C-Solar-Panel/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-bf2f77d63d7e--0": {
+      "image": "/PC-Build/images/shop/370f2c4f06f5468d1cbaab91.webp",
+      "images": [
+        "/PC-Build/images/shop/370f2c4f06f5468d1cbaab91.webp",
+        "/PC-Build/images/shop/63a4a4064223bb3aea09ce49.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SonicGear StudioBar 600 HD AirBass",
+      "imageSourceUrl": "https://www.leapfroglobal.com/sonicgear/studiobar-600-hd-airbass",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "SonicGear StudioBar 600 HD AirBass",
+      "displayName": "SonicGear StudioBar 600 HD AirBass",
+      "brand": "SonicGear"
+    },
+    "VNP-bf2f77d63d7e--2": {
+      "image": "/PC-Build/images/shop/6e3986ec61e2e260a70d8739.webp",
+      "images": [
+        "/PC-Build/images/shop/6e3986ec61e2e260a70d8739.webp",
+        "/PC-Build/images/shop/c00ec90f6ffdbd59be4c415a.webp",
+        "/PC-Build/images/shop/0b83af719fd6cb8ec86edc27.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SonicGear StudioBar 6000",
+      "imageSourceUrl": "https://www.leapfroglobal.com/sonicgear/studiobar-6000",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "SonicGear StudioBar 6000",
+      "displayName": "SonicGear StudioBar 6000",
+      "brand": "SonicGear"
+    },
+    "VNP-bf2f77d63d7e--3": {
+      "image": "/PC-Build/images/shop/848499a85f64114723250998.webp",
+      "images": [
+        "/PC-Build/images/shop/848499a85f64114723250998.webp",
+        "/PC-Build/images/shop/a2e179d788a0b13d66bfd0dc.webp",
+        "/PC-Build/images/shop/7145962a4514467aae11c4a8.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SonicGear StudioBar 9000",
+      "imageSourceUrl": "https://www.leapfroglobal.com/sonicgear/studiobar-9000",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "SonicGear StudioBar 9000",
+      "displayName": "SonicGear StudioBar 9000",
+      "brand": "SonicGear"
+    },
+    "VNP-29050e193e80--0": {
+      "image": "/PC-Build/images/shop/5fac0f2ea96d129f1e0af83b.webp",
+      "images": [
+        "/PC-Build/images/shop/5fac0f2ea96d129f1e0af83b.webp",
+        "/PC-Build/images/shop/cab84ca2457ec44bbb17e09a.webp",
+        "/PC-Build/images/shop/4bed39292739c9d2980a039d.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SonicGear Space 3",
+      "imageSourceUrl": "https://www.leapfroglobal.com/sonicgear/sonicgear-space-3",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "SonicGear Space 3",
+      "displayName": "SonicGear Space 3",
+      "brand": "SonicGear"
+    },
+    "VNP-bc57aa1ed4ac--3": {
+      "image": "/PC-Build/images/shop/71786f95db0442f67d63991d.webp",
+      "images": [
+        "/PC-Build/images/shop/71786f95db0442f67d63991d.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier Tango Neo 7 BT",
+      "imageSourceUrl": "https://www.youbeli.com/vinnfier-vf-tango-neo-lightweight-portable-bluetooth-speaker-with-fm-radio2-p-5865026.html?stores=6414",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-186fd14f5ef0--1": {
+      "image": "/PC-Build/images/shop/0c8048536d6421f9994d83b8.webp",
+      "images": [
+        "/PC-Build/images/shop/0c8048536d6421f9994d83b8.webp",
+        "/PC-Build/images/shop/d69cffedc9597df75a80a402.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier Tango Neo 12",
+      "imageSourceUrl": "https://www.superbuy.my/shop/vinnfier-tango-neo-12-bluetooth-portable-speaker-multi-color-light-effects-built-in-micro-sd-card-microphone/p/468198",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-f45f730d4365--0": {
+      "image": "/PC-Build/images/shop/a857253e33e0b4cc9c2ed9ca.webp",
+      "images": [
+        "/PC-Build/images/shop/a857253e33e0b4cc9c2ed9ca.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "APC Line-R LS1500-MS",
+      "imageSourceUrl": "https://www.se.com/my/en/product/LS1500-MS/apc-liner-1500va-automatic-voltage-regulator-3-universal-outlets-240v-malaysia/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-06c1a059859a--0": {
+      "image": "/PC-Build/images/shop/ecc0106be0ed4dcebc5c8e5b.webp",
+      "images": [
+        "/PC-Build/images/shop/ecc0106be0ed4dcebc5c8e5b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "KOSS PL-800Z",
+      "imageSourceUrl": "https://www.dloy.com.my/showproducts/productid/6179380/cid/624528/pl-800z/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-232447cc872b--0": {
+      "image": "/PC-Build/images/shop/018f076acd77ed25826eeb24.webp",
+      "images": [
+        "/PC-Build/images/shop/018f076acd77ed25826eeb24.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "KOSS PL-1000Z",
+      "imageSourceUrl": "https://www.dloy.com.my/showproducts/productid/6179381/cid/624528/pl-1000z/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-37489d6ad82a--0": {
+      "image": "/PC-Build/images/shop/aad0a31d1b1b914fea32084b.webp",
+      "images": [
+        "/PC-Build/images/shop/aad0a31d1b1b914fea32084b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "KOSS HDR-3000",
+      "imageSourceUrl": "https://www.dloy.com.my/showproducts/productid/6179601/cid/624528/hdr-3000-automatic-voltage-regulator-hdr-series/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-5daa42721339--0": {
+      "image": "/PC-Build/images/shop/8608198786ad9e440f962a9f.webp",
+      "images": [
+        "/PC-Build/images/shop/8608198786ad9e440f962a9f.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "KOSS Formula 800E",
+      "imageSourceUrl": "https://www.dloy.com.my/showproducts/productid/6179371/cid/624528/koss-formula-800e-ups/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-4839aa1dff67--0": {
+      "image": "/PC-Build/images/shop/a265784b9cb29c02ed215386.webp",
+      "images": [
+        "/PC-Build/images/shop/a265784b9cb29c02ed215386.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "KOSS S-100EL",
+      "imageSourceUrl": "https://www.dloy.com.my/showproducts/productid/6179602/cid/624528/koss-uninterruptible-power-supply-s-100el/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-2366f0b91fa6--0": {
+      "image": "/PC-Build/images/shop/3b83bf466c1600d39e82a0d4.webp",
+      "images": [
+        "/PC-Build/images/shop/3b83bf466c1600d39e82a0d4.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "KOSS S-2000EU",
+      "imageSourceUrl": "https://www.dloy.com.my/showproducts/productid/6180108/cid/624528/line-interactive-ups-s2000eu-sylion-series/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-84751bfafeb0--0": {
+      "image": "/PC-Build/images/shop/f70a55cbec212932a1e9d96d.webp",
+      "images": [
+        "/PC-Build/images/shop/f70a55cbec212932a1e9d96d.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Kingston ValueRAM DDR4-3200 8GB UDIMM",
+      "imageSourceUrl": "https://www.pcel.com/Kingston-KVR32N22S6-8-Memoria-DIMM-Kingston-ValueRAM-DDR4-PC4-25600-3200MHz-CL22-8GB-376362",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-84751bfafeb0--1": {
+      "image": "/PC-Build/images/shop/2b5691dfa68b79719760f7e9.webp",
+      "images": [
+        "/PC-Build/images/shop/2b5691dfa68b79719760f7e9.webp",
+        "/PC-Build/images/shop/824eff92950783d18b32e77a.webp",
+        "/PC-Build/images/shop/16e3419e2f1644695f8e6afd.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Kingston ValueRAM DDR4-3200 16GB UDIMM",
+      "imageSourceUrl": "https://www.puzzle-technology.com/product/kingston-ddr4-cl22-16gb-3200mhz-desktop",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-84751bfafeb0--2": {
+      "image": "/PC-Build/images/shop/799d0ec49d2ade827a1fcad8.webp",
+      "images": [
+        "/PC-Build/images/shop/799d0ec49d2ade827a1fcad8.webp",
+        "/PC-Build/images/shop/5eb32ffdcd062ee5833d1122.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Kingston ValueRAM DDR4-3200 32GB UDIMM",
+      "imageSourceUrl": "https://www.gekko-computer.de/p/Kingston-ValueRAM-32GB-PC4-3200-DDR4-RAM-UDIMM-2R-KVR32N22D8-32",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-0db2e083ee0b--0": {
+      "image": "/PC-Build/images/shop/fbd31576c6e3763049026044.webp",
+      "images": [
+        "/PC-Build/images/shop/fbd31576c6e3763049026044.webp",
+        "/PC-Build/images/shop/a12376ee869ce2cede25c132.webp",
+        "/PC-Build/images/shop/4ab41bef21fd21ece274890c.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SanDisk Ultra microSDHC 32GB 100 MB/s",
+      "imageSourceUrl": "https://store.shopping.yahoo.co.jp/dear-i/2imesdsanmc0148.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-0db2e083ee0b--1": {
+      "image": "/PC-Build/images/shop/a74707b815ec61e1f70d8998.webp",
+      "images": [
+        "/PC-Build/images/shop/a74707b815ec61e1f70d8998.webp",
+        "/PC-Build/images/shop/6c25560462e2c9a67ae09ea2.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SanDisk Ultra microSDXC 64GB 100 MB/s",
+      "imageSourceUrl": "https://www.thietbiluutru.com.vn/the-nho-sandisk-microsdxc-ultra-64gb-c10-uhs-1-100mbs-sdsqunr-064g-gn3mn/p1270.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-b44b4a3c26ab--0": {
+      "image": "/PC-Build/images/shop/9705a544a3c720ca58cd8d00.webp",
+      "images": [
+        "/PC-Build/images/shop/9705a544a3c720ca58cd8d00.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Lexar Professional 800x SDXC 128GB 120 MB/s",
+      "imageSourceUrl": "https://vmart.pk/products/lexar-800x-120mb-s-sd-card-128gb-pakistan",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-bcb4c1de9798--1": {
+      "image": "/PC-Build/images/shop/0beb553f0f50a75b7b0c44e2.webp",
+      "images": [
+        "/PC-Build/images/shop/0beb553f0f50a75b7b0c44e2.webp",
+        "/PC-Build/images/shop/28b52210f6bf1a9d4c3a11a7.webp",
+        "/PC-Build/images/shop/c6809740843dbc1986b9d5d8.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Razer Leviathan V2 X Kuromi Edition",
+      "imageSourceUrl": "https://www.razer.com/gaming-speakers/Razer-Leviathan-V2-X/RZ05-04280300-R3M1",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Razer Leviathan V2 X Kuromi Edition",
+      "displayName": "Razer Leviathan V2 X Kuromi Edition",
+      "brand": "Razer"
+    },
+    "VNP-89f34544be4e--0": {
+      "image": "/PC-Build/images/shop/2fbec6ddaf80b059b7c15ad2.webp",
+      "images": [
+        "/PC-Build/images/shop/2fbec6ddaf80b059b7c15ad2.webp",
+        "/PC-Build/images/shop/f4e34d475a825acd3a09e6b4.webp",
+        "/PC-Build/images/shop/8cafab7391ce11d5dec84b46.webp",
+        "/PC-Build/images/shop/df4598e437d40a8eb9075547.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "BOYA BY-BMM400",
+      "imageSourceUrl": "https://www.boyathailand.com/en/product/167510-160466/boya-by-bmm400",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-cd8c1d90c145--0": {
+      "image": "/PC-Build/images/shop/1c6239a4677401d99dd60fe8.webp",
+      "images": [
+        "/PC-Build/images/shop/1c6239a4677401d99dd60fe8.webp",
+        "/PC-Build/images/shop/af70b93bdb6fca468c0b48d3.webp",
+        "/PC-Build/images/shop/789b596b824699d683c23b77.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "BOYA BY-V20 V2.0 USB-C",
+      "imageSourceUrl": "https://www.dateks.lv/en/cenas/viedtalrunu-aksesuari/1197213-boya-wireless-microphone-by-v20-usb-c-v2-0",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "BOYA BY-V20 V2.0 USB-C",
+      "displayName": "BOYA BY-V20 V2.0 USB-C",
+      "brand": "BOYA"
+    },
+    "VNP-cd8c1d90c145--1": {
+      "image": "/PC-Build/images/shop/64664b1eaba309a736a6b4d0.webp",
+      "images": [
+        "/PC-Build/images/shop/64664b1eaba309a736a6b4d0.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "BOYA BY-Omic-U USB-C",
+      "imageSourceUrl": "https://100-station.com/products/boya-omic-u-2-4ghz-dual-channel-wireless-microphone-system",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "BOYA BY-Omic-U USB-C",
+      "displayName": "BOYA BY-Omic-U USB-C",
+      "brand": "BOYA"
+    },
+    "VNP-79ca6051b448--1": {
+      "image": "/PC-Build/images/shop/26ec6df9ee81f61d0952d2fd.webp",
+      "images": [
+        "/PC-Build/images/shop/26ec6df9ee81f61d0952d2fd.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "BOYA BY-Omic-D Lightning",
+      "imageSourceUrl": "https://www.seangpaisan.com/index.php?ac=cat_show_pro_detail&lay=show&pid=1318731",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "BOYA BY-Omic-D Lightning",
+      "displayName": "BOYA BY-Omic-D Lightning",
+      "brand": "BOYA"
+    },
+    "VNP-14447f74a992--0": {
+      "image": "/PC-Build/images/shop/3e71501f5e67db224594098c.webp",
+      "images": [
+        "/PC-Build/images/shop/3e71501f5e67db224594098c.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "BOYA BOYALINK",
+      "imageSourceUrl": "https://shop.price.com.hk/comet/product/2005407",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-03b4e88047fd--0": {
+      "image": "/PC-Build/images/shop/3c0be4da2e72279d17f9506b.webp",
+      "images": [
+        "/PC-Build/images/shop/3c0be4da2e72279d17f9506b.webp",
+        "/PC-Build/images/shop/8b0a9d68b639e1f18bca9bea.webp",
+        "/PC-Build/images/shop/8f742b6a38ce13c2d3925723.webp",
+        "/PC-Build/images/shop/cd02f5000524a1949e6e9440.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "BOYA BOYAMIC",
+      "imageSourceUrl": "https://shashinki.com/shop/boya-boyamic-2-person-wireless-microphone-system-for-cameras-and-mobile-devices-2-4-ghz-p-63500.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-b296d247ad4c--1": {
+      "image": "/PC-Build/images/shop/3250aa641337c80df3069556.webp",
+      "images": [
+        "/PC-Build/images/shop/3250aa641337c80df3069556.webp",
+        "/PC-Build/images/shop/aced23ca1f09be2a92d752be.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Sony SRS-XE300",
+      "imageSourceUrl": "https://www.sinarphoto.com/ProductInfo.asp?id=6441",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Sony SRS-XE300",
+      "displayName": "Sony SRS-XE300",
+      "brand": "Sony"
+    },
+    "VNP-eeae823d7269--0": {
+      "image": "/PC-Build/images/shop/ed1a5827bb6dd1e7689b184a.webp",
+      "images": [
+        "/PC-Build/images/shop/ed1a5827bb6dd1e7689b184a.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Harman Kardon Onyx Studio 8",
+      "imageSourceUrl": "https://www.sams.com.mx/ip/bocina-inalambrica-harman-kardon-onyx-studio-8/981006252",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-8bb2eb313ab3--0": {
+      "image": "/PC-Build/images/shop/eee179a17a011cc1a08a510b.webp",
+      "images": [
+        "/PC-Build/images/shop/eee179a17a011cc1a08a510b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "JBL Go 3",
+      "imageSourceUrl": "https://my.priceshop.com/product/jbl-go-3-portable-bluetooth-speaker",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "JBL Go 3",
+      "displayName": "JBL Go 3",
+      "brand": "JBL"
+    },
+    "VNP-f61fc96c3faf--0": {
+      "image": "/PC-Build/images/shop/fc3d4d3e590931214fad66e1.webp",
+      "images": [
+        "/PC-Build/images/shop/fc3d4d3e590931214fad66e1.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "JBL Pulse 5",
+      "imageSourceUrl": "https://msldigital.com.my/product/jbl-pulse-5-portable-bluetooth-speaker-with-light-show/",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "JBL Pulse 5",
+      "displayName": "JBL Pulse 5",
+      "brand": "JBL"
+    },
+    "VNP-d4beb29d1bc1--0": {
+      "image": "/PC-Build/images/shop/05fa121e70498c6179a0a46a.webp",
+      "images": [
+        "/PC-Build/images/shop/05fa121e70498c6179a0a46a.webp",
+        "/PC-Build/images/shop/4f9603e1f51a862643ffdf5c.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "JBL PartyBox Encore Essential",
+      "imageSourceUrl": "https://www.public.gr/product/ihos/hxeia/party-speakers/party-speaker-jbl-partybox-encore-essential-100w-karaoke--mauro/1732934",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-47ce3ba795cd--1": {
+      "image": "/PC-Build/images/shop/b68efc7cde681719c7694d2a.webp",
+      "images": [
+        "/PC-Build/images/shop/b68efc7cde681719c7694d2a.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "JBL PartyBox 1000",
+      "imageSourceUrl": "https://www.youbeli.com/jbl-partybox-1000-powerful-portable-bluetooth-party-speaker-1100w-full-pa-p-4997515.html",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "JBL PartyBox 1000",
+      "displayName": "JBL PartyBox 1000",
+      "brand": "JBL"
+    },
+    "VNP-e0e8bbc87691--0": {
+      "image": "/PC-Build/images/shop/c17cb4ceb8f43e8d149bc37e.webp",
+      "images": [
+        "/PC-Build/images/shop/c17cb4ceb8f43e8d149bc37e.webp",
+        "/PC-Build/images/shop/01bcbd4bdbeff2c8a59cd907.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Shokz OpenComm C102",
+      "imageSourceUrl": "https://www.sansuyuram.com/goods/goods_view.php?goodsNo=1956",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Shokz OpenComm C102",
+      "displayName": "Shokz OpenComm C102",
+      "brand": "Shokz"
+    },
+    "VNP-cba9b71754b5--1": {
+      "image": "/PC-Build/images/shop/c33a1b575ade558d3a5190b2.webp",
+      "images": [
+        "/PC-Build/images/shop/c33a1b575ade558d3a5190b2.webp",
+        "/PC-Build/images/shop/250ce2c23c1c81cf6324433d.webp",
+        "/PC-Build/images/shop/b73a9b48b72fcba130a6ad98.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Shokz OpenFit 2 T920",
+      "imageSourceUrl": "https://www.yohohongkong.com/en-us/product/190965-Shokz-OpenFit-2-Premium-Open-Ear-Headphones-T920-White",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Shokz OpenFit 2 T920",
+      "displayName": "Shokz OpenFit 2 T920",
+      "brand": "Shokz"
+    },
+    "VNP-98438480fdac--0": {
+      "image": "/PC-Build/images/shop/d8c7d70e09f8b64b9c312b52.webp",
+      "images": [
+        "/PC-Build/images/shop/d8c7d70e09f8b64b9c312b52.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "JBL Tune 110",
+      "imageSourceUrl": "https://phones.sg/buy/p/jbl-singapore-in-ear-headphones-jbl-tune-110",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "JBL Tune 110",
+      "displayName": "JBL Tune 110",
+      "brand": "JBL"
+    },
+    "VNP-368b864e1789--0": {
+      "image": "/PC-Build/images/shop/5fe2c3d5ec3331035c00f2a5.webp",
+      "images": [
+        "/PC-Build/images/shop/5fe2c3d5ec3331035c00f2a5.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Skullcandy Cassette Wireless",
+      "imageSourceUrl": "https://wellhome.asia/products/tai-nghe-chup-tai-skullcandy-cassette-den",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Skullcandy Cassette Wireless",
+      "displayName": "Skullcandy Cassette Wireless",
+      "brand": "Skullcandy"
+    },
+    "VNP-368b864e1789--2": {
+      "image": "/PC-Build/images/shop/15737a2bfcab70754f87dcc0.webp",
+      "images": [
+        "/PC-Build/images/shop/15737a2bfcab70754f87dcc0.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Skullcandy Hesh Evo",
+      "imageSourceUrl": "https://www.binglee.com.au/products/heshr-evo-wireless-headphones-true-black-s6hvw-n740",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Skullcandy Hesh Evo",
+      "displayName": "Skullcandy Hesh Evo",
+      "brand": "Skullcandy"
+    },
+    "VNP-71d9e8685529--0": {
+      "image": "/PC-Build/images/shop/854989e1391cf8c022f13dc2.webp",
+      "images": [
+        "/PC-Build/images/shop/854989e1391cf8c022f13dc2.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Skullcandy Hesh ANC",
+      "imageSourceUrl": "https://www.bestbuy.com/site/questions/skullcandy-hesh-anc-over-the-ear-noise-canceling-wireless-headphones-true-black/6427090",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Skullcandy Hesh ANC",
+      "displayName": "Skullcandy Hesh ANC",
+      "brand": "Skullcandy"
+    },
+    "VNP-3ccde4ea7403--0": {
+      "image": "/PC-Build/images/shop/5e2d3e74d666d1a4b39c801f.webp",
+      "images": [
+        "/PC-Build/images/shop/5e2d3e74d666d1a4b39c801f.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Skullcandy Jib Wired 3.5 mm",
+      "imageSourceUrl": "https://www.sanborns.com.mx/producto/541633/audifonos-skullcandy-jib-negro-3-5mm",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-46299d2db119--2": {
+      "image": "/PC-Build/images/shop/00e9b3560bd5d3de6ff94fcf.webp",
+      "images": [
+        "/PC-Build/images/shop/00e9b3560bd5d3de6ff94fcf.webp",
+        "/PC-Build/images/shop/757ffa56ec5abf77a337fcd0.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Skullcandy Mod True Wireless",
+      "imageSourceUrl": "https://skullcandy.com.au/products/mod-true-wireless-earbuds",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Skullcandy Mod True Wireless",
+      "displayName": "Skullcandy Mod True Wireless",
+      "brand": "Skullcandy"
+    },
+    "VNP-64e4e948ea0f--3": {
+      "image": "/PC-Build/images/shop/97a7659678a73050acc07aa3.webp",
+      "images": [
+        "/PC-Build/images/shop/97a7659678a73050acc07aa3.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Skullcandy Rail True Wireless",
+      "imageSourceUrl": "https://skullcandy.ae/products/rail%C2%AE-true-wireless-earbuds?srsltid=AfmBOopBZ3rm1OeY7AjVhUPPcQfsxYwsXDc8iyue9bnYH727FfKp7_W6",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Skullcandy Rail True Wireless",
+      "displayName": "Skullcandy Rail True Wireless",
+      "brand": "Skullcandy"
+    },
+    "VNP-c60ae6cdf25f--0": {
+      "image": "/PC-Build/images/shop/1bb7c20aed281af46b60b8cd.webp",
+      "images": [
+        "/PC-Build/images/shop/1bb7c20aed281af46b60b8cd.webp",
+        "/PC-Build/images/shop/df41c9c61dcb35ef2d8e6303.webp",
+        "/PC-Build/images/shop/e49f0f559fddfc4347ee252f.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier Hyperbar U10",
+      "imageSourceUrl": "https://www.youbeli.com/vinnfier-hyperbar-u10-usb-power-soundbar-with-aux-line-in-and-led-display-p-5865034.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-7efdebeb9e39--1": {
+      "image": "/PC-Build/images/shop/f74e109fa0225b43d46b7890.webp",
+      "images": [
+        "/PC-Build/images/shop/f74e109fa0225b43d46b7890.webp",
+        "/PC-Build/images/shop/bb3e1cd603da5bb2c4571928.webp",
+        "/PC-Build/images/shop/4716b2d4d4b9e420e8ee812c.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier WM5500 UB Duo",
+      "imageSourceUrl": "https://www.youbeli.com/vinnfier-vf-wm5500-ub-duo-wireless-microphone-handheld-microphone-uhf-band-for-p-5928100.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-fb8772c48faf--2": {
+      "image": "/PC-Build/images/shop/ff0f5d5cd9db8f5e305aabc8.webp",
+      "images": [
+        "/PC-Build/images/shop/ff0f5d5cd9db8f5e305aabc8.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SonicGear Titan 7",
+      "imageSourceUrl": "https://www.muncha.com/60768/I/SonicGear-Titan-7-Audio-Speaker",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-dbf8bb909b44--0": {
+      "image": "/PC-Build/images/shop/bb3a39766a489cfbd09e3ccb.webp",
+      "images": [
+        "/PC-Build/images/shop/bb3a39766a489cfbd09e3ccb.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SonicGear EVO 5",
+      "imageSourceUrl": "https://www.phco.my/sonic-gear-evo-5-pro-btmi-speaker-21-8886411900922",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "SonicGear EVO 5",
+      "displayName": "SonicGear EVO 5",
+      "brand": "SonicGear"
+    },
+    "VNP-dbf8bb909b44--3": {
+      "image": "/PC-Build/images/shop/ca1c5938df85bb55f540453c.webp",
+      "images": [
+        "/PC-Build/images/shop/ca1c5938df85bb55f540453c.webp",
+        "/PC-Build/images/shop/3b1954b13eb69ef0490cc749.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SonicGear EVO 11",
+      "imageSourceUrl": "https://www.phco.my/sonic-gear-evo-11-bluetooth-speaker-21",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "SonicGear EVO 11",
+      "displayName": "SonicGear EVO 11",
+      "brand": "SonicGear"
+    },
+    "VNP-6802365ed2ff--0": {
+      "image": "/PC-Build/images/shop/501e89ffec5df96ca33df16e.webp",
+      "images": [
+        "/PC-Build/images/shop/501e89ffec5df96ca33df16e.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier Tango 101 WMV",
+      "imageSourceUrl": "https://www.ect.com.my/product/vinnfier-tango-101-wmv-211-wmv-600-wmv-606-wmb-portable-karaoke-bluetooth-speaker-wireless-microphone-usb-drive",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-bb1ef989e1ac--1": {
+      "image": "/PC-Build/images/shop/c1551051ff8138687bdd86f4.webp",
+      "images": [
+        "/PC-Build/images/shop/c1551051ff8138687bdd86f4.webp",
+        "/PC-Build/images/shop/11bdf955ca94e4807b580fee.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier Tango XT5000 WMU",
+      "imageSourceUrl": "https://www.youbeli.com/vinnfier-vf-tango-xt5000-wmu-900w-bluetooth-potable-hi-fi-loud-speaker-partybo-p-5864969.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-52c89dec33ae--2": {
+      "image": "/PC-Build/images/shop/f5b5230bd04ca7431361e944.webp",
+      "images": [
+        "/PC-Build/images/shop/f5b5230bd04ca7431361e944.webp",
+        "/PC-Build/images/shop/e75fbba12c2df76519f9b2f9.webp",
+        "/PC-Build/images/shop/77398681d22a71ddd232da74.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier Xtreme Pro 3",
+      "imageSourceUrl": "https://www.youbeli.com/vinnfier-xtreme-pro-true-wireless-gaming-low-latency-double-mic-environmenta-p-5864997.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-4265e3f201e5--0": {
+      "image": "/PC-Build/images/shop/ebf3e6412fcb5ea5167c56ee.webp",
+      "images": [
+        "/PC-Build/images/shop/ebf3e6412fcb5ea5167c56ee.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SonicGear Elysium Signature HyperBass",
+      "imageSourceUrl": "https://mycom.sitegiant.co/product/elysium-signature-hyperbass-bluetooh-50-hi-fidelity-bluetooth-over-ear-headphones",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-0db2e083ee0b--2": {
+      "image": "/PC-Build/images/shop/3862810e437a4f1491e342d3.webp",
+      "images": [
+        "/PC-Build/images/shop/3862810e437a4f1491e342d3.webp",
+        "/PC-Build/images/shop/195b5f533be39da24136f4d3.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "SanDisk Ultra microSDXC 128GB 100 MB/s",
+      "imageSourceUrl": "https://www.asusbymacman.es/sandisk-ultra-128gb-tarjeta-microsd-11371.html",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-f398eb72c7b5--1": {
+      "image": "/PC-Build/images/shop/8c9ea1d55ea5d3e839588888.webp",
+      "images": [
+        "/PC-Build/images/shop/8c9ea1d55ea5d3e839588888.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Hollyland LARK MAX Duo",
+      "imageSourceUrl": "https://shopee.co.id/Hollyland-LARK-MAX-Duo-2-Person-Wireless-Microphone-System-Black-i.30327346.23158086177",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-189b54efc4d6--0": {
+      "image": "/PC-Build/images/shop/025e4d354371c67cbcf70586.webp",
+      "images": [
+        "/PC-Build/images/shop/025e4d354371c67cbcf70586.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Microsoft Office Home & Business 2021 FPP T5D-03510",
+      "imageSourceUrl": "https://www.sys2comshop.com/product/770490",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-2d727b0179ed--0": {
+      "image": "/PC-Build/images/shop/055ea029b4d1bef40c11e0a8.webp",
+      "images": [
+        "/PC-Build/images/shop/055ea029b4d1bef40c11e0a8.webp",
+        "/PC-Build/images/shop/2eba3de3f523acd6c5224e3b.webp",
+        "/PC-Build/images/shop/ecb5d67e3b45ee91f84ecfa7.webp",
+        "/PC-Build/images/shop/a07ef318ae24669f3357ca5e.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Cooler Master CK570 SF6 Chun-Li",
+      "imageSourceUrl": "https://uae.microless.com/product/cooler-master-ck570-sf6-chun-li-gaming-mechanical-keyboard-cherry-mx-red-switch-pbt-double-shot-keycaps-detachable-usb-type-c-cable-chun-li-character-design-ck-570-mccr1-us/",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-bc57aa1ed4ac--2": {
+      "image": "/PC-Build/images/shop/9ff5128b3460d8d1550f4dd7.webp",
+      "images": [
+        "/PC-Build/images/shop/9ff5128b3460d8d1550f4dd7.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier Tango Neo 3 BT",
+      "imageSourceUrl": "https://www.superbuy.my/shop/vinnfier-tango-neo-3-bt-magnetic-portable-bluetooth-speaker-mini-speaker-phone-stand-speaker-tango-neo-3-bt/p/474165",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-b28f1e0443fd--2": {
+      "image": "/PC-Build/images/shop/d25e448a16a30c7a27678a7b.webp",
+      "images": [
+        "/PC-Build/images/shop/d25e448a16a30c7a27678a7b.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Vinnfier Tango Neo 10 BT Black",
+      "imageSourceUrl": "https://www.youbeli.com/vinnfier-vf-tango-neo-10-ipx67-dustproof-waterproofportable-bluetooth-speaker-su-p-5933246.html?stores=6414",
+      "photoUnavailable": false,
+      "localImageVerified": true
+    },
+    "VNP-923415972a96--0": {
+      "image": "/PC-Build/images/shop/32462b10c28b31f374cf93e0.webp",
+      "images": [
+        "/PC-Build/images/shop/32462b10c28b31f374cf93e0.webp",
+        "/PC-Build/images/shop/a8ee627cbcc9cc3a37997240.webp"
+      ],
+      "imageKind": "model",
+      "imageModel": "Shokz OpenRun S803 Black",
+      "imageSourceUrl": "https://www.binglee.com.au/products/shokz-open-run-black-shokzs803bk",
+      "photoUnavailable": false,
+      "localImageVerified": true,
+      "name": "Shokz OpenRun S803",
+      "displayName": "Shokz OpenRun S803",
+      "brand": "Shokz"
     }
   }
 }
