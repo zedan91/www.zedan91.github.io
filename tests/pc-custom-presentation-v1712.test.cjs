@@ -21,7 +21,11 @@ test('all office builds identify the integrated GPU in cards, saved cart rows an
  assert.deepEqual(model.productGraphicsSpecs({name:'Ryzen 5 5500GT',category:'AMD CPUs',specs:['Integrated graphics: Radeon™ Graphics']}),['Graphics: AMD Radeon Vega 7']);
  assert.deepEqual(model.productGraphicsSpecs({name:'Ryzen 5 5500GT / 5500',optionLabel:'5500',category:'AMD CPUs',specs:['Integrated graphics: Discrete Graphics Card Required']}),['Integrated graphics: Discrete Graphics Card Required']);
 });
-test('D35G RGB names agree across add-ons, specs, existing carts and server checkout',()=>{
+test('D35G RGB names agree across add-ons, gallery, specs, existing carts and server checkout',()=>{
+ const {runInNewContext}=require('node:vm');
+ const window={AZOBSSCustomPC1707:custom};
+ const details=fs.readFileSync(path.join(root,'assets/js/azobss-custom-pc-details-v1825.js'),'utf8');
+ runInNewContext(details,{window});
  const catalog=builder.catalog(pub.products,templates);
  const preset=custom.resolve(catalog,pub.latestSourceDate,compat,{performanceRam:true}).find(row=>row.id==='gaming-entry');
  assert.ok(preset.ready);
@@ -39,6 +43,9 @@ test('D35G RGB names agree across add-ons, specs, existing carts and server chec
    const p=byId.get(part.productId);
    return p&&{name:p.name,category:p.category,specs:p.specs,unitPrice:p.price};
   });
+  const preview=window.AZOBSSCustomPCDetails.previewMarkup(configured,false);
+  assert.ok(preview.includes('alt="'+shown+'"'));
+  assert.doesNotMatch(preview,/RGB RGB/);
   assert.equal(custom.presentation(configured).fullSpecs.find(s=>s.label==='RAM').value,shown);
   assert.ok(cart.specs.includes('RAM: '+shown));
   assert.ok(custom.cartSpecs(legacy).includes('RAM: '+shown));

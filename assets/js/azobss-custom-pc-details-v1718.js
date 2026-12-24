@@ -23,10 +23,11 @@
   'VNP-23abf7dd7ba2--0':'/PC-Build/images/custom-pc/gigabyte-ud750gm-pg5-v2-v1733.webp',
   'VNP-23abf7dd7ba2--1':'/PC-Build/images/custom-pc/gigabyte-ud1000gm-pg5-v2-v1733.webp'
  });
+ const photoLabel=value=>String(value??'').replace(/\bRGB(?:\s+RGB)+\b/gi,'RGB');
  function galleryPhoto({p,qty}){
   const original=imagePath(p.image),replacement=galleryPhotoReplacements[original];
   const reference=original?'':componentReferencePhotos[p.id];
-  const label=p.label+(qty>1?' × '+qty:'');
+  const label=photoLabel(p.label)+(qty>1?' × '+qty:'');
   return {
    image:replacement||original||reference,
    fallback:replacement?original:'',
@@ -38,7 +39,7 @@
   const entries=[...profile.entries,...(profile.pendingEntries||[])];
   const casing=entries.find(entry=>entry.cat==='case')?.p;
   const primary=imagePath(view.photo?.preview||casing?.image);
-  const cover=primary?{image:primary,fallback:imagePath(view.photo?.image||casing?.image),label:view.photo?.name||casing.label}:null;
+  const cover=primary?{image:primary,fallback:imagePath(view.photo?.image||casing?.image),label:photoLabel(view.photo?.name||casing.label)}:null;
   const pieces=entries.filter(entry=>entry.cat!=='case')
    .sort((a,b)=>Number(b.cat==='gpu')-Number(a.cat==='gpu')).map(galleryPhoto);
   const photos=[...pieces,...(casing?[cover||galleryPhoto({p:casing,qty:1})]:[])];
