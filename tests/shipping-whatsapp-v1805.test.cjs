@@ -28,7 +28,7 @@ test('WhatsApp draft separates selected orders, retains addresses and uses only 
  assert.equal(sections.length,2);
  assert.match(sections[0],/\*SENDER \/ PENGIRIM\*\nAZOBSS\n\+601135600723/);
  assert.match(sections[0],/\*RECIPIENT \/ PENERIMA\*\nAlpha\n\+60123456789\n12 Jalan A\n18300, Gua Musang, Kelantan, Malaysia/);
- assert.match(sections[0],/\*PARCEL \/ BUNGKUSAN\*\nLaptop\nWeight: 3 kg\nFragile - handle with care/);
+ assert.match(sections[0],/\*PARCEL \/ BUNGKUSAN\*\nLaptop\nConsignment type: Parcel\nCourier payment type: Paid By Me\nWeight: 3 kg\nFragile - handle with care/);
  assert.equal(sections[0].includes('Beta'),false);
  assert.match(sections[1],/Beta\n\+60134567890\n34 Jalan B/);
  const withReferences=shippingMessage(records,sender,true).split('\n\n----------------\n\n');
@@ -62,8 +62,32 @@ test('WhatsApp draft includes missing address locality and handles multiple parc
  const record={reference:'AZR-123',recipient:{name:'Alpha',phone:'+60 12-345 6789',address:'12 Jalan A',postcode:'50088',city:'Kuala Lumpur',state:'Kuala Lumpur',country:'Malaysia'},parcels:[{contents:'1 × Laptop',weight:2,length:35,width:25,height:10},{contents:'1 × Monitor'}]};
  const draft=shippingMessage([record],sender);
  assert.match(draft,/12 Jalan A\n50088, Kuala Lumpur, Malaysia/);
- assert.match(draft,/Parcel 1 \/ 2\n1 × Laptop\nWeight: 2 kg\nDimensions: 35 × 25 × 10 cm\n\nParcel 2 \/ 2\n1 × Monitor/);
+ assert.match(draft,/Parcel 1 \/ 2\n1 × Laptop\nConsignment type: Parcel\nCourier payment type: Paid By Me\nWeight: 2 kg\nDimensions: 35 × 25 × 10 cm\n\nParcel 2 \/ 2\n1 × Monitor/);
  const full=shippingMessage([{...record,recipient:{...record.recipient,address:'12 Jalan A, 50088 Kuala Lumpur, Malaysia'}}],sender);
  assert.match(full,/12 Jalan A\n50088, Kuala Lumpur, Malaysia/);
  assert.equal((full.match(/50088/g)||[]).length,1);
+});
+
+test('WhatsApp shows selected address and consignment metadata without filling missing numeric measurements',async()=>{
+ const {shippingMessage}=await modulePromise;
+ const sender={name:'AZOBSS',phone:'01135600723',address:'Batu Caves'};
+ const records=[{reference:'AZR-X',recipient:{name:'Office',phone:'0123456789',address:'1 Jalan Ujian',addressType:'Office'},parcels:[{contents:'Documents',consignmentType:'Document',courierPaymentType:'Paid By Receiver',quantity:2,value:0}]}];
+ const message=shippingMessage(records,sender);
+ assert.match(message,/Address type: Office/);
+ assert.match(message,/Consignment type: Document/);
+ assert.match(message,/Quantity: 2/);
+ assert.match(message,/Declared value: RM 0[.]00/);
+ assert.match(message,/Courier payment type: Paid By Receiver/);
+ assert.doesNotMatch(message,/Weight:|Dimensions:|Receipt:/);
+});
+
+test('J&T Smart Input uses consecutive local phone digits so the portal cannot mistake formatting for address text',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../assets/js/azobss-admin-shipping-labels-v1799.js'),'utf8');
+ const vm=require('node:vm');const ctx={document:{getElementById:()=>null}};
+ vm.runInNewContext(source.replace(/export function /g,'function '),ctx);
+ const input={name:'QA Customer',address:'PT 12 TEST ROAD 18300 GUA MUSANG KELANTAN',postcode:'18300',city:'Gua Musang',state:'Kelantan',country:'Malaysia'};
+ for(const phone of ['+6011-1234 5678','0060 11 1234 5678','011-1234 5678','601112345678']){
+  assert.equal(ctx.jtSmartInput({...input,phone}),'QA Customer 01112345678 PT 12 TEST ROAD 18300 GUA MUSANG KELANTAN Malaysia');
+ }
+ assert.throws(()=>ctx.jtSmartInput({...input,phone:'1234'}),/local phone number/);
 });

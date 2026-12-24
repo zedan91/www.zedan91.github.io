@@ -61,12 +61,16 @@ export function shippingMessage(records,sender,includeReference=false){
   const parcelLines=parcels.map((p,i)=>[
    parcels.length>1?'Parcel '+(i+1)+' / '+parcels.length:'',
    String(p.contents||'').trim()||'Parcel '+(i+1),
+   'Consignment type: '+(p.consignmentType||'Parcel'),
+   p.quantity?'Quantity: '+p.quantity:'',
+   p.value!==undefined&&p.value!==null&&p.value!==''&&Number.isFinite(Number(p.value))?'Declared value: RM '+Number(p.value).toFixed(2):'',
+   'Courier payment type: '+(p.courierPaymentType||'Paid By Me'),
    p.weight?'Weight: '+p.weight+' kg':'',
    p.length&&p.width&&p.height?'Dimensions: '+[p.length,p.width,p.height].join(' × ')+' cm':'',
    p.fragile?'Fragile - handle with care':''
   ].filter(Boolean).join('\n'));
   return ['*SENDER / PENGIRIM*\n'+address(record.sender||sender),
-   '*RECIPIENT / PENERIMA*\n'+address(record.recipient),
+   '*RECIPIENT / PENERIMA*\n'+address(record.recipient)+'\nAddress type: '+(record.recipient.addressType||'Home'),
    '*PARCEL / BUNGKUSAN*\n'+parcelLines.join('\n\n'),
    includeReference&&reference?(/^AZR-/i.test(reference)?'Receipt: ':'Order reference: ')+reference:''
   ].filter(Boolean).join('\n\n');

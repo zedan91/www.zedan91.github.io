@@ -43,3 +43,20 @@ test('paid PC orders carry structured destination and suggested checkout parcel 
  const order=orderModel('pc','p',{status:'paid',paymentStatus:'paid',shippingMethod:'Courier',customerName:'Customer A',customerPhone:'0112345678',customerAddress:'1 Jalan Ujian, 01000 Kangar, Perlis, Malaysia',shippingAddressParts:{postcode:'01000',city:'Kangar',state:'Perlis',country:'Malaysia'},shippingParcels:[{kg:3.25,tier:'sensitive'}],items:[{name:'PC',qty:1,confirmedUnitPrice:3000}]});
  assert.equal(order.recipient.postcode,'01000');assert.deepEqual(order.suggestedParcels,[{estimatedWeight:3.25,fragile:true}]);assert.equal(order.items[0].unitPrice,3000);
 });
+
+test('generic and mapped manifests include accurate address type, consignment and courier charge payer',async()=>{
+ const one={...records[0],recipient:{...records[0].recipient,addressType:'School'},parcels:[{...records[0].parcels[0],consignmentType:'Document',courierPaymentType:'Paid By Receiver'}]};
+ const [row]=rowsFor([one]);
+ assert.equal(row.receiverAddressType,'School');
+ assert.equal(row.consignmentType,'Document');
+ assert.equal(row.courierPaymentType,'Paid By Receiver');
+ assert.equal(row.payment,'Paid By Receiver');
+ const csv=await exportFile([one],{profile:'manifest',format:'csv'});assert.match(csv.bytes.toString(),/"Receiver Address Type","Consignment Type","Courier Payment Type"/);assert.match(csv.bytes.toString(),/"School","Document","Paid By Receiver"/);
+ const wb=new ExcelJS.Workbook(),sheet=wb.addWorksheet('Counter');sheet.addRow(['Recipient Name','Phone Number','Address','Address Type','Parcel Type','Courier Payment Type']);
+ const template={format:'xlsx',data:Buffer.from(await wb.xlsx.writeBuffer()).toString('base64'),sheet:0,headerRow:1};
+ const info=await inspectTemplate(template);
+ const mapping=info.columns.map(x=>x.field);assert.deepEqual(mapping,['receiverName','receiverPhone','receiverAddress','receiverAddressType','consignmentType','courierPaymentType']);
+ const result=await exportFile([one],{profile:'template',format:'xlsx',template,mapping});const output=new ExcelJS.Workbook();await output.xlsx.load(result.bytes);
+ assert.equal(output.worksheets[0].getCell('D2').value,'School');assert.equal(output.worksheets[0].getCell('E2').value,'Document');assert.equal(output.worksheets[0].getCell('F2').value,'Paid By Receiver');
+ await assert.rejects(exportFile([one],{profile:'template',format:'xlsx',template,mapping:[...mapping.slice(0,5),'']}),/Map Courier Payment Type/);
+});

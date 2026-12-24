@@ -16,12 +16,12 @@ test('only paid physical shipments are eligible, including manual hardware and e
  assert.throws(()=>sourceId('pc','../../secret'));
 });
 test('validated labels use normalized sender details and unique parcel tracking',()=>{
- const sender=senderModel();assert.equal(sender.name,'AZOBSS ENTERPRISE');assert.match(sender.phone,/^\+60/);
+ const sender=senderModel();assert.equal(sender.name,'AZOBSS ENTERPRISE');assert.match(sender.phone,/^\+60/);assert.ok(!/^Tingkat 1,/i.test(sender.address));
  assert.throws(()=>recipientModel({...recipient,phone:'123'}));
  assert.throws(()=>recipientModel({...recipient,address:'x'}));
  assert.throws(()=>parcelModel([{trackingNumber:'T1'}]));
  assert.throws(()=>parcelModel([{courier:'J&T',trackingNumber:'T1'},{courier:'J&T',trackingNumber:'t1'}]));
- assert.deepEqual(parcelModel([{courier:'J&T',trackingNumber:'T1',fragile:true}]),[{number:1,courier:'J&T',trackingNumber:'T1',fragile:true}]);
+ assert.deepEqual(parcelModel([{courier:'J&T',trackingNumber:'T1',fragile:true}]),[{number:1,courier:'J&T',trackingNumber:'T1',fragile:true,consignmentType:'Parcel',courierPaymentType:'Paid By Me'}]);
 });
 test('admin endpoint refuses customers and API-secret-only identities before accessing records',async()=>{
  for(const identity of [{uid:'customer',isAdmin:false},{uid:'api-secret',isAdmin:true,authMethod:'api-secret'},null]){
@@ -38,3 +38,14 @@ test('batch PDF has correct number of pages for A4, A5 and A6',async()=>{
  }
 });
 
+
+test('shipping consignment defaults and explicit selections are validated server-side',()=>{
+ assert.equal(recipientModel(recipient).addressType,'Home');
+ assert.equal(recipientModel({...recipient,addressType:'Office'}).addressType,'Office');
+ assert.equal(recipientModel({...recipient,addressType:'School'}).addressType,'School');
+ assert.throws(()=>recipientModel({...recipient,addressType:'Warehouse'}),/address type/);
+ assert.equal(parcelModel([{consignmentType:'Document',courierPaymentType:'Paid By Receiver'}])[0].consignmentType,'Document');
+ assert.equal(parcelModel([{consignmentType:'Document',courierPaymentType:'Paid By Receiver'}])[0].courierPaymentType,'Paid By Receiver');
+ assert.throws(()=>parcelModel([{consignmentType:'Unknown'}]),/consignment type/);
+ assert.throws(()=>parcelModel([{courierPaymentType:'Unknown'}]),/courier payment type/);
+});

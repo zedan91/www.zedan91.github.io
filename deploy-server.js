@@ -25499,6 +25499,7 @@ async function handler(req, res) {
         JSON.stringify({
           ok: true,
           server: "AZOBSS Backend Running",
+          shippingLabelConsignmentSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
           serviceIntakePdfInMemory: Boolean(PDFDocument),

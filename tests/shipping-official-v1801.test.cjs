@@ -72,3 +72,12 @@ test('GDEX compacts long product descriptions while retaining exact model, recip
   assert.equal(actual(book.getWorksheet(sheet))[0][column],models[0]);
  }
 });
+
+test('verified GDEX Document choice is retained while unsupported receiver-paid carrier formats fail clearly',async()=>{
+ const doc=record('DOC',first,[{...parcel,contents:'Document',consignmentType:'Document',courierPaymentType:'Paid By Me'}]);
+ const output=await exportFile([doc],{profile:'gdex',format:'xlsx'});const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(output.bytes);
+ assert.equal(actual(workbook.getWorksheet('Template'))[0]['Parcel Type'],'Document');
+ await assert.rejects(exportFile([doc],{profile:'ninjavan',format:'xlsx'}),/Document/);
+ const receiverPaid={...doc,parcels:[{...doc.parcels[0],courierPaymentType:'Paid By Receiver'}]};
+ for(const profile of ['easyparcel-official','gdex','ninjavan','lalamove','grabexpress'])await assert.rejects(exportFile([receiverPaid],{profile,format:profile==='lalamove'?'csv':'xlsx'}),/receiver-paid courier charge field/);
+});
