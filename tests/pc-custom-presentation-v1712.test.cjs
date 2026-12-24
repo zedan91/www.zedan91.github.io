@@ -5,6 +5,19 @@ const {pub}=require('./fixtures/custom-pc-catalog.cjs');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'PC-Build/Build-Sendiri/index.html'),'utf8');
 const templates=JSON.parse(html.match(/const BUILDER_TEMPLATES=(\[.*?\]);/)[1]);
 const profiles=custom.resolve(builder.catalog(pub.products,templates),pub.latestSourceDate,compat);
+test('existing cart rows fill the integrated GPU for Ryzen 7 9700X and Core Ultra 7 265',()=>{
+ const custom=require('../assets/js/azobss-custom-pc-v1824');
+ for(const [id,cpu,gpu] of [
+  ['office-ryzen7-9700x','AMD RYZEN 7 9700X','AMD Radeon Graphics'],
+  ['office-ultra7-265','Intel ULTRA 7 265','Intel Graphics']
+ ]){
+  const row={productId:custom.bundleId(id),specs:['CPU: '+cpu,'RAM: 32GB']};
+  assert.deepEqual(custom.cartSpecs(row),['CPU: '+cpu,'GPU: '+gpu,'RAM: 32GB']);
+ }
+ const model=require('../assets/js/azobss-pc-model-v1537');
+ assert.equal(model.integratedGraphics('Intel ULTRA 7 265F'),'');
+ assert.equal(model.integratedGraphics('Intel ULTRA 7 265KF'),'');
+});
 test('all office builds identify the integrated GPU in cards, saved cart rows and new bundles',()=>{
  const names={'office-basic':'AMD Radeon Vega 7','office-multitask':'AMD Radeon Vega 7','office-intel-core':'Intel UHD Graphics 730','office-plus':'Intel UHD Graphics 730'};
  for(const [id,name] of Object.entries(names)){

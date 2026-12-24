@@ -11,12 +11,14 @@
  const gpuByProcessor=[
   [/\bRyzen\s+5\s+(?:5500GT|5600GT)\b/i,'AMD Radeon Vega 7'],
   [/\bRyzen\s+7\s+5700G\b/i,'AMD Radeon Vega 8'],
+  [/\bRyzen\s+7\s+9700X\b/i,'AMD Radeon Graphics'],
   [/\bRyzen\s+3\s+3200G\b/i,'AMD Radeon Vega 8'],
   [/\bRyzen\s+5\s+3400G\b/i,'AMD Radeon Vega 11'],
   [/\b(?:i3[\s-]*14100|i5[\s-]*(?:12400|14400))\b/i,'Intel UHD Graphics 730'],
   [/\bi7[\s-]*(?:12700K?|14700K?)\b/i,'Intel UHD Graphics 770'],
   [/\b(?:Core\s+)?Ultra\s+5(?:\s+processor)?\s+225\b/i,'Intel Graphics (2 Xe cores)'],
   [/\bCore\s+5(?:\s+processor)?\s+120U\b/i,'Intel Graphics (80 EU)'],
+  [/\b(?:Core\s+)?Ultra\s+7(?:\s+processor)?\s+265\b/i,'Intel Graphics'],
   [/\b(?:Core\s+)?Ultra\s+7(?:\s+processor)?\s+(?:255U|265T)\b/i,'Intel Graphics (4 Xe cores)'],
   [/\b(?:Core\s+)?Ultra\s+9(?:\s+processor)?\s+386H\b/i,'Intel Graphics (Core Ultra 9 386H)'],
   [/\b(?:Core\s+)?Ultra\s+5(?:\s+processor)?\s+325\b|\bRNUC16GDKU560000\b/i,'Intel Graphics (Core Ultra 5 325)']
