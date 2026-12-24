@@ -48,7 +48,7 @@ function prepared(order){
  const suggestions=order.suggestedParcels||[];
  const parcels=saved?.parcels?.map(p=>({...p}))||Array.from({length:order.trackingNumber?1:Math.max(1,suggestions.length)},(_,index)=>({number:index+1,courier:order.carrier||'',trackingNumber:index===0?order.trackingNumber||'':'',fragile:suggestions[index]?.fragile||false}));
  if(saved&&!order.trackingManaged&&order.trackingNumber&&!parcels.some(p=>p.trackingNumber)){Object.assign(parcels[0],{courier:order.carrier,trackingNumber:order.trackingNumber});}
- if(parcels.length===1){
+ if(!saved&&parcels.length===1){
   const p=parcels[0];
   if(!p.contents)p.contents=order.items.map(i=>i.qty+' × '+i.name).join('; ').slice(0,500);
   if(p.quantity==null||p.quantity==='')p.quantity=order.items.reduce((n,i)=>n+i.qty,0);
@@ -236,7 +236,7 @@ async function perform(action,key){
  const paper=$('azShippingPaper1799').value;
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
-   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1811');
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1812');
    if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy,{
     prepare:async(profile,format,keys)=>{
      setBusy(true);

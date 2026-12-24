@@ -49,3 +49,20 @@ test('shipping consignment defaults and explicit selections are validated server
  assert.throws(()=>parcelModel([{consignmentType:'Unknown'}]),/consignment type/);
  assert.throws(()=>parcelModel([{courierPaymentType:'Unknown'}]),/courier payment type/);
 });
+
+test('legacy single parcel recovers missing sale contents, quantity and value without overwriting shipping information',()=>{
+ const {completeItemsFromOrder}=require('../lib/azobss-shipping-labels.cjs');
+ const order=orderModel('manual','legacy',{...manual,items:[{name:'Laptop A',qty:1,category:'computer-it',unitPrice:1300},{name:'Laptop B',qty:2,category:'physical',unitPrice:800},{name:'Installation service',qty:1,category:'computer-it',unitPrice:50}]});
+ const parcel={number:1,trackingNumber:'',courier:'GDEX',weight:2.4,length:20,fragile:true,courierPaymentType:'Paid By Receiver'};
+ const expected={...parcel,contents:'1 × Laptop A; 2 × Laptop B',quantity:3,value:2900};
+ assert.deepEqual(completeItemsFromOrder([parcel],order),[expected]);
+ assert.deepEqual(completeItemsFromOrder([{...parcel,quantity:3,value:2900}],order),[expected]);
+ assert.ok(!Object.hasOwn(parcel,'contents'));
+ const partial={...parcel,contents:'Laptop A',quantity:1};
+ assert.deepEqual(completeItemsFromOrder([partial],order),[partial]);
+ assert.deepEqual(completeItemsFromOrder([{...parcel,value:0}],order),[{...parcel,value:0}]);
+ const split=[parcel,{...parcel,number:2}];assert.equal(completeItemsFromOrder(split,order),split);
+ const shipped=[{...parcel,trackingNumber:'T1'}];assert.equal(completeItemsFromOrder(shipped,order),shipped);
+ const unpriced={items:[{name:'Laptop A',qty:1,unitPrice:0}]};
+ assert.deepEqual(completeItemsFromOrder([parcel],unpriced),[{...parcel,contents:'1 × Laptop A',quantity:1}]);
+});
