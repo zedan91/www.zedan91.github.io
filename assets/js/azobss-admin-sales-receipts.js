@@ -25,7 +25,7 @@ window.__azSalesReceiptsModuleVersion=1380;
 let manualRows=[];
 let websiteRows=[];
 let visibleRows=[];
-let parcelStatuses=new Map(),parcelStatusRun=0;
+let parcelStatuses=new Map(),parcelRefresh=null,parcelStatusLoad='idle';
 function parcelStatus(row){
  if(isPickupSale(row))return {state:'pickup'};
  const ref=refForLedger(row);
@@ -38,13 +38,22 @@ function parcelStatusBadge(row){
  return `<div class="az-sr-parcel-status"><span class="sl-dispatch-state" data-state="${esc(status.state)}">${esc(label)}</span>${when?`<div class="az-sr-subtext">${esc(when)}</div>`:''}</div>`;
 }
 async function refreshParcelStatuses(){
- const run=++parcelStatusRun;
+ const updates=new Map();
+ parcelRefresh=updates;
+ parcelStatusLoad='loading';
+ applyFilters();
  try{
   const statuses=await readShipmentStatuses([...manualRows,...websiteRows].map(refForLedger).filter(Boolean));
-  if(run!==parcelStatusRun)return;
-  parcelStatuses=new Map(statuses.map(status=>[shipmentRefKey(status),status]));
-  applyFilters();
- }catch(error){console.warn('Shipping status could not be loaded:',error.message);}
+  if(parcelRefresh!==updates)return;
+  parcelStatuses=new Map([...statuses.map(status=>[shipmentRefKey(status),status]),...updates]);
+  parcelStatusLoad='ready';
+ }catch(error){
+  if(parcelRefresh!==updates)return;
+  parcelStatusLoad='failed';
+  console.warn('Shipping status could not be loaded:',error.message);
+ }
+ parcelRefresh=null;
+ applyFilters();
 }
 let currentPage=1;
 let editingDocId='';
@@ -846,7 +855,7 @@ async function loadData(options={}){
     });
     websiteRows=filterStalePaidDuplicateWebsiteRows([...map.values()].filter(row=>!isAdminTestRecord(row))).map(row=>applyReceiptDeliveryState(applyAutoInvoiceEdit(row)));
     selectedRowIds.clear();
-    currentPage=1;lastSuccessfulLoadAt=Date.now();applyFilters();void refreshParcelStatuses();
+    currentPage=1;lastSuccessfulLoadAt=Date.now();void refreshParcelStatuses();
     try{window.dispatchEvent(new CustomEvent('azobss:sales-receipts-updated',{detail:{manual:manualRows.length,website:websiteRows.length}}))}catch(_e){}
     if(info)info.textContent=`Loaded ${manualRows.length} manual quotation / invoice / receipt record(s) and ${websiteRows.length} website sale record(s).`;
   })().catch(e=>{
@@ -905,6 +914,8 @@ function paymentFilterGroup(row){
 function getFilters(){return {q:String(el('salesReceiptSearch')?.value||'').trim().toLowerCase(),category:el('salesReceiptCategory')?.value||'all',status:el('salesReceiptStatus')?.value||'all',source:el('salesReceiptSource')?.value||'all',payment:el('salesReceiptPaymentFilter')?.value||'all',shipment:el('salesReceiptShipmentFilter1813')?.value||'all',sort:el('salesReceiptSort')?.value||'newest',from:el('salesReceiptFrom')?.value||'',to:el('salesReceiptTo')?.value||''}}
 function applyFilters(){
   const f=getFilters();let rows=[...manualRows,...websiteRows];
+  const unshipped=el('salesReceiptUnshipped');
+  unshipped?.setAttribute('aria-pressed',String(f.shipment==='not-shipped'));
   const from=f.from?new Date(f.from+'T00:00:00').getTime():0;const to=f.to?new Date(f.to+'T23:59:59.999').getTime():0;
   rows=rows.filter(r=>{
     const hay=[r.documentNo,r.invoiceNo,r.receiptNo,r.customerName,r.customerEmail,r.customerPhone,r.customerAddress,r.sourceServiceIntakeReference,r.paymentMethod,r.status,r.sourceName,...(r.items||[]).map(i=>i.name),...categoriesForRow(r)].join(' ').toLowerCase();
@@ -945,6 +956,12 @@ function isServiceNoteSale(row){return row.source==='manual'&&Boolean(row.source
 function sourcePill(row){
   const label=isServiceNoteSale(row)?'SERVICE NOTE':row.source==='manual'?'MANUAL':'WEBSITE';
   return `<span class="az-sr-pill ${row.source==='manual'?'manual':'website'}">${label}</span>`;
+}
+function emptySalesMessage(){
+  if(getFilters().shipment!=='not-shipped')return 'No quotation, invoice or receipt matches the current filter.';
+  if(parcelStatusLoad==='idle'||parcelStatusLoad==='loading')return 'Menyemak status penghantaran…';
+  if(parcelStatusLoad==='failed')return 'Status penghantaran tidak dapat dimuatkan. Tekan Refresh Sales.';
+  return 'Tiada pesanan belum dihantar yang sepadan dengan tapisan.';
 }
 function currentPageRows(){const start=(currentPage-1)*PAGE_SIZE;return visibleRows.slice(start,start+PAGE_SIZE)}
 function getSelectedRows(){return [...selectedRowIds].map(findRow).filter(Boolean)}
@@ -1045,7 +1062,7 @@ function renderTable(){
     const profitCell=paid?money(profitValue):`<span class="az-sr-unrecognized">${money(0)}</span><div class="az-sr-subtext">Not recognized</div>`;
     const serviceRef=isServiceNoteSale(r)?`<div class="az-sr-subtext">${esc(r.sourceServiceIntakeReference)}</div>`:'';
     return `<tr class="${selected?'az-sr-row-selected':''}" data-sr-table-row="${rowId}"><td class="az-sr-select-cell"><input class="az-sr-row-select" type="checkbox" data-sr-select="${rowId}" aria-label="Select ${esc(label)} ${esc(docNo)}"${selected?' checked':''}></td><td><div class="az-sr-doc-kind ${docType}">${docLabel}</div><div class="az-sr-receipt-no">${esc(docNo)}</div><div class="az-sr-subtext">${formatDate(currentDocumentDateMs(r))}</div></td><td><div class="az-sr-customer">${esc(r.customerName)}</div><div class="az-sr-subtext">${esc(r.customerPhone||r.customerEmail||'-')}</div></td><td>${sourcePill(r)}${serviceRef}<div class="az-sr-subtext">${esc(categoryLabel(r.category))}</div></td><td class="az-sr-items-payment">${itemHtml}<div class="az-sr-subtext">${esc(paymentMethodDisplay(r))}</div></td><td class="az-sr-qty-cell">${esc(qtyText)}</td><td>${statusPill(r.status,r)}${receiptDeliveryBadge(r)}${parcelStatusBadge(r)}</td><td class="az-sr-money">${grossCell}</td><td class="az-sr-money">${costCell}</td><td class="az-sr-money ${profitValue>=0?'az-sr-profit':'az-sr-loss'}">${profitCell}</td><td><div class="az-sr-actions">${actions.join('')}</div></td></tr>`;
-  }).join('')||'<tr><td colspan="11"><div class="az-sr-empty">No quotation, invoice or receipt matches the current filter.</div></td></tr>';
+  }).join('')||`<tr><td colspan="11"><div class="az-sr-empty" role="status">${esc(emptySalesMessage())}</div></td></tr>`;
   if(el('salesReceiptPageInfo'))el('salesReceiptPageInfo').textContent=`Page ${currentPage} / ${pages} • ${visibleRows.length} record(s)`;
   if(el('salesReceiptPrev'))el('salesReceiptPrev').disabled=currentPage<=1;if(el('salesReceiptNext'))el('salesReceiptNext').disabled=currentPage>=pages;
   updateBulkUI();
@@ -2214,12 +2231,20 @@ async function createPoFromReceipt(button){
 function bind(){
   if(window.__azSalesReceiptsBound)return;window.__azSalesReceiptsBound=true;
   window.addEventListener('azobss:shipment-status-changed',event=>{
-    ++parcelStatusRun;
-    for(const status of event.detail||[])parcelStatuses.set(shipmentRefKey(status),status);
+    for(const status of event.detail||[]){
+      const key=shipmentRefKey(status);
+      parcelStatuses.set(key,status);
+      parcelRefresh?.set(key,status);
+    }
     applyFilters();
   });
   document.addEventListener('click',e=>{const po=e.target.closest('[data-sr-create-po]');if(po){e.preventDefault();createPoFromReceipt(po);}});
   document.addEventListener('click',e=>{const button=e.target.closest('[data-sr-shipping]');if(button){const ref=refForLedger(findRow(button.dataset.srShipping));if(ref)window.AZOBSSShippingLabels.open([ref]);}});
+  el('salesReceiptUnshipped')?.addEventListener('click',()=>{
+    const filter=el('salesReceiptShipmentFilter1813');
+    filter.value=filter.value==='not-shipped'?'all':'not-shipped';
+    filter.dispatchEvent(new Event('change'));
+  });
   el('salesReceiptBulkShipping')?.addEventListener('click',()=>window.AZOBSSShippingLabels.open(getSelectedRows().map(refForLedger).filter(Boolean)));
   ['salesReceiptSearch','salesReceiptCategory','salesReceiptStatus','salesReceiptSource','salesReceiptPaymentFilter','salesReceiptShipmentFilter1813','salesReceiptSort','salesReceiptFrom','salesReceiptTo'].forEach(id=>el(id)?.addEventListener(id==='salesReceiptSearch'?'input':'change',()=>{currentPage=1;applyFilters()}));
   el('salesReceiptNewQuotation')?.addEventListener('click',openQuotationForm);el('salesReceiptNew')?.addEventListener('click',()=>openForm());el('salesReceiptRefresh')?.addEventListener('click',()=>loadData({force:true}));el('salesReceiptExport')?.addEventListener('click',exportCsv);el('salesReceiptClearFilters')?.addEventListener('click',clearFilters);el('salesReceiptPrev')?.addEventListener('click',()=>{if(currentPage>1){currentPage--;renderTable()}});el('salesReceiptNext')?.addEventListener('click',()=>{const p=Math.ceil(visibleRows.length/PAGE_SIZE);if(currentPage<p){currentPage++;renderTable()}});

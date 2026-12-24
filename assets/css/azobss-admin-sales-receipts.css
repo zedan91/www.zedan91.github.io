@@ -31,6 +31,9 @@
 .az-sr-filter-card{padding:16px 18px}
 .az-sr-filter-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
 .az-sr-filter-head h3{margin:0;font-size:19px;line-height:1.2}
+.az-sr-filter-heading{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.az-sr-filter-heading .az-sr-unshipped{min-height:34px;padding:6px 12px;white-space:nowrap}
+.az-sr-filter-heading .az-sr-unshipped[aria-pressed="true"]{background:#15803d;color:#fff}
 .az-sr-filter-head .az-sr-result-note{margin:0;text-align:right;line-height:1.35}
 .az-sr-filter-grid{display:flex;flex-wrap:wrap;gap:9px;align-items:flex-end}
 .az-sr-filter-grid>label{flex:1 1 132px;min-width:132px}
