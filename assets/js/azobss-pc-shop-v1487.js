@@ -268,11 +268,39 @@ function dedicatedImageViewer(title,url,source,crop='product-focus',productKind=
   root.setAttribute('data-azobss-image-viewer','1509');
   const pictures=[...new Set([url,...photos].filter(x=>typeof x==='string'&&(/^(?:https:\/\/|\/PC-Build\/images\/)/.test(x))))];let angle=0;
   const canEdit=window.azobssPcImageEditor?.isAdministrator?.()===true;
-  root.innerHTML=`<section class="az-pc-image-lightbox" role="dialog" aria-modal="true" aria-label="${esc(title||'Product Image')}"><button class="az-pc-image-close" data-pc-image-close type="button" aria-label="Tutup gambar">×</button>${canEdit?'<button class="az-pc-image-edit" data-pc-image-edit type="button" aria-label="Edit gambar (Administrator)">🎨 Edit Gambar</button>':''}<div class="az-pc-image-stage ${esc(crop||'product-focus')}"><img src="${esc(url)}" alt="${esc(title||'Product')}" referrerpolicy="no-referrer"></div><div class="az-pc-gallery-nav1537"><button type="button" data-gallery-prev aria-label="Previous photo">← Previous</button><span data-gallery-count aria-live="polite">1 / ${pictures.length}</span><button type="button" data-gallery-next aria-label="Next photo">Next →</button></div><div class="az-pc-image-caption"><strong>${esc(title||'Product Image')}</strong></div></section>`;
+  root.innerHTML=`<section class="az-pc-image-lightbox" role="dialog" aria-modal="true" aria-label="${esc(title||'Product Image')}"><button class="az-pc-image-close" data-pc-image-close type="button" aria-label="Tutup gambar">×</button>${canEdit?'<button class="az-pc-image-edit" data-pc-image-edit type="button" aria-label="Edit gambar (Administrator)">🎨 Edit Gambar</button>':''}<div class="az-pc-image-stage ${esc(crop||'product-focus')}"><img src="${esc(url)}" alt="${esc(title||'Product')}" referrerpolicy="no-referrer"></div><div class="az-pc-gallery-nav1537"><button type="button" data-gallery-prev aria-label="Previous photo">← Previous</button><span data-gallery-count aria-live="polite">1 / ${pictures.length}</span><button type="button" data-gallery-next aria-label="Next photo">Next →</button></div><div class="az-pc-gallery-thumbnails" role="group" aria-label="Product photos"></div><div class="az-pc-image-caption"><strong>${esc(title||'Product Image')}</strong></div></section>`;
   document.body.appendChild(root);document.body.classList.add('az-pc-image-modal-open');
   const stage=root.querySelector('.az-pc-image-stage'),closeBtn=root.querySelector('[data-pc-image-close]');
   const image=stage.querySelector('img'),previous=root.querySelector('[data-gallery-prev]'),next=root.querySelector('[data-gallery-next]'),count=root.querySelector('[data-gallery-count]');
-  function showAngle(index){angle=Math.max(0,Math.min(pictures.length-1,index));stage.classList.remove('is-zoomed');image.src=pictures[angle];image.alt=(title||'Product')+' · photo '+(angle+1);count.textContent=(angle+1)+' / '+pictures.length;previous.disabled=angle===0;next.disabled=angle===pictures.length-1;}
+  const thumbnails=root.querySelector('.az-pc-gallery-thumbnails');
+  const choices=pictures.length>1?pictures.map((photo,index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.setAttribute('aria-label','View photo '+(index+1));
+    const preview=document.createElement('img');
+    preview.src=photo;
+    preview.alt='';
+    preview.loading='lazy';
+    preview.referrerPolicy='no-referrer';
+    button.append(preview);
+    button.addEventListener('click',()=>showAngle(index),{signal:sig});
+    thumbnails.append(button);
+    return button;
+  }):[];
+  thumbnails.hidden=choices.length===0;
+  function showAngle(index){
+    angle=Math.max(0,Math.min(pictures.length-1,index));
+    stage.classList.remove('is-zoomed');
+    image.src=pictures[angle];
+    image.alt=(title||'Product')+' · photo '+(angle+1);
+    count.textContent=(angle+1)+' / '+pictures.length;
+    previous.disabled=angle===0;
+    next.disabled=angle===pictures.length-1;
+    choices.forEach((button,i)=>{
+      if(i===angle)button.setAttribute('aria-current','true');
+      else button.removeAttribute('aria-current');
+    });
+  }
   previous.addEventListener('click',()=>showAngle(angle-1),{signal:sig});next.addEventListener('click',()=>showAngle(angle+1),{signal:sig});showAngle(0);
   const closeFromUi=e=>{if(e){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==='function')e.stopImmediatePropagation()}stage?.classList.remove('is-zoomed');closeDedicatedImageViewer()};
   const isCloseTarget=e=>{const t=e?.target;return t instanceof Element&&!!t.closest('[data-pc-image-close]')};

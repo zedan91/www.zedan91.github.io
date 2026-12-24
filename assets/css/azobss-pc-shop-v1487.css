@@ -55,7 +55,7 @@ body.az-pc-shop-modal-open{overflow:hidden!important}
 .az-pc-product-media.product-clean-crop{overflow:hidden;padding:0}.az-pc-product-media.product-clean-crop img{width:100%;height:100%;max-width:100%;object-fit:contain;transform:none}
 .az-pc-product-media.product-clean-crop-strong{overflow:hidden;padding:0}.az-pc-product-media.product-clean-crop-strong img{width:100%;height:100%;max-width:100%;object-fit:contain;transform:none}
 .az-pc-image-backdrop{position:fixed;inset:0;z-index:2147483000;background:rgba(1,6,15,.92);display:flex;align-items:center;justify-content:center;padding:10px;backdrop-filter:blur(9px)}
-.az-pc-image-lightbox{position:relative;isolation:isolate;width:min(98vw,1600px);height:min(94vh,1080px);display:grid;grid-template-rows:minmax(0,1fr) auto;border:1px solid #35516f;border-radius:18px;background:#06111f;overflow:hidden;box-shadow:0 30px 100px rgba(0,0,0,.72)}
+.az-pc-image-lightbox{position:relative;isolation:isolate;width:min(98vw,1600px);height:min(94vh,1080px);display:grid;grid-template-rows:minmax(0,1fr) repeat(3,auto);border:1px solid #35516f;border-radius:18px;background:#06111f;overflow:hidden;box-shadow:0 30px 100px rgba(0,0,0,.72)}
 .az-pc-image-stage{position:relative;z-index:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#030912;cursor:zoom-in}.az-pc-image-stage img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transition:transform .2s ease;user-select:none}
 .az-pc-image-stage.product-clean-crop img,.az-pc-image-stage.pc-clean-crop img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:none}
 .az-pc-image-stage.product-clean-crop-strong img,.az-pc-image-stage.pc-clean-crop-strong img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:none}
@@ -202,3 +202,11 @@ body.az-pc-image-modal-open{overflow:hidden!important}
 [data-delivery-checkout] .az-pc-checkout-grid .az-checkout-save-address input{
   flex:none;width:16px;height:16px;margin:0;padding:0;accent-color:#69e2e8;
 }
+
+.az-pc-gallery-thumbnails{display:flex;min-width:0;gap:6px;overflow-x:auto;padding:0 10px 6px;align-items:center;justify-content:safe center}
+.az-pc-gallery-thumbnails[hidden]{display:none}
+.az-pc-gallery-thumbnails button{flex:0 0 auto;width:58px;height:46px;padding:3px;display:grid;place-items:center;border:1px solid #426177;border-radius:7px;background:#10283a;cursor:pointer}
+.az-pc-gallery-thumbnails button[aria-current="true"]{border-color:#64dbea;background:#204458}
+.az-pc-gallery-thumbnails button:focus-visible{outline:2px solid #64dbea;outline-offset:-3px}
+.az-pc-gallery-thumbnails img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+@media(max-width:650px){.az-pc-gallery-thumbnails button{width:46px;height:40px}}
