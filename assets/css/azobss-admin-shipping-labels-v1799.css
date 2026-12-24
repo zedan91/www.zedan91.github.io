@@ -100,3 +100,8 @@
 .sl-waybill-preview>div{justify-content:flex-start;flex-wrap:wrap}
 .sl-waybill-preview a{font-weight:700;color:#8ee9ef;padding:7px}
 @media(max-width:580px){.sl-queue{padding-inline:9px}.sl-waybill-preview{padding-inline:9px}}
+
+#azWaybillUploadReview1816 dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:12px;row-gap:6px;font-size:.9rem}
+#azWaybillUploadReview1816 dt{color:#b6cbda}
+#azWaybillUploadReview1816 dd{margin:0;overflow-wrap:anywhere}
+#azWaybillUploadFeedback1816:empty{display:none}

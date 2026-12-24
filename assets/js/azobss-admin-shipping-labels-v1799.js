@@ -8,7 +8,7 @@ const csvOnlyProfiles=new Set(['lalamove','counter-csv']);
 const date=value=>value?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(value):'';
 let orders=[],history=[],sender={},selected=new Map(),historySelection=new Set(),mode='prepare',busy=false,query='',nextHistory='';
 let templateFile=null,templateInfo=null;
-let queueFilter='',waybillUploadKey='',printJob=null,noticeRun=0;
+let queueFilter='',waybillUploadKey='',pendingWaybillUpload=null,printJob=null,noticeRun=0;
 let whatsappComposer;
 const maxBatch=50,maxParcels=10,maxWaybillBytes=2*1024*1024;
 const dialog=$('azShippingDialog1799');
@@ -58,11 +58,15 @@ function updateSaved(records){
  }
  void refreshWaybillNotice();
 }
+function closeWaybillUpload(){
+ pendingWaybillUpload=null;
+ $('azWaybillUploadReview1816').hidden=true;
+}
 function queueView(filter){
  queueFilter=filter;mode='prepare';
  selected.clear();historySelection.clear();
  $('azShippingFilter1800').value='all';
- closeWaybillPreview();render();
+ closeWaybillPreview();closeWaybillUpload();render();
 }
 function waybillControls(record,order){
  const state=printState(record,order),current=statusFor(record,order).state;
@@ -221,7 +225,7 @@ async function refresh(refs=[]){
 async function open(refs=[],filter=''){
  if(!dialog.open)dialog.showModal();
  mode='prepare';queueFilter=filter;query='';$('azShippingSearch1799').value='';
- closeWaybillPreview();
+ closeWaybillPreview();closeWaybillUpload();
  if($('azShippingFilter1800'))$('azShippingFilter1800').value='all';
  if($('azShippingParcelFilter1803'))$('azShippingParcelFilter1803').value='all';
  if($('azShippingPreview1800'))$('azShippingPreview1800').hidden=true;
@@ -331,7 +335,7 @@ async function perform(action,key){
  const paper=$('azShippingPaper1799').value;
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
-   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1815');
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1816');
    if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy,{
     prepare:async(profile,format,keys)=>{
      setBusy(true);
@@ -360,6 +364,28 @@ async function perform(action,key){
   const draft=selected.get(key);
   if(draft&&changedWaybillDetails(draft,record)){notify('Simpan perubahan penerima atau tracking sebelum memuat naik waybill.',true);return;}
   waybillUploadKey=key;$('azWaybillFile1815').click();return;
+ }
+ if(action==='cancelWaybillUpload'){closeWaybillUpload();return;}
+ if(action==='confirmWaybillUpload'){
+  if(!pendingWaybillUpload)return;
+  const {file,record}=pendingWaybillUpload;
+  setBusy(true);
+  try{
+   const data=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+    reader.onerror=()=>reject(new Error('Fail PDF tidak dapat dibaca.'));
+    reader.readAsDataURL(file);
+   });
+   const {records}=await request('/waybills/attach','POST',{key:record.key,revision:record.revision,pdf:data});
+   updateSaved(records);
+   closeWaybillUpload();
+   notify(records[0]?.waybillQueue==='ready'?'Sedia Dicetak: '+record.reference+'.':'PDF waybill disimpan. Tandakan dibungkus apabila bungkusan siap.');
+  }catch(error){
+   $('azWaybillUploadFeedback1816').textContent=error.message;
+   notify(error.message,true);
+  }finally{setBusy(false);render();}
+  return;
  }
  if(action==='cancelWaybillPrint'){closeWaybillPreview();setBusy(false);return;}
  if(action==='pack'){
@@ -395,7 +421,7 @@ async function perform(action,key){
  }
  if(action==='confirmWaybillPrint'){
   if(!printJob?.opened)return;
-  setBusy(true);notify('Menyimpan pengesahan cetakan�');
+  setBusy(true);notify('Menyimpan pengesahan cetakan…');
   try{
    const {records}=await request('/waybills/confirm','POST',{jobId:printJob.jobId});
    updateSaved(records);closeWaybillPreview();
@@ -475,27 +501,19 @@ if(dialog){
  $('azWaybillPdf1815').addEventListener('click',()=>{
   if(printJob){printJob.opened=true;setBusy(busy);}
  });
- dialog.addEventListener('close',closeWaybillPreview);
- $('azWaybillFile1815').addEventListener('change',async event=>{
+ dialog.addEventListener('close',()=>{closeWaybillPreview();closeWaybillUpload();});
+ $('azWaybillFile1815').addEventListener('change',event=>{
   const file=event.target.files[0],record=recordFor(waybillUploadKey);
   event.target.value='';waybillUploadKey='';
   if(!file||!record)return;
   if(file.size>maxWaybillBytes){notify('Fail PDF maksimum 2 MB.',true);return;}
-  const references=record.parcels.map(parcel=>parcel.trackingNumber).join(', ');
-  if(!window.confirm('Sahkan PDF kurier ini untuk '+record.reference+' dan semua tracking berikut: '+references))return;
-  setBusy(true);
-  try{
-   const data=await new Promise((resolve,reject)=>{
-    const reader=new FileReader();
-    reader.onload=()=>resolve(String(reader.result).split(',')[1]);
-    reader.onerror=()=>reject(new Error('Fail PDF tidak dapat dibaca.'));
-    reader.readAsDataURL(file);
-   });
-   const {records}=await request('/waybills/attach','POST',{key:record.key,revision:record.revision,pdf:data});
-   updateSaved(records);
-   notify(records[0]?.waybillQueue==='ready'?'Sedia Dicetak: '+record.reference+'.':'PDF waybill disimpan. Tandakan dibungkus apabila bungkusan siap.');
-  }catch(error){notify(error.message,true);}
-  finally{setBusy(false);render();}
+  pendingWaybillUpload={file,record};
+  $('azWaybillUploadFile1816').textContent=file.name;
+  $('azWaybillUploadOrder1816').textContent=record.reference+' · '+record.recipient.name;
+  $('azWaybillUploadTracking1816').textContent=record.parcels.map(parcel=>parcel.trackingNumber).join(', ');
+  $('azWaybillUploadFeedback1816').textContent='';
+  $('azWaybillUploadReview1816').hidden=false;
+  dialog.querySelector('[data-sl-action="confirmWaybillUpload"]').focus();
  });
  $('azShippingSearch1799').addEventListener('input',e=>{query=e.target.value;renderList();});
  $('azShippingFilter1800')?.addEventListener('change',renderList);
