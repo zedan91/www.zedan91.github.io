@@ -260,6 +260,7 @@ let imageViewerKeyHandler=null,imageViewerAbort=null,imageViewerLastFocus=null;
 function closeDedicatedImageViewer(restoreFocus=true){try{imageViewerAbort?.abort()}catch(_e){}imageViewerAbort=null;document.querySelectorAll('.az-pc-image-backdrop').forEach(x=>{x.classList.remove('is-open');x.setAttribute('aria-hidden','true');x.style.setProperty('pointer-events','none','important');x.remove()});document.body.classList.remove('az-pc-image-modal-open');if(imageViewerKeyHandler){document.removeEventListener('keydown',imageViewerKeyHandler,true);imageViewerKeyHandler=null}const focusTarget=imageViewerLastFocus;imageViewerLastFocus=null;if(restoreFocus&&focusTarget?.isConnected){requestAnimationFrame(()=>{try{focusTarget.focus({preventScroll:true})}catch(_e){}})}}
 function dedicatedImageViewer(title,url,source,crop='product-focus',productKind='',productId='',photos=[]){
   if(!url)return;
+  const photoLabels=(productKind==='hardware'?window.AZOBSS_PC_MEDIA_1537?.byId?.[productId]?.imageLabels:null)||{};
   closeDedicatedImageViewer(false);
   imageViewerLastFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
   imageViewerAbort=new AbortController();
@@ -273,10 +274,12 @@ function dedicatedImageViewer(title,url,source,crop='product-focus',productKind=
   const stage=root.querySelector('.az-pc-image-stage'),closeBtn=root.querySelector('[data-pc-image-close]');
   const image=stage.querySelector('img'),previous=root.querySelector('[data-gallery-prev]'),next=root.querySelector('[data-gallery-next]'),count=root.querySelector('[data-gallery-count]');
   const thumbnails=root.querySelector('.az-pc-gallery-thumbnails');
+  const caption=root.querySelector('.az-pc-image-caption strong');
   const choices=pictures.length>1?pictures.map((photo,index)=>{
     const button=document.createElement('button');
     button.type='button';
     button.setAttribute('aria-label','View photo '+(index+1));
+    if(photoLabels[photo])button.title=photoLabels[photo];
     const preview=document.createElement('img');
     preview.src=photo;
     preview.alt='';
@@ -292,7 +295,9 @@ function dedicatedImageViewer(title,url,source,crop='product-focus',productKind=
     angle=Math.max(0,Math.min(pictures.length-1,index));
     stage.classList.remove('is-zoomed');
     image.src=pictures[angle];
-    image.alt=(title||'Product')+' · photo '+(angle+1);
+    const label=photoLabels[pictures[angle]];
+    image.alt=label?(title||'Product')+' · '+label:(title||'Product')+' · photo '+(angle+1);
+    caption.textContent=label?(title||'Product Image')+' · '+label:(title||'Product Image');
     count.textContent=(angle+1)+' / '+pictures.length;
     previous.disabled=angle===0;
     next.disabled=angle===pictures.length-1;
@@ -319,7 +324,10 @@ function dedicatedImageViewer(title,url,source,crop='product-focus',productKind=
   document.addEventListener('keydown',imageViewerKeyHandler,{capture:true,signal:sig});
   requestAnimationFrame(()=>{try{closeBtn?.focus({preventScroll:true})}catch(_e){}});
 }
-function openImageViewer(p){if(!p?.image)return;dedicatedImageViewer(p.imageCaption?p.imageCaption+' · '+p.imageAlt:p.name||'Product Image',p.image,p.sourceName||'sumber rasmi',p.imageCrop||'product-focus','hardware',String(p.id||p.productId||''),window.AZOBSSPcModel?.gallery(p)||p.images||[])}
+function openImageViewer(p){
+ if(!p?.image)return;
+ dedicatedImageViewer(p.imageCaption?p.imageCaption+' · '+p.imageAlt:p.name||'Product Image',p.image,p.sourceName||'sumber rasmi',p.imageCrop||'product-focus','hardware',String(p.id||p.productId||''),window.AZOBSSPcModel?.gallery(p)||p.images||[]);
+}
 window.azobssOpenPcProductImage=function(title,url,source,crop,productId){if(!url)return;dedicatedImageViewer(title||'Product Image',url,source||'sumber rasmi',crop||'pc-focus','build',String(productId||''),window.AZOBSS_PC_MEDIA_1537?.byId?.[String(productId||'')]?.images||[])};
 function cleanupPcShopModalState(reason='watchdog'){const overlays=[...document.querySelectorAll('.az-pc-shop-backdrop')];let active=overlays.filter(x=>x.classList.contains('is-open')&&x.getAttribute('aria-hidden')!=='true'&&x.querySelector('.az-pc-shop-modal'));if(active.length>1){active.slice(0,-1).forEach(x=>x.remove());active=active.slice(-1)}for(const x of overlays){if(!x.isConnected)continue;const valid=x.classList.contains('is-open')&&x.getAttribute('aria-hidden')!=='true'&&!!x.querySelector('.az-pc-shop-modal');if(!valid){x.remove();continue}if(x.style.pointerEvents==='none'||x.dataset.azobssOrphanOverlayRecovered){x.style.removeProperty('pointer-events');delete x.dataset.azobssOrphanOverlayRecovered}x.style.setProperty('pointer-events','auto','important')}const live=document.querySelector('.az-pc-shop-backdrop.is-open[aria-hidden="false"] .az-pc-shop-modal');document.body.classList.toggle('az-pc-shop-modal-open',!!live);return !!live}
 function modal(title,body){
