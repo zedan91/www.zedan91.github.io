@@ -48,9 +48,9 @@ test('WhatsApp attachment uses only file types supported by each courier format'
  const {courierFileFormats}=await modulePromise;
  for(const profile of ['easyparcel-official','gdex','grabexpress'])assert.deepEqual(courierFileFormats(profile),['xlsx']);
  assert.deepEqual(courierFileFormats('lalamove'),['csv']);
- assert.deepEqual(courierFileFormats('counter-csv'),['csv']);
+ assert.deepEqual(courierFileFormats('counter-csv'),['xlsx','csv']);
  assert.deepEqual(courierFileFormats('ninjavan'),['csv','xlsx']);
- assert.deepEqual(courierFileFormats('manifest'),['csv','xlsx']);
+ assert.deepEqual(courierFileFormats('manifest'),['xlsx','csv']);
  assert.deepEqual(courierFileFormats('template','xlsx'),['xlsx']);
  assert.deepEqual(courierFileFormats('template','csv'),['csv']);
  assert.deepEqual(courierFileFormats('template'),[]);
@@ -91,4 +91,19 @@ test('J&T Smart Input uses consecutive local phone digits so the portal cannot m
   assert.equal(ctx.jtSmartInput({...input,phone}),'QA Customer 01112345678 PT 12 TEST ROAD 18300 GUA MUSANG KELANTAN Malaysia');
  }
  assert.throws(()=>ctx.jtSmartInput({...input,phone:'1234'}),/local phone number/);
+});
+
+test('WhatsApp lists each item without breaking notes or assigning sale items to the wrong parcel',async()=>{
+ const {shippingMessage}=await modulePromise;
+ const sender={name:'QA Sender',phone:'01123456789',address:'1 Jalan SAMPLE'};
+ const recipient={name:'QA Recipient',phone:'0123456789',address:'2 Jalan SAMPLE'};
+ const draft=shippingMessage([{recipient,parcels:[{contents:'1 × Laptop [AA]; 2 x Adapter; spare cable; 1 × Monitor [BB]',quantity:4}]}],sender);
+ assert.match(draft,/Items:\n• 1 × Laptop \[AA\]\n• 2 x Adapter; spare cable\n• 1 × Monitor \[BB\]/);
+ const items=[{qty:1,name:'Laptop '+'.'.repeat(480)},{qty:2,name:'Adapter [FULL-MODEL]'}];
+ const generated=items.map(item=>item.qty+' × '+item.name).join('; ').slice(0,500);
+ const single=shippingMessage([{recipient,items,parcels:[{contents:generated}]}],sender);
+ assert.match(single,/• 2 × Adapter \[FULL-MODEL\]/);
+ const allocated=shippingMessage([{recipient,items,parcels:[{contents:'1 × Bag'},{contents:'1 × Sleeve'}]}],sender);
+ assert.doesNotMatch(allocated,/FULL-MODEL/);
+ assert.match(allocated,/Parcel 1 \/ 2\n1 × Bag[\s\S]*Parcel 2 \/ 2\n1 × Sleeve/);
 });

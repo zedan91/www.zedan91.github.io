@@ -24,6 +24,18 @@ test('Excel and CSV export keep distinct recipients, text postcodes, numeric wei
  assert.equal(sheet.getRow(2).getCell(headers.indexOf('Weight (kg)')).value,3.25);
  const csv=await exportFile([{...records[0],recipient:{...records[0].recipient,name:'=1+1'}}],{format:'csv'});
  assert.match(csv.bytes.toString(),/"'=1\+1"/);
+ const manifest=await exportFile(records,{profile:'manifest',format:'csv'});
+ assert.match(manifest.bytes.toString(),/"\+60 11 234 5678"/);
+ const manifestExcel=await exportFile(records,{profile:'manifest',format:'xlsx'});
+ const manifestBook=new ExcelJS.Workbook();
+ await manifestBook.xlsx.load(manifestExcel.bytes);
+ const data=manifestBook.worksheets[0],cols=data.getRow(1).values;
+ for(const [header,expected] of [['Sender Phone Number',sender.phone],['Receiver Phone Number',records[0].recipient.phone],['Receiver Postcode','01000']]){
+  const cell=data.getRow(2).getCell(cols.indexOf(header));
+  assert.equal(cell.value,expected);
+  assert.equal(cell.type,ExcelJS.ValueType.String);
+  assert.equal(cell.numFmt,'@');
+ }
 });
 test('uploaded official-format template preserves header, other worksheet and custom mapping',async()=>{
  const workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet('Bulk Upload');
@@ -79,7 +91,7 @@ test('domestic counter CSV contains only necessary fields and preserves separate
  assert.equal(JSON.stringify([a,b]),before);
  const filtered=await exportFile([a,b],{profile:'counter-csv',format:'csv',parcelFilter:'untracked:J&T Express'});assert.ok(filtered.bytes.toString().includes('Order-A-2'));
 });
-test('counter CSV rejects already tracked, international, incomplete or duplicate shipment records and Excel format',async()=>{
+test('compact counter export rejects ineligible shipments and keeps phone digits as text in Excel',async()=>{
  const base={...records[0],parcels:[{...records[0].parcels[0],trackingNumber:''}]};
  const run=rows=>exportFile(rows,{profile:'counter-csv',format:'csv'});
  await assert.rejects(run([records[0]]),/tracking already exists/);
@@ -88,5 +100,16 @@ test('counter CSV rejects already tracked, international, incomplete or duplicat
  await assert.rejects(run([{...base,recipient:{...base.recipient,postcode:'123'}}]),/postcodes/);
  await assert.rejects(run([{...base,parcels:[{...base.parcels[0],value:''}]}]),/Item Value/);
  await assert.rejects(run([base,base]),/unique parcel references/);
- await assert.rejects(exportFile([base],{profile:'counter-csv',format:'xlsx'}),/requires CSV/);
+ const file=await exportFile([base],{profile:'counter-csv',format:'xlsx'});
+ const workbook=new ExcelJS.Workbook();
+ await workbook.xlsx.load(file.bytes);
+ const sheet=workbook.worksheets[0],headers=sheet.getRow(1).values;
+ const senderPhone=sheet.getRow(2).getCell(headers.indexOf('Sender Phone Number'));
+ const receiverPhone=sheet.getRow(2).getCell(headers.indexOf('Receiver Phone Number'));
+ assert.equal(senderPhone.value,'0112345678');
+ assert.equal(receiverPhone.value,base.recipient.phone);
+ for(const cell of [senderPhone,receiverPhone]){
+  assert.equal(cell.type,ExcelJS.ValueType.String);
+  assert.equal(cell.numFmt,'@');
+ }
 });

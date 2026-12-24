@@ -1,0 +1,149 @@
+.az-pc-catalog-nav-links { display: contents; }
+[data-pc-mobile-filters], .az-custom-mobile-count { display: none; }
+
+@media (max-width: 650px) {
+  html:not([data-pc-mode=build]) .az-pc-hub-nav[data-pc-mobile-nav] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    margin-block: 4px;
+    padding-block: 4px;
+  }
+
+  html:not([data-pc-mode=build]) [data-pc-mobile-nav] .az-pc-catalog-nav-links {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+    gap: 5px;
+    padding: 2px;
+    scrollbar-width: thin;
+  }
+
+  html:not([data-pc-mode=build]) [data-pc-mobile-nav] a {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding-inline: 8px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  .az-mobile-filters-ready [data-pc-mobile-filters]:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid #4b859c;
+    border-radius: 9px;
+    background: #17364b;
+    color: #e8f8ff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .az-mobile-filters-ready #azCustomPc > #azCustomFilters,
+  .az-mobile-filters-ready #azStoreControls > #azStoreFilterFields,
+  #azCustomPc .az-custom-title p { display: none; }
+
+  .az-custom-mobile-count { display: block; margin-block: 6px; color: #b5cbe0; font-size: 12px; }
+
+  .az-mobile-filter-dialog {
+    box-sizing: border-box;
+    width: min(100% - 16px, 480px);
+    max-height: min(85dvh, 650px);
+    margin: auto auto 8px;
+    padding: 0;
+    border: 1px solid #365971;
+    border-radius: 14px;
+    background: #102033;
+    color: #f3f9ff;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .az-mobile-filter-dialog::backdrop { background: #040b16b8; }
+
+  .az-mobile-filter-dialog > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #365971;
+    background: #102033;
+  }
+
+  .az-mobile-filter-dialog h2 { margin: 0; font-size: 17px; }
+  .az-mobile-filter-dialog header button {
+    min-width: 38px;
+    min-height: 38px;
+    border: 1px solid #365971;
+    border-radius: 8px;
+    color: #f3f9ff;
+    background: #19344b;
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  .az-mobile-filter-body { padding: 8px; }
+  .az-mobile-filter-body .az-custom-filters { margin: 0; }
+  .az-mobile-filter-body .az-pc-shop-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 5px;
+  }
+  .az-mobile-filter-body .az-pc-shop-toolbar select { min-width: 0; width: 100%; }
+  .az-mobile-filter-body #azPcShopCategory { grid-column: 1 / -1; }
+
+  #azCustomPc { margin-block: 5px 16px; padding: 8px; border-radius: 12px; }
+  #azCustomPc .az-custom-title { gap: 4px; }
+  #azCustomPc .az-custom-title h2 { margin: 0; font-size: 19px; }
+  #azCustomPc .az-custom-meta { font-size: 11px; }
+
+  #azCustomPc .az-custom-grid,
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  #azCustomPc .az-custom-card { padding: 6px; gap: 5px; border-radius: 10px; }
+  #azCustomPc .az-custom-card h3 { font-size: 13px; }
+  #azCustomPc .az-custom-level { gap: 3px; flex-wrap: wrap; font-size: 9px; }
+  #azCustomPc .az-custom-tier { padding: 2px 5px; }
+  #azCustomPc .az-custom-figure { --az-composite-height: clamp(83px, 26vw, 148px); }
+  #azCustomPc .az-custom-figure > img { height: var(--az-composite-height); }
+  #azCustomPc .az-custom-figure .az-custom-composite-parts { display: none; }
+  #azCustomPc .az-custom-figure .az-custom-photo-composite { grid-template-columns: minmax(0,1fr); padding: 4px; }
+  #azCustomPc .az-custom-card .az-custom-specs > div:not([data-primary-spec]) { display: none; }
+  #azCustomPc .az-custom-specs > div { grid-template-columns: 2rem minmax(0, 1fr); gap: 3px; padding: 3px 0; }
+  #azCustomPc .az-custom-specs dt, #azCustomPc .az-custom-specs dd { font-size: 11px; }
+  #azCustomPc .az-custom-total { font-size: 16px; padding: 4px 5px; }
+  #azCustomPc .az-custom-actions { gap: 4px; }
+  #azCustomPc .az-custom-actions button { padding: 4px 2px; min-height: 34px; font-size: 10px; }
+
+  #az-pc-hardware-shop .az-store-page-row { padding-block: 3px; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-product { border-radius: 10px; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-photo { height: auto; aspect-ratio: 4 / 3; padding: 6px; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-product-copy { gap: 5px; padding: 7px; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] h3 { min-height: 0; font-size: 13px; line-height: 1.35; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-category { font-size: 9px; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-share { flex-basis: 27px; height: 29px; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-price { font-size: 16px; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-product-copy > ul { min-height: 0; padding-inline-start: 12px; font-size: 11px; line-height: 1.4; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-product-copy > ul > li:nth-child(n+5) { display: none; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-actions { gap: 4px; }
+  #az-pc-hardware-shop .az-store-grid[data-layout=medium] .az-store-actions button { min-width: 0; min-height: 34px; padding: 4px 2px; font-size: 10px; }
+  .az-custom-grid > .az-custom-empty, .az-store-grid > .az-pc-shop-empty { grid-column: 1 / -1; }
+}
+
+[data-pc-mobile-filters]:focus-visible, .az-mobile-filter-dialog button:focus-visible {
+  outline: 2px solid #91ecf2;
+  outline-offset: 2px;
+}

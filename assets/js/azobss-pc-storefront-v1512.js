@@ -368,8 +368,11 @@ function render(next,callbacks){
   if(toolbar){
    toolbar.insertAdjacentHTML('beforebegin','<div id="azStoreControls"></div>');
    const controls=toolbar.previousElementSibling;
-   controls.append(toolbar);
-   controls.insertAdjacentHTML('beforeend','<div id="azDeviceFilters" class="az-device-filters" aria-label="Product specification filters" hidden></div>');
+   const filterFields=document.createElement('div');
+   filterFields.id='azStoreFilterFields';
+   filterFields.append(toolbar);
+   filterFields.insertAdjacentHTML('beforeend','<div id="azDeviceFilters" class="az-device-filters" aria-label="Product specification filters" hidden></div>');
+   controls.append(filterFields);
    controls.insertAdjacentHTML('beforeend',controlsMarkup);
   }else{
    grid.insertAdjacentHTML('beforebegin',controlsMarkup);

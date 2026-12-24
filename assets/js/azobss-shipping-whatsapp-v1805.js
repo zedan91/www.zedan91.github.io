@@ -49,6 +49,14 @@ function address(person){
  const phone=phoneNumber(person.phone);
  return [clean(person.name),phone?'+'+phone:clean(person.phone),...lines].filter(Boolean).join('\n');
 }
+function parcelContents(record, parcel, index){
+ const text=String(parcel.contents||'').trim();
+ if(!text)return 'Parcel '+(index+1);
+ const sold=record.items?.map(item=>item.qty+' × '+item.name);
+ const generated=record.parcels.length===1&&sold?.length>1&&text===sold.join('; ').slice(0,500).trim();
+ const items=generated?sold:text.split(/\r?\n|;\s*(?=\s*\d+\s*[×x]\s+)/i).map(item=>item.trim()).filter(Boolean);
+ return items.length>1?['Items:',...items.map(item=>'• '+item)].join('\n'):text;
+}
 export function shippingMessage(records,sender,includeReference=false){
  if(!sender?.name||!sender.phone||!sender.address)throw new Error('Sender details are not ready.');
  if(!records.length)return '*SENDER / PENGIRIM*\n'+address(sender);
@@ -60,7 +68,7 @@ export function shippingMessage(records,sender,includeReference=false){
   const reference=String(record.reference||'').trim();
   const parcelLines=parcels.map((p,i)=>[
    parcels.length>1?'Parcel '+(i+1)+' / '+parcels.length:'',
-   String(p.contents||'').trim()||'Parcel '+(i+1),
+   parcelContents(record,p,i),
    'Consignment type: '+(p.consignmentType||'Parcel'),
    p.quantity?'Quantity: '+p.quantity:'',
    p.value!==undefined&&p.value!==null&&p.value!==''&&Number.isFinite(Number(p.value))?'Declared value: RM '+Number(p.value).toFixed(2):'',
@@ -110,9 +118,10 @@ async function readQrImage(file){
 }
 export function courierFileFormats(profile,mappedFormat=''){
  if(['easyparcel-official','gdex','grabexpress'].includes(profile))return ['xlsx'];
- if(['lalamove','counter-csv'].includes(profile))return ['csv'];
+ if(profile==='lalamove')return ['csv'];
+ if(['counter-csv','manifest'].includes(profile))return ['xlsx','csv'];
  if(profile==='template')return ['csv','xlsx'].includes(mappedFormat)?[mappedFormat]:[];
- if(['manifest','ninjavan'].includes(profile))return ['csv','xlsx'];
+ if(profile==='ninjavan')return ['csv','xlsx'];
  return [];
 }
 export function createShippingWhatsApp(parent,copy,fileOptions){
@@ -141,7 +150,7 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
   shareButton.hidden=!nativeShareAvailable();
   shareButton.disabled=fileWorking||!file;
   const generic=profile.value==='manifest',mapped=profile.value==='template';
-  fileNote.textContent=profile.value==='counter-csv'?'Compact domestic counter CSV, one row per untracked parcel. Confirm any blank weight or dimensions at the counter. Use an official or mapped template for automatic import.':generic?'Generic manifest. Confirm packed weight and dimensions. Use a courier’s official or mapped format when its counter requires specific columns.':mapped?(formats.length?'Uses the template and reviewed mapping in Bulk courier export.':'Configure the courier template and read its columns in Bulk courier export first.'):'Official courier format. Confirm actual parcel details before preparing the file.';
+  fileNote.textContent=profile.value==='counter-csv'?'One row per untracked domestic parcel. Excel preserves phone numbers and postcodes as text. Use CSV if the counter can import this column layout.':generic?'Manifest for review. Choose Excel to preserve phone numbers and postcodes as text, or the official format for automatic import.':mapped?(formats.length?'Uses the template and reviewed mapping in Bulk courier export.':'Configure the courier template and read its columns in Bulk courier export first.'):'Official courier format. Confirm actual parcel details before preparing the file.';
  }
  function resetFile(){
   fileOperation++;file=null;fileDownloaded=false;fileWorking=false;deviceShareFailed=false;
@@ -261,7 +270,7 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
  get('Stop').addEventListener('click',()=>{stopCamera();showStatus('Camera stopped.');});
  imageInput.addEventListener('change',()=>scanFile(imageInput.files[0]));
  includeFile.addEventListener('change',resetFile);
- profile.addEventListener('change',resetFile);
+ profile.addEventListener('change',()=>{if(['manifest','counter-csv'].includes(profile.value))format.value='xlsx';resetFile();});
  format.addEventListener('change',resetFile);
  prepareButton.addEventListener('click',prepareFile);
  downloadButton.addEventListener('click',downloadFile);
@@ -281,7 +290,7 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
   draftRecords=records;draftSender=sender;includeReference.disabled=!records.length;
   selectedKeys=records.map(record=>record.key);
   profile.value=fileOptions.preferredProfile(records)||'manifest';
-  format.value='csv';renderFile();
+  format.value=['manifest','counter-csv'].includes(profile.value)?'xlsx':'csv';renderFile();
   message.value=draft;get('Count').textContent=records.length?records.length+' selected order(s)':'Sender only';
   update();modal.showModal();number.focus();
   if(scan)await startCamera();

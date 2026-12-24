@@ -231,7 +231,8 @@ a{color:inherit}.wrap{width:min(1220px,calc(100% - 28px));margin:auto}
 <main class="wrap">
 <h1 class="az-pc-sr-only">Tech Products</h1>
 <template id="azPcPricelistDownload"><a class="az-pc-pricelist-link" href="https://drive.google.com/uc?export=download&amp;id=1oA-qog57BWQD8lPIYxo52YC_Yra7qVgd" lang="ms" aria-label="Muat turun PDF senarai harga PC dan komponen" title="Senarai harga PC dan komponen · PDF landskap"><span class="az-pc-pricelist-icon" aria-hidden="true">↓</span><span class="az-pc-pricelist-label">Muat turun PDF<small>Pricelist penuh</small></span></a></template>
-<nav class="az-pc-hub-nav" aria-label="Tech Products">
+<nav class="az-pc-hub-nav" aria-label="Tech Products" data-pc-mobile-nav>
+<div class="az-pc-catalog-nav-links">
 <a href="/PC-Build/?section=all" data-pc-hub-group="all">All</a>
 <a href="/PC-Build/Build-Sendiri/?mode=custom" data-pc-custom-link>Custom PC</a>
 <a href="/PC-Build/?section=prebuilt" data-pc-hub-group="prebuilt">Prebuilt PCs</a>
@@ -239,6 +240,8 @@ a{color:inherit}.wrap{width:min(1220px,calc(100% - 28px));margin:auto}
 <a href="/PC-Build/?section=components" data-pc-hub-group="components">Components</a>
 <a href="/PC-Build/?section=accessories" data-pc-hub-group="accessories">Accessories</a>
 <a href="/PC-Build/Build-Sendiri/" data-pc-hub-build>Build PC</a>
+</div>
+<button type="button" data-pc-mobile-filters="azStoreFilterFields" aria-haspopup="dialog" aria-expanded="false" aria-controls="azStoreFilterFields">Filters</button>
 </nav>
 
 
@@ -545,16 +548,18 @@ window.addEventListener('azobss:source-prices-change',()=>schedulePcRender(false
 try{let lastAdmin=isAdminViewer();syncRetailerStoreAccess();new MutationObserver(()=>{const now=isAdminViewer();syncRetailerStoreAccess();if(now!==lastAdmin){lastAdmin=now;window.dispatchEvent(new Event('azobss:pc-admin-view-change'));schedulePcRender(false);renderCustomBuilder()}}).observe(document.body,{attributes:true,attributeFilter:['class','data-role']});window.addEventListener('storage',()=>{syncRetailerStoreAccess();schedulePcRender(false)});setTimeout(syncRetailerStoreAccess,250);setTimeout(syncRetailerStoreAccess,1200)}catch(_e){}
 
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1826" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1827" type="module"></script>
 <script defer src="/assets/js/azobss-pc-image-editor-v1508.js?v=1509"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-storefront-v1512.css?v=1756-devices1">
 <link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1778">
+<link rel="stylesheet" href="/assets/css/azobss-pc-mobile-catalog-v1827.css">
+<script defer src="/assets/js/azobss-pc-mobile-catalog-v1827.js"></script>
 <link rel="stylesheet" href="/assets/css/azobss-custom-pc-photo-masks-v1728.css?v=1735">
 <link rel="stylesheet" href="/assets/css/azobss-source-prices-v1520.css?v=1546">
 <script defer src="/assets/js/azobss-source-prices-v1520.js?v=1564"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-share.css?v=1599">
 <script src="/assets/js/azobss-pc-share.js?v=1599"></script>
-<script defer src="/assets/js/azobss-pc-storefront-v1512.js?v=1770-facets"></script>
+<script defer src="/assets/js/azobss-pc-storefront-v1512.js?v=1827"></script>
 <link rel="stylesheet" href="/assets/css/azobss-pc-documents-v1541.css?v=1562">
 <script defer src="/assets/js/azobss-business-checkout.js?v=1738"></script>
 <script defer src="/assets/js/azobss-pc-documents-v1541.js?v=1816"></script>

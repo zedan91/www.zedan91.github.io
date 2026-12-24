@@ -220,7 +220,8 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 </div>
 </header>
 <main class="wrap">
-<nav class="az-pc-hub-nav" aria-label="Tech Products">
+<nav class="az-pc-hub-nav" aria-label="Tech Products" data-pc-mobile-nav>
+<div class="az-pc-catalog-nav-links">
 <a href="/PC-Build/?section=all" data-pc-hub-group="all">All</a>
 <a href="/PC-Build/Build-Sendiri/?mode=custom" data-pc-custom-link>Custom PC</a>
 <a href="/PC-Build/?section=prebuilt" data-pc-hub-group="prebuilt">Prebuilt PCs</a>
@@ -228,9 +229,13 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 <a href="/PC-Build/?section=components" data-pc-hub-group="components">Components</a>
 <a href="/PC-Build/?section=accessories" data-pc-hub-group="accessories">Accessories</a>
 <a href="/PC-Build/Build-Sendiri/" data-pc-hub-build aria-current="page">Build PC</a>
+</div>
+<button type="button" data-pc-mobile-filters="azCustomFilters" aria-haspopup="dialog" aria-expanded="false" aria-controls="azCustomFilters">Filters</button>
 </nav>
 <section class="hero"><div class="crumb"><a href="/PC-Build/">PC Build</a><span>›</span><strong>Build PC</strong></div><h1>Build <span>PC</span></h1><p>Select PC components at AZOBSS reference selling prices. Stock and final quote are confirmed before payment.</p><div class="info-row"><span class="pill">29 kategori hardware & aksesori</span><span class="pill compat-lock-pill">🔒 Compatibility Lock aktif</span><span class="pill live" id="catalogStatus">Catalog: memuat…</span><span class="pill" id="updatedStatus">Rujukan: —</span><button type="button" id="builderRetry" hidden>Cuba muat semula</button></div></section>
 <link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1778">
+<link rel="stylesheet" href="/assets/css/azobss-pc-mobile-catalog-v1827.css">
+<script defer src="/assets/js/azobss-pc-mobile-catalog-v1827.js"></script>
 <link rel="stylesheet" href="/assets/css/azobss-custom-pc-photo-masks-v1728.css?v=1735">
 <section id="azCustomPc" hidden aria-label="AZOBSS Custom PCs"><div class="az-custom-title"><div><h2>Choose your Custom PC</h2><p>Choose a configuration for office work, gaming, 3D creation or professional workloads. Compare the included components and select any upgrades you need.</p></div><span id="azCustomDate" class="az-custom-meta">Loading prices…</span></div><form id="azCustomFilters" class="az-custom-filters" aria-label="Custom PC filters">
   <fieldset class="az-custom-filter-group">
@@ -259,7 +264,7 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
     </select></label>
   </div>
   <div class="az-custom-filter-summary"><output id="azCustomCount" aria-live="polite"></output><button type="reset" id="azCustomReset" hidden>Reset filters</button></div>
-</form><button type="button" id="azCustomRetry" hidden>Retry</button><div id="azCustomGrid" class="az-custom-grid"><p class="az-custom-empty">Loading Custom PC configurations…</p></div></section>
+</form><span class="az-custom-mobile-count" aria-hidden="true"></span><button type="button" id="azCustomRetry" hidden>Retry</button><div id="azCustomGrid" class="az-custom-grid"><p class="az-custom-empty">Loading Custom PC configurations…</p></div></section>
 <details class="pc-retailers" id="pc-retailer-panel" hidden>
   <summary><span>Carian kedai PC<small>Rujukan pembekal untuk admin</small></span><span class="pc-retailer-count" data-retailer-count>0 kedai</span></summary>
   <div class="pc-retailer-body">
@@ -362,6 +367,7 @@ function syncPcMode(){
  document.documentElement.lang=custom?'en':'ms';
  document.title=custom?'Custom PCs | AZOBSS':'Build PC Sendiri Malaysia | AZOBSS';
  $('#azCustomPc').hidden=!custom;
+ $('[data-pc-mobile-filters]').hidden=!custom;
  const customLink=document.querySelector('[data-pc-custom-link]'),buildLink=document.querySelector('[data-pc-hub-build]');
  if(custom){customLink?.setAttribute('aria-current','page');buildLink?.removeAttribute('aria-current');}
  else{customLink?.removeAttribute('aria-current');buildLink?.setAttribute('aria-current','page');}
@@ -437,7 +443,9 @@ function customFilterProfiles(profiles){
  if(sort==='name')filtered.sort((a,b)=>a.title.localeCompare(b.title,'en'));
  if(sort==='price-desc')filtered.sort((a,b)=>(b.total??-Infinity)-(a.total??-Infinity)||a.title.localeCompare(b.title,'en'));
  $('#azCustomReset').hidden=cpu==='all'&&gpu==='all'&&use==='all'&&sort==='price-asc'&&ram==='all'&&storage==='all';
- $('#azCustomCount').textContent=filtered.length+(filtered.length===1?' configuration':' configurations');
+ const countText=filtered.length+(filtered.length===1?' configuration':' configurations');
+ $('#azCustomCount').textContent=countText;
+ $('.az-custom-mobile-count').textContent=countText;
  return filtered;
 }
 
@@ -454,7 +462,7 @@ function renderCustomProfiles(){
   const price=x.ready?`<div class="az-custom-total" data-custom-total="${x.total}">${fmt(x.total)}</div>`:`<div class="az-custom-total az-custom-price-pending">${x.missing.length?'Price pending confirmation':'Configuration pending review'}</div>`;
   const actions=x.ready?`<div class="az-custom-actions"><button type="button" data-custom-cart="${esc(x.id)}">Add to Cart</button><button type="button" data-custom-buy="${esc(x.id)}">Buy Now</button><button type="button" data-custom-profile="${esc(x.id)}">Customize PC</button></div>`:
    '<p class="az-custom-pending-note">Ordering is unavailable until all component prices and compatibility are confirmed.</p>';
-  return `<article class="az-custom-card${x.ready?'':' az-custom-pending'}" data-custom-card="${esc(x.id)}">${customPresentationMarkup(x,index<4)}<h3>${esc(x.title)}</h3>${price}${details.specsMarkup(custom.presentation(x).fullSpecs)}${x.ready?customProfitMarkup(x):''}${actions}<div class="az-custom-cart-status" role="status" aria-live="polite"></div></article>`;
+  return `<article class="az-custom-card${x.ready?'':' az-custom-pending'}" data-custom-card="${esc(x.id)}">${customPresentationMarkup(x,index<4)}<h3>${esc(x.title)}</h3>${price}${details.specsMarkup(custom.presentation(x).fullSpecs,true)}${x.ready?customProfitMarkup(x):''}${actions}<div class="az-custom-cart-status" role="status" aria-live="polite"></div></article>`;
  }).join('')||'<p class="az-custom-empty">No configurations match these filters.</p>';
  details.watchPhotos(grid);
  grid.querySelectorAll('[data-custom-cart],[data-custom-buy]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -579,7 +587,7 @@ pickerList.addEventListener('focusout',()=>{preview.hidden=true;});
 pickerList.addEventListener('error',e=>{if(e.target.matches?.('img')&&!e.target.src.includes('pc-product-unavailable.svg'))e.target.src='/assets/images/pc-product-unavailable.svg';},true);
 $('#azCustomRetry').onclick=()=>load();$('#builderRetry').onclick=()=>load();$('#modalClose').onclick=()=>$('#productModal').classList.remove('open');$('#productModal').onclick=e=>{if(e.target===$('#productModal'))$('#productModal').classList.remove('open')};let pickerSearchTimer;$('#modalSearch').addEventListener('input',()=>{clearTimeout(pickerSearchTimer);pickerSearchTimer=setTimeout(()=>{MODAL.page=1;renderProductList();},120);});$('#quoteClose').onclick=()=>$('#quoteModal').classList.remove('open');$('#quoteModal').onclick=e=>{if(e.target===$('#quoteModal'))$('#quoteModal').classList.remove('open')};$('#resetBtn').onclick=()=>{if(confirm('Reset semua pilihan build?')){STATE.lines={};ensureState();history.replaceState(null,'',location.pathname);render()}};$('#nextBtn').onclick=showQuote;$('#copyBtn').onclick=copySpec;$('#shareBtn').onclick=async()=>{const u=new URL(location.pathname,location.origin),code=shareCode();if(!code){alert('Choose your components first.');return;}u.hash='s='+code;try{await navigator.clipboard.writeText(u.toString());$('#shareBtn').textContent='Link disalin ✓';setTimeout(()=>$('#shareBtn').textContent='Share Build',1300)}catch(_e){prompt('Copy link:',u.toString())}};$('#waBtn').onclick=saveBuildList;$('#globalSearch').addEventListener('focus',openGlobalSearch);document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='k'){e.preventDefault();openGlobalSearch()}if(e.key==='Escape'){$('#productModal').classList.remove('open');$('#quoteModal').classList.remove('open')}});load();refreshCustomAdmin();
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1826" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1827" type="module"></script>
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
 <a class="az-tech-whatsapp-fab" href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer" aria-label="Hubungi AZOBSS di WhatsApp"><img src="/assets/images/whatsapp-bootstrap.svg" alt="" width="26" height="26"></a>
 </body></html>
