@@ -123,11 +123,11 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
  const prepareButton=get('PrepareFile'),downloadButton=get('DownloadFile'),shareButton=get('NativeShare'),fileNote=get('FileNote'),fileStatus=get('FileStatus');
  const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
  let stream=null,timer=null,operation=0,trigger=null;
- let file=null,fileDownloaded=false,fileWorking=false,fileOperation=0,selectedKeys=[];
+ let file=null,fileDownloaded=false,fileWorking=false,fileOperation=0,selectedKeys=[],deviceShareFailed=false;
  let draftRecords=[],draftSender=null;
  const showStatus=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
  const showFileStatus=(text,error=false)=>{fileStatus.textContent=text;fileStatus.classList.toggle('error',error);};
- const nativeShareAvailable=()=>{try{return !!file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});}catch(_){return false;}};
+ const nativeShareAvailable=()=>{try{return !deviceShareFailed&&!!file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});}catch(_){return false;}};
  function renderFile(){
   filePanel.hidden=!includeFile.checked;
   includeFile.disabled=!selectedKeys.length||fileWorking;
@@ -141,10 +141,10 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
   shareButton.hidden=!nativeShareAvailable();
   shareButton.disabled=fileWorking||!file;
   const generic=profile.value==='manifest',mapped=profile.value==='template';
-  fileNote.textContent=generic?'Generic manifest. Use a courier’s official or mapped format when its counter requires specific columns.':mapped?(formats.length?'Uses the template and reviewed mapping in Bulk courier export.':'Configure the courier template and read its columns in Bulk courier export first.'):'Official courier format. Confirm actual parcel details before preparing the file.';
+  fileNote.textContent=generic?'Generic manifest. Confirm packed weight and dimensions. Use a courier’s official or mapped format when its counter requires specific columns.':mapped?(formats.length?'Uses the template and reviewed mapping in Bulk courier export.':'Configure the courier template and read its columns in Bulk courier export first.'):'Official courier format. Confirm actual parcel details before preparing the file.';
  }
  function resetFile(){
-  fileOperation++;file=null;fileDownloaded=false;fileWorking=false;
+  fileOperation++;file=null;fileDownloaded=false;fileWorking=false;deviceShareFailed=false;
   showFileStatus('');renderFile();update();
  }
  function downloadFile(){
@@ -172,8 +172,8 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
  }
  async function shareFile(){
   if(!nativeShareAvailable())return;
-  try{await navigator.share({files:[file],text:message.value});showFileStatus('File handed to your selected sharing app. Verify the courier chat and file.');}
-  catch(error){if(error.name==='AbortError')return;showFileStatus('File sharing unavailable. Download the file and attach it in WhatsApp.',true);}
+  try{await navigator.share({files:[file],text:message.value});showFileStatus('File passed to the device sharing menu. Select the courier chat and confirm the attachment.');}
+  catch(error){if(error.name==='AbortError')return;deviceShareFailed=true;renderFile();update();showFileStatus('Device sharing is unavailable on this browser. Open the courier chat in WhatsApp and attach the downloaded file.',true);}
  }
  function update(){
   const target=parseCourierQr(number.value),destination=target&&whatsappTarget(target,message.value);
@@ -182,7 +182,9 @@ export function createShippingWhatsApp(parent,copy,fileOptions){
   else{openLink.removeAttribute('href');openLink.setAttribute('aria-disabled','true');}
   openLink.textContent=needsFile&&file&&!fileDownloaded?'Download & Open WhatsApp ↗':'Open WhatsApp ↗';
   const messageHint=destination?.copyFirst?'Copy the message first, then open the QR chat and paste it.':'Check the courier counter number and message before sending in WhatsApp.';
-  hint.textContent=needsFile?(file?'The import file downloads when you open WhatsApp. Attach it as a document, or use Share File if available. '+messageHint:'Prepare the courier import file first. '+messageHint):messageHint;
+  const downloadHint=fileDownloaded?'The file is downloaded. Open WhatsApp and attach it as a document.':'Open WhatsApp to download the file and open the selected courier chat, then attach it as a document.';
+  const deviceHint=nativeShareAvailable()?' Device sharing opens the system share menu, where you must select the courier chat.':'';
+  hint.textContent=needsFile?(file?downloadHint+deviceHint+' '+messageHint:'Prepare the courier import file first. '+messageHint):messageHint;
  }
  function stopCamera(){
   operation++;clearTimeout(timer);timer=null;

@@ -67,7 +67,7 @@
 .sl-edit-card header select{width:65px}
 .sl-recipient{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sl-wide{grid-column:1/-1}
-.sl-quick-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.sl-card-head{position:sticky;top:0;z-index:2;background:#132335;padding:4px 0 8px;margin:0 0 8px;border-bottom:1px solid #2c455c}.sl-quick-actions{display:flex;gap:6px;flex-wrap:wrap;margin:0}
 .sl-quick-actions button{font-size:12px!important;padding:6px 9px!important}
 .sl-parcels{display:grid;gap:7px}
 .sl-parcel{display:grid;grid-template-columns:63px minmax(100px,.85fr) minmax(120px,1.2fr) 76px;gap:6px;align-items:end;padding:8px 0;border-top:1px solid #2c455c;font-size:12px}
