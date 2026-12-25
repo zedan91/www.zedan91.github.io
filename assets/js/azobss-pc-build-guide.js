@@ -83,6 +83,38 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const link = (url, label) => `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`;
 
+  function softwareRows(apps) {
+    return apps.map(app => `<li><div>${link(app.url, app.name)}<small>${escape(app.fit?.detail || app.use)}</small></div>${app.fit ? `<span class="build-guide-fit" data-level="${app.fit.level}">${escape(app.fit.label)}</span>` : ''}</li>`).join('');
+  }
+
+  function quotePerformance(entries, incompatible) {
+    const view = assess(entries, incompatible);
+    const resolutions = ['1080p', '1440p', '4K'];
+    const games = view.recommendedGames.filter(game => resolutions.some(resolution => game.benchmarks[resolution]));
+    const note = view.incompatible ? 'Semak keserasian komponen.' : 'Pilih CPU dan RAM untuk semak prestasi.';
+    const rows = games.map(game => {
+      const cells = resolutions.map(resolution => {
+        const result = game.benchmarks[resolution];
+        if (!result) return '<td aria-label="Tiada data">—</td>';
+        const source = [result.source.name, result.source.rig, result.preset].filter(Boolean).join(' · ');
+        return `<td title="${escape(source)}">${link(result.source.url, `≈ ${result.value} FPS`)}</td>`;
+      }).join('');
+      return `<tr><th scope="row">${link(game.url, game.label)}</th>${cells}</tr>`;
+    }).join('');
+    return `<section aria-labelledby="quoteSoftwareHeading">
+      <h4 id="quoteSoftwareHeading">Software</h4>
+      ${view.ready ? `<ul>${softwareRows(view.software)}</ul>` : `<p>${note}</p>`}
+    </section>
+    <section aria-labelledby="quoteFpsHeading">
+      <h4 id="quoteFpsHeading">Anggaran FPS</h4>
+      ${games.length ? `<p>FPS berdasarkan benchmark rujukan. Pilih angka FPS untuk melihat sumber. — bermaksud tiada data.</p>
+        <table class="quote-fps-table" aria-labelledby="quoteFpsHeading">
+          <thead><tr><th scope="col">Game</th>${resolutions.map(resolution => `<th scope="col">${resolution}</th>`).join('')}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>` : `<p>${view.ready ? 'Tiada benchmark sepadan untuk 1080p, 1440p atau 4K.' : note}</p>`}
+    </section>`;
+  }
+
   function mount(panel) {
     const summary = panel.querySelector('[data-guide-spec]');
     const softwareView = panel.querySelector('[data-guide-apps]');
@@ -125,10 +157,10 @@
       const selected = [spec.cpu?.label, spec.graphics, spec.ram && `${spec.ram} GB RAM`, spec.ssdGB && `${spec.ssdGB.toLocaleString('ms-MY')} GB SSD`].filter(Boolean);
       summary.textContent = selected.join(' · ') || 'Pilih komponen untuk menilai build.';
       softwareView.querySelector('[data-guide-app-note]').textContent = view.incompatible ? 'Selesaikan masalah keserasian dahulu.' : view.ready ? 'Semakan perkakasan untuk Windows. Syarat versi OS, driver dan ruang kosong masih perlu disemak.' : 'Pilih CPU dan RAM untuk semak keperluan aplikasi.';
-      softwareView.querySelector('ul').innerHTML = view.software.map(app => `<li><div>${link(app.url, app.name)}<small>${escape(app.fit?.detail || app.use)}</small></div>${app.fit ? `<span class="build-guide-fit" data-level="${app.fit.level}">${escape(app.fit.label)}</span>` : ''}</li>`).join('');
+      softwareView.querySelector('ul').innerHTML = softwareRows(view.software);
       renderGames();
     };
   }
 
-  return { assess, mount };
+  return { assess, mount, quotePerformance };
 });

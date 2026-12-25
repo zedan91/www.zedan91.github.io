@@ -171,6 +171,43 @@
 .build-guide-dialog > form {justify-content: flex-end;}
 .build-guide-dialog > .build-guide {border: 0;}
 
+.quote-actions {
+  margin: 0;
+  padding: 12px 14px;
+  border-top: 1px solid #29425f;
+}
+
+.quote-row > div {min-width: 0; overflow-wrap: anywhere;}
+.quote-row .quote-price {white-space: nowrap;}
+.quote-performance section {margin-top: 16px;}
+.quote-performance h4 {margin: 0 0 6px; font-size: .9rem;}
+
+.quote-fps-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .75rem;
+  table-layout: fixed;
+}
+
+.quote-fps-table th,
+.quote-fps-table td {
+  padding: 7px 3px;
+  border-bottom: 1px solid #233d54;
+  text-align: right;
+  vertical-align: top;
+}
+
+.quote-fps-table th[scope="row"],
+.quote-fps-table th:first-child {
+  width: 39%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.quote-fps-table th[scope="col"] {color: #adc6dc; font-size: .68rem;}
+.quote-fps-table a {color: #8de8f3; text-underline-offset: 2px;}
+.quote-fps-table th[scope="row"] a {color: #e1f0ff;}
+
 @media (max-width: 570px) {
   .builder-group-bar {padding: 8px;}
   .builder-group-bar button {min-height: 36px; padding: 4px 7px; font-size: .72rem;}
