@@ -28,6 +28,7 @@ const params=new URL(location.href).searchParams;
 const order=params.get('order')||'';
 const techRequested=params.get('tech')==='1';
 const customRequested=params.has('custom');
+const marketRequested=params.has('market');
 const documentKind=['invoice','receipt','order'].includes(params.get('document'))?params.get('document'):'quote';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR'}).format(value);
@@ -77,7 +78,15 @@ async function openTechCheckout(uid){
   if(typeof window.azobssPcRequestQuote!=='function')throw Error('Checkout tidak dapat dibuka.');
   const selection=customRequested?window.AZOBSSCustomPC1707.validateSelection(JSON.parse(params.get('custom'))):null;
   if(customRequested)window.AZOBSSCustomPC1707.selectCheckoutItems(hub.readTech(),selection);
-  redirecting=(await window.azobssPcRequestQuote(selection))===true;
+  let marketItem=null;
+  if(marketRequested){
+   const id=params.get('market');
+   if(!/^MARKET-[a-zA-Z0-9_-]{1,100}$/.test(id||''))throw Error('Item Market tidak sah.');
+   marketItem=hub.readTech().find(item=>item.productId===id);
+   if(!marketItem)throw Error('Item Market tidak berada dalam troli.');
+  }
+  const result=marketItem?await window.azobssPcRequestQuote(null,[marketItem]):await window.azobssPcRequestQuote(selection);
+  redirecting=result===true;
  }catch(error){
   failure=error;
   console.warn('Checkout could not open:',error);
@@ -149,7 +158,7 @@ function drawCart(){
  openingTech=null;
  if(!authReady&&!uid)return;
  const tech=hub.readTech(),digital=hub.readDigital();
- if(customRequested||techRequested||(tech.length&&!digital.length)){
+ if(marketRequested||customRequested||techRequested||(tech.length&&!digital.length)){
   if(!uid){
    stage.innerHTML='<p>Log masuk untuk meneruskan checkout.</p><button type="button" class="az-pc-shop-btn primary" data-auth-open="login">Log masuk</button>';
   }else if(tech.length){

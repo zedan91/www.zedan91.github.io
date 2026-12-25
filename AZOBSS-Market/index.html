@@ -841,6 +841,10 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 .az-market-drop input{position:absolute;width:1px;height:1px;opacity:0}
 .az-market-drop span{pointer-events:none}
 .az-market-inline-status:empty{display:none}
+.az-market-form .az-market-online label{display:flex;align-items:center;gap:8px}
+.az-market-form .az-market-online input{width:auto;min-height:0}
+[data-market-purchase] [role="status"]{flex-basis:100%;color:#b8cfdf}
+[data-market-purchase] [role="status"] a{color:#80e0ef}
 @media(max-width:520px){.az-market-place .az-market-place-row{grid-template-columns:1fr}}
 .az-market-gallery{min-width:0}
 .az-market-detail-photo{position:relative;cursor:zoom-in}
@@ -1034,7 +1038,7 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 </style>
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1713"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1838"></script>
 </head>
 <body>
   <header aria-label="Carousell style navigation" class="market-sticky-bar">
@@ -1127,6 +1131,7 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 <div class="az-market-editor-preview" id="azMarketEditorPreview"></div>
 </div>
 <label class="full">Description<textarea name="description" maxlength="1500" required placeholder="Describe the item, condition, accessories, warranty, reason for sale, etc."></textarea></label>
+<div class="full az-market-online"><label><input name="onlineCheckout" type="checkbox"> Confirm one unit is available for online checkout</label><small class="az-market-hint">Pickup at AZOBSS. Enable this for physical stock ready to sell.</small></div>
 <div class="az-market-actions"><button class="az-market-btn" type="button" data-market-close>Cancel</button><button class="az-market-btn primary" type="submit" id="azMarketPublishBtn">Publish Listing</button></div>
 </form></div></div>
 
@@ -1201,6 +1206,62 @@ function marketMapsUrl(location,pin){
 function marketLocationMarkup(listing){
  const url=marketMapsUrl(listing.location,listing.locationPin),label=esc(listing.location||'Malaysia');
  return url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label;
+}
+const marketCheckoutApi='https://azobss-backend.onrender.com/api/pc-shop/market-item';
+const marketPurchaseMarkup='<div class="az-market-detail-actions" data-market-purchase><button type="button" class="az-market-btn" data-market-buy="cart" disabled>Add to Cart</button><button type="button" class="az-market-btn primary" data-market-buy="now" disabled>Buy Now</button><span role="status" data-market-purchase-status>Checking price and stock…</span></div>';
+async function marketOffer(id){
+ const url=new URL(marketCheckoutApi);
+ url.searchParams.set('id','MARKET-'+id);
+ const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw new Error('Checkout unavailable. Try again shortly.');
+ return response.json();
+}
+function attachMarketPurchase(listing){
+ const box=$('[data-market-purchase]');
+ if(!box)return;
+ const status=box.querySelector('[data-market-purchase-status]');
+ const buttons=[...box.querySelectorAll('[data-market-buy]')];
+ const disable=value=>buttons.forEach(button=>button.disabled=value);
+ const applyOffer=async()=>{
+  const offer=await marketOffer(listing.id);
+  if(!box.isConnected||activeDetailId!==listing.id)return null;
+  if(offer.status!=='available'||!offer.item){
+   status.textContent=offer.status==='reserved'?'Reserved for another checkout.':offer.status==='sold'?'Sold.':'Unavailable for online checkout.';
+   disable(true);
+   return null;
+  }
+  $('#azMarketDetailBody .price').textContent=money(offer.item.unitPrice);
+  status.textContent='1 unit available · Pickup at AZOBSS';
+  return offer.item;
+ };
+ buttons.forEach(button=>button.onclick=async()=>{
+  disable(true);
+  try{
+   const item=await applyOffer();
+   if(!item)return;
+   const hub=window.AZOBSSCustomerHub1538;
+   if(!hub)throw new Error('Cart unavailable. Reload the page and try again.');
+   const cart=hub.readTech();
+   const existing=cart.findIndex(row=>row.productId===item.productId);
+   const line={...item,qty:1,maxQty:1};
+   if(existing===-1){
+    if(cart.length>=24)throw new Error('The cart already has 24 products.');
+    cart.push(line);
+   }else cart[existing]={...cart[existing],...line};
+   hub.saveTech(cart);
+   if(button.dataset.marketBuy==='now')location.href='/checkout/?market='+encodeURIComponent(item.productId);
+   else {
+    const view=document.createElement('a');
+    view.href='/cart/';
+    view.textContent='View cart';
+    status.replaceChildren(document.createTextNode('Added to cart. '),view);
+    disable(false);
+   }
+  }catch(error){if(box.isConnected){status.textContent=error.message;disable(false);}}
+ });
+ applyOffer().then(item=>{if(item&&box.isConnected)disable(false);}).catch(()=>{
+  if(box.isConnected){status.textContent='Stock check unavailable. Select a button to retry.';disable(false);}
+ });
 }
 function clearPlaceSearch(){
  clearTimeout(locationTimer);
@@ -1324,6 +1385,7 @@ function openEditor(x=null){
  for(const name of ['title','price','description'])form.elements.namedItem(name).value=x?.[name]??'';
  form.elements.namedItem('condition').value=x?.condition||'New';
  form.elements.namedItem('category').value=x?.category||'Computers & Parts';
+ form.elements.namedItem('onlineCheckout').checked=x?.onlineCheckout===true;
  locationInput.value=x?.location||'';
  locationState.value=x?.locationState||'';
  const p=localProfile()||{};
@@ -1361,7 +1423,7 @@ function render(){const a=filtered(),grid=$('#azMarketGrid');$('#azMarketCount')
 $('#azMarketGrid').addEventListener('click',e=>{if(e.target.closest('.az-market-loc a'))return;const share=e.target.closest('[data-market-share]');if(share){e.preventDefault();e.stopPropagation();const x=allListings.find(v=>v.id===share.dataset.marketShare);if(x)shareListing(x);return}const del=e.target.closest('[data-market-delete]');if(del){e.preventDefault();e.stopPropagation();const x=allListings.find(v=>v.id===del.dataset.marketDelete);if(x)deleteMarketListing(x.id,x);return}const card=e.target.closest('[data-market-id]');if(card)openDetail(card.dataset.marketId,true)});
 
 function setDetailMainImage(index){const x=allListings.find(v=>v.id===activeDetailId),imgs=imagesOf(x);if(!imgs.length)return;const i=Math.max(0,Math.min(imgs.length-1,Number(index)||0)),main=$('#azMarketDetailMainImage');if(main){main.src=imgs[i];main.dataset.marketZoomIndex=String(i)}document.querySelectorAll('[data-market-thumb-index]').forEach(b=>b.classList.toggle('is-active',Number(b.dataset.marketThumbIndex)===i))}
-function openDetail(id,syncUrl=true){const x=allListings.find(v=>v.id===id);if(!x)return;activeDetailId=id;const imgs=imagesOf(x),phone=normalizedPhone(x.sellerPhone),wa=phone?`https://wa.me/${phone}?text=${encodeURIComponent('Hi, I am interested in your AZOBSS Market listing: '+x.title+' '+listingUrl(x.id))}`:'';const gallery=imgs.length?`<div class="az-market-gallery"><div class="az-market-detail-photo" id="azMarketDetailPhoto"><img id="azMarketDetailMainImage" data-market-zoom-index="0" src="${imgs[0]}" alt="${esc(x.title)}"></div>${imgs.length>1?`<div class="az-market-thumbs">${imgs.map((src,i)=>`<button class="az-market-thumb ${i===0?'is-active':''}" type="button" data-market-thumb-index="${i}" aria-label="Photo ${i+1}"><img src="${src}" alt=""></button>`).join('')}</div>`:''}</div>`:'<div class="az-market-detail-photo"><span style="font-size:72px">🛍️</span></div>';$('#azMarketDetailBody').innerHTML=`<div class="az-market-detail-grid">${gallery}<div class="az-market-detail-info"><div class="az-market-detail-title-row"><h2>${esc(x.title)}</h2><button class="az-market-detail-share" type="button" id="azMarketShareDetail" data-share-label="Share listing" aria-label="Share listing">${shareSvg()}</button></div><div class="price">${money(x.price)}</div><div class="az-market-meta"><span class="az-market-chip ${String(x.condition).startsWith('New')?'new':'used'}">${esc(x.condition)}</span><span class="az-market-chip">${esc(x.category)}</span></div><div class="az-market-detail-section"><h3>Item details</h3><div class="az-market-detail-facts"><div class="az-market-detail-fact"><b>Location</b><span>${marketLocationMarkup(x)}</span></div><div class="az-market-detail-fact"><b>Seller</b><span>${esc(x.sellerName||'AZOBSS user')}</span></div></div></div><div class="az-market-detail-section"><h3>Description</h3><p class="az-market-detail-description">${esc(x.description||'No description provided.')}</p></div><div class="az-market-detail-actions">${wa?`<a class="az-market-btn primary" href="${wa}" target="_blank" rel="noopener">WhatsApp Seller</a>`:''}${adminSession()?'<button class="az-market-btn edit" type="button" id="azMarketEditListing">Edit Listing</button><button class="az-market-btn danger" type="button" id="azMarketDeleteListing">Delete Listing</button>':''}</div></div></div>`;setModal(detailModal,true);if(syncUrl){const u=new URL(location.href);u.searchParams.set('listing',id);history.pushState({listing:id},'',u.pathname+u.search)}$('#azMarketShareDetail')?.addEventListener('click',()=>shareListing(x));$('#azMarketEditListing')?.addEventListener('click',()=>{setModal(detailModal,false);openEditor(x)});$('#azMarketDeleteListing')?.addEventListener('click',()=>deleteMarketListing(id,x));$('#azMarketDetailPhoto')?.addEventListener('click',e=>{const i=Number(e.target.closest('[data-market-zoom-index]')?.dataset.marketZoomIndex||0);openImageViewer(imgs,i)});document.querySelectorAll('[data-market-thumb-index]').forEach(b=>b.addEventListener('click',()=>setDetailMainImage(Number(b.dataset.marketThumbIndex))))}
+function openDetail(id,syncUrl=true){const x=allListings.find(v=>v.id===id);if(!x)return;activeDetailId=id;const imgs=imagesOf(x),phone=normalizedPhone(x.sellerPhone),wa=phone?`https://wa.me/${phone}?text=${encodeURIComponent('Hi, I am interested in your AZOBSS Market listing: '+x.title+' '+listingUrl(x.id))}`:'';const gallery=imgs.length?`<div class="az-market-gallery"><div class="az-market-detail-photo" id="azMarketDetailPhoto"><img id="azMarketDetailMainImage" data-market-zoom-index="0" src="${imgs[0]}" alt="${esc(x.title)}"></div>${imgs.length>1?`<div class="az-market-thumbs">${imgs.map((src,i)=>`<button class="az-market-thumb ${i===0?'is-active':''}" type="button" data-market-thumb-index="${i}" aria-label="Photo ${i+1}"><img src="${src}" alt=""></button>`).join('')}</div>`:''}</div>`:'<div class="az-market-detail-photo"><span style="font-size:72px">🛍️</span></div>';$('#azMarketDetailBody').innerHTML=`<div class="az-market-detail-grid">${gallery}<div class="az-market-detail-info"><div class="az-market-detail-title-row"><h2>${esc(x.title)}</h2><button class="az-market-detail-share" type="button" id="azMarketShareDetail" data-share-label="Share listing" aria-label="Share listing">${shareSvg()}</button></div><div class="price">${money(x.price)}</div><div class="az-market-meta"><span class="az-market-chip ${String(x.condition).startsWith('New')?'new':'used'}">${esc(x.condition)}</span><span class="az-market-chip">${esc(x.category)}</span></div><div class="az-market-detail-section"><h3>Item details</h3><div class="az-market-detail-facts"><div class="az-market-detail-fact"><b>Location</b><span>${marketLocationMarkup(x)}</span></div><div class="az-market-detail-fact"><b>Seller</b><span>${esc(x.sellerName||'AZOBSS user')}</span></div></div></div><div class="az-market-detail-section"><h3>Description</h3><p class="az-market-detail-description">${esc(x.description||'No description provided.')}</p></div>${x.onlineCheckout===true&&x.status==='active'?marketPurchaseMarkup:''}<div class="az-market-detail-actions">${wa?`<a class="az-market-btn primary" href="${wa}" target="_blank" rel="noopener">WhatsApp Seller</a>`:''}${adminSession()?'<button class="az-market-btn edit" type="button" id="azMarketEditListing">Edit Listing</button><button class="az-market-btn danger" type="button" id="azMarketDeleteListing">Delete Listing</button>':''}</div></div></div>`;setModal(detailModal,true);attachMarketPurchase(x);if(syncUrl){const u=new URL(location.href);u.searchParams.set('listing',id);history.pushState({listing:id},'',u.pathname+u.search)}$('#azMarketShareDetail')?.addEventListener('click',()=>shareListing(x));$('#azMarketEditListing')?.addEventListener('click',()=>{setModal(detailModal,false);openEditor(x)});$('#azMarketDeleteListing')?.addEventListener('click',()=>deleteMarketListing(id,x));$('#azMarketDetailPhoto')?.addEventListener('click',e=>{const i=Number(e.target.closest('[data-market-zoom-index]')?.dataset.marketZoomIndex||0);openImageViewer(imgs,i)});document.querySelectorAll('[data-market-thumb-index]').forEach(b=>b.addEventListener('click',()=>setDetailMainImage(Number(b.dataset.marketThumbIndex))))}
 
 function renderImageViewer(){const src=zoomImages[zoomIndex];if(!src)return;$('#azMarketZoomImage').src=src;$('#azMarketImageCount').textContent=`${zoomIndex+1} / ${zoomImages.length}`;const single=zoomImages.length<=1;$('#azMarketImagePrev').hidden=single;$('#azMarketImageNext').hidden=single}
 function openImageViewer(images,index=0){zoomImages=Array.isArray(images)?images.slice():[];if(!zoomImages.length)return;zoomIndex=Math.max(0,Math.min(zoomImages.length-1,Number(index)||0));renderImageViewer();setModal(imageViewer,true)}
@@ -1391,6 +1453,7 @@ form.addEventListener('submit',async event=>{
   if(!title||!Number.isFinite(price)||price<0||!phone||!location)throw new Error('Please complete all required fields.');
   const common={title,price,condition:String(fields.get('condition')||''),category:String(fields.get('category')||''),
    location,locationPin:pin,locationState:String(fields.get('locationState')||''),description:String(fields.get('description')||'').trim(),
+   onlineCheckout:fields.has('onlineCheckout')&&price>0,
    imagesData:images,imageData:images[0]||'',sellerPhone:phone,status:'active',updatedAt:serverTimestamp()};
   if(isEdit){
    await updateDoc(doc(db,COLLECTION,editingListingId),common);

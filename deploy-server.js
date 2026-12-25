@@ -18112,19 +18112,31 @@ async function azCreatePcInvoiceCheckout(data, req, identity, pcOrderId) {
     const reusable = previousAttempts.find(order =>
       order.pcOrderId === pcOrderId && order.pcInvoiceVersion === version && order.paymentMethod === provider
       && order.amountSen === amountSen && order.status === 'pending' && order.paymentUrl
+      && (!row.marketListingIds?.length || row.marketPaymentAttemptId === order.orderId)
       && (chipOnly || Date.now() - azAutomaticCheckoutCreatedMs(order) < 30 * 60 * 1000));
     if (reusable) return { provider, paymentUrl: reusable.paymentUrl };
     const orderId = makeId('pcpay');
+    const buyerEmail=cleanPremiumText(row.customerEmail || identity.authEmail || identity.email || '', 180);
+    if(row.marketListingIds?.length){
+      if(!azValidEmailLike(buyerEmail))throw azBusinessPaymentError('Enter a valid buyer email address.',400);
+      await claimMarketPayment(db,pcOrderId,identity.uid,orderId);
+    }
     const draft = upsertPremiumOrder({
       orderId, amountSen, amount: azAdjustedMoneyText(amountSen / 100), status:'creating', paymentMethod:provider,
       pcOrderId, pcInvoiceNo:row.invoiceNo, pcInvoiceVersion:version, source:'pc-invoice-payment',
       ...(chipOnly?{chipDue:Math.floor(invoice.invoiceExpiresAtMs/1000)}:{}),
       productId:'pc-invoice-payment', productName:'AZOBSS Invoice ' + row.invoiceNo,
-      buyerEmail: cleanPremiumText(row.customerEmail || identity.authEmail || identity.email || '', 180),
+      buyerEmail,
       user:{ uid: identity.uid, username: cleanPremiumText(row.customerName || identity.username, 120), phone: row.customerPhone || '' },
       createdAtMs: Date.now(), createdAt: new Date().toISOString()
     });
-    if (!(await azPersistPremiumOrder(draft)).ok) throw azBusinessPaymentError('Payment record could not be saved.', 503);
+    let draftStored=false;
+    try{
+      draftStored=(await azPersistPremiumOrder(draft)).ok;
+    }finally{
+      if(!draftStored&&row.marketListingIds?.length)await clearUnsentMarketClaim(db,pcOrderId,orderId).catch(()=>{});
+    }
+    if(!draftStored)throw azBusinessPaymentError('Payment record could not be saved.',503);
     const page = azStripeDigitalUrlWithQuery(FRONTEND_BASE_URL + '/checkout/', { order: pcOrderId, document:'invoice' });
     const checkout = await azStartBusinessOnlinePayment(draft, req, page);
     return { provider, paymentUrl: checkout.paymentUrl };
@@ -18310,6 +18322,10 @@ async function azVerifyAndFinalizeDigitalChip(order, req) {
   if (!order || order.paymentMethod !== 'chip' || isPaBmPremiumOrder(order) || isPublicPaPremiumOrder(order)) return { paid: false };
   const result = await azBusinessPayments.chipAdapter().verify(order);
   if (!result.paid) {
+    if(order.pcOrderId&&['cancelled','expired'].includes(result.providerStatus)){
+      const closed=await azPcShopRuntime.closeMarketPayment(order,result.providerStatus);
+      if(closed)return {...result,order:{...order,status:'cancelled'}};
+    }
     const closed = await azSyncClosedDigitalChipOrder(order, result);
     return closed ? { ...result, order:closed } : result;
   }
@@ -21563,14 +21579,27 @@ async function azShopeeResolveMetadataAuto(affiliateUrl,{force=false}={}){
 
 // AZOBSS v1478+: PC Build & Hardware Shop API lives in deploy-server.js because this is the Render runtime entrypoint.
 const {createPcShopRuntime}=require('./lib/azobss-pc-shop-runtime');
+const {claimPayment:claimMarketPayment,clearUnsentClaim:clearUnsentMarketClaim}=require('./lib/azobss-market-checkout');
 const {createPcCatalogVisibility}=require('./lib/azobss-pc-catalog-visibility-v1537');
 const pcCatalogVisibility=createPcCatalogVisibility({store:createSoftwareR2Store({baseUrl:azR2DownloadBaseUrl,secret:azR2TokenSecret,purpose:'azobss-pc-catalog-v1537',route:'/pc-catalog-admin'}),getAdminIdentity:azAdminIdentityFromRequest,readBody,send});
+const azMarketVerificationTimes=new Map();
+async function azReconcileMarketPayment(attemptId,req){
+  const now=Date.now();
+  if((azMarketVerificationTimes.get(attemptId)||0)>now)return;
+  if(azMarketVerificationTimes.size>=256)azMarketVerificationTimes.delete(azMarketVerificationTimes.keys().next().value);
+  azMarketVerificationTimes.set(attemptId,now+30000);
+  try{
+    const payment=await findPremiumOrderByAnyDeep({orderId:attemptId});
+    if(payment?.pcOrderId&&payment.paymentMethod==='chip'&&payment.chipPurchaseId)await azVerifyAndFinalizeDigitalChip(payment,req);
+  }catch(error){console.warn('Market payment reconciliation pending:',error?.code||error?.name);}
+}
 const azPcShopRuntime=createPcShopRuntime({
   rootDir:__dirname,
   visibility:pcCatalogVisibility,
   getDb:getAzobssBackendDb,
   getUserIdentity:azCommissionIdentityFromRequest,
   getAdminIdentity:azAdminIdentityFromRequest,
+  reconcileMarketPayment:azReconcileMarketPayment,
   readBody,send,cleanText:cleanPremiumText,
   pcBuildFetch:azobssPcBuildFetch,
   pcBuildReadShopify:azobssPcBuildReadShopify,
@@ -22505,7 +22534,8 @@ async function handler(req, res) {
         const checkout = await azCreatePcInvoiceCheckout(parseRequestBody(await readBody(req)), req, identity, invoicePayment[1]);
         return send(res, 200, JSON.stringify({ ok:true, ...checkout }), 'application/json', { 'Cache-Control':'no-store' });
       } catch (error) {
-        return send(res, error.statusCode || 503, JSON.stringify({ ok:false, error: error.statusCode < 500 ? error.message : 'Invoice payment is unavailable.' }), 'application/json');
+        const status=error.statusCode||error.status||503;
+        return send(res, status, JSON.stringify({ ok:false, error: status < 500 ? error.message : 'Invoice payment is unavailable.' }), 'application/json');
       }
     }
 

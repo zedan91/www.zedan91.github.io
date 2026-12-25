@@ -616,6 +616,7 @@ function openDeliveryCheckout(order){
      if(parcelLimit&&courierHint)courierHint.textContent=estimate.delivery.pickup
        ?'Melebihi had berat atau saiz kurier. Ambil sendiri tersedia.'
        :'Melebihi had berat atau saiz kurier.';
+     if(estimate?.delivery.shippingReason==='market-pickup'&&courierHint)courierHint.textContent='Item Market tersedia untuk pengambilan sendiri di AZOBSS.';
      const details=pickup?'':checkoutShippingDetails(estimate);
      if(shippingDetails.innerHTML!==details)shippingDetails.innerHTML=details;
      shippingDetails.hidden=!details;
@@ -783,6 +784,8 @@ async function openCheckout(intent='quote',itemsOverride=null,customSelection=nu
  if(owner!==currentCustomerUid()||checkoutPage&&!state.ready)return;
  if(items.some(item=>item.bundleType==='custom-pc')&&!state.capabilities?.customPcBundleCart)throw Error('Backend Custom PC belum dikemas kini. Sila cuba semula selepas deploy.');
  if(items.some(item=>item.bundleType==='custom-pc'&&(item.productId.includes('~')||item.productId==='CUSTOM-PC-gaming-budget'))&&!state.capabilities?.customPcOptions1722)throw Error('Checkout untuk konfigurasi ini belum tersedia. Sila cuba semula sebentar lagi.');
+ if(items.some(item=>item.productId.startsWith('MARKET-'))&&!(state.capabilities?.marketCheckout1838&&state.capabilities.directChipCheckout))
+   throw Error('Checkout Market sementara tidak tersedia. Sila cuba semula sebentar lagi.');
  if(state.ready&&state.capabilities.chipOrderCheckout&&window.AZOBSSTechDelivery){
    const notes=[...new Set(items.map(item=>item.requestNote).filter(Boolean))].join('\n').slice(0,800);
    const directCheckout=state.capabilities.directChipCheckout===true;
@@ -887,7 +890,7 @@ async function openOrders(selectedOrderId,selectedDocument=''){
  }catch(e){if(!root.isConnected||generation!==customerViewGeneration)return;const body=root.querySelector('.az-pc-shop-modal-body');if(body)body.innerHTML='<div class="az-pc-shop-empty">'+esc(e.message||e)+'<div class="az-pc-cart-actions"><button class="az-pc-shop-btn primary" data-orders-retry type="button">Try again</button><a class="az-pc-shop-btn" href="/?next='+encodeURIComponent('/PC-Build/?requests=1')+'#login">Sign in</a></div></div>';body?.querySelector('[data-orders-retry]')?.addEventListener('click',()=>openOrders(focused,kind),{once:true});}
 }
 window.addEventListener('azobss:auth-state-ready',()=>{const root=document.querySelector('[data-pc-customer-owner]');if(root&&root.dataset.pcCustomerOwner!==currentCustomerUid()){customerViewGeneration++;if(root.id==='azCheckoutStage'){delete root.dataset.pcCustomerOwner;root.replaceChildren();window.dispatchEvent(new Event('azobss:checkout-account-change'));}else closeModal(false);}});
-window.azobssPcRequestQuote=(customSelection=null)=>openCheckout('quote',null,customSelection);window.addEventListener('azobss-pc-list-updated',updateCartFab);window.azobssOpenPcCart=()=>openCart(false);window.azobssOpenPcRequests=openOrders;
+window.azobssPcRequestQuote=(customSelection=null,itemsOverride=null)=>openCheckout('quote',itemsOverride,customSelection);window.addEventListener('azobss-pc-list-updated',updateCartFab);window.azobssOpenPcCart=()=>openCart(false);window.azobssOpenPcRequests=openOrders;
 
 function init(){if(document.getElementById('azCheckoutStage'))return;if(/^\/cart\/?$/i.test(location.pathname)){
  let checkoutWarmed=false;

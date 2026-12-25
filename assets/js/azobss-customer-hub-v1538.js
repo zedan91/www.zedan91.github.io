@@ -173,6 +173,7 @@ function productLink(p,isTech){
  const id=isTech?techId(p):String(p.productId||p.id||p.sku||'');
  if(!id)return '';
  if(isTech&&id.startsWith('ITPART-'))return '/Tempah-Servis-IT/?part='+encodeURIComponent(id.slice(7))+'#laptopParts';
+ if(isTech&&id.startsWith('MARKET-'))return '/AZOBSS-Market/?listing='+encodeURIComponent(id.slice(7));
  if(isTech&&p.bundleType==='custom-pc')return '/PC-Build/Build-Sendiri/?mode=custom';
  if(isTech)return window.AZOBSSPcModel?.productUrl(p)||'/PC-Build/?section=all&model='+encodeURIComponent(id);
  const route=/cad/i.test(p.source||p.category||'')?'/CAD-Tools-&-Resources/':'/Software-Tools/';
@@ -252,10 +253,11 @@ function cartRow(p,isTech,index,selectedComponent){
    (!open&&specs.length===1?' hidden':'')+'>'+(open?'View less':p.bundleType==='custom-pc'?'View components':'View more')+'</button></div>'+
    '<ul class="az-cart-specs" id="'+specsId+'"'+(open?'':' hidden')+'>'+specs.map(spec=>'<li>'+esc(spec)+'</li>').join('')+'</ul>':'';
  const category=esc(isTech?p.category||'Tech Products':p.category||p.source||'Digital product');
+ const maxQty=isTech&&techId(p).startsWith('MARKET-')?1:Math.min(20,Number(p.maxQty)||20);
  const controls=isTech?'<div class="az-cart-qty" role="group" aria-label="Quantity for '+name+'">'+
    '<button type="button" data-tech-qty="'+id+'" data-delta="-1" '+(qty<=1?'disabled':'')+' aria-label="Decrease quantity">−</button>'+
    '<output aria-label="Quantity">'+qty+'</output>'+
-   '<button type="button" data-tech-qty="'+id+'" data-delta="1" '+(qty>=Math.min(20,Number(p.maxQty)||20)?'disabled':'')+' aria-label="Increase quantity">+</button></div>':
+   '<button type="button" data-tech-qty="'+id+'" data-delta="1" '+(qty>=maxQty?'disabled':'')+' aria-label="Increase quantity">+</button></div>':
    '<button type="button" class="az-cart-checkout" data-digital-checkout="'+id+'">Checkout</button>';
  return '<li class="az-cart-row"><div class="az-cart-product">'+productImage(p,'az-cart-image')+
    '<div><div class="az-cart-category">'+category+'</div><h3>'+(link?'<a href="'+esc(link)+'">'+name+'</a>':name)+'</h3>'+
