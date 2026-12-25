@@ -145,7 +145,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-pc-model-v1537.js?v=1829"></script>
 <script src="/assets/js/azobss-pc-visibility-v1537.js?v=1717"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1834"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1835"></script>
 
 <style>
 /* Keep the document as the vertical scroll container for both sticky sections. */
@@ -450,11 +450,12 @@ function saveBuildList(){
  const selection=new Map();
  for(const {cat,p,qty} of entries){
   const previousQty=Number(items.get(p.id)?.qty)||0;
-  items.set(p.id,{productId:p.id,name:p.label,category:p.section,qty:Math.max(1,Math.min(20,previousQty+qty)),
-   unitPrice:p.price,image:p.image,specs:p.specs,itemType:'hardware',priceMode:'azobss-selling',priceStatus:'snapshot',
-   requiresConfirmation:true,builderSelection:null});
+  const display={name:p.label,specs:p.specs};
+  items.set(p.id,{productId:p.id,...display,category:p.section,qty:Math.max(1,Math.min(20,previousQty+qty)),
+   unitPrice:p.price,image:p.image,itemType:'hardware',priceMode:'azobss-selling',priceStatus:'snapshot',
+   requiresConfirmation:true,builderSelection:null,builderDisplay:display});
   selection.set(p.id,{productId:p.id,cat,qty:(selection.get(p.id)?.qty||0)+qty,
-   stockConfirmed:window.AZOBSSPcBuilder1546.stockConfirmed(p)});
+   stockConfirmed:window.AZOBSSPcBuilder1546.stockConfirmed(p),display});
  }
  if(items.size>24){alert('Maximum 24 models per request. Please shorten the list.');return;}
  // Keep the latest build with its cart items, using the CPU as its anchor when present.

@@ -14,6 +14,11 @@ function read(key){try{const a=JSON.parse(localStorage.getItem(key)||'[]');retur
 function write(key,items){localStorage.setItem(key,JSON.stringify(items));}
 const techKey=()=>uid?'azobss_pc_list_user_'+uid+'_v1538':GUEST,digitalKey=()=>uid?'azobss_shop_cart_user_'+uid+'_v1':'azobss_shop_cart_guest_v1';
 const itemKey=p=>String(p.source||'')+'::'+String(p.productId||p.id||p.name||'');
+function withBuilderDisplay(item,display){
+ if(!display||typeof display.name!=='string'||!display.name.trim())return item;
+ const name=display.name,specs=Array.isArray(display.specs)?display.specs:[];
+ return {...item,name,specs,builderDisplay:{name,specs}};
+}
 function mergeTech(a,b){
  const result=new Map();
  for(const item of [...a,...b]){
@@ -23,10 +28,14 @@ function mergeTech(a,b){
  const merged=[...result.values()].slice(0,40);
  const incomingBuild=b.find(item=>Array.isArray(item.builderSelection));
  if(!incomingBuild||!merged.some(item=>techId(item)===techId(incomingBuild)))return merged;
+ const guestById=new Map(b.map(item=>[techId(item),item]));
+ const guestSelection=new Map(incomingBuild.builderSelection.map(part=>[part?.productId,part]));
  return merged.map(item=>{
-  if(techId(item)===techId(incomingBuild))return {...item,builderSelection:incomingBuild.builderSelection};
-  if(item.builderSelection)return {...item,builderSelection:null};
-  return item;
+  const id=techId(item),guest=guestById.get(id),part=guestSelection.get(id);
+  const result=withBuilderDisplay(item,guest?.builderDisplay||part?.display||(part&&guest));
+  if(id===techId(incomingBuild))return {...result,builderSelection:incomingBuild.builderSelection};
+  if(item.builderSelection)return {...result,builderSelection:null};
+  return result;
  });
 }
 function syncIdentity(){let next=null;try{const actual=window.azobssGetCurrentFirebaseUid?.();if(actual)next=String(actual);else if(authSettled)next='';}catch{}if(next===null||next===uid)return;const previous=uid;uid=next;expandedCartSpecs.clear();generation++;abort?.abort();notices=[];unread=0;partial=false;error='';loading=false;backfilled=false;lastFetch=0;window.__azobssCurrentCartKey=digitalKey();document.querySelectorAll('header #azBellUnreadBadge,header .az-bell-badge').forEach(b=>b.style.display='none');
@@ -37,13 +46,19 @@ function readTech(){syncIdentity();return read(techKey());}
 function saveTech(items){
  syncIdentity();
  const old=new Map(read(techKey()).map(item=>[techId(item),item]));
+ const currentBuild=[...old.values()].find(item=>Array.isArray(item.builderSelection))?.builderSelection||[];
+ const buildParts=new Map(currentBuild.map(part=>[part?.productId,part]));
  write(techKey(),items.slice(0,40).map(item=>{
-  const previous=old.get(techId(item));
+  const id=techId(item),previous=old.get(id),part=buildParts.get(id);
   const retained={};
   for(const field of ['techPayments','builderSelection']){
    if(previous?.[field]&&item[field]===undefined)retained[field]=previous[field];
   }
-  return {...item,...retained};
+  // Catalogue refreshes can update price and stock fields without replacing the builder's presentation.
+  const original=previous||item;
+  const wasBuilderItem=part||Object.hasOwn(original,'builderSelection');
+  const display=item.builderDisplay||previous?.builderDisplay||part?.display||(wasBuilderItem&&original);
+  return withBuilderDisplay({...item,...retained},display);
  }));
  techUpdated();
 }
