@@ -290,7 +290,8 @@
    {source:{name:'Astromeda',url:'https://shop.mining-base.co.jp/collections/valorant',...sources.esports7800},
     cpuId:'VNP-5ba28b1118e4--0',preset:'Max settings',rows:{'RTX5080/16':[580]}},
    {source:sources.valorant,preset:'Max settings · 4× MSAA · The Range',rows:{
-    'RTX5060/8':[595.1,429.3,224.1], 'RTX5060TI/16':[624.4,484.1,252.4], 'RX9060XT/16':[608.1,410.8,201],
+    'RTX3050/6':[370.2,236.3,114.3], 'RTX5060/8':[595.1,429.3,224.1], 'RTX5060TI/8':[624.7,490.4,255.2],
+    'RTX5060TI/16':[624.4,484.1,252.4], 'RX9060XT/8':[578.7,414.8,200.7], 'RX9060XT/16':[608.1,410.8,201],
     'RTX5070/12':[564.7,571.8,351.2], 'RX9070XT/16':[581.4,573.9,394.6], 'RTX5070TI/16':[555.7,549.3,453.2], 'RTX5080/16':[613.3,607.8,537.7]
    }}
   ],
@@ -325,7 +326,7 @@
   }},
   cyberpunk:{source:gpuTest,preset:'Ultra · RT off',rows:{
    'RTX5060/8':[70.7,42.1,14.6], 'RTX5060TI/16':[86.5,51.1,22.5], 'RX9060XT/16':[79.2,47.2,20],
-   'RTX5070/12':[119.3,69.3,31], 'RX9070XT/16':[128.2,81.8,37.2], 'RTX5070TI/16':[126.2,80.9,35], 'RTX5080/16':[143.4,93.5,42.6]
+   'RTX5070/12':[119.3,69.3,31], 'RX9070GRE/12':[null,60], 'RX9070XT/16':[128.2,81.8,37.2], 'RTX5070TI/16':[126.2,80.9,35], 'RTX5080/16':[143.4,93.5,42.6]
   }},
   dota:[
    {source:sources.dota,preset:'Ultra',rows:{
@@ -380,7 +381,6 @@
    return sum+gigabytes(capacity)*entry.qty;
   },0);
   const gpu=entries.find(entry=>entry.cat==='gpu')?.p;
-  const gpuChip=spec(gpu,'Graphics processor')?.replace(/\s/g,'').toUpperCase();
   const vram=gigabytes(spec(gpu,'Graphics memory'));
   const app=(key,label,fit)=>({label,fit,url:reading[key]});
   const software=[
@@ -395,12 +395,18 @@
    app('blender','Blender','3D modelling and rendering'),
    app('premiere','Adobe Premiere',ram>=32?'HD and 4K video editing':'HD editing · proxies for heavier footage')
   );
-  const processor=entries.find(entry=>entry.cat.endsWith('-cpu'))?.p;
-  const integrated=processor&&model.integratedGraphics(processor.label,processor.specs);
-  const canGame=ram>=16;
   const ramModules=entries.filter(entry=>entry.cat==='ram').reduce((sum,entry)=>{
    return sum+entry.qty*(spec(entry.p,'Module configuration')==='two-module kit'?2:1);
   },0);
+  return {software,...benchmarkGuidance(entries,ram,ramModules)};
+ }
+ function benchmarkGuidance(entries,ram,ramModules,includeReferences=false){
+  const gpu=entries.find(entry=>entry.cat==='gpu')?.p;
+  const gpuChip=gpu?.specs?.find(value=>/^Graphics processor: /i.test(value))?.split(': ')[1]?.replace(/\s/g,'').toUpperCase();
+  const vram=Number(gpu?.specs?.find(value=>/^Graphics memory: /i.test(value))?.match(/\b(\d+)\s*GB\b/i)?.[1])||0;
+  const processor=entries.find(entry=>entry.cat.endsWith('-cpu'))?.p;
+  const integrated=processor&&model.integratedGraphics(processor.label,processor.specs);
+  const canGame=ram>=16;
   const integratedTests=!gpu&&canGame&&ramModules>=2?integratedBenchmarks[processor?.id]||{}:{};
   const esports=['valorant','league','roblox','minecraft'];
   let gameKeys=[];
@@ -410,10 +416,11 @@
    gameKeys=/Vega 7/i.test(integrated)?['valorant','cs2','dota','league','roblox','minecraft']:esports;
    for(const key of Object.keys(integratedTests))if(!gameKeys.includes(key))gameKeys.push(key);
   }
+  if(includeReferences)gameKeys=[...new Set([...gameKeys,...Object.keys(games)])];
   const gpuKey=gpuChip+'/'+vram;
-  const recommendedGames=gameKeys.map(key=>({...games[key],benchmarks:gameBenchmarks(key,gpuKey,processor?.id,integratedTests)}));
+  const recommendedGames=gameKeys.map(key=>({...games[key],benchmarks:canGame?gameBenchmarks(key,gpuKey,processor?.id,integratedTests):{}}));
   const availableResolutions=resolutions.filter(resolution=>recommendedGames.some(game=>game.benchmarks[resolution]));
-  return {software,recommendedGames,resolutions:availableResolutions};
+  return {recommendedGames,resolutions:availableResolutions};
  }
  function displayTitle(profile,components){
   const cpu=components.find(p=>p.cat.endsWith('-cpu'))?.name;
@@ -650,5 +657,5 @@
   }
   return true;
  }
- return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,cartTitle,cartSpecs,validateSelection,selectCheckoutItems,presentation,guidance,configure,fitsSelection,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
+ return {profiles,resolve,profileVisible,storefrontRows,profit,prepareCart,cartTitle,cartSpecs,validateSelection,selectCheckoutItems,presentation,guidance,benchmarkGuidance,configure,fitsSelection,bundleId,bundleProfile,bundleParts,isBundleId,maxBundleQty,resolveBundle,withinComponentLimits};
 });

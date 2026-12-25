@@ -13,6 +13,7 @@ html[data-pc-mode="custom"] .az-pc-hub-nav [data-pc-custom-link]{background:#0e5
 html[data-pc-mode="custom"] #azCustomPc{display:block}
 </style>
 <script src="/assets/js/azobss-long-session-stability.js?v=1487"></script>
+<link rel="stylesheet" href="/assets/css/azobss-pc-build-guide.css?v=1832">
 
 <style id="azobss-navbar-prepaint-style-1066">
 /* AZOBSS 1089: lock AZOBSS logo geometry before first paint to prevent brief grow/blink. */
@@ -232,7 +233,7 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
 </div>
 <button type="button" data-pc-mobile-filters="azCustomFilters" aria-haspopup="dialog" aria-expanded="false" aria-controls="azCustomFilters">Filters</button>
 </nav>
-<section class="hero"><div class="crumb"><a href="/PC-Build/">PC Build</a><span>›</span><strong>Build PC</strong></div><h1>Build <span>PC</span></h1><p>Select PC components at AZOBSS reference selling prices. Stock and final quote are confirmed before payment.</p><div class="info-row"><span class="pill">29 kategori hardware & aksesori</span><span class="pill compat-lock-pill">🔒 Compatibility Lock aktif</span><span class="pill live" id="catalogStatus">Catalog: memuat…</span><span class="pill" id="updatedStatus">Rujukan: —</span><button type="button" id="builderRetry" hidden>Cuba muat semula</button></div></section>
+<section class="hero"><div class="crumb"><a href="/PC-Build/">PC Build</a><span>›</span><strong>Build PC</strong></div><h1>Bina <span>PC Sendiri</span></h1><p>Pilih komponen, semak keserasian dan bandingkan prestasi sebelum minta sebut harga.</p><div class="info-row"><span class="pill live" id="catalogStatus" role="status">Katalog sedang dimuatkan…</span><span class="pill" id="builderFreshness" hidden></span><span class="pill" id="updatedStatus" role="status" hidden></span><button type="button" id="builderRetry" hidden>Semak semula katalog</button></div></section>
 <link rel="stylesheet" href="/assets/css/azobss-custom-pc-v1707.css?v=1778">
 <link rel="stylesheet" href="/assets/css/azobss-pc-mobile-catalog-v1827.css">
 <script defer src="/assets/js/azobss-pc-mobile-catalog-v1827.js"></script>
@@ -281,24 +282,40 @@ body.az-pc-builder-page{overflow-x:clip!important;overflow-y:visible}
   </div>
 </details>
 
-<div class="builder-top"><button class="top-btn" id="resetBtn">Reset</button><input class="global-search" id="globalSearch" placeholder="Cari semua produk… (Ctrl + K)" readonly/><div class="top-total"><span>Reference total</span><strong id="topTotal">Semak</strong><button type="button" class="builder-mobile-summary" id="openBuilderSummary" aria-haspopup="dialog">Lihat ringkasan</button></div><button class="top-btn primary" id="nextBtn">Next</button></div>
-<div class="builder-columns"><div><section class="builder" aria-label="AZOBSS full PC builder"><div class="builder-head"><span>Add</span><span>Products</span><span>Quantity</span><span>Total</span></div><div id="categoryRows"></div></section>
+<div class="builder-top"><button class="top-btn" id="resetBtn">Reset</button><input class="global-search" id="globalSearch" aria-label="Cari semua komponen" placeholder="Cari model atau jenama… (Ctrl + K)" readonly/><div class="top-total"><span>Jumlah rujukan</span><strong id="topTotal">RM 0</strong><button type="button" class="builder-mobile-summary" id="openBuilderSummary" aria-haspopup="dialog">Ringkasan</button></div><button class="top-btn primary" id="nextBtn">Semak build</button></div>
+<div class="builder-columns"><div><section class="builder" aria-label="Pilihan komponen PC">
+<div class="builder-group-bar"><div class="builder-group-tabs" role="group" aria-label="Jenis komponen"><button type="button" data-builder-group="core" aria-pressed="true">Komponen utama</button><button type="button" data-builder-group="extra" aria-pressed="false">Aksesori &amp; tambahan</button></div><button type="button" id="openBuilderGuide" aria-haspopup="dialog">Software &amp; FPS</button></div>
+<div class="builder-head"><span>Tambah</span><span>Komponen</span><span>Kuantiti</span><span>Jumlah</span></div><div id="categoryRows"></div></section>
 <p>Tempoh pemasangan dan penyediaan: Anggaran 3–6 hari bekerja, tertakluk kepada stok dan pengesahan pesanan.</p>
-</div><aside class="summary" id="builderSummary" aria-label="Ringkasan pilihan"><div class="summary-card"><h3>Semakan keserasian</h3><div class="compat" id="compatBox"></div></div><div class="summary-card"><div class="price-note">Harga konfigurasi</div><div class="price-big" id="summaryTotal">Minta Sebut Harga</div><div class="price-note">AZOBSS reference selling prices. Supplier stock and final quote must be confirmed before payment.</div><ul id="builderSelected" class="builder-selected"></ul><div class="admin-box" id="adminBox" hidden></div><div class="summary-actions"><button id="copyBtn">Salin Spec</button><button id="shareBtn">Share Build</button><button class="primary wide" id="waBtn">Request Quote</button></div></div></aside></div>
+</div><aside class="summary" id="builderSummary" aria-label="Ringkasan pilihan">
+<section class="summary-card build-guide" id="builderGuide" aria-labelledby="builderGuideHeading">
+  <h3 id="builderGuideHeading">Software &amp; FPS</h3>
+  <p data-guide-spec class="build-guide-spec" aria-live="polite">Pilih komponen untuk menilai build.</p>
+  <div class="build-guide-tabs" role="group" aria-label="Jenis prestasi"><button type="button" data-guide-view="apps" aria-controls="builderGuideApps" aria-pressed="true">Software</button><button type="button" data-guide-view="games" aria-controls="builderGuideGames" aria-pressed="false">Gaming FPS</button></div>
+  <div id="builderGuideApps" data-guide-apps><p data-guide-app-note></p><ul></ul></div>
+  <div id="builderGuideGames" data-guide-games hidden>
+    <label class="build-guide-resolution" hidden>Resolusi <select data-guide-resolution><option>1080p</option><option>1440p</option><option>4K</option></select></label>
+    <p data-guide-game-note></p><ul id="builderGuideGameList" data-guide-game-list></ul>
+    <button type="button" data-guide-more aria-controls="builderGuideGameList" aria-expanded="false" hidden>Lihat semua game</button>
+  </div>
+</section>
+<div class="summary-card"><h3>Semakan keserasian</h3><div class="compat" id="compatBox"></div></div><div class="summary-card"><div class="price-note">Harga konfigurasi</div><div class="price-big" id="summaryTotal">Minta Sebut Harga</div><div class="price-note">Harga rujukan AZOBSS. Stok dan harga akhir disahkan sebelum bayaran.</div><ul id="builderSelected" class="builder-selected"></ul><div class="admin-box" id="adminBox" hidden></div><div class="summary-actions"><button id="copyBtn">Salin Spec</button><button id="shareBtn">Share Build</button><button class="primary wide" id="waBtn">Request Quote</button></div></div></aside></div>
 </main>
 <dialog class="builder-summary-dialog" id="builderSummaryDialog" aria-labelledby="builderSummaryTitle"><form method="dialog"><strong id="builderSummaryTitle">Ringkasan Build</strong><button class="modal-close" autofocus>Tutup</button></form></dialog>
-<div class="modal" id="productModal"><div class="modal-card"><div class="modal-head"><h3 id="modalTitle">Pilih produk</h3><input class="modal-search" id="modalSearch" placeholder="Cari produk…"/><button class="modal-close" id="modalClose">×</button></div><div class="product-list" id="productList"></div><div id="builderPhotoPreview" aria-hidden="true" hidden><img alt=""></div></div></div>
+<dialog class="builder-summary-dialog build-guide-dialog" id="builderGuideDialog" aria-labelledby="builderGuideHeading"><form method="dialog"><button class="modal-close" autofocus>Tutup</button></form></dialog>
+<div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-card"><div class="modal-head"><h3 id="modalTitle">Pilih produk</h3><input class="modal-search" id="modalSearch" aria-label="Cari komponen" placeholder="Cari model atau jenama…"/><button class="modal-close" id="modalClose" aria-label="Tutup pilihan komponen">×</button></div><div class="builder-picker-tools"><label>Status harga <select id="builderPriceFilter"><option value="all">Semua harga</option><option value="current">Harga disahkan</option><option value="historical">Harga rujukan lama</option></select></label><label>Keserasian <select id="builderFitFilter"><option value="all">Semua komponen</option><option value="compatible">Serasi sahaja</option></select></label></div><div class="product-list" id="productList"></div><div id="builderPhotoPreview" aria-hidden="true" hidden><img alt=""></div></div></div>
 <div class="modal quote-modal" id="quoteModal"><div class="modal-card"><div class="modal-head"><h3>Ringkasan Build</h3><div style="flex:1"></div><button class="modal-close" id="quoteClose">×</button></div><div class="quote-body" id="quoteBody"></div></div></div>
-<footer class="footer"><div class="wrap">AZOBSS PC Build<span class="az-builder-quote-footer"> • Build PC ialah aliran sebut harga. Tiada nombor anggaran dipaparkan kepada pelanggan. Harga kos, markup dan harga sumber tidak dihantar ke browser pelanggan.</span></div></footer>
+<footer class="footer"><div class="wrap">AZOBSS PC Build</div></footer>
 <script src="/PC-Build/pc-media-v1537.js?v=1821"></script>
-<script src="/assets/js/azobss-pc-builder-v1546.js?v=1721"></script>
+<script src="/assets/js/azobss-pc-builder-v1546.js?v=1832"></script>
 <script src="/assets/js/azobss-pc-compatibility.js?v=1602"></script>
-<script src="/assets/js/azobss-custom-pc-v1824.js?v=1830"></script>
+<script src="/assets/js/azobss-custom-pc-v1824.js?v=1832"></script>
 <script src="/assets/js/azobss-custom-pc-details-v1825.js?v=1825"></script>
+<script src="/assets/js/azobss-pc-build-guide.js?v=1832"></script>
 <script>
 const API='https://azobss-backend.onrender.com/api/pc-shop/catalog?store=viewnet';
 let CATEGORY_INDEX=new Map(),PRODUCT_INDEX=new Map(),SEARCH_INDEX=[];
-const FALLBACK='../viewnet-storefront-v1526.json?v=1707';
+const FALLBACK='../viewnet-storefront-v1526.json?v=1832';
 const BUILDER_TEMPLATES=[{"index":1,"id":"intel-cpu","label":"INTEL Processor","required":false,"multi":false},{"index":2,"id":"amd-cpu","label":"AMD Ryzen Processor","required":false,"multi":false},{"index":3,"id":"cooler","label":"Cooler","required":false,"multi":false},{"index":4,"id":"intel-mobo","label":"Motherboard (Intel)","required":false,"multi":false},{"index":5,"id":"amd-mobo","label":"Motherboard (AMD)","required":false,"multi":false},{"index":6,"id":"ram","label":"RAM","required":true,"multi":true},{"index":7,"id":"gpu","label":"Graphic Card","required":false,"multi":false},{"index":8,"id":"psu","label":"PowerSupplyUnit (PSU)","required":true,"multi":false},{"index":9,"id":"case","label":"Case","required":true,"multi":false},{"index":10,"id":"ssd","label":"SSD","required":true,"multi":true},{"index":11,"id":"hdd","label":"HDD","required":false,"multi":true},{"index":12,"id":"monitor","label":"Monitor & Accessories","required":false,"multi":true},{"index":13,"id":"keyboard","label":"Peripherals-Keyboard","required":false,"multi":true},{"index":14,"id":"mouse","label":"Peripherals-Mouse","required":false,"multi":true},{"index":15,"id":"combo","label":"Peripherals-Combo (Keyboard and Mouse)","required":false,"multi":true},{"index":16,"id":"headset","label":"Peripherals-Headsets","required":false,"multi":true},{"index":17,"id":"mousepad","label":"Peripherals-Mousepad","required":false,"multi":true},{"index":18,"id":"speaker","label":"Speaker","required":false,"multi":true},{"index":19,"id":"fans","label":"Accessories-Fans","required":false,"multi":true},{"index":20,"id":"wifi-receiver","label":"Networking (WIFI Receiver)","required":false,"multi":true},{"index":21,"id":"wifi-router","label":"Networking (WIFI Router)","required":false,"multi":true},{"index":22,"id":"optical","label":"Optical Drive","required":false,"multi":true},{"index":23,"id":"software","label":"Software (Optional)","required":false,"multi":true},{"index":24,"id":"acc-other","label":"Accessories-Other","required":false,"multi":true},{"index":25,"id":"streaming","label":"Accessories - MIC, Webcam, Capture Card, Streaming, Sound Card","required":false,"multi":true},{"index":26,"id":"tablet","label":"Accessories - Drawing Tablet","required":false,"multi":true},{"index":27,"id":"chair","label":"Gaming Chair","required":false,"multi":true},{"index":28,"id":"desk","label":"Gaming Desk","required":false,"multi":true},{"index":29,"id":"new-acc","label":"New PC Accessories (Recommended)","required":false,"multi":true}];
 let CATALOG={categories:[]}, STATE={lines:{},source:'fallback',updatedAt:'',sourceUpdated:''}, MODAL={catId:'',lineIndex:0};
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), fmt=n=>'RM '+(Number(n)||0).toLocaleString('en-MY',{minimumFractionDigits:0,maximumFractionDigits:2});
@@ -318,32 +335,68 @@ function optionCompatibility(id,p,qty,lineIndex){if(!p)return{ok:true};const lin
 function clearCategory(id){STATE.lines[id]=[{productId:'',qty:1}];}
 function reconcileSelection(id){ensureState();if(id==='intel-cpu'){clearCategory('amd-cpu');clearCategory('amd-mobo');}if(id==='amd-cpu'){clearCategory('intel-cpu');clearCategory('intel-mobo');}}
 function sanitizeLoadedState(){ensureState();const accepted=[],removed=[];for(const c of CATALOG.categories)for(const [i,l] of (STATE.lines[c.id]||[]).entries()){const p=product(c.id,l.productId);if(!p){if(l.productId)removed.push('Model tiada dalam katalog');l.productId='';continue;}const duplicate=c.id.endsWith('-cpu')&&accepted.some(e=>e.cat.endsWith('-cpu'))||c.id.endsWith('-mobo')&&accepted.some(e=>e.cat.endsWith('-mobo'));if(duplicate){removed.push(p.label+': pilih satu platform sahaja');l.productId='';continue;}const fit=window.AZOBSSPcCompatibility.fit(c.id,p,accepted,{lineIndex:i,qty:l.qty||1});if(!fit.ok){removed.push(p.label+': '+fit.reason);l.productId='';}else accepted.push({cat:c.id,p,qty:l.qty||1,lineIndex:i});}return removed;}
-function selectionNotice(message,error=false){$('#updatedStatus').textContent=message;$('#updatedStatus').classList.toggle('selection-error',error);}
+const coreCategories=new Set(['intel-cpu','amd-cpu','intel-mobo','amd-mobo','ram','gpu','ssd','cooler','psu','case']);
+let builderGroup='core';
+const updateBuilderGuide=window.AZOBSSPcBuildGuide?.mount($('#builderGuide'));
+function showBuilderGroup(){
+ for(const row of document.querySelectorAll('#categoryRows [data-cat]'))row.hidden=coreCategories.has(row.dataset.cat)!==(builderGroup==='core');
+ for(const button of document.querySelectorAll('[data-builder-group]'))button.setAttribute('aria-pressed',String(button.dataset.builderGroup===builderGroup));
+}
+for(const button of document.querySelectorAll('[data-builder-group]'))button.onclick=()=>{builderGroup=button.dataset.builderGroup;showBuilderGroup();};
+function selectionNotice(message,error=false){$('#updatedStatus').textContent=message;$('#updatedStatus').hidden=!message;$('#updatedStatus').classList.toggle('selection-error',error);}
+function updateCatalogueStatus(loading=false){
+ const catalog=window.AZOBSSPcBuilder1546;
+ const priced=SEARCH_INDEX.filter(catalog.priceCurrent).length;
+ const stocked=SEARCH_INDEX.filter(catalog.stockConfirmed).length;
+ $('#catalogStatus').textContent=loading?`${SEARCH_INDEX.length} pilihan · menyemak katalog`:`${SEARCH_INDEX.length} pilihan · ${priced} harga disahkan`;
+ $('#builderFreshness').hidden=false;
+ $('#builderFreshness').textContent=[azCustomLatest&&`Pricelist ${azCustomLatest}`,stocked?`${stocked} stok disahkan`:'Stok perlu disahkan'].filter(Boolean).join(' · ');
+}
 function render(){ensureState();const admin=isAdminViewer();$('#categoryRows').innerHTML=CATALOG.categories.map(c=>{const lines=STATE.lines[c.id]||[],lock=categoryLockReason(c.id)||(!c.options.length?'Belum ada model dalam katalog':''),locked=!!lock;return `<div class="cat-row ${locked?'locked':''}" data-cat="${esc(c.id)}"><button class="add-btn ${(!c.multi||locked)?'disabled':''}" ${(!c.multi||locked)?'disabled':''} data-add="${esc(c.id)}" title="${locked?esc(lock):c.multi?'Tambah item':'Kategori ini hanya satu pilihan'}">${c.multi?'+':'—'}</button><div class="product-stack">${lines.map((l,i)=>{const p=product(c.id,l.productId);return `<div class="product-line"><button class="choose-btn ${p?'':'empty'}" ${locked?'disabled':''} data-choose="${esc(c.id)}" data-line="${i}">${p?(p.section?`<span class="sec">${esc(p.section)}</span>`:'')+esc(p.label):`-- ${String(c.index).padStart(2,'0')}. ${esc(c.label)} --`}${locked?`<span class="lock-note">🔒 ${esc(lock)}</span>`:''}</button>${lines.length>1?`<button class="remove-line" data-remove="${esc(c.id)}" data-line="${i}">×</button>`:''}</div>`}).join('')}</div><div class="qty-stack">${lines.map((l,i)=>`<div class="qty"><button ${locked?'disabled':''} data-qty="${esc(c.id)}" data-line="${i}" data-d="-1">−</button><span>${Math.max(1,l.qty||1)}</span><button ${locked?'disabled':''} data-qty="${esc(c.id)}" data-line="${i}" data-d="1">+</button></div>`).join('')}</div><div class="line-total-stack">${lines.map(l=>{const p=product(c.id,l.productId);return `<div class="line-total ${p?'':'empty'}">${p?fmt(p.price*Math.max(1,l.qty||1)):'—'}</div>`}).join('')}</div></div>`}).join('');
  document.querySelectorAll('[data-choose]').forEach(b=>b.onclick=()=>{if(!b.disabled)openProduct(b.dataset.choose,Number(b.dataset.line))});document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const c=cat(b.dataset.add);if(b.disabled||!c?.multi)return;STATE.lines[b.dataset.add].push({productId:'',qty:1});render()});document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{STATE.lines[b.dataset.remove].splice(Number(b.dataset.line),1);ensureState();render()});document.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const l=STATE.lines[b.dataset.qty][Number(b.dataset.line)];const qty=Math.max(1,Math.min(20,(l.qty||1)+Number(b.dataset.d||0))),p=product(b.dataset.qty,l.productId),fit=optionCompatibility(b.dataset.qty,p,qty,Number(b.dataset.line));if(!fit.ok){selectionNotice(fit.reason,true);return;}l.qty=qty;render()});
  const total=CATALOG.categories.reduce((n,c)=>n+(STATE.lines[c.id]||[]).reduce((sum,l)=>sum+(product(c.id,l.productId)?.price||0)*Math.max(1,l.qty||1),0),0);$('#topTotal').textContent=fmt(total);$('#summaryTotal').textContent=fmt(total);
  $('#builderSelected').innerHTML=CATALOG.categories.flatMap(c=>(STATE.lines[c.id]||[]).flatMap(l=>{
   const p=product(c.id,l.productId);return p?['<li><span>'+esc(p.label)+' × '+Number(l.qty||1)+'</span><strong>'+fmt(p.price*(l.qty||1))+'</strong></li>']:[];
  })).join('');const comp=compatibility();$('#compatBox').innerHTML=[...comp.errors.map(x=>`<div class="error">⚠ ${esc(x)}</div>`),...comp.warnings.map(x=>`<div class="warn">ℹ ${esc(x)}</div>`),...(comp.errors.length||comp.warnings.length?[]:[`<div class="ok">✓ Compatibility Lock aktif — pilihan yang tidak serasi telah dinyahaktifkan.</div>`])].join('');$('#waBtn').disabled=comp.errors.length>0;$('#nextBtn').disabled=comp.errors.length>0;$('#adminBox').hidden=true;$('#adminBox').innerHTML='';
+ showBuilderGroup();
+ const entries=selectedEntries();
+ updateBuilderGuide?.(entries,comp.errors.length>0);
 }
-function openProduct(catId,lineIndex){const lock=categoryLockReason(catId);if(lock)return;MODAL={catId,lineIndex,global:false,page:1};const c=cat(catId);if(!c)return;$('#modalTitle').textContent=`${String(c.index).padStart(2,'0')}. ${c.label}`;$('#modalSearch').value='';renderProductList();$('#productModal').classList.add('open');setTimeout(()=>$('#modalSearch').focus(),50)}
-function openGlobalSearch(){MODAL={catId:'',lineIndex:0,global:true};$('#modalTitle').textContent='Cari semua produk';$('#modalSearch').value='';renderProductList();$('#productModal').classList.add('open');setTimeout(()=>$('#modalSearch').focus(),50)}
+function openPicker(title){
+ $('#modalTitle').textContent=title;$('#modalSearch').value='';$('#builderPriceFilter').value='all';$('#builderFitFilter').value='all';
+ renderProductList();$('#productModal').classList.add('open');$('#modalSearch').focus();
+}
+function openProduct(catId,lineIndex){const lock=categoryLockReason(catId),c=cat(catId);if(lock||!c)return;MODAL={catId,lineIndex,global:false,page:1};openPicker(c.label);}
+function openGlobalSearch(){MODAL={catId:'',lineIndex:0,global:true,page:1};openPicker('Cari semua komponen');}
 function chooseProduct(catId,lineIndex,pid){if(pid){const p=product(catId,pid);if(!p)return;const chk=optionCompatibility(catId,p,undefined,lineIndex);if(!chk.ok){selectionNotice(chk.reason,true);return;}}const lines=STATE.lines[catId]||(STATE.lines[catId]=[{productId:'',qty:1}]);if(!lines[lineIndex])lines[lineIndex]={productId:'',qty:1};lines[lineIndex].productId=pid||'';reconcileSelection(catId);$('#productModal').classList.remove('open');render()}
 function renderProductList(){
- const q=$('#modalSearch').value.trim().toLowerCase(),c=cat(MODAL.catId),all=MODAL.global?SEARCH_INDEX:(c?.options||[]),matches=all.filter(p=>window.AZOBSSPcBuilder1546.matches(p,q)).sort((a,b)=>new URLSearchParams(location.search).get('mode')==='custom'?a.price-b.price:0),pages=Math.max(1,Math.ceil(matches.length/50));MODAL.page=Math.max(1,Math.min(MODAL.page||1,pages));const options=matches.slice((MODAL.page-1)*50,MODAL.page*50);
+ const catalog=window.AZOBSSPcBuilder1546;
+ const query=$('#modalSearch').value.trim(),priceFilter=$('#builderPriceFilter').value,compatibleOnly=$('#builderFitFilter').value==='compatible';
+ const all=MODAL.global?SEARCH_INDEX:(cat(MODAL.catId)?.options||[]);
+ const candidate=p=>{
+  const category=p._catId||MODAL.catId,locked=categoryLockReason(category);
+  return {p,category,fit:locked?{ok:false,reason:locked}:optionCompatibility(category,p)};
+ };
+ const matches=all.filter(p=>catalog.matches(p,query)&&(priceFilter==='all'||catalog.priceCurrent(p)===(priceFilter==='current')));
+ const filtered=compatibleOnly?matches.map(candidate).filter(row=>row.fit.ok):matches;
+ const pages=Math.max(1,Math.ceil(filtered.length/50));
+ MODAL.page=Math.max(1,Math.min(MODAL.page||1,pages));
+ const page=filtered.slice((MODAL.page-1)*50,MODAL.page*50);
+ const options=compatibleOnly?page:page.map(candidate);
  let html=MODAL.global?'':`<button class="product-option" data-pick=""><b class="clear-option">Kosongkan pilihan</b><span>—</span></button>`;
  let heading='';
- if(!options.length&&q)html+='<p class="section-label" role="status">Tiada komponen sepadan. Cuba nama model, nombor model atau jenama.</p>';
- for(const p of options){
-  const cid=MODAL.global?p._catId:MODAL.catId,lock=categoryLockReason(cid),chk=lock?{ok:false,reason:lock}:optionCompatibility(cid,p);
+ if(!options.length)html+='<p class="section-label" role="status">Tiada komponen sepadan. Cuba nama model lain atau ubah tapisan.</p>';
+ for(const {p,category:cid,fit:chk} of options){
   const current=STATE.lines[cid]?.[MODAL.lineIndex]?.productId===p.id,group=p.section+' · '+p.brand;
   if(group!==heading){heading=group;html+='<h4 class="builder-picker-group">'+esc(group)+'</h4>';}
   const image=/^\/(?!\/)|^https:\/\//.test(p.image)?p.image:'/assets/images/pc-product-unavailable.svg';
+  const priceLabel=catalog.priceCurrent(p)?'Harga disahkan':'Harga rujukan lama';
+  const stockLabel=catalog.stockConfirmed(p)?'Stok disahkan':'Stok perlu disahkan';
   html+='<button type="button" class="product-option product-with-image '+(chk.ok?'':'incompatible')+' '+(current?'current-compatible':'')+'" '+(chk.ok?'':'disabled aria-disabled="true"')+' data-pick="'+esc(p.id)+'" data-pick-category="'+esc(cid)+'">'+
-   '<img class="builder-thumb" src="'+esc(image)+'" alt="" loading="lazy"><b>'+esc(p.label)+(chk.ok?(chk.warning?'<small class="why warning">'+esc(chk.warning)+'</small>':''):'<small class="why">Not compatible · '+esc(chk.reason)+'</small>')+'</b><span class="builder-price">'+fmt(p.price)+'<small class="reference-date">Rujukan'+(p.priceCheckedAt?' '+esc(p.priceCheckedAt.slice(0,10)):'')+'</small></span></button>';
+   '<img class="builder-thumb" src="'+esc(image)+'" alt="" loading="lazy"><b>'+esc(p.label)+(chk.ok?(chk.warning?'<small class="why warning">'+esc(chk.warning)+'</small>':''):'<small class="why">Tidak serasi · '+esc(chk.reason)+'</small>')+'</b><span class="builder-price">'+fmt(p.price)+'<small class="reference-date">'+priceLabel+(p.priceCheckedAt?' · '+esc(p.priceCheckedAt.slice(0,10)):'')+'</small><small class="builder-stock">'+stockLabel+'</small></span></button>';
  }
 
- html+=`<div class="section-label" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><button type="button" data-picker-page="${MODAL.page-1}" ${MODAL.page<=1?'disabled':''}>← Previous</button><span>${matches.length} options · ${MODAL.page}/${pages}</span><button type="button" data-picker-page="${MODAL.page+1}" ${MODAL.page>=pages?'disabled':''}>Next →</button></div>`;
+ html+=`<div class="builder-picker-pages"><button type="button" data-picker-page="${MODAL.page-1}" ${MODAL.page<=1?'disabled':''}>← Sebelum</button><span>${filtered.length} pilihan · ${MODAL.page}/${pages}</span><button type="button" data-picker-page="${MODAL.page+1}" ${MODAL.page>=pages?'disabled':''}>Seterusnya →</button></div>`;
  $('#productList').innerHTML=html;$('#productList').scrollTop=0;
  $('#productList').querySelectorAll('[data-picker-page]').forEach(b=>b.onclick=()=>{MODAL.page=Number(b.dataset.pickerPage);renderProductList();});
  $('#productList').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{if(b.disabled||b.getAttribute('aria-disabled')==='true')return;const cid=b.dataset.pickCategory||MODAL.catId;let index=MODAL.lineIndex||0;if(MODAL.global){index=(STATE.lines[cid]||[]).findIndex(x=>!x.productId);if(index<0){if(cat(cid)?.multi){STATE.lines[cid].push({productId:'',qty:1});index=STATE.lines[cid].length-1;}else index=0;}}chooseProduct(cid,index,b.dataset.pick||'');});
@@ -521,7 +574,7 @@ async function loadBuilderCatalog(){
  azCustomPolicy=policy;
  const build=products=>window.AZOBSSPcBuilder1546.catalog(products.map(p=>({...p,...(window.AZOBSS_PC_MEDIA_1537?.byId?.[p.id]||{})})),BUILDER_TEMPLATES);
  CATALOG=build(window.AZOBSSPcBuilder1546.mergeProducts(snapshot.products,[],policy));normalizeCatalog();if(!shareRestored){restoreShare();shareRestored=true;}ensureState();sanitizeLoadedState();STATE.source=CATALOG.source;
- $('#catalogStatus').textContent='Ready - '+SEARCH_INDEX.length+' komponen - Menyemak kemas kini...';selectionNotice('Harga rujukan; stok dan harga akhir disahkan sebelum bayaran.');render();renderCustomProfiles();
+ updateCatalogueStatus(true);selectionNotice('');render();renderCustomProfiles();
  if(document.documentElement.dataset.pcMode!=='custom'&&!location.hash&&!presetApplied){await applyPresetIfRequested();presetApplied=true;const dropped=sanitizeLoadedState();if(dropped.length)selectionNotice(dropped.join(' | '),true);render();}
  try{
   const live=await retried(async()=>{
@@ -542,7 +595,7 @@ async function loadBuilderCatalog(){
   const withdrawn=new Set(snapshot.withdrawnIds||[]);live.products=live.products.filter(p=>!withdrawn.has(p.id)||String(p.sourceLatestDate||'')>azCustomLatest);
   const liveDate=live.products.filter(p=>/^VNP-/.test(String(p.id))).map(p=>String(p.sourceLatestDate||'')).sort().pop();if(liveDate>azCustomLatest)azCustomLatest=liveDate;
   CATALOG=build(window.AZOBSSPcBuilder1546.mergeProducts(snapshot.products,live.products,nextPolicy));normalizeCatalog();const dropped=sanitizeLoadedState();
-  $('#catalogStatus').textContent='Ready - '+SEARCH_INDEX.length+' komponen';$('#catalogStatus').classList.add('ok');selectionNotice(dropped.length?'Pilihan perlu ditukar: '+dropped.join(' | '):'Harga rujukan; stok dan harga akhir disahkan sebelum bayaran.',!!dropped.length);render();
+  updateCatalogueStatus();$('#catalogStatus').classList.add('ok');selectionNotice(dropped.length?'Pilihan perlu ditukar: '+dropped.join(' | '):'',!!dropped.length);render();
   const activeProfileId=document.querySelector('.az-custom-product-dialog[open]')?.dataset.profileId;
   if(activeProfileId){
    const custom=window.AZOBSSCustomPC1707;
@@ -551,7 +604,8 @@ async function loadBuilderCatalog(){
    window.AZOBSSCustomPCDetails.refresh(profile);
   }
   renderCustomProfiles();if($('#productModal').classList.contains('open'))renderProductList();
- }catch(e){$('#catalogStatus').textContent='Ready - '+SEARCH_INDEX.length+' komponen rujukan';$('#builderRetry').hidden=false;}
+ }catch(e){updateCatalogueStatus();$('#catalogStatus').textContent+=' · salinan rujukan';}
+ $('#builderRetry').hidden=false;
 }
 const builderHeader=$('.market-sticky-bar'),builderToolbar=$('.builder-top'),builderNav=$('.az-pc-hub-nav');
 function sizeBuilderStickySections(){
@@ -576,6 +630,14 @@ $('#openBuilderSummary').onclick=()=>{
  summaryDialog.showModal();
 };
 summaryDialog.addEventListener('close',()=>summaryColumn.append(builderSummary));
+const guidePanel=$('#builderGuide'),guideDialog=$('#builderGuideDialog');
+$('#openBuilderGuide').onclick=()=>{
+ if(guideDialog.open)return;
+ guideDialog.append(guidePanel);
+ guideDialog.showModal();
+};
+guideDialog.addEventListener('close',()=>builderSummary.prepend(guidePanel));
+for(const filter of [$('#builderPriceFilter'),$('#builderFitFilter')])filter.addEventListener('change',()=>{MODAL.page=1;renderProductList();});
 matchMedia('(max-width:900px)').addEventListener('change',event=>{
  if(!event.matches&&summaryDialog.open)summaryDialog.close();
 });
