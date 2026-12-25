@@ -1126,7 +1126,7 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 </div>
 <div class="full az-market-photos">
 <label class="az-market-drop" id="azMarketPhotoDrop"><input name="photos" type="file" accept="image/*" multiple aria-label="Choose listing photos" aria-describedby="azMarketPhotoHint"><span>Drop photos here or choose files</span></label>
-<span class="az-market-hint" id="azMarketPhotoHint">Up to 8 photos. Choose the cover from the preview.</span>
+<span class="az-market-hint" id="azMarketPhotoHint">Up to 8 photos. Large images are compressed when you save. Choose the cover from the preview.</span>
 <span class="az-market-hint az-market-inline-status" id="azMarketPhotoStatus" role="status"></span>
 <div class="az-market-editor-preview" id="azMarketEditorPreview"></div>
 </div>
@@ -1414,8 +1414,68 @@ sellModal.addEventListener('click',e=>{if(e.target===sellModal)closeEditor()});d
 function readFileDataUrl(file){return new Promise((resolve,reject)=>{if(!file||!file.type?.startsWith('image/'))return reject(new Error('Please choose image files only.'));const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error(`Unable to read ${file.name||'photo'}.`));reader.readAsDataURL(file)})}
 function loadDataUrlImage(dataUrl,name='photo'){return new Promise((resolve,reject)=>{const img=new Image();img.decoding='async';img.onload=()=>resolve(img);img.onerror=()=>reject(new Error(`Unable to decode ${name}.`));img.src=dataUrl})}
 function canvasToJpegDataUrl(canvas,quality){return new Promise((resolve,reject)=>{canvas.toBlob(blob=>{if(!blob)return reject(new Error('Browser could not encode the photo.'));const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(new Error('Browser could not read the compressed photo.'));r.readAsDataURL(blob)},'image/jpeg',quality)})}
-async function imageFromFile(file,targetChars=MAX_IMAGE_CHARS){const raw=await readFileDataUrl(file);if(!raw.startsWith('data:image/'))throw new Error(`${file.name||'Photo'} is not a supported image.`);/* Preserve the original bytes whenever the Firestore budget allows. This completely avoids the Firefox canvas-black-image path for normal/small photos. */if(raw.length<=targetChars)return raw;let source=null,bitmap=null;try{if(typeof createImageBitmap==='function'){try{bitmap=await createImageBitmap(file);source=bitmap}catch(_){}}if(!source)source=await loadDataUrlImage(raw,file.name||'photo');let w=source.width||source.naturalWidth||0,h=source.height||source.naturalHeight||0;if(!w||!h)throw new Error('Invalid image size.');let max=1280,scale=Math.min(1,max/Math.max(w,h));w=Math.max(1,Math.round(w*scale));h=Math.max(1,Math.round(h*scale));let q=.84,data='';for(let pass=0;pass<12;pass++){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{alpha:true,willReadFrequently:true});if(!ctx)throw new Error('Browser image canvas is unavailable.');ctx.save();ctx.globalCompositeOperation='source-over';ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(source,0,0,w,h);ctx.restore();/* Force Firefox to flush the decoded pixels before asynchronous JPEG encoding. */try{ctx.getImageData(Math.max(0,Math.floor(w/2)),Math.max(0,Math.floor(h/2)),1,1)}catch(_){}await new Promise(r=>setTimeout(r,0));data=await canvasToJpegDataUrl(c,q);if(data.length<=targetChars)break;if(q>.46)q-=.08;else{w=Math.max(480,Math.round(w*.84));h=Math.max(360,Math.round(h*.84));q=.64}}if(!data||data.length>targetChars*1.18)throw new Error(`${file.name||'Photo'} is too large to compress safely.`);return data}finally{try{bitmap?.close?.()}catch(_){}}}
-async function compressSelectedFiles(files,budget=MAX_TOTAL_IMAGE_CHARS){const out=[];let left=Math.max(60000,Number(budget)||MAX_TOTAL_IMAGE_CHARS);for(let i=0;i<files.length;i++){const remaining=Math.max(1,files.length-i),target=Math.max(60000,Math.min(MAX_IMAGE_CHARS,Math.floor(left/remaining)));const data=await imageFromFile(files[i],target);out.push(data);left=Math.max(0,left-data.length)}return out}
+async function imageFromFile(file,targetChars=MAX_IMAGE_CHARS){
+ const stored=typeof file==='string',name=stored?'Photo':file.name||'Photo';
+ const raw=stored?file:await readFileDataUrl(file);
+ if(!raw.startsWith('data:image/'))throw new Error(`${name} is not a supported image.`);
+ // Preserve original bytes when they fit and avoid unnecessary canvas encoding in Firefox.
+ if(raw.length<=targetChars)return raw;
+ let bitmap=null;
+ try{
+  if(!stored&&typeof createImageBitmap==='function'){
+   try{bitmap=await createImageBitmap(file)}catch(_){}
+  }
+  const source=bitmap||await loadDataUrlImage(raw,name);
+  let w=source.width||source.naturalWidth,h=source.height||source.naturalHeight;
+  if(!w||!h)throw new Error('Invalid image size.');
+  const scale=Math.min(1,1280/Math.max(w,h));
+  w=Math.max(1,Math.round(w*scale));
+  h=Math.max(1,Math.round(h*scale));
+  let quality=.84;
+  const canvas=document.createElement('canvas');
+  for(let pass=0;pass<18;pass++){
+   canvas.width=w;
+   canvas.height=h;
+   const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});
+   if(!ctx)throw new Error('Browser image canvas is unavailable.');
+   ctx.fillStyle='#ffffff';
+   ctx.fillRect(0,0,w,h);
+   ctx.imageSmoothingEnabled=true;
+   ctx.imageSmoothingQuality='high';
+   ctx.drawImage(source,0,0,w,h);
+   // Flush decoded pixels before asynchronous JPEG encoding in Firefox.
+   try{ctx.getImageData(Math.floor(w/2),Math.floor(h/2),1,1)}catch(_){}
+   await new Promise(resolve=>setTimeout(resolve,0));
+   const data=await canvasToJpegDataUrl(canvas,quality);
+   if(data.length<=targetChars)return data;
+   if(quality>.55){quality-=.09;continue}
+   w=Math.max(1,Math.floor(w*.8));
+   h=Math.max(1,Math.floor(h*.8));
+   quality=.73;
+  }
+  throw new Error(`${name} is too large to compress safely.`);
+ }finally{bitmap?.close()}
+}
+async function compressSelectedFiles(files,budget=MAX_TOTAL_IMAGE_CHARS){
+ const images=[];
+ let left=budget;
+ for(const file of files){
+  const target=Math.min(MAX_IMAGE_CHARS,Math.floor(left/(files.length-images.length)));
+  const data=await imageFromFile(file,target);
+  images.push(data);
+  left-=data.length;
+ }
+ return images;
+}
+async function prepareListingPhotos(photos){
+ const files=photos.filter(photo=>typeof photo!=='string');
+ const remaining=photos.reduce((budget,photo)=>typeof photo==='string'?budget-photo.length:budget,MAX_TOTAL_IMAGE_CHARS);
+ // Free space from an old gallery when its existing photos would crowd out new uploads.
+ if(remaining<files.length*60000)return compressSelectedFiles(photos);
+ const added=await compressSelectedFiles(files,remaining);
+ let nextPhoto=0;
+ return photos.map(photo=>typeof photo==='string'?photo:added[nextPhoto++]);
+}
 async function loadListings(){try{const snap=await getDocs(collection(db,COLLECTION));allListings=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status!=='deleted');render();const wanted=new URL(location.href).searchParams.get('listing');if(wanted&&allListings.some(x=>x.id===wanted))openDetail(wanted,false)}catch(err){console.error(err);$('#azMarketGrid').innerHTML='<div class="az-market-empty">AZOBSS Market is being prepared. Unable to load listings right now.<br><small>'+esc(err.code||err.message||'')+'</small></div>';$('#azMarketCount').textContent='0 listings'}}
 function createdMs(x){const c=x.createdAt;return c?.toMillis?c.toMillis():Number(c||0)}
 function filtered(){const q=$('#azMarketSearch').value.trim().toLowerCase(),cond=$('#azMarketCondition').value,cat=$('#azMarketCategory').value,loc=$('#azMarketLocation').value.trim().toLowerCase();let a=allListings.filter(x=>(!cond||x.condition===cond)&&(!cat||x.category===cat)&&(!loc||String(x.location||'').toLowerCase().includes(loc))&&(!q||[x.title,x.category,x.location,x.description].join(' ').toLowerCase().includes(q)));const sort=$('#azMarketSort').value;if(sort==='price-low')a.sort((a,b)=>Number(a.price)-Number(b.price));else if(sort==='price-high')a.sort((a,b)=>Number(b.price)-Number(a.price));else if(sort==='az')a.sort((a,b)=>String(a.title).localeCompare(String(b.title)));else a.sort((a,b)=>createdMs(b)-createdMs(a));return a}
@@ -1441,12 +1501,7 @@ form.addEventListener('submit',async event=>{
  btn.disabled=true;
  btn.textContent=isEdit?'Saving...':'Publishing...';
  try{
-  const existing=photoList.filter(photo=>typeof photo==='string');
-  const files=photoList.filter(photo=>typeof photo!=='string');
-  const budget=MAX_TOTAL_IMAGE_CHARS-existing.reduce((size,photo)=>size+photo.length,0);
-  const added=await compressSelectedFiles(files,Math.max(60000,budget));
-  let nextPhoto=0;
-  const images=photoList.map(photo=>typeof photo==='string'?photo:added[nextPhoto++]);
+  const images=await prepareListingPhotos(photoList);
   if(images.reduce((size,photo)=>size+photo.length,0)>MAX_TOTAL_IMAGE_CHARS)throw new Error('Combined photos are too large. Remove one or more photos and try again.');
   const title=String(fields.get('title')||'').trim(),price=Number(fields.get('price')),phone=String(fields.get('phone')||'').trim();
   const location=String(fields.get('location')||'').trim();
@@ -1454,7 +1509,8 @@ form.addEventListener('submit',async event=>{
   const common={title,price,condition:String(fields.get('condition')||''),category:String(fields.get('category')||''),
    location,locationPin:pin,locationState:String(fields.get('locationState')||''),description:String(fields.get('description')||'').trim(),
    onlineCheckout:fields.has('onlineCheckout')&&price>0,
-   imagesData:images,imageData:images[0]||'',sellerPhone:phone,status:'active',updatedAt:serverTimestamp()};
+   // The first gallery photo is the cover. Clear any duplicated cover from older listings.
+   imagesData:images,imageData:'',sellerPhone:phone,status:'active',updatedAt:serverTimestamp()};
   if(isEdit){
    await updateDoc(doc(db,COLLECTION,editingListingId),common);
   }else{
