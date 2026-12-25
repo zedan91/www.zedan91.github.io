@@ -829,7 +829,19 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 .az-market-edit-photo .remove{position:absolute;right:5px;top:5px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(127,29,29,.94);color:#fff;font-size:17px;line-height:1;cursor:pointer}
 .az-market-edit-photo .cover{position:absolute;left:5px;bottom:5px;padding:3px 6px;border-radius:999px;background:rgba(5,150,105,.92);color:#fff;font-size:9px;font-weight:900}
 .az-market-edit-photo .make-cover{position:absolute;left:5px;bottom:5px;border:0;border-radius:999px;background:rgba(15,23,42,.94);color:#dbeafe;padding:4px 6px;font-size:9px;font-weight:900;cursor:pointer}
-.az-market-edit-photo.is-new::after{content:'NEW';position:absolute;left:5px;bottom:5px;padding:3px 6px;border-radius:999px;background:rgba(37,99,235,.92);font-size:9px;font-weight:900;color:#fff}
+.az-market-place,.az-market-photos{min-width:0;display:grid;gap:6px}
+.az-market-place .az-market-place-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,28%);gap:8px;align-items:end}
+.az-market-place ul{display:grid;gap:4px;list-style:none;padding:0;margin:0}
+.az-market-place ul:empty{display:none}
+.az-market-place ul button{display:block;width:100%;padding:8px 10px;text-align:left;border:1px solid #304459;border-radius:8px;background:#101f31;color:#e3f4ff;cursor:pointer}
+.az-market-place ul button small{display:block;margin-top:2px;color:#adbed1}
+.az-market-place a,.az-market-loc a,.az-market-detail-fact a{color:#80e0ef;text-underline-offset:3px}
+.az-market-drop{display:grid;place-items:center;min-height:66px;border:1px dashed #58728c;border-radius:10px;background:#0d1d30;cursor:pointer;text-align:center;padding:10px}
+.az-market-drop[data-dragging],.az-market-drop:focus-within{border-color:#66e0e7;background:#153849}
+.az-market-drop input{position:absolute;width:1px;height:1px;opacity:0}
+.az-market-drop span{pointer-events:none}
+.az-market-inline-status:empty{display:none}
+@media(max-width:520px){.az-market-place .az-market-place-row{grid-template-columns:1fr}}
 .az-market-gallery{min-width:0}
 .az-market-detail-photo{position:relative;cursor:zoom-in}
 .az-market-detail-photo img{display:block}
@@ -1097,9 +1109,23 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 <label>Price (RM)<input name="price" type="number" min="0" step="0.01" required placeholder="0.00"></label>
 <label>Condition<select name="condition" required><option value="New">New</option><option value="Used - Like New">Used - Like New</option><option value="Used - Good">Used - Good</option><option value="Used - Fair">Used - Fair</option></select></label>
 <label>Category<select name="category" required><option>Computers & Parts</option><option>Phones & Tablets</option><option>Electronics</option><option>Home & Living</option><option>Vehicles & Parts</option><option>Fashion</option><option>Hobby & Collectibles</option><option>Services</option><option>Other</option></select></label>
-<label>Location<input name="location" maxlength="80" required placeholder="Example: Gombak, Selangor"></label>
 <label>Phone / WhatsApp<input name="phone" maxlength="24" required placeholder="Example: 0123456789"></label>
-<label class="full">Photos<input name="photos" type="file" accept="image/*" multiple><span class="az-market-hint">Up to 8 photos. The first photo is the cover. Images are compressed automatically before saving.</span><div class="az-market-editor-preview" id="azMarketEditorPreview"></div></label>
+<div class="full az-market-place">
+<div class="az-market-place-row">
+<label>Location<input name="location" maxlength="180" required autocomplete="off" placeholder="Shop name, address or GPS coordinates" aria-describedby="azMarketPlaceHint"></label>
+<label>State for search<select name="locationState"><option value="">Select state</option></select></label>
+</div>
+<span id="azMarketPlaceHint" class="az-market-hint">Use a public shop or pickup location. Select a suggestion to save its map pin.</span>
+<span id="azMarketPlaceStatus" class="az-market-hint az-market-inline-status" role="status"></span>
+<ul id="azMarketPlaceResults" aria-label="Location suggestions"></ul>
+<a id="azMarketPlacePreview" target="_blank" rel="noopener noreferrer" hidden>Preview in Google Maps ↗</a>
+</div>
+<div class="full az-market-photos">
+<label class="az-market-drop" id="azMarketPhotoDrop"><input name="photos" type="file" accept="image/*" multiple aria-label="Choose listing photos" aria-describedby="azMarketPhotoHint"><span>Drop photos here or choose files</span></label>
+<span class="az-market-hint" id="azMarketPhotoHint">Up to 8 photos. Choose the cover from the preview.</span>
+<span class="az-market-hint az-market-inline-status" id="azMarketPhotoStatus" role="status"></span>
+<div class="az-market-editor-preview" id="azMarketEditorPreview"></div>
+</div>
 <label class="full">Description<textarea name="description" maxlength="1500" required placeholder="Describe the item, condition, accessories, warranty, reason for sale, etc."></textarea></label>
 <div class="az-market-actions"><button class="az-market-btn" type="button" data-market-close>Cancel</button><button class="az-market-btn primary" type="submit" id="azMarketPublishBtn">Publish Listing</button></div>
 </form></div></div>
@@ -1125,7 +1151,7 @@ const firebaseConfig={apiKey:'AIzaSyDuf03esBSpddXAOwuP-uOmHVRp54pZyr8',authDomai
 const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const COLLECTION='marketListings', MAX_IMAGES=8, MAX_IMAGE_CHARS=420000, MAX_TOTAL_IMAGE_CHARS=820000;
 const ADMIN_EMAILS=new Set(['zedan91@azobss.local','zedan9107@gmail.com']), ADMIN_KEYS=new Set(['zedan91','zedan9107']);
-let currentUser=null, allListings=[], editingListingId=null, editorExistingImages=[], selectedPreviewUrls=[], zoomImages=[], zoomIndex=0, activeDetailId='';
+let currentUser=null, allListings=[], editingListingId=null, editorPhotos=[], selectedPreviewUrls=[], zoomImages=[], zoomIndex=0, activeDetailId='';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const money=n=>'RM'+Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:0,maximumFractionDigits:2});
 function localProfile(){for(const k of ['azobssCurrentUser','azobssUser']){for(const st of [sessionStorage,localStorage]){try{const v=JSON.parse(st.getItem(k)||'null');if(v)return v}catch{}}}return null}
@@ -1145,12 +1171,178 @@ async function shareListing(x){const url=listingUrl(x.id),data={title:x.title||'
 async function deleteMarketListing(id,x){if(!adminSession())return false;const title=x?.title||'this listing';if(!confirm(`Delete "${title}"?\n\nPress OK to permanently delete this listing. This action cannot be undone.`))return false;try{await deleteDoc(doc(db,COLLECTION,id));allListings=allListings.filter(v=>v.id!==id);if(activeDetailId===id)closeDetail();render();return true}catch(e){alert('Unable to delete listing: '+(e.message||e.code||e));return false}}
 
 const sellModal=$('#azMarketSellModal'),detailModal=$('#azMarketDetailModal'),imageViewer=$('#azMarketImageViewer'),form=$('#azMarketSellForm'),photoInput=form.elements.namedItem('photos');
+const marketCategories=['Gaming & Consoles','Cameras & Drones','Audio & Music','Office & Business','Appliances','Tools & DIY','Sports & Outdoors','Books & Stationery','Baby & Kids','Health & Beauty','Pets & Supplies','Digital Products'];
+for(const select of [$('#azMarketCategory'),form.elements.namedItem('category')]){
+ const other=Array.from(select.options).find(option=>option.value==='Other');
+ for(const category of marketCategories)select.add(new Option(category,category),other);
+}
+const marketStates=['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Pulau Pinang','Perak','Perlis','Selangor','Terengganu','Sabah','Sarawak','Kuala Lumpur','Labuan','Putrajaya'];
+const locationInput=form.elements.namedItem('location'),locationState=form.elements.namedItem('locationState');
+const locationResults=$('#azMarketPlaceResults'),locationStatus=$('#azMarketPlaceStatus'),locationPreview=$('#azMarketPlacePreview');
+marketStates.forEach((state,index)=>locationState.add(new Option(state,String(index+1).padStart(2,'0'))));
+let locationPin=null,locationTimer,locationRequest;
+function validMapPin(value){
+ if(!value||!Number.isFinite(value.latitude)||!Number.isFinite(value.longitude))return null;
+ const {latitude,longitude}=value;
+ return latitude>=-90&&latitude<=90&&longitude>=-180&&longitude<=180?{latitude,longitude}:null;
+}
+function coordinateText(text){
+ const coordinates=String(text||'').trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+ return coordinates?validMapPin({latitude:Number(coordinates[1]),longitude:Number(coordinates[2])}):null;
+}
+function marketMapsUrl(location,pin){
+ const selected=validMapPin(pin)||coordinateText(location);
+ const target=selected?[selected.latitude,selected.longitude].join(','):String(location||'').trim();
+ if(!target)return '';
+ const url=new URL('https://www.google.com/maps/search/');
+ url.search=new URLSearchParams({api:'1',query:target});
+ return url.href;
+}
+function marketLocationMarkup(listing){
+ const url=marketMapsUrl(listing.location,listing.locationPin),label=esc(listing.location||'Malaysia');
+ return url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label;
+}
+function clearPlaceSearch(){
+ clearTimeout(locationTimer);
+ locationRequest?.abort();
+ locationRequest=null;
+ locationResults.replaceChildren();
+ locationStatus.textContent='';
+}
+function updatePlacePreview(){
+ const href=marketMapsUrl(locationInput.value,locationPin);
+ if(href)locationPreview.href=href;else locationPreview.removeAttribute('href');
+ locationPreview.hidden=!href;
+}
+async function searchPlaces(query,state){
+ const request=new AbortController();
+ locationRequest=request;
+ locationStatus.textContent='Searching locations…';
+ try{
+  const params=new URLSearchParams({q:query,negeri:state});
+  const response=await fetch('https://azobss-backend.onrender.com/api/map-location-suggestions?'+params,
+   {signal:AbortSignal.any([request.signal,AbortSignal.timeout(24000)])});
+  const data=await response.json();
+  if(!response.ok||!data.ok||!Array.isArray(data.results))throw new Error('Location search unavailable');
+  if(locationRequest!==request)return;
+  for(const place of data.results.slice(0,8)){
+   const pin=validMapPin(place),label=String(place.label||'').trim();
+   if(!pin||!label)continue;
+   const li=document.createElement('li'),button=document.createElement('button'),detail=document.createElement('small');
+   button.type='button';
+   button.textContent=place.name||label;
+   if(place.detail){detail.textContent=place.detail;button.append(detail);}
+   button.addEventListener('click',()=>{
+    locationInput.value=label.slice(0,locationInput.maxLength);
+    locationPin=pin;
+    clearPlaceSearch();
+    updatePlacePreview();
+    locationStatus.textContent='Map pin selected.';
+    locationInput.focus();
+   });
+   li.append(button);
+   locationResults.append(li);
+  }
+  locationStatus.textContent=locationResults.childElementCount?'Location suggestions © OpenStreetMap contributors.':'No suggestion found. You can keep the address or enter GPS coordinates.';
+ }catch(error){
+  if(locationRequest===request&&!request.signal.aborted)locationStatus.textContent='Search is unavailable. You can keep the address or enter GPS coordinates.';
+ }finally{
+  if(locationRequest===request)locationRequest=null;
+ }
+}
+function queuePlaceSearch(){
+ clearPlaceSearch();
+ const query=locationInput.value.trim();
+ if(locationPin||coordinateText(query)||query.length<3||!/[a-z]/i.test(query))return;
+ if(!locationState.value){
+  const addressParts=query.toLowerCase().split(',').map(value=>value.trim());
+  const inferred=marketStates.findIndex(value=>addressParts.includes(value.toLowerCase()));
+  if(inferred>=0)locationState.selectedIndex=inferred+1;
+ }
+ const state=locationState.value;
+ if(!state){locationStatus.textContent='Select the state to see suggestions.';return;}
+ locationTimer=setTimeout(()=>searchPlaces(query.slice(0,100),state),420);
+}
+locationInput.addEventListener('input',()=>{locationPin=null;updatePlacePreview();queuePlaceSearch();});
+locationState.addEventListener('change',queuePlaceSearch);
+locationInput.addEventListener('keydown',event=>{
+ if(event.key==='Enter'){event.preventDefault();queuePlaceSearch();}
+});
 function clearSelectedPreviewUrls(){selectedPreviewUrls.forEach(u=>URL.revokeObjectURL(u));selectedPreviewUrls=[]}
-function renderEditorPreview(){clearSelectedPreviewUrls();const box=$('#azMarketEditorPreview'),files=Array.from(photoInput.files||[]);const existing=editorExistingImages.map((src,i)=>`<div class="az-market-edit-photo"><img src="${src}" alt="Existing photo ${i+1}"><button class="remove" type="button" data-remove-existing="${i}" aria-label="Remove photo">×</button>${i===0?'<span class="cover">COVER</span>':`<button class="make-cover" type="button" data-cover-existing="${i}">Set cover</button>`}</div>`);const fresh=files.map((file,i)=>{const u=URL.createObjectURL(file);selectedPreviewUrls.push(u);return `<div class="az-market-edit-photo is-new"><img src="${u}" alt="New photo ${i+1}"></div>`});box.innerHTML=existing.concat(fresh).join('')}
-photoInput.addEventListener('change',()=>{const files=Array.from(photoInput.files||[]);if(editorExistingImages.length+files.length>MAX_IMAGES){alert(`Maximum ${MAX_IMAGES} photos per listing.`);photoInput.value=''}renderEditorPreview()});
-$('#azMarketEditorPreview').addEventListener('click',e=>{const remove=e.target.closest('[data-remove-existing]');if(remove){editorExistingImages.splice(Number(remove.dataset.removeExisting),1);renderEditorPreview();return}const cover=e.target.closest('[data-cover-existing]');if(cover){const i=Number(cover.dataset.coverExisting);if(i>0&&i<editorExistingImages.length){const [img]=editorExistingImages.splice(i,1);editorExistingImages.unshift(img);renderEditorPreview()}}});
-function openEditor(x=null){if(!adminSession()){alert('Only AZOBSS Administrator can publish or edit Market listings.');return}editingListingId=x?.id||null;form.reset();editorExistingImages=x?imagesOf(x):[];$('#azMarketEditorTitle').textContent=x?'Edit Listing':'Sell an Item';$('#azMarketPublishBtn').textContent=x?'Save Changes':'Publish Listing';if(x){form.elements.namedItem('title').value=x.title||'';form.elements.namedItem('price').value=x.price??'';form.elements.namedItem('condition').value=x.condition||'New';form.elements.namedItem('category').value=x.category||'Computers & Parts';form.elements.namedItem('location').value=x.location||'';form.elements.namedItem('phone').value=x.sellerPhone||'';form.elements.namedItem('description').value=x.description||''}else{const p=localProfile()||{};form.elements.namedItem('phone').value=p.phone||p.phoneNumber||p.whatsapp||''}renderEditorPreview();setModal(sellModal,true)}
-function closeEditor(){setModal(sellModal,false);editingListingId=null;editorExistingImages=[];photoInput.value='';renderEditorPreview()}
+function renderEditorPreview(){
+ clearSelectedPreviewUrls();
+ $('#azMarketEditorPreview').innerHTML=editorPhotos.map((photo,index)=>{
+  const existing=typeof photo==='string';
+  const src=existing?photo:URL.createObjectURL(photo);
+  if(!existing)selectedPreviewUrls.push(src);
+  return `<div class="az-market-edit-photo"><img src="${esc(src)}" alt="Photo ${index+1}"><button class="remove" type="button" data-remove-photo="${index}" aria-label="Remove photo ${index+1}">×</button>${index===0?'<span class="cover">COVER</span>':`<button class="make-cover" type="button" data-cover-photo="${index}">Set cover</button>`}</div>`;
+ }).join('');
+}
+function addEditorPhotos(files){
+ if(form.dataset.saving)return;
+ const images=Array.from(files).filter(file=>file.type.startsWith('image/')&&file.type!=='image/svg+xml');
+ const space=MAX_IMAGES-editorPhotos.length;
+ editorPhotos.push(...images.slice(0,space));
+ const count=`${editorPhotos.length} / ${MAX_IMAGES} photos`;
+ $('#azMarketPhotoStatus').textContent=images.length>space?count+' · Maximum reached.':
+  images.length<files.length?count+' · Some files were not supported images.':count;
+ renderEditorPreview();
+}
+photoInput.addEventListener('change',()=>{addEditorPhotos(photoInput.files||[]);photoInput.value='';});
+const photoDrop=$('#azMarketPhotoDrop');
+photoDrop.addEventListener('dragover',event=>{
+ if(!event.dataTransfer?.types.includes('Files'))return;
+ event.preventDefault();
+ event.dataTransfer.dropEffect='copy';
+ photoDrop.setAttribute('data-dragging','');
+});
+photoDrop.addEventListener('dragleave',()=>photoDrop.removeAttribute('data-dragging'));
+photoDrop.addEventListener('drop',event=>{
+ event.preventDefault();
+ photoDrop.removeAttribute('data-dragging');
+ addEditorPhotos(event.dataTransfer?.files||[]);
+});
+$('#azMarketEditorPreview').addEventListener('click',event=>{
+ if(form.dataset.saving)return;
+ const button=event.target.closest('[data-remove-photo],[data-cover-photo]');
+ if(!button)return;
+ if(button.hasAttribute('data-remove-photo'))editorPhotos.splice(Number(button.dataset.removePhoto),1);
+ else editorPhotos.unshift(...editorPhotos.splice(Number(button.dataset.coverPhoto),1));
+ $('#azMarketPhotoStatus').textContent=`${editorPhotos.length} / ${MAX_IMAGES} photos`;
+ renderEditorPreview();
+});
+function openEditor(x=null){
+ if(!adminSession()){alert('Only AZOBSS Administrator can publish or edit Market listings.');return;}
+ if(form.dataset.saving)return;
+ editingListingId=x?.id||null;
+ form.reset();
+ editorPhotos=x?imagesOf(x):[];
+ locationPin=validMapPin(x?.locationPin);
+ clearPlaceSearch();
+ $('#azMarketEditorTitle').textContent=x?'Edit Listing':'Sell an Item';
+ $('#azMarketPublishBtn').textContent=x?'Save Changes':'Publish Listing';
+ for(const name of ['title','price','description'])form.elements.namedItem(name).value=x?.[name]??'';
+ form.elements.namedItem('condition').value=x?.condition||'New';
+ form.elements.namedItem('category').value=x?.category||'Computers & Parts';
+ locationInput.value=x?.location||'';
+ locationState.value=x?.locationState||'';
+ const p=localProfile()||{};
+ form.elements.namedItem('phone').value=x?.sellerPhone||p.phone||p.phoneNumber||p.whatsapp||'';
+ $('#azMarketPhotoStatus').textContent=editorPhotos.length?`${editorPhotos.length} / ${MAX_IMAGES} photos`:'';
+ updatePlacePreview();
+ renderEditorPreview();
+ setModal(sellModal,true);
+}
+function closeEditor(){
+ if(form.dataset.saving)return;
+ setModal(sellModal,false);
+ editingListingId=null;
+ editorPhotos=[];
+ locationPin=null;
+ clearPlaceSearch();
+ photoInput.value='';
+ renderEditorPreview();
+}
 $('#azMarketSellBtn').addEventListener('click',()=>openEditor());
 document.querySelectorAll('[data-market-close]').forEach(b=>b.addEventListener('click',closeEditor));
 function clearListingParam(){const u=new URL(location.href);if(u.searchParams.has('listing')){u.searchParams.delete('listing');history.replaceState({},'',u.pathname+(u.search?u.search:'')+(u.hash||''))}}
@@ -1165,11 +1357,11 @@ async function compressSelectedFiles(files,budget=MAX_TOTAL_IMAGE_CHARS){const o
 async function loadListings(){try{const snap=await getDocs(collection(db,COLLECTION));allListings=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status!=='deleted');render();const wanted=new URL(location.href).searchParams.get('listing');if(wanted&&allListings.some(x=>x.id===wanted))openDetail(wanted,false)}catch(err){console.error(err);$('#azMarketGrid').innerHTML='<div class="az-market-empty">AZOBSS Market is being prepared. Unable to load listings right now.<br><small>'+esc(err.code||err.message||'')+'</small></div>';$('#azMarketCount').textContent='0 listings'}}
 function createdMs(x){const c=x.createdAt;return c?.toMillis?c.toMillis():Number(c||0)}
 function filtered(){const q=$('#azMarketSearch').value.trim().toLowerCase(),cond=$('#azMarketCondition').value,cat=$('#azMarketCategory').value,loc=$('#azMarketLocation').value.trim().toLowerCase();let a=allListings.filter(x=>(!cond||x.condition===cond)&&(!cat||x.category===cat)&&(!loc||String(x.location||'').toLowerCase().includes(loc))&&(!q||[x.title,x.category,x.location,x.description].join(' ').toLowerCase().includes(q)));const sort=$('#azMarketSort').value;if(sort==='price-low')a.sort((a,b)=>Number(a.price)-Number(b.price));else if(sort==='price-high')a.sort((a,b)=>Number(b.price)-Number(a.price));else if(sort==='az')a.sort((a,b)=>String(a.title).localeCompare(String(b.title)));else a.sort((a,b)=>createdMs(b)-createdMs(a));return a}
-function render(){const a=filtered(),grid=$('#azMarketGrid');$('#azMarketCount').textContent=a.length+' listing'+(a.length===1?'':'s');if(!a.length){grid.innerHTML='<div class="az-market-empty">No listings found.</div>';return}grid.innerHTML=a.map(x=>{const imgs=imagesOf(x),cover=imgs[0]||'',admin=adminSession();return `<article class="az-market-card" data-market-id="${x.id}"><div class="az-market-photo">${cover?`<img src="${cover}" alt="${esc(x.title)}">`:'<span class="ph">🛍️</span>'}${imgs.length>1?`<span class="az-market-photo-count">📷 ${imgs.length}</span>`:''}</div><button class="az-market-card-share" type="button" data-market-share="${x.id}" data-share-label="Share listing" aria-label="Share ${esc(x.title)}">${shareSvg()}</button>${admin?`<button class="az-market-card-delete" type="button" data-market-delete="${x.id}" aria-label="Delete ${esc(x.title)}" title="Delete listing">🗑</button>`:''}<div class="az-market-card-body"><h3>${esc(x.title)}</h3><div class="az-market-price">${money(x.price)}</div><div class="az-market-meta"><span class="az-market-chip ${String(x.condition).startsWith('New')?'new':'used'}">${esc(x.condition)}</span><span class="az-market-chip">${esc(x.category)}</span></div><div class="az-market-loc">📍 ${esc(x.location||'Malaysia')}</div></div></article>`}).join('')}
-$('#azMarketGrid').addEventListener('click',e=>{const share=e.target.closest('[data-market-share]');if(share){e.preventDefault();e.stopPropagation();const x=allListings.find(v=>v.id===share.dataset.marketShare);if(x)shareListing(x);return}const del=e.target.closest('[data-market-delete]');if(del){e.preventDefault();e.stopPropagation();const x=allListings.find(v=>v.id===del.dataset.marketDelete);if(x)deleteMarketListing(x.id,x);return}const card=e.target.closest('[data-market-id]');if(card)openDetail(card.dataset.marketId,true)});
+function render(){const a=filtered(),grid=$('#azMarketGrid');$('#azMarketCount').textContent=a.length+' listing'+(a.length===1?'':'s');if(!a.length){grid.innerHTML='<div class="az-market-empty">No listings found.</div>';return}grid.innerHTML=a.map(x=>{const imgs=imagesOf(x),cover=imgs[0]||'',admin=adminSession();return `<article class="az-market-card" data-market-id="${x.id}"><div class="az-market-photo">${cover?`<img src="${cover}" alt="${esc(x.title)}">`:'<span class="ph">🛍️</span>'}${imgs.length>1?`<span class="az-market-photo-count">📷 ${imgs.length}</span>`:''}</div><button class="az-market-card-share" type="button" data-market-share="${x.id}" data-share-label="Share listing" aria-label="Share ${esc(x.title)}">${shareSvg()}</button>${admin?`<button class="az-market-card-delete" type="button" data-market-delete="${x.id}" aria-label="Delete ${esc(x.title)}" title="Delete listing">🗑</button>`:''}<div class="az-market-card-body"><h3>${esc(x.title)}</h3><div class="az-market-price">${money(x.price)}</div><div class="az-market-meta"><span class="az-market-chip ${String(x.condition).startsWith('New')?'new':'used'}">${esc(x.condition)}</span><span class="az-market-chip">${esc(x.category)}</span></div><div class="az-market-loc">📍 ${marketLocationMarkup(x)}</div></div></article>`}).join('')}
+$('#azMarketGrid').addEventListener('click',e=>{if(e.target.closest('.az-market-loc a'))return;const share=e.target.closest('[data-market-share]');if(share){e.preventDefault();e.stopPropagation();const x=allListings.find(v=>v.id===share.dataset.marketShare);if(x)shareListing(x);return}const del=e.target.closest('[data-market-delete]');if(del){e.preventDefault();e.stopPropagation();const x=allListings.find(v=>v.id===del.dataset.marketDelete);if(x)deleteMarketListing(x.id,x);return}const card=e.target.closest('[data-market-id]');if(card)openDetail(card.dataset.marketId,true)});
 
 function setDetailMainImage(index){const x=allListings.find(v=>v.id===activeDetailId),imgs=imagesOf(x);if(!imgs.length)return;const i=Math.max(0,Math.min(imgs.length-1,Number(index)||0)),main=$('#azMarketDetailMainImage');if(main){main.src=imgs[i];main.dataset.marketZoomIndex=String(i)}document.querySelectorAll('[data-market-thumb-index]').forEach(b=>b.classList.toggle('is-active',Number(b.dataset.marketThumbIndex)===i))}
-function openDetail(id,syncUrl=true){const x=allListings.find(v=>v.id===id);if(!x)return;activeDetailId=id;const imgs=imagesOf(x),phone=normalizedPhone(x.sellerPhone),wa=phone?`https://wa.me/${phone}?text=${encodeURIComponent('Hi, I am interested in your AZOBSS Market listing: '+x.title+' '+listingUrl(x.id))}`:'';const gallery=imgs.length?`<div class="az-market-gallery"><div class="az-market-detail-photo" id="azMarketDetailPhoto"><img id="azMarketDetailMainImage" data-market-zoom-index="0" src="${imgs[0]}" alt="${esc(x.title)}"></div>${imgs.length>1?`<div class="az-market-thumbs">${imgs.map((src,i)=>`<button class="az-market-thumb ${i===0?'is-active':''}" type="button" data-market-thumb-index="${i}" aria-label="Photo ${i+1}"><img src="${src}" alt=""></button>`).join('')}</div>`:''}</div>`:'<div class="az-market-detail-photo"><span style="font-size:72px">🛍️</span></div>';$('#azMarketDetailBody').innerHTML=`<div class="az-market-detail-grid">${gallery}<div class="az-market-detail-info"><div class="az-market-detail-title-row"><h2>${esc(x.title)}</h2><button class="az-market-detail-share" type="button" id="azMarketShareDetail" data-share-label="Share listing" aria-label="Share listing">${shareSvg()}</button></div><div class="price">${money(x.price)}</div><div class="az-market-meta"><span class="az-market-chip ${String(x.condition).startsWith('New')?'new':'used'}">${esc(x.condition)}</span><span class="az-market-chip">${esc(x.category)}</span></div><div class="az-market-detail-section"><h3>Item details</h3><div class="az-market-detail-facts"><div class="az-market-detail-fact"><b>Location</b><span>${esc(x.location||'Malaysia')}</span></div><div class="az-market-detail-fact"><b>Seller</b><span>${esc(x.sellerName||'AZOBSS user')}</span></div></div></div><div class="az-market-detail-section"><h3>Description</h3><p class="az-market-detail-description">${esc(x.description||'No description provided.')}</p></div><div class="az-market-detail-actions">${wa?`<a class="az-market-btn primary" href="${wa}" target="_blank" rel="noopener">WhatsApp Seller</a>`:''}${adminSession()?'<button class="az-market-btn edit" type="button" id="azMarketEditListing">Edit Listing</button><button class="az-market-btn danger" type="button" id="azMarketDeleteListing">Delete Listing</button>':''}</div></div></div>`;setModal(detailModal,true);if(syncUrl){const u=new URL(location.href);u.searchParams.set('listing',id);history.pushState({listing:id},'',u.pathname+u.search)}$('#azMarketShareDetail')?.addEventListener('click',()=>shareListing(x));$('#azMarketEditListing')?.addEventListener('click',()=>{setModal(detailModal,false);openEditor(x)});$('#azMarketDeleteListing')?.addEventListener('click',()=>deleteMarketListing(id,x));$('#azMarketDetailPhoto')?.addEventListener('click',e=>{const i=Number(e.target.closest('[data-market-zoom-index]')?.dataset.marketZoomIndex||0);openImageViewer(imgs,i)});document.querySelectorAll('[data-market-thumb-index]').forEach(b=>b.addEventListener('click',()=>setDetailMainImage(Number(b.dataset.marketThumbIndex))))}
+function openDetail(id,syncUrl=true){const x=allListings.find(v=>v.id===id);if(!x)return;activeDetailId=id;const imgs=imagesOf(x),phone=normalizedPhone(x.sellerPhone),wa=phone?`https://wa.me/${phone}?text=${encodeURIComponent('Hi, I am interested in your AZOBSS Market listing: '+x.title+' '+listingUrl(x.id))}`:'';const gallery=imgs.length?`<div class="az-market-gallery"><div class="az-market-detail-photo" id="azMarketDetailPhoto"><img id="azMarketDetailMainImage" data-market-zoom-index="0" src="${imgs[0]}" alt="${esc(x.title)}"></div>${imgs.length>1?`<div class="az-market-thumbs">${imgs.map((src,i)=>`<button class="az-market-thumb ${i===0?'is-active':''}" type="button" data-market-thumb-index="${i}" aria-label="Photo ${i+1}"><img src="${src}" alt=""></button>`).join('')}</div>`:''}</div>`:'<div class="az-market-detail-photo"><span style="font-size:72px">🛍️</span></div>';$('#azMarketDetailBody').innerHTML=`<div class="az-market-detail-grid">${gallery}<div class="az-market-detail-info"><div class="az-market-detail-title-row"><h2>${esc(x.title)}</h2><button class="az-market-detail-share" type="button" id="azMarketShareDetail" data-share-label="Share listing" aria-label="Share listing">${shareSvg()}</button></div><div class="price">${money(x.price)}</div><div class="az-market-meta"><span class="az-market-chip ${String(x.condition).startsWith('New')?'new':'used'}">${esc(x.condition)}</span><span class="az-market-chip">${esc(x.category)}</span></div><div class="az-market-detail-section"><h3>Item details</h3><div class="az-market-detail-facts"><div class="az-market-detail-fact"><b>Location</b><span>${marketLocationMarkup(x)}</span></div><div class="az-market-detail-fact"><b>Seller</b><span>${esc(x.sellerName||'AZOBSS user')}</span></div></div></div><div class="az-market-detail-section"><h3>Description</h3><p class="az-market-detail-description">${esc(x.description||'No description provided.')}</p></div><div class="az-market-detail-actions">${wa?`<a class="az-market-btn primary" href="${wa}" target="_blank" rel="noopener">WhatsApp Seller</a>`:''}${adminSession()?'<button class="az-market-btn edit" type="button" id="azMarketEditListing">Edit Listing</button><button class="az-market-btn danger" type="button" id="azMarketDeleteListing">Delete Listing</button>':''}</div></div></div>`;setModal(detailModal,true);if(syncUrl){const u=new URL(location.href);u.searchParams.set('listing',id);history.pushState({listing:id},'',u.pathname+u.search)}$('#azMarketShareDetail')?.addEventListener('click',()=>shareListing(x));$('#azMarketEditListing')?.addEventListener('click',()=>{setModal(detailModal,false);openEditor(x)});$('#azMarketDeleteListing')?.addEventListener('click',()=>deleteMarketListing(id,x));$('#azMarketDetailPhoto')?.addEventListener('click',e=>{const i=Number(e.target.closest('[data-market-zoom-index]')?.dataset.marketZoomIndex||0);openImageViewer(imgs,i)});document.querySelectorAll('[data-market-thumb-index]').forEach(b=>b.addEventListener('click',()=>setDetailMainImage(Number(b.dataset.marketThumbIndex))))}
 
 function renderImageViewer(){const src=zoomImages[zoomIndex];if(!src)return;$('#azMarketZoomImage').src=src;$('#azMarketImageCount').textContent=`${zoomIndex+1} / ${zoomImages.length}`;const single=zoomImages.length<=1;$('#azMarketImagePrev').hidden=single;$('#azMarketImageNext').hidden=single}
 function openImageViewer(images,index=0){zoomImages=Array.isArray(images)?images.slice():[];if(!zoomImages.length)return;zoomIndex=Math.max(0,Math.min(zoomImages.length-1,Number(index)||0));renderImageViewer();setModal(imageViewer,true)}
@@ -1177,7 +1369,49 @@ function closeImageViewer(){setModal(imageViewer,false);zoomImages=[];$('#azMark
 $('#azMarketImageClose').addEventListener('click',closeImageViewer);imageViewer.addEventListener('click',e=>{if(e.target===imageViewer)closeImageViewer()});$('#azMarketImagePrev').addEventListener('click',()=>{if(zoomImages.length){zoomIndex=(zoomIndex-1+zoomImages.length)%zoomImages.length;renderImageViewer()}});$('#azMarketImageNext').addEventListener('click',()=>{if(zoomImages.length){zoomIndex=(zoomIndex+1)%zoomImages.length;renderImageViewer()}});
 document.addEventListener('keydown',e=>{const shareSheet=document.querySelector('.az-market-share-modal-backdrop');if(e.key==='Escape'&&shareSheet){shareSheet.remove();return}if(imageViewer.classList.contains('open')){if(e.key==='Escape')closeImageViewer();else if(e.key==='ArrowLeft')$('#azMarketImagePrev').click();else if(e.key==='ArrowRight')$('#azMarketImageNext').click()}else if(e.key==='Escape'&&detailModal.classList.contains('open'))closeDetail()});
 ['#azMarketSearch','#azMarketCondition','#azMarketCategory','#azMarketLocation','#azMarketSort'].forEach(s=>$(s).addEventListener('input',render));
-form.addEventListener('submit',async e=>{e.preventDefault();if(!adminSession()){alert('Only AZOBSS Administrator can publish or edit Market listings.');return}const btn=$('#azMarketPublishBtn'),isEdit=!!editingListingId;btn.disabled=true;btn.textContent=isEdit?'Saving...':'Publishing...';try{const fd=new FormData(form),profile=localProfile()||{},files=Array.from(photoInput.files||[]);if(editorExistingImages.length+files.length>MAX_IMAGES)throw new Error(`Maximum ${MAX_IMAGES} photos per listing.`);const existingChars=editorExistingImages.reduce((n,v)=>n+String(v||'').length,0),added=await compressSelectedFiles(files,Math.max(60000,MAX_TOTAL_IMAGE_CHARS-existingChars)),images=editorExistingImages.concat(added).slice(0,MAX_IMAGES);if(images.reduce((n,v)=>n+v.length,0)>MAX_TOTAL_IMAGE_CHARS)throw new Error('Combined photos are still too large. Remove one or more photos and try again.');const title=String(fd.get('title')||'').trim(),price=Number(fd.get('price')),phone=String(fd.get('phone')||'').trim();if(!title||!Number.isFinite(price)||price<0||!phone)throw new Error('Please complete all required fields.');const common={title,price,condition:String(fd.get('condition')||''),category:String(fd.get('category')||''),location:String(fd.get('location')||'').trim(),description:String(fd.get('description')||'').trim(),imagesData:images,imageData:images[0]||'',sellerPhone:phone,status:'active',updatedAt:serverTimestamp()};if(isEdit){await updateDoc(doc(db,COLLECTION,editingListingId),common)}else{await addDoc(collection(db,COLLECTION),{...common,sellerUid:currentUser.uid,sellerName:profile.name||profile.username||currentUser.displayName||currentUser.email?.split('@')[0]||'AZOBSS Administrator',sellerEmail:currentUser.email||profile.email||'',createdAt:serverTimestamp()})}closeEditor();await loadListings();alert(isEdit?'Listing updated.':'Listing published.') }catch(err){console.error(err);alert('Unable to save listing: '+(err.message||err.code||err))}finally{btn.disabled=false;btn.textContent=editingListingId?'Save Changes':'Publish Listing'}});
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!adminSession()){alert('Only AZOBSS Administrator can publish or edit Market listings.');return;}
+ if(form.dataset.saving)return;
+ const btn=$('#azMarketPublishBtn'),isEdit=!!editingListingId,fields=new FormData(form),profile=localProfile()||{};
+ const photoList=editorPhotos.slice(),pin=locationPin||coordinateText(fields.get('location'));
+ form.dataset.saving='1';
+ btn.disabled=true;
+ btn.textContent=isEdit?'Saving...':'Publishing...';
+ try{
+  const existing=photoList.filter(photo=>typeof photo==='string');
+  const files=photoList.filter(photo=>typeof photo!=='string');
+  const budget=MAX_TOTAL_IMAGE_CHARS-existing.reduce((size,photo)=>size+photo.length,0);
+  const added=await compressSelectedFiles(files,Math.max(60000,budget));
+  let nextPhoto=0;
+  const images=photoList.map(photo=>typeof photo==='string'?photo:added[nextPhoto++]);
+  if(images.reduce((size,photo)=>size+photo.length,0)>MAX_TOTAL_IMAGE_CHARS)throw new Error('Combined photos are too large. Remove one or more photos and try again.');
+  const title=String(fields.get('title')||'').trim(),price=Number(fields.get('price')),phone=String(fields.get('phone')||'').trim();
+  const location=String(fields.get('location')||'').trim();
+  if(!title||!Number.isFinite(price)||price<0||!phone||!location)throw new Error('Please complete all required fields.');
+  const common={title,price,condition:String(fields.get('condition')||''),category:String(fields.get('category')||''),
+   location,locationPin:pin,locationState:String(fields.get('locationState')||''),description:String(fields.get('description')||'').trim(),
+   imagesData:images,imageData:images[0]||'',sellerPhone:phone,status:'active',updatedAt:serverTimestamp()};
+  if(isEdit){
+   await updateDoc(doc(db,COLLECTION,editingListingId),common);
+  }else{
+   await addDoc(collection(db,COLLECTION),{...common,sellerUid:currentUser.uid,sellerName:profile.name||profile.username||
+    currentUser.displayName||currentUser.email?.split('@')[0]||'AZOBSS Administrator',sellerEmail:currentUser.email||profile.email||'',
+    createdAt:serverTimestamp()});
+  }
+  delete form.dataset.saving;
+  closeEditor();
+  await loadListings();
+  alert(isEdit?'Listing updated.':'Listing published.');
+ }catch(error){
+  console.error(error);
+  alert('Unable to save listing: '+(error.message||error.code||error));
+ }finally{
+  delete form.dataset.saving;
+  btn.disabled=false;
+  btn.textContent=editingListingId?'Save Changes':'Publish Listing';
+ }
+});
 window.addEventListener('popstate',()=>{const id=new URL(location.href).searchParams.get('listing');if(id)openDetail(id,false);else if(detailModal.classList.contains('open')){setModal(detailModal,false);activeDetailId=''}});
 onAuthStateChanged(auth,u=>{currentUser=u||null;updateAdminUI();if(activeDetailId&&detailModal.classList.contains('open'))openDetail(activeDetailId,false)});updateAdminUI();loadListings();
 </script>

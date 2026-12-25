@@ -145,7 +145,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-pc-model-v1537.js?v=1829"></script>
 <script src="/assets/js/azobss-pc-visibility-v1537.js?v=1717"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1836"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1837"></script>
 
 <style>
 /* Keep the document as the vertical scroll container for both sticky sections. */
@@ -444,24 +444,19 @@ function saveBuildList(){
  if(!entries.length){alert('Choose your components first.');return;}
  const hub=window.AZOBSSCustomerHub1538;
  if(!hub){alert('Your list is loading. Please retry.');return;}
- const items=new Map(hub.readTech().map(({builderSelection,...item})=>[
-  String(item.productId||item.id),builderSelection?{...item,builderSelection:null}:item
- ]));
+ const items=new Map(hub.readTech().map(item=>[String(item.productId||item.id),item]));
  const selection=new Map();
  for(const {cat,p,qty} of entries){
   const previousQty=Number(items.get(p.id)?.qty)||0;
   const display={name:p.label,specs:p.specs};
   items.set(p.id,{productId:p.id,...display,category:p.section,qty:Math.max(1,Math.min(20,previousQty+qty)),
    unitPrice:p.price,image:p.image,itemType:'hardware',priceMode:'azobss-selling',priceStatus:'snapshot',
-   requiresConfirmation:true,builderSelection:null,builderDisplay:display});
+   requiresConfirmation:true,builderDisplay:display});
   selection.set(p.id,{productId:p.id,cat,qty:(selection.get(p.id)?.qty||0)+qty,
    stockConfirmed:window.AZOBSSPcBuilder1546.stockConfirmed(p),display});
  }
  if(items.size>24){alert('Maximum 24 models per request. Please shorten the list.');return;}
- // The cart keeps the selection on another build component if this one is removed.
- const anchor=(entries.find(({cat})=>cat.endsWith('-cpu'))||entries[0]).p.id;
- items.get(anchor).builderSelection=[...selection.values()];
- hub.saveTech([...items.values()]);
+ hub.saveTech([...items.values()],[...selection.values()]);
  location.href='/cart/';
 }
 function publicOption(o){if(!o||typeof o!=='object')return o;const x={...o};for(const k of ['marketPrice','price','cost','unitCost','snapshotPrice','markupRate','markupAmount','marketDelta','liveMarketDelta'])delete x[k];return x}
