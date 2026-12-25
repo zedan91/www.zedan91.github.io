@@ -61,6 +61,27 @@ test('standalone items remain separate; same preset merges by set; Buy Now selec
  assert.equal(custom.selectCheckoutItems(second.items,second.selection)[0].qty,1);
  assert.equal(custom.selectCheckoutItems(second.items,second.selection).length,1);
 });
+test('Buy Now uses the existing configuration quantity and selects only the requested units',()=>{
+ const profile=ready.find(p=>p.id==='gaming-radeon-mid');
+ const upgrade=profile.optionGroups.find(group=>group.id==='ssd').options[0];
+ const configured=custom.configure(profile,[upgrade.code],compat);
+ const original=custom.prepareCart(configured,custom.prepareCart(profile,[],2).items).items;
+ const buy={buyNow:true};
+ for(const selected of [profile,configured]){
+  const result=custom.prepareCart(selected,original,1,buy);
+  assert.deepEqual(result.items,original);
+  const [checkout]=custom.selectCheckoutItems(result.items,result.selection);
+  assert.equal(checkout.qty,1);
+  assert.equal(checkout.productId,selected.configurationId||custom.bundleId(selected.id));
+  assert.equal(checkout.unitPrice,selected.total);
+ }
+ assert.deepEqual(custom.prepareCart(configured,original,1).items.map(row=>row.qty),[2,2]);
+ assert.deepEqual(custom.prepareCart(configured,[],1,buy).items.map(row=>row.qty),[1]);
+ assert.throws(()=>custom.prepareCart(configured,original,2,buy),/add more units first/);
+ const max=custom.maxBundleQty(profile);
+ const full=custom.prepareCart(profile,[],max).items;
+ assert.equal(custom.prepareCart(profile,full,1,buy).items[0].qty,max);
+});
 test('Custom PC catalogue detail quantities add and select whole sets',()=>{
  const profile=ready.find(p=>p.id==='gaming-radeon-mid');
  const cart=custom.prepareCart(profile,[],2);
@@ -86,6 +107,8 @@ test('selection is carried across the existing checkout route and revalidated af
  const shop=fs.readFileSync(path.join(__dirname,'../assets/js/azobss-pc-shop-v1487.js'),'utf8');
  const checkout=fs.readFileSync(path.join(__dirname,'../assets/js/azobss-checkout.js'),'utf8');
  assert.match(html,/data-custom-cart.*Add to Cart.*data-custom-buy.*Buy Now.*data-custom-profile.*Customize PC/);
+ assert.match(html,/custom\.prepareCart\(chosen,hub\.readTech\(\),qty,\{buyNow:buy\}\)/);
+ assert.match(shop,/custom\.prepareCart\(chosen,readCart\(\),raw\.qty\?\?1,\{buyNow\}\)/);
  assert.match(html,/hub\.saveTech\(result\.items\)/);
  assert.match(html,/url\.searchParams\.set\('custom',JSON\.stringify\(result\.selection\)\)/);
  assert.match(checkout,/validateSelection\(JSON\.parse\(params\.get\('custom'\)\)\)/);

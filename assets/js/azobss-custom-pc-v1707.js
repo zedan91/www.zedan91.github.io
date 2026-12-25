@@ -595,7 +595,7 @@
   return [pair];
  }
  function maxBundleQty(profile){return Math.min(20,...bundleParts(profile).map(p=>Math.floor(20/p.qty)));}
- function prepareCart(profile,cart,quantity=1){
+ function prepareCart(profile,cart,quantity=1,{buyNow=false}={}){
   const preset=profile&&bundleProfile(profile.configurationId||bundleId(profile.id));
   if(!preset||!profile.ready||!Array.isArray(profile.entries)||!Array.isArray(cart))throw Error('Review the PC configuration before continuing.');
   const parts=bundleParts(preset);
@@ -606,7 +606,11 @@
   });
   if(entries.length!==profile.entries.length)throw Error('The configuration does not match.');
   if(!Number.isInteger(quantity)||quantity<1)throw Error('Enter a valid quantity.');
-  const id=preset.configurationId||bundleId(preset.id),old=cart.find(p=>String(p.productId||p.id)===id),qty=Number(old?.qty??0)+quantity;
+  const id=preset.configurationId||bundleId(preset.id);
+  const old=cart.find(p=>String(p.productId||p.id)===id);
+  const previousQuantity=Number(old?.qty??0);
+  const qty=buyNow&&old?previousQuantity:previousQuantity+quantity;
+  if(buyNow&&old&&quantity>qty)throw Error('Choose a quantity already in your cart, or add more units first.');
   if(!Number.isInteger(qty)||qty<1||qty>maxBundleQty(preset))throw Error('This quantity exceeds the limit for this build.');
   if(!old&&cart.length>=24)throw Error('Your cart can contain up to 24 items.');
   const unitPrice=entries.reduce((sum,e)=>sum+Math.round(e.p.price*100)*e.qty,0)/100;

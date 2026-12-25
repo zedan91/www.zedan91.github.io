@@ -100,7 +100,7 @@ function addCart(raw,buyNow=false,inline=false){
    if(!profile||!window.AZOBSSCustomPC1707.profileVisible(profile,window.AZOBSSPcVisibility?.policy?.()))throw Error('Set ini tidak tersedia. Sila semak katalog semula.');
    const custom=window.AZOBSSCustomPC1707;
    const chosen=custom.configure(profile,raw.configuration,window.AZOBSSPcCompatibility);
-   const result=custom.prepareCart(chosen,readCart(),raw.qty??1);
+   const result=custom.prepareCart(chosen,readCart(),raw.qty??1,{buyNow});
    saveCart(result.items);
    if(buyNow){
     const url=new URL('/checkout/',location.origin);
