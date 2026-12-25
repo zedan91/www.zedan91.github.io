@@ -145,7 +145,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-pc-model-v1537.js?v=1829"></script>
 <script src="/assets/js/azobss-pc-visibility-v1537.js?v=1717"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1835"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1836"></script>
 
 <style>
 /* Keep the document as the vertical scroll container for both sticky sections. */
@@ -458,7 +458,7 @@ function saveBuildList(){
    stockConfirmed:window.AZOBSSPcBuilder1546.stockConfirmed(p),display});
  }
  if(items.size>24){alert('Maximum 24 models per request. Please shorten the list.');return;}
- // Keep the latest build with its cart items, using the CPU as its anchor when present.
+ // The cart keeps the selection on another build component if this one is removed.
  const anchor=(entries.find(({cat})=>cat.endsWith('-cpu'))||entries[0]).p.id;
  items.get(anchor).builderSelection=[...selection.values()];
  hub.saveTech([...items.values()]);

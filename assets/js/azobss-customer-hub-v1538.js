@@ -46,9 +46,10 @@ function readTech(){syncIdentity();return read(techKey());}
 function saveTech(items){
  syncIdentity();
  const old=new Map(read(techKey()).map(item=>[techId(item),item]));
- const currentBuild=[...old.values()].find(item=>Array.isArray(item.builderSelection))?.builderSelection||[];
+ const buildAnchor=[...old.values()].find(item=>Array.isArray(item.builderSelection));
+ const currentBuild=buildAnchor?.builderSelection||[];
  const buildParts=new Map(currentBuild.map(part=>[part?.productId,part]));
- write(techKey(),items.slice(0,40).map(item=>{
+ const next=items.slice(0,40).map(item=>{
   const id=techId(item),previous=old.get(id),part=buildParts.get(id);
   const retained={};
   for(const field of ['techPayments','builderSelection']){
@@ -59,7 +60,13 @@ function saveTech(items){
   const wasBuilderItem=part||Object.hasOwn(original,'builderSelection');
   const display=item.builderDisplay||previous?.builderDisplay||part?.display||(wasBuilderItem&&original);
   return withBuilderDisplay({...item,...retained},display);
- }));
+ });
+ if(buildAnchor&&!next.some(item=>techId(item)===techId(buildAnchor)||Array.isArray(item.builderSelection))){
+  // Keep the build recoverable while any of its selected components remain in the cart.
+  const remainingComponent=next.find(item=>buildParts.has(techId(item)));
+  if(remainingComponent)remainingComponent.builderSelection=currentBuild;
+ }
+ write(techKey(),next);
  techUpdated();
 }
 function techUpdated(){window.dispatchEvent(new Event('azobss-pc-list-updated'));update();}
