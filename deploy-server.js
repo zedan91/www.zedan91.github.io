@@ -23187,7 +23187,7 @@ async function handler(req, res) {
         const billPayload = {
           userSecretKey: TOYYIB_SECRET_KEY,
           categoryCode: TOYYIB_CATEGORY_CODE,
-          billName: cleanForToyyib("AZOBSS JUPEM", 30),
+          billName: cleanToyyibBillText("AZOBSS InfoTanah", 30),
           billDescription: cleanForToyyib(`AZOBSS JUPEM Payment - ${items.length} unit - RM${totalAmount}`, 100),
           billPriceSetting: 1,
           billPayorInfo: 1,

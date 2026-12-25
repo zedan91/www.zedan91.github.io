@@ -3501,7 +3501,7 @@ app.post("/api/toyyib/create-pa-bm-bill", async (req, res) => {
     const billPayload = {
       userSecretKey: TOYYIB_SECRET_KEY,
       categoryCode: TOYYIB_CATEGORY_CODE,
-      billName: toyyibClean("AZOBSS JUPEM", 30),
+      billName: toyyibClean("AZOBSS InfoTanah", 30),
       billDescription: toyyibClean(`AZOBSS JUPEM Payment - ${items.length} unit - RM${totalAmount}`, 100),
       billPriceSetting: 1,
       billPayorInfo: 1,
