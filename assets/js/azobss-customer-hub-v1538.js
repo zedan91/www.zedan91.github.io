@@ -14,7 +14,21 @@ function read(key){try{const a=JSON.parse(localStorage.getItem(key)||'[]');retur
 function write(key,items){localStorage.setItem(key,JSON.stringify(items));}
 const techKey=()=>uid?'azobss_pc_list_user_'+uid+'_v1538':GUEST,digitalKey=()=>uid?'azobss_shop_cart_user_'+uid+'_v1':'azobss_shop_cart_guest_v1';
 const itemKey=p=>String(p.source||'')+'::'+String(p.productId||p.id||p.name||'');
-function mergeTech(a,b){const result=new Map();for(const p of [...a,...b]){const id=String(p.productId||p.id||'');if(id&&!result.has(id))result.set(id,p);}return [...result.values()].slice(0,40);}
+function mergeTech(a,b){
+ const result=new Map();
+ for(const item of [...a,...b]){
+  const id=techId(item);
+  if(id&&!result.has(id))result.set(id,item);
+ }
+ const merged=[...result.values()].slice(0,40);
+ const incomingBuild=b.find(item=>Array.isArray(item.builderSelection));
+ if(!incomingBuild||!merged.some(item=>techId(item)===techId(incomingBuild)))return merged;
+ return merged.map(item=>{
+  if(techId(item)===techId(incomingBuild))return {...item,builderSelection:incomingBuild.builderSelection};
+  if(item.builderSelection)return {...item,builderSelection:null};
+  return item;
+ });
+}
 function syncIdentity(){let next=null;try{const actual=window.azobssGetCurrentFirebaseUid?.();if(actual)next=String(actual);else if(authSettled)next='';}catch{}if(next===null||next===uid)return;const previous=uid;uid=next;expandedCartSpecs.clear();generation++;abort?.abort();notices=[];unread=0;partial=false;error='';loading=false;backfilled=false;lastFetch=0;window.__azobssCurrentCartKey=digitalKey();document.querySelectorAll('header #azBellUnreadBadge,header .az-bell-badge').forEach(b=>b.style.display='none');
  try{const owner=localStorage.getItem('azobss_pc_legacy_owner_v1538');if(owner===null){const original=read(LEGACY);write(techKey(),mergeTech(read(techKey()),original));localStorage.setItem('azobss_pc_legacy_owner_v1538',uid||'guest');localStorage.removeItem(LEGACY);}if(uid&&(previous===null||previous==='')){const guest=read(GUEST);if(guest.length){write(techKey(),mergeTech(read(techKey()),guest));write(GUEST,[]);}}}catch{}
  update();if(uid)refreshNotices();
@@ -22,9 +36,15 @@ function syncIdentity(){let next=null;try{const actual=window.azobssGetCurrentFi
 function readTech(){syncIdentity();return read(techKey());}
 function saveTech(items){
  syncIdentity();
- const old=new Map(read(techKey()).map(item=>[techId(item),item.techPayments]));
- write(techKey(),items.slice(0,40).map(item=>old.get(techId(item))&&item.techPayments===undefined?
-   {...item,techPayments:old.get(techId(item))}:item));
+ const old=new Map(read(techKey()).map(item=>[techId(item),item]));
+ write(techKey(),items.slice(0,40).map(item=>{
+  const previous=old.get(techId(item));
+  const retained={};
+  for(const field of ['techPayments','builderSelection']){
+   if(previous?.[field]&&item[field]===undefined)retained[field]=previous[field];
+  }
+  return {...item,...retained};
+ }));
  techUpdated();
 }
 function techUpdated(){window.dispatchEvent(new Event('azobss-pc-list-updated'));update();}
@@ -185,7 +205,7 @@ function syncCartSpecPreview(preview){
  const first=preview.firstElementChild,toggle=preview.lastElementChild,full=preview.nextElementSibling;
  toggle.hidden=full.hidden&&full.childElementCount===1&&first.scrollWidth<=preview.clientWidth;
 }
-function cartRow(p,isTech,index){
+function cartRow(p,isTech,index,selectedComponent){
  const pcLabel=value=>window.AZOBSSPcModel?.intelModelCase?.(value)??value;
  const bundle=isTech&&p.bundleType==='custom-pc';
  const custom=window.AZOBSSCustomPC1707;
@@ -210,9 +230,27 @@ function cartRow(p,isTech,index){
  return '<li class="az-cart-row"><div class="az-cart-product">'+productImage(p,'az-cart-image')+
    '<div><div class="az-cart-category">'+category+'</div><h3>'+(link?'<a href="'+esc(link)+'">'+name+'</a>':name)+'</h3>'+
    (isTech&&!bundle&&price?'<p class="az-cart-unit">'+money(price)+' per unit</p>':'')+
+   (selectedComponent?'<small class="az-cart-build-stock">'+(selectedComponent.stockConfirmed===true?'Stok disahkan':'Stok perlu disahkan')+'</small>':'')+
    descriptions+
    '</div></div><div class="az-cart-controls">'+controls+'<button type="button" class="az-cart-remove" '+(isTech?'data-tech-remove':'data-digital-remove')+
    '="'+id+'" aria-label="Remove '+name+'">Remove</button></div><strong class="az-cart-price">'+linePrice+'</strong></li>';
+}
+function cartBuildPerformance(tech,selection){
+ const guide=window.AZOBSSPcBuildGuide,compatibility=window.AZOBSSPcCompatibility;
+ if(!selection.size||!guide||!compatibility)return '';
+ const items=new Map(tech.map(item=>[techId(item),item]));
+ const entries=[];
+ for(const {productId,cat,qty} of selection.values()){
+  const item=items.get(productId);
+  if(!item||quantity(item)<qty)break;
+  entries.push({cat,p:{id:productId,label:itemName(item),section:item.category,specs:item.specs},qty});
+ }
+ const content=entries.length===selection.size
+  ? guide.quotePerformance(entries,compatibility.inspect(entries).errors.length>0)
+  : '<p>Komponen atau kuantiti build telah berubah. Kembalikan pilihan asal untuk melihat penilaian, atau pilih build semula.</p>';
+ return '<section class="az-cart-build-guide build-guide" aria-labelledby="azCartBuildHeading">'+
+  '<h3 id="azCartBuildHeading">Prestasi Build Sendiri</h3>'+
+  '<p>Penilaian untuk build terakhir yang ditambah melalui Request Quote.</p><div class="az-cart-build-details">'+content+'</div></section>';
 }
 function renderCart(digital,tech){
  const el=document.getElementById('azCartContents');
@@ -224,14 +262,17 @@ function renderCart(digital,tech){
  for(const id of expandedCartSpecs)if(!tech.some(item=>techId(item)===id))expandedCartSpecs.delete(id);
  const digitalTotal=digital.reduce((sum,p)=>sum+amount(p.price),0);
  const techSubtotal=tech.reduce((sum,p)=>sum+techPrice(p)*quantity(p),0);
+ const build=tech.find(item=>Array.isArray(item.builderSelection))?.builderSelection||[];
+ const selection=new Map(build.filter(part=>part&&typeof part.productId==='string'&&typeof part.cat==='string'&&Number.isInteger(part.qty)&&part.qty>0)
+  .map(part=>[part.productId,part]));
  el.innerHTML=(tech.length?'<section class="az-cart-section"><h2>Tech Products</h2><ul class="az-cart-rows">'+
-   tech.map((p,index)=>cartRow(p,true,index)).join('')+'</ul><div class="az-cart-summary az-cart-tech-summary"><p>Subtotal barang <strong>'+money(techSubtotal)+'</strong></p>'+
+   tech.map((p,index)=>cartRow(p,true,index,selection.get(techId(p)))).join('')+'</ul><div class="az-cart-summary az-cart-tech-summary"><p>Subtotal barang <strong>'+money(techSubtotal)+'</strong></p>'+
    '<small>'+(active?'Barang kekal dalam troli sementara menunggu pengesahan bayaran.':'Kos penghantaran atau pilihan ambil sendiri akan dipaparkan semasa checkout.')+'</small>'+
    '<div class="az-cart-payment"><button type="button" class="az-cart-checkout" data-tech-request>'+(active?'Sambung bayaran CHIP':'Proceed to Checkout')+'</button>'+
    '<div class="az-cart-payment-methods" aria-label="Kaedah bayaran melalui CHIP">'+
    '<span><img src="/assets/images/checkout-fpx.svg" alt="FPX"></span>'+
    '<span><img src="/assets/images/checkout-duitnow-qr.svg" alt="DuitNow QR"></span></div></div>'+
-   '</div></section>':'')+
+   '</div>'+cartBuildPerformance(tech,selection)+'</section>':'')+
   (digital.length?'<section class="az-cart-section"><h2>Software &amp; CAD Tools</h2><ul class="az-cart-rows">'+
    digital.map(p=>cartRow(p,false)).join('')+'</ul><div class="az-cart-summary"><p>Digital subtotal <strong>'+money(digitalTotal)+'</strong></p>'+
    '<small>Checkout is available for each digital item.</small></div></section>':'')+

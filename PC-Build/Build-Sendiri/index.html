@@ -145,7 +145,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-pc-model-v1537.js?v=1829"></script>
 <script src="/assets/js/azobss-pc-visibility-v1537.js?v=1717"></script>
-<script src="/assets/js/azobss-customer-hub-v1538.js?v=1720"></script>
+<script src="/assets/js/azobss-customer-hub-v1538.js?v=1834"></script>
 
 <style>
 /* Keep the document as the vertical scroll container for both sticky sections. */
@@ -438,7 +438,31 @@ function closeQuote(){
 $('#quoteCopy').onclick=copySpec;
 $('#quoteWa').onclick=saveBuildList;
 async function copySpec(){const t=specText();try{await navigator.clipboard.writeText(t)}catch(_e){prompt('Copy spesifikasi:',t)}}
-function saveBuildList(){if(compatibility().errors.length){alert('Please resolve incompatible components first.');return;}const hub=window.AZOBSSCustomerHub1538;if(!hub){alert('Your list is loading. Please retry.');return;}const items=new Map(hub.readTech().map(p=>[String(p.productId||p.id),p]));let count=0;for(const c of CATALOG.categories)for(const l of STATE.lines[c.id]||[]){const p=product(c.id,l.productId);if(!p)continue;count++;const previousQty=Number(items.get(p.id)?.qty)||0;items.set(p.id,{productId:p.id,name:p.label,category:p.section,qty:Math.max(1,Math.min(20,previousQty+(l.qty||1))),unitPrice:p.price,image:p.image,specs:p.specs,itemType:'hardware',priceMode:'azobss-selling',priceStatus:'snapshot',requiresConfirmation:true});}if(!count){alert('Choose your components first.');return;}if(items.size>24){alert('Maximum 24 models per request. Please shorten the list.');return;}hub.saveTech([...items.values()]);location.href='/cart/';}
+function saveBuildList(){
+ const entries=selectedEntries();
+ if(window.AZOBSSPcCompatibility.inspect(entries).errors.length){alert('Please resolve incompatible components first.');return;}
+ if(!entries.length){alert('Choose your components first.');return;}
+ const hub=window.AZOBSSCustomerHub1538;
+ if(!hub){alert('Your list is loading. Please retry.');return;}
+ const items=new Map(hub.readTech().map(({builderSelection,...item})=>[
+  String(item.productId||item.id),builderSelection?{...item,builderSelection:null}:item
+ ]));
+ const selection=new Map();
+ for(const {cat,p,qty} of entries){
+  const previousQty=Number(items.get(p.id)?.qty)||0;
+  items.set(p.id,{productId:p.id,name:p.label,category:p.section,qty:Math.max(1,Math.min(20,previousQty+qty)),
+   unitPrice:p.price,image:p.image,specs:p.specs,itemType:'hardware',priceMode:'azobss-selling',priceStatus:'snapshot',
+   requiresConfirmation:true,builderSelection:null});
+  selection.set(p.id,{productId:p.id,cat,qty:(selection.get(p.id)?.qty||0)+qty,
+   stockConfirmed:window.AZOBSSPcBuilder1546.stockConfirmed(p)});
+ }
+ if(items.size>24){alert('Maximum 24 models per request. Please shorten the list.');return;}
+ // Keep the latest build with its cart items, using the CPU as its anchor when present.
+ const anchor=(entries.find(({cat})=>cat.endsWith('-cpu'))||entries[0]).p.id;
+ items.get(anchor).builderSelection=[...selection.values()];
+ hub.saveTech([...items.values()]);
+ location.href='/cart/';
+}
 function publicOption(o){if(!o||typeof o!=='object')return o;const x={...o};for(const k of ['marketPrice','price','cost','unitCost','snapshotPrice','markupRate','markupAmount','marketDelta','liveMarketDelta'])delete x[k];return x}
 function mergeLive(fallback,live){const by=new Map((live?.categories||[]).map(c=>[Number(c.index),c]));return{...fallback,categories:(fallback.categories||[]).map(fc=>{const lc=by.get(Number(fc.index));const src=lc&&Array.isArray(lc.options)&&lc.options.length?lc:fc;return{...fc,...src,id:fc.id,label:fc.label,index:fc.index,required:fc.required,multi:fc.multi,options:(src.options||[]).map(publicOption)}})}}
 function normTokens(text){return String(text||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(x=>x.length>=2&&!['amd','intel','nvidia','geforce','radeon','graphics','motherboard','storage','power','supply','casing','case','gb','mhz','nvme','ssd'].includes(x))}

@@ -18,6 +18,11 @@
 .az-cart-product h3{margin:3px 0;font-size:18px;line-height:1.28;overflow-wrap:anywhere}
 .az-cart-unit,.az-cart-specs,.az-cart-summary small{color:#b8cadd}
 .az-cart-unit{margin:5px 0 0}
+.az-cart-build-stock{display:block;margin:4px 0;color:#b8cadd}
+.az-cart-build-guide{margin-top:24px;padding:clamp(12px,3vw,20px);border:1px solid #2a4054;border-radius:12px}
+.az-cart-build-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.az-cart-build-details h4{margin:0 0 6px}
+.az-cart-build-details>section{min-width:0}
 .az-cart-spec-preview{display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0;color:#b8cadd}
 .az-cart-spec-preview span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .az-cart-main .az-cart-spec-toggle{
