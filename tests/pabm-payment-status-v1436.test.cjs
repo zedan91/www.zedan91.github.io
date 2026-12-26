@@ -196,7 +196,7 @@ test('gateway classifier refuses ambiguous or pending data, preserves failed att
 });
 test('exact recovery endpoint requires authenticated owner and exact supplied order references',()=>{
  assert.match(backend,/pathname === "\/api\/pa-bm\/payment-status-v1753"/);
- assert.match(backend,/String\(order\.user\?\.uid \|\| order\.uid \|\| ""\) !== String\(identity\.uid\)/);
+ assert.match(backend,/azPaBmFindStatusOrder1845\(orderId,billCode,String\(identity\.uid\)\)/);
  assert.match(backend,/priorBill1753/);
 });
 
@@ -217,15 +217,75 @@ test('404 is diagnosed without clearing an unresolved payment',async()=>{
  const f=fixture({fetch:()=>({ok:false,status:404,json:async()=>({reason:'reference_not_found'})})});await f.check();
  assert.match(f.elements.paBmToyyibStatus.textContent,/REF-404/);assert.equal(f.pending().orderId,'order-A');assert.equal(f.clears(),0);
 });
+test('an old unmatched callback falls back to the retained order without creating a bill',async()=>{
+ const f=fixture({search:'?payment=return&orderId=old-order',fetch:(url,opts)=>{
+  assert.equal(opts.method,'GET');
+  return new URL(url).searchParams.get('orderId')==='old-order'
+   ?{ok:false,status:404,json:async()=>({reason:'reference_not_found'})}
+   :response({state:'resume',revision:1755,canClose:true,paymentUrl:'https://toyyibpay.com/bill-A',items:unpaidRows});
+ }});
+ f.setCart(unpaidRows);await f.check();
+ assert.equal(f.calls.length,2);assert.equal(f.window.location.search,'');
+ assert.equal(f.pending().orderId,'order-A');assert.equal(f.elements.payPaBmToyyibButton.textContent,'Sambung Pembayaran');
+ assert.equal(f.clears(),0);
+});
+test('a return for the same order retains the matching stored bill code',async()=>{
+ const f=fixture({search:'?payment=return&orderId=order-A',fetch:(url)=>{
+  assert.equal(new URL(url).searchParams.get('billCode'),'bill-A');
+  return response({state:'unknown'});
+ }});
+ await f.check();assert.equal(f.calls.length,1);assert.equal(f.pending().billCode,'bill-A');
+});
+test('a confirmed inactive and unpaid missing reference releases checkout with the cart intact',async()=>{
+ const f=fixture({fetch:()=>response({state:'closed',reason:'inactive_unpaid_reference',revision:1755})});
+ f.setCart([{...unpaidRows[0],resumeBillCode:'bill-A',resumePaymentUrl:'https://toyyibpay.com/bill-A'}]);
+ await f.check();
+ assert.equal(f.window.azobssPaBmCheckoutGate1753(),true);
+ assert.equal(f.elements.payPaBmToyyibButton.textContent,'Teruskan Pembayaran');
+ assert.equal(f.window.azobssPaBmCartCore.read().length,1);
+ assert.equal(f.window.azobssPaBmCartCore.read()[0].resumeBillCode,undefined);
+ assert.equal(f.clears(),0);
+});
 const routeStart=backend.indexOf('    if (pathname === "/api/pa-bm/payment-status-v1753"');
 const routeEnd=backend.indexOf('    if (pathname === "/api/verify-payment"',routeStart);
 const routeSource=backend.slice(routeStart,routeEnd);
+const referenceRecoverySource=backend.slice(backend.indexOf('async function azPaBmFindStatusOrder1845('),backend.indexOf('async function azVerifyToyyibPaidTransaction('));
+function referenceRecoveryFixture({local=[],byOrder=null,byBill=null,availability='inactive',transaction='no-record',draft={orderId:'order-A',billCode:'bill-A'}}={}){
+ const calls=[];
+ const context=vm.createContext({
+  readPremiumOrders:()=>local,getAzobssBackendDb:()=>({}),isPaBmPremiumOrder:()=>true,isPublicPaPremiumOrder:()=>false,
+  azFindPremiumOrderPersistent:async ref=>ref.orderId?byOrder:byBill,
+  azLoadPaBmCartDraft:async()=>draft,
+  azPaBmCheckBillPage1797:async code=>{calls.push(['bill',code]);return availability;},
+  azPaBmQueryTransactions1754:async code=>{calls.push(['transactions',code]);return {state:transaction};}
+ });
+ vm.runInContext(referenceRecoverySource,context);
+ return {calls,lookup:context.azPaBmFindStatusOrder1845,recover:context.azPaBmClosedMissingReference1845};
+}
+test('status lookup verifies both references and the authenticated owner against durable records',async()=>{
+ const order={orderId:'order-A',billCode:'bill-A',uid:'user-A'};
+ const f=referenceRecoveryFixture({local:[{...order,billCode:'old-bill'}],byOrder:order});
+ assert.equal((await f.lookup('order-A','bill-A','user-A')).order,order);
+ for(const [id,bill,uid] of [['order-A','missing','user-A'],['order-A','bill-A','user-B']]){
+  const result=await f.lookup(id,bill,uid);assert.equal(result.order,null);assert.equal(result.missing,false);
+ }
+});
+test('a missing order can only release its exact owned draft after the provider confirms closure and no payment',async()=>{
+ const f=referenceRecoveryFixture();
+ assert.equal((await f.lookup('order-A','bill-A','user-A')).missing,true);
+ assert.equal((await f.recover({uid:'user-A'},'order-A','')).billCode,'bill-A');
+ assert.deepEqual(f.calls,[['bill','bill-A'],['transactions','bill-A']]);
+ for(const options of [{availability:'active'},{transaction:'paid'},{transaction:'unknown'},{draft:null},{draft:{orderId:'order-B',billCode:'bill-B'}}]){
+  const negative=referenceRecoveryFixture(options);
+  assert.equal(await negative.recover({uid:'user-A'},'order-A','bill-A'),null);
+ }
+});
 async function gatewayFixture({method='GET',queries=[{state:'no-record'}],inactive={status:'success',result:'Bill status changed to inactive'},persist=true,owner='user-A',age=0,checkBill=false,availability='active',autoClose=false,paidAtLock=false}={}){
  let order={orderId:'order-A',billCode:'bill-A',user:{uid:'user-A'},status:'pending',paymentMethod:'toyyibpay',createdAtMs:Date.now()-age,paBmItems:unpaidRows};
  let deactivations=0, persisted=0;
  const ctx=vm.createContext({console:{warn(){}},Date,AbortSignal,JSON,String,Number,Array,encodeURIComponent,
   pathname:'/api/pa-bm/payment-status-v1753',req:{method},res:{},parsed:{query:{orderId:'order-A',billCode:'bill-A',checkBill:checkBill?'1':'',autoClose:autoClose?'1':''}},
-  send:(res,code,body)=>({code,...JSON.parse(body)}),azRateLimitOrSend:()=>false,azCommissionIdentityFromRequest:async()=>({uid:owner}),cleanPremiumText:x=>String(x),findPremiumOrderByAnyDeep:async()=>order,isPaBmPremiumOrder:()=>true,isPublicPaPremiumOrder:()=>false,
+  send:(res,code,body)=>({code,...JSON.parse(body)}),azRateLimitOrSend:()=>false,azCommissionIdentityFromRequest:async()=>({uid:owner}),cleanPremiumText:x=>String(x),azPaBmFindStatusOrder1845:async()=>({order:owner===order.user.uid?order:null,missing:false}),
   azReloadPremiumOrder:async()=>order,azPaBmQueryTransactions1754:async()=>queries.shift()||{state:'unknown'},TOYYIB_SECRET_KEY:'mock',TOYYIB_BASE_URL:'https://toyyibpay.com',
   AZOBSS_PA_BM_RESUME_WINDOW_MS:30*60*1000,azPaBmCheckBillPage1797:async()=>availability,
   postToyyib:async(ep)=>{assert.equal(ep,'inactiveBill');deactivations++;return inactive;},azPersistPremiumOrder:async(o)=>{persisted++;return {ok:persist};},upsertPremiumOrder:o=>{order=o;return o;},azAutomaticCheckoutCreatedMs:o=>o.createdAtMs,

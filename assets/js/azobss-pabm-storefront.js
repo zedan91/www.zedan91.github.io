@@ -1145,15 +1145,15 @@ async function proceedToPayment() {
       else if (typeof window.azobssRefreshPaBmPurchasesNow === 'function') window.azobssRefreshPaBmPurchasesNow();
       return;
     }
-    if (data.orderId) sessionStorage.setItem('azobss_pa_bm_pending_order_id', String(data.orderId));
-    if (data.billCode) sessionStorage.setItem('azobss_pa_bm_pending_bill_code', String(data.billCode));
-    try {
-      localStorage.setItem('azobss_pa_bm_pending_return', JSON.stringify({
-        orderId: String(data.orderId || ''),
-        billCode: String(data.billCode || ''),
-        savedAt: Date.now()
-      }));
-    } catch (_) {}
+    if (typeof window.azobssRememberPaBmPending1753 === 'function') {
+      window.azobssRememberPaBmPending1753(data.orderId, data.billCode);
+    } else {
+      try {
+        localStorage.setItem('azobss_pa_bm_pending_return', JSON.stringify({
+          orderId: String(data.orderId || ''), billCode: String(data.billCode || ''), savedAt: Date.now()
+        }));
+      } catch (_) {}
+    }
     savePaymentCartBackup(items, { orderId: String(data.orderId || ''), billCode: String(data.billCode || '') });
     window.location.href = data.paymentUrl || data.url || data.redirectUrl;
   } catch (error) {

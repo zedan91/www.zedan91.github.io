@@ -6612,8 +6612,9 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false,resumeAft
   // Never combine an unrelated callback order with an old stored bill.
   const useUrl=!!(urlOrder||urlBill);
   const usePending=!!(pending.orderId||pending.billCode);
-  const orderId=useUrl?urlOrder:usePending?(pending.orderId||''):(ownView?.orderId||'');
-  const billCode=useUrl?urlBill:usePending?(pending.billCode||''):(ownView?.billCode||'');
+  const samePending=useUrl&&azobssPaBmSameView1436(pending,urlOrder,urlBill);
+  const orderId=useUrl?(urlOrder||(samePending?pending.orderId:'')):usePending?(pending.orderId||''):(ownView?.orderId||'');
+  const billCode=useUrl?(urlBill||(samePending?pending.billCode:'')):usePending?(pending.billCode||''):(ownView?.billCode||'');
   const key=azobssPaBmReturnKey(orderId,billCode);
   const callback=params.get('payment')==='return'||params.has('status_id')||params.has('status');
   if(!key){
@@ -6635,6 +6636,7 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false,resumeAft
   view.autoDone=true;
   view.retryOnFocus1779=false;
   let retryPending1779=false;
+  let checkStoredReference=false;
   let attemptedClose=closeBill;
   view.cancelRequested1756=closeBill===true;
   const previouslyCanClose=view.canClose===true;
@@ -6692,7 +6694,9 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false,resumeAft
       // Only the backend's exact, authenticated closed result may release a new checkout.
       try{window.dispatchEvent(new CustomEvent('azobss:pabm-payment-unpaid',{detail:{orderId,billCode,reason:'verified_closed'}}));}catch(_){}
       const rows=azobssPaBmCartRows1753().map(row=>{
-        if(String(row.resumeOrderId||'')!==String(data.orderId||''))return row;
+        const sameOrder=data.orderId&&String(row.resumeOrderId||'')===String(data.orderId);
+        const sameBill=data.billCode&&String(row.resumeBillCode||'')===String(data.billCode);
+        if(!sameOrder&&!sameBill)return row;
         const copy={...row};
         ['resumeOrderId','resumeBillCode','resumePaymentUrl','resumeItemCount','resumeCartKey','restoredFromPending'].forEach(k=>delete copy[k]);
         return copy;
@@ -6738,15 +6742,24 @@ async function azobssCheckPaBmToyyibReturn(force=false,closeBill=false,resumeAft
     if(current()){
       const code=/^(?:REF-404|API-404|AUTH-401|RATE-429|SERVER-503|HTTP-\d+)$/.test(error?.message||'')?error.message:(controller.signal.aborted?'TIMEOUT':'NETWORK');
       view.canClose=previouslyCanClose && !['REF-404','AUTH-401','API-404'].includes(code);
-      azobssPaBmVerificationMessage1436('Semakan belum berjaya ('+code+'). Tekan Semak Semula. Jangan bayar lagi jika akaun bank telah didebit.','delayed');
+      if(code==='REF-404' && !attemptedClose && useUrl && usePending && !samePending){
+        // An old return URL must not mask the actual payment still stored for this cart.
+        azobssCleanPaBmPaymentReturnUrl();
+        checkStoredReference=true;
+      }else if(code==='REF-404'){
+        azobssPaBmVerificationMessage1436('Rujukan bil tidak dapat dipadankan (REF-404). Item kekal dalam troli. Semak semula status; jika akaun telah didebit, hubungi sokongan AZOBSS dengan rujukan bank.','delayed');
+      }else{
+        azobssPaBmVerificationMessage1436('Semakan belum berjaya ('+code+'). Tekan Semak Semula. Jangan bayar lagi jika akaun bank telah didebit.','delayed');
+      }
     }
   }finally{
     if(deadline!==null)clearTimeout(deadline);
     if(view.verifyController===controller)view.verifyController=null;
     window.__azobssPaBmReturnCheckActive=false;
-    if(current() && view.state==='checking' && !(resumeAfterCheck && view.autoDone===false))azobssPaBmVerificationMessage1436('Status bayaran belum disahkan. Tekan Semak Semula.','delayed');
+    if(current() && !checkStoredReference && view.state==='checking' && !(resumeAfterCheck && view.autoDone===false))azobssPaBmVerificationMessage1436('Status bayaran belum disahkan. Tekan Semak Semula.','delayed');
     if(current() && retryPending1779)azobssPaBmQueueRetry1779(view);
   }
+  if(checkStoredReference && current())return azobssCheckPaBmToyyibReturn(true);
 }
 window.addEventListener('pageshow',()=>{
   const view=azobssPaBmView1436;
@@ -6916,6 +6929,8 @@ async function azobssSyncPaBmCartDraft1266(options={}){
     if(!/^\/PA-BM\/?$/i.test(window.location.pathname || '')) return false;
     const firebaseUser = auth && auth.currentUser ? auth.currentUser : null;
     if(!firebaseUser){ azobssPaBmDraftSyncPendingUntilAuth1266 = true; return false; }
+    const pending=azobssReadPaBmPendingReturn();
+    if(pending.orderId||pending.billCode||azobssPaBmCheckoutBusy1753||window.__azobssPaBmReturnCheckActive)return false;
     if(azobssPaBmDraftSyncBusy1266){ azobssPaBmDraftSyncQueued1266 = true; return false; }
     azobssPaBmDraftSyncBusy1266 = true;
     const rows = azobssReadPaBmCart1266().filter(Boolean).slice(0,50);

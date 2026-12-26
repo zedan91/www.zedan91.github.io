@@ -10,7 +10,7 @@ function fixture({gate=true,resume=null,prior=null}={}){
 test('fresh payment starts countdown synchronously before waiting for auth/backend and blocks double click',async()=>{
  const f=fixture(),p=f.run();assert.deepEqual(f.events,['wait:true']);assert.equal(f.button.disabled,true);
  await f.run();assert.deepEqual(f.events,['wait:true']);f.release('token');await p;
- assert.deepEqual(f.events,['wait:true','wake','capability','post','wait:false','render']);
+ assert.deepEqual(f.events,['wait:true','wake','capability','post','remember','wait:false','render']);
  assert.equal(f.window.location.href,'https://toyyibpay.com/B');
 });
 test('checkout gate refuses unresolved reference without starting checkout',async()=>{

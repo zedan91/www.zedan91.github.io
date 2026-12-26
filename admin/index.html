@@ -2234,6 +2234,17 @@ body[data-dashboard-page="admin"] .topbar{
   color:#fff;background:linear-gradient(135deg,rgba(34,197,94,.25),rgba(59,130,246,.16));
   border-color:rgba(34,197,94,.52);box-shadow:0 0 0 1px rgba(34,197,94,.05) inset;
 }
+#siteactivity .site-activity-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#siteactivity .site-activity-totals .card{margin:0;text-align:left}
+#siteactivity .site-activity-totals strong{display:block;color:#9fe5e0;font-size:26px;font-variant-numeric:tabular-nums}
+#siteactivity .site-activity-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#siteactivity .site-activity-controls label{display:grid;gap:4px}
+#siteactivity .site-activity-table{overflow:auto}
+#siteactivity table{width:100%;min-width:470px;border-collapse:collapse}
+#siteactivity :is(th,td){text-align:left;padding:10px;border-bottom:1px solid #32445d}
+#siteactivity th{color:#9fe5e0}
+#siteactivity #activity-more{margin-top:12px}
+#siteactivity [hidden]{display:none!important}
 @media(max-width:640px){
   .az-admin-subtabs{width:100%;box-sizing:border-box;gap:5px;padding:5px}
   .az-admin-subtabs button{flex:1 1 auto;text-align:center;padding:7px 8px;font-size:11.5px}
@@ -3522,6 +3533,7 @@ body[data-dashboard-page="admin"] .topbar{
     <section id="activity" class="section">
       <div class="az-admin-subtabs" data-admin-subtabs="logs">
         <button type="button" data-tab="activity">User Activity</button>
+        <button type="button" data-tab="siteactivity">Aktiviti Laman</button>
         <button type="button" data-tab="auditlogs">Admin Audit Logs</button>
       </div>
 
@@ -3542,6 +3554,32 @@ body[data-dashboard-page="admin"] .topbar{
       <div class="split">
         <div class="card"><h2>Logged-In Users History</h2><div id="loginHistoryList" class="list"></div></div>
         <div class="card"><h2>Guest Visit History</h2><div id="guestHistoryList" class="list"></div></div>
+      </div>
+    </section>
+
+    <section id="siteactivity" class="section">
+      <div class="az-admin-subtabs" data-admin-subtabs="logs">
+        <button type="button" data-tab="activity">User Activity</button>
+        <button type="button" data-tab="siteactivity">Aktiviti Laman</button>
+        <button type="button" data-tab="auditlogs">Admin Audit Logs</button>
+      </div>
+      <h2>Aktiviti Laman</h2>
+      <p class="az-section-help">Tarikh mengikut waktu Malaysia. Pelawat dikira sekali setiap pelayar sehari. Butiran lawatan tersedia untuk tujuh hari terkini.</p>
+      <p role="status" aria-live="polite">Memuatkan statistik…</p>
+      <div data-report-content hidden>
+        <div class="site-activity-totals">
+          <div class="card">Pelawat pada tarikh dipilih<strong data-report-visitors>—</strong></div>
+          <div class="card">Pendaftaran pada tarikh dipilih<strong data-report-signups>—</strong></div>
+        </div>
+        <section class="card" aria-label="Rekod aktiviti laman">
+          <div class="site-activity-controls">
+            <label>Tarikh<input type="date" id="activity-date"></label>
+            <label>Paparan<select id="activity-kind"><option value="visits">Pelawat</option><option value="signups">Pendaftaran</option></select></label>
+            <button class="btn" type="button" id="activity-refresh">Muat semula</button>
+          </div>
+          <div class="site-activity-table"><table><thead><tr></tr></thead><tbody></tbody></table></div>
+          <button class="btn" type="button" id="activity-more" hidden>Lihat lagi</button>
+        </section>
       </div>
     </section>
 
@@ -4978,6 +5016,7 @@ body[data-dashboard-page="admin"] .topbar{
     <section id="auditlogs" class="section">
       <div class="az-admin-subtabs" data-admin-subtabs="logs">
         <button type="button" data-tab="activity">User Activity</button>
+        <button type="button" data-tab="siteactivity">Aktiviti Laman</button>
         <button type="button" data-tab="auditlogs">Admin Audit Logs</button>
       </div>
 
@@ -8263,6 +8302,20 @@ function azRegDateValue(x){
   const rows=Array.isArray(x?.__records)&&x.__records.length?x.__records:[x||{}];
   return Math.max(0,...rows.map(r=>azRegMs(r.createdAtMs||r.registeredAtMs||r.createdAt||r.registeredAt||r.updatedAtMs||r.updatedAt)));
 }
+const azRegDayInMalaysia=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'});
+const azRegDateTimeInMalaysia=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',dateStyle:'short',timeStyle:'medium'});
+function azRegLatestSignup(group){
+  return Math.max(0,...group.identities.flatMap(identity=>(identity.__records||[identity]).map(row=>
+    azRegMs(row.createdAtMs||row.registeredAtMs||row.createdAt||row.registeredAt))).filter(Number.isFinite));
+}
+function azRegExpireSignupLabels(){
+  const today=azRegDayInMalaysia.format(Date.now());
+  document.querySelectorAll('#registeredUsersAdminList [data-signup-day]').forEach(label=>{
+    if(label.dataset.signupDay!==today)label.remove();
+  });
+}
+setInterval(azRegExpireSignupLabels,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)azRegExpireSignupLabels();});
 function azRegRoleRank(x){
   const r=azRegRole(x);return r==='admin'?4:r==='semiadmin'?3:r==='staff'?2:1;
 }
@@ -8485,15 +8538,19 @@ function renderRegisteredUsersAdmin(){
   adminRegisteredUsersPage=Math.min(Math.max(1,adminRegisteredUsersPage),totalPages);
   const start=(adminRegisteredUsersPage-1)*ADMIN_REGISTERED_PAGE_SIZE;
   const page=groups.slice(start,start+ADMIN_REGISTERED_PAGE_SIZE);
+  const now=Date.now(),today=azRegDayInMalaysia.format(now);
   box.innerHTML=page.map(g=>{
     const rankIdentity=azRegGroupRankIdentity(g);
-    const latest=g.__dateNewest?new Date(g.__dateNewest).toLocaleString():'-';
+    const signup=azRegLatestSignup(g);
+    const showNew=signup>0&&signup<=now&&azRegDayInMalaysia.format(signup)===today;
+    const latestDate=showNew?signup:g.__dateNewest;
+    const latest=latestDate?azRegDateTimeInMalaysia.format(latestDate):'-';
     return `<div class="az-admin-reg-row az1367-email-card">
       ${azRegRankBadgeHtml(rankIdentity)}
       ${azRegGroupIdentityHtml(g)}
       <div class="az1367-setting-block"><div class="az-admin-reg-meta-line">${azRegGroupChangedStatusHtml(g)}</div></div>
       <div class="az1367-right">
-        <div class="az1367-date"><span>Terbaru</span><strong>${esc(latest)}</strong></div>
+        <div class="az1367-date">${showNew?`<span data-signup-day="${esc(today)}">Terbaru</span>`:''}<strong>${esc(latest)}</strong></div>
         ${azRegGroupActionMenuHtml(g)}
       </div>
     </div>`;
@@ -9265,6 +9322,15 @@ async function azDebtImportBankFile(file){if(!file)return;let txt='';try{txt=awa
 function azDebtBind(){const root=document.getElementById('debtsloans');if(!root||root.dataset.bound==='1')return;root.dataset.bound='1';document.getElementById('azDebtAddNew')?.addEventListener('click',()=>{azDebtClearEditor();document.getElementById('azDebtEditorCard')?.scrollIntoView({behavior:'smooth',block:'start'});});document.getElementById('azDebtEditorClear')?.addEventListener('click',azDebtClearEditor);document.getElementById('azDebtSave')?.addEventListener('click',azDebtSaveEditor);document.getElementById('azDebtExportCsv')?.addEventListener('click',azDebtExportCsv);document.getElementById('azDebtPlannerMonths')?.addEventListener('change',async e=>{azDebtState.plannerMonths=Math.max(1,Math.min(120,parseInt(e.target.value||12,10)||12));await azDebtSave();});root.querySelectorAll('.az-debt-plan-preset').forEach(b=>b.addEventListener('click',async()=>{azDebtState.plannerMonths=Math.max(1,parseInt(b.dataset.months||12,10));await azDebtSave();}));root.addEventListener('click',e=>{const open=e.target.closest('[data-open-shopee]');if(open){azDebtOpenShopee();return;}const b=e.target.closest('[data-debt-action]');if(!b)return;const id=b.dataset.id;if(b.dataset.debtAction==='edit')azDebtEdit(id);else if(b.dataset.debtAction==='pay')azDebtPay(id);else if(b.dataset.debtAction==='add-balance')azDebtAddBalance(id);else if(b.dataset.debtAction==='delete')azDebtDelete(id);else if(b.dataset.debtAction==='reset-sync')azDebtResetSync(id);});root.addEventListener('change',e=>{const input=e.target.closest('[data-debt-due-input]');if(input)azDebtUpdateDue(input.dataset.id,input.value);});document.getElementById('azDebtClearHistory')?.addEventListener('click',async()=>{if(!azDebtState?.payments?.length)return;if(!confirm('Clear semua rekod bayaran? Baki hutang tidak berubah.'))return;azDebtState.payments=[];await azDebtSave();toast('Rekod bayaran dikosongkan.');});document.getElementById('azDebtParseSpay')?.addEventListener('click',()=>azDebtManualParse('spaylater'));document.getElementById('azDebtParseSloan')?.addEventListener('click',()=>azDebtManualParse('sloan'));document.getElementById('azDebtSyncNow')?.addEventListener('click',async()=>{const ok=await azDebtReadShopeeBridge();if(!ok)toast('Tiada capture finance baru. Buka halaman SPayLater/SLoan di Shopee web dahulu.');});document.getElementById('azDebtBankCsv')?.addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)await azDebtImportBankFile(f);e.target.value='';});document.addEventListener(AZ_DEBT_SHOPEE_READY_EVENT,()=>setTimeout(azDebtReadShopeeBridge,0));if(!azDebtBridgeTimer)azDebtBridgeTimer=setInterval(()=>{if(document.getElementById('debtsloans')?.classList.contains('active'))azDebtReadShopeeBridge();},1800);}
 async function loadDebtsLoans(){if(!azDebtState)azDebtState=azDebtReadLocal()||azDebtDefaultState();azDebtState=azDebtSafeState(azDebtState);azDebtBind();azDebtRender();await azDebtLoadCloud();setTimeout(azDebtReadShopeeBridge,150);}
 
+let azAdminSiteActivityReport;
+async function loadAdminSiteActivity(){
+  if(!isAdminUser())return;
+  const {mountSiteActivityReport}=await import('/assets/js/azobss-site-activity-v1842.js?v=1845');
+  if(!isAdminUser())return;
+  if(!azAdminSiteActivityReport)azAdminSiteActivityReport=mountSiteActivityReport($('#siteactivity'),()=>
+    isAdminUser()?auth.currentUser?.getIdToken():null);
+  return azAdminSiteActivityReport.load();
+}
 async function initSection(id){
   azAdminClearQueryErrors();
   if(id==='documentmanager')return window.azDocumentManager?.load();
@@ -9289,6 +9355,7 @@ async function initSection(id){
     return;
   }
   if(id==='activity')return loadAdminActivity();
+  if(id==='siteactivity')return loadAdminSiteActivity();
   if(id==='commissions')return Promise.all([loadAdminCommissions(),loadAdminPayoutRequests(),loadAdminPayoutGatewayStatus()]);
   if(id==='salesstaffapps' && typeof window.azSalesStaffApplicationsLoad==='function') return window.azSalesStaffApplicationsLoad();
   if(id==='auditlogs')return loadAdminAuditLogs();
@@ -9315,7 +9382,7 @@ document.addEventListener('click',async e=>{
     const parentMap={
       salesreceipts:'salesreceipts',payments:'salesreceipts',purchases:'salesreceipts',adminalerts:'salesreceipts',debtsloans:'salesreceipts',
       users:'users',online:'users',staffroles:'users',
-      activity:'activity',auditlogs:'activity',
+      activity:'activity',siteactivity:'activity',auditlogs:'activity',
       systemhealth:'systemhealth',frontendcheck:'systemhealth',sitereport:'systemhealth'
     };
     const parent=parentMap[id]||id;
@@ -9574,6 +9641,7 @@ onAuthStateChanged(auth, async user => {
       azAdminAuthResolved = true;
       clearTimeout(azAdminAuthWatchdog);
       const st=$('#loginState');
+      azAdminSiteActivityReport?.reset();
       if(st) st.textContent='Please login as admin from main website first.';
       return;
     }
@@ -9590,6 +9658,7 @@ onAuthStateChanged(auth, async user => {
 
     // Owner email may pass even if profile lookup is slow.
     if(!isAdminUser()){
+      azAdminSiteActivityReport?.reset();
       window.azDocumentManager?.reset();
       window.azFinanceOperations?.reset();
       window.azDocumentBackup?.reset();
@@ -9610,7 +9679,7 @@ onAuthStateChanged(auth, async user => {
     let az1192Target='salesreceipts';
     try{
       const requested=String(new URL(location.href).searchParams.get('tab')||'').trim().toLowerCase();
-      const allowed=new Set(['salesreceipts','documentmanager','users','overview','support','servicebookings','pcdiagnostics','notifications','commissions','salesstaffapps','subscriptions','membership','softwarekeys','activity','exports','systemhealth','maintenance','settings','online','staffroles','auditlogs','payments','purchases','adminalerts','frontendcheck','sitereport']);
+      const allowed=new Set(['salesreceipts','documentmanager','users','overview','support','servicebookings','pcdiagnostics','notifications','commissions','salesstaffapps','subscriptions','membership','softwarekeys','activity','siteactivity','exports','systemhealth','maintenance','settings','online','staffroles','auditlogs','payments','purchases','adminalerts','frontendcheck','sitereport']);
       if(allowed.has(requested)) az1192Target=requested;
     }catch(_e){}
     const targetBtn=[...document.querySelectorAll('[data-tab="'+az1192Target+'"]')][0];

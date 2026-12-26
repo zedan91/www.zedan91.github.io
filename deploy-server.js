@@ -3788,6 +3788,38 @@ async function azPaBmCheckBillPage1797(billCode) {
   } catch (_) { return "unknown"; }
 }
 
+async function azPaBmFindStatusOrder1845(orderId,billCode,uid) {
+  const matches = row => (!orderId || String(row.orderId || '') === orderId) &&
+    (!billCode || String(row.billCode || '') === billCode);
+  const owned = row => isPaBmPremiumOrder(row) && !isPublicPaPremiumOrder(row) &&
+    String(row.user?.uid || row.uid || '') === uid;
+  const local = readPremiumOrders().filter(row => (orderId && row.orderId === orderId) || (billCode && row.billCode === billCode));
+  const cached = local.find(row => matches(row) && owned(row));
+  if(cached)return {order:cached,missing:false};
+  if(!getAzobssBackendDb())return {order:null,missing:false};
+  // Lookup each supplied reference separately. The shared best-effort lookup
+  // can hydrate a missing value from the request and stops at the first match.
+  const persistent = (await Promise.all([
+    orderId?azFindPremiumOrderPersistent({orderId}):null,
+    billCode?azFindPremiumOrderPersistent({billCode}):null
+  ])).filter(Boolean);
+  return {order:persistent.find(row => matches(row) && owned(row)) || null,missing:!local.length && !persistent.length};
+}
+
+async function azPaBmClosedMissingReference1845(identity,orderId,billCode) {
+  const draft = await azLoadPaBmCartDraft(identity);
+  const originalBill = String(draft?.billCode || '');
+  if(!originalBill || !/^[a-zA-Z0-9_-]{1,100}$/.test(originalBill) ||
+     (orderId && String(draft.orderId || '') !== orderId) || (billCode && originalBill !== billCode))return null;
+  const refs = {orderId:String(draft.orderId || ''),billCode:originalBill};
+  // A callback may identify only the order. Check the draft's bill against the
+  // durable order index as well before treating it as an orphaned reference.
+  if(!billCode && !(await azPaBmFindStatusOrder1845(refs.orderId,originalBill,String(identity.uid))).missing)return null;
+  if(await azPaBmCheckBillPage1797(originalBill)!=='inactive')return null;
+  const outcome = await azPaBmQueryTransactions1754(originalBill);
+  return ['unpaid','no-record','awaiting-channel'].includes(outcome.state)?refs:null;
+}
+
 async function azVerifyToyyibPaidTransaction(order = {}) {
   const billCode = cleanPremiumText(order.billCode || order.billcode || "", 100);
   if (!billCode) return { paid:false, reason:"missing_bill_code" };
@@ -23567,7 +23599,7 @@ async function handler(req, res) {
 
     // v1753: authenticated, exact-order PA/BM return status. Never trust URL status_id.
     if (pathname === "/api/pa-bm/payment-status-v1753" && ["GET","POST"].includes(req.method)) {
-      const reply = (code,body) => send(res,code,JSON.stringify({version:1753,revision:1755,...body}),"application/json",{"Cache-Control":"no-store"});
+      const reply = (code,body) => send(res,code,JSON.stringify({version:1753,revision:1755,referenceRecoveryVersion:1845,...body}),"application/json",{"Cache-Control":"no-store"});
       try {
         if (azRateLimitOrSend(req,res,"pa-bm-payment-status-v1753",30,60*1000)) return;
         const identity = await azCommissionIdentityFromRequest(req);
@@ -23575,11 +23607,15 @@ async function handler(req, res) {
         const orderId = cleanPremiumText(parsed.query.orderId || "",160);
         const billCode = cleanPremiumText(parsed.query.billCode || "",100);
         if (!orderId && !billCode) return reply(400,{ok:false,state:"unknown"});
-        let order = await findPremiumOrderByAnyDeep({orderId,billCode});
-        if (!order || !isPaBmPremiumOrder(order) || isPublicPaPremiumOrder(order) ||
-            String(order.user?.uid || order.uid || "") !== String(identity.uid) ||
-            (orderId && String(order.orderId || "") !== orderId) ||
-            (billCode && String(order.billCode || "") !== billCode)) return reply(404,{ok:false,state:"unknown",reason:"reference_not_found"});
+        const lookup = await azPaBmFindStatusOrder1845(orderId,billCode,String(identity.uid));
+        let order = lookup.order;
+        if(!order){
+          if(req.method==='GET' && lookup.missing){
+            const closed = await azPaBmClosedMissingReference1845(identity,orderId,billCode);
+            if(closed)return reply(200,{ok:true,state:'closed',reason:'inactive_unpaid_reference',...closed});
+          }
+          return reply(404,{ok:false,state:"unknown",reason:"reference_not_found"});
+        }
         const refs = {orderId:String(order.orderId || ""),billCode:String(order.billCode || "")};
         if (!refs.billCode || !/^[a-zA-Z0-9_-]+$/.test(refs.billCode) || !String(order.paymentMethod || "toyyibpay").toLowerCase().includes("toyyib")) return reply(200,{ok:true,state:"unknown",reason:"invalid_bill",...refs});
         const knownPaid = o => String(o.status || "").toLowerCase()==="paid" &&

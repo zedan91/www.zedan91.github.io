@@ -73,8 +73,7 @@ export function startSiteActivity({auth, onAuthStateChanged, getProfile, isAdmin
   setInterval(() => recordVisit(), 60000);
 }
 
-const report = document.querySelector('[data-site-activity-report]');
-if (report) {
+export function mountSiteActivityReport(report, getToken) {
   const date = report.querySelector('#activity-date');
   const kind = report.querySelector('#activity-kind');
   if (new URLSearchParams(location.search).get('kind') === 'signups') kind.value = 'signups';
@@ -106,8 +105,7 @@ if (report) {
       report.querySelector('[data-report-signups]').textContent = '—';
     }
     try {
-      if (typeof window.azobssWaitForFirebaseAuthToken !== 'function') throw Object.assign(new Error(), {status: 401});
-      const token = await window.azobssWaitForFirebaseAuthToken(false, 8000);
+      const token = await getToken();
       if (!token) throw Object.assign(new Error(), {status: 401});
       const params = new URLSearchParams({kind: type});
       if (date.value) params.set('date', date.value);
@@ -132,14 +130,14 @@ if (report) {
       }
       next = data.next;
       status.textContent = body.childElementCount ? '' : 'Tiada rekod pada tarikh ini.';
-      login.hidden = true;
+      if (login) login.hidden = true;
       content.hidden = false;
     } catch (error) {
       if (current !== generation) return;
       if ([401, 403].includes(error.status)) {
         body.replaceChildren();
         content.hidden = true;
-        login.hidden = error.status !== 401;
+        if (login) login.hidden = error.status !== 401;
         status.textContent = 'Log masuk menggunakan akaun admin AZOBSS untuk melihat statistik ini.';
       } else status.textContent = 'Statistik tidak dapat dimuatkan. Cuba muat semula.';
     } finally {
@@ -155,10 +153,28 @@ if (report) {
   kind.addEventListener('change', () => load());
   report.querySelector('#activity-refresh').addEventListener('click', () => load());
   more.addEventListener('click', () => load(true));
+  function reset() {
+    generation++;
+    next = '';
+    loading = false;
+    body.replaceChildren();
+    columns.replaceChildren();
+    content.hidden = true;
+    more.hidden = true;
+    status.textContent = 'Log masuk menggunakan akaun admin AZOBSS untuk melihat statistik ini.';
+  }
+  return {load, reset};
+}
+
+const standalone = document.querySelector('[data-site-activity-standalone]');
+if (standalone) {
+  const {load, reset} = mountSiteActivityReport(standalone, () => window.azobssWaitForFirebaseAuthToken?.(false, 8000));
+  let started = false;
+  const start = () => { started = true; return load(); };
   window.addEventListener('azobss:auth-state-ready', event => {
-    if (event.detail?.loggedIn === false) content.hidden = true;
-    load();
+    if (event.detail?.loggedIn === false) reset();
+    start();
   });
-  if (document.readyState === 'complete') load();
-  else window.addEventListener('load', () => {if (!generation) load();}, {once: true});
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', () => {if (!started) start();}, {once: true});
 }
