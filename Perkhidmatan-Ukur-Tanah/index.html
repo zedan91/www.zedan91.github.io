@@ -315,9 +315,23 @@ body.az-role-is-admin .market-nav .nav-whatsapp-link{
 </style>
 <style id="azpa-package-visuals-v1790">
 .azpa-package-visual{margin:4px 0 14px;overflow:hidden;border:1px solid rgba(148,163,184,.28);border-radius:12px;background:#0d1b2c}
-.azpa-package-visual img{display:block;width:100%;height:auto;aspect-ratio:720/340;object-fit:contain}
+.azpa-package-visual a{display:block;color:#dceafb;text-decoration:none;cursor:zoom-in}
+.azpa-package-visual a:focus-visible{outline:2px solid #fde68a;outline-offset:-3px}
+.azpa-package-visual img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:contain}
+.azpa-package-preview-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-top:1px solid #2b4158;font-size:12px;font-weight:700}
+.azpa-package-preview-caption span+span{color:#8ee9db}
 .azpa-manual-card.featured .azpa-package-visual{border-color:rgba(52,211,153,.4)}
 .azpa-visual-note{margin:8px 0 0!important;color:var(--muted);font-size:12px!important}
+#azpa-package-preview{position:fixed;inset:0;width:min(1000px,calc(100% - 20px));max-height:calc(100dvh - 20px);padding:0;border:1px solid #3c556e;border-radius:14px;background:#0d1b2c;color:#eaf2ff;box-shadow:0 20px 55px #0009}
+#azpa-package-preview::backdrop{background:#000c}
+html:has(#azpa-package-preview[open]){overflow:hidden}
+.azpa-preview-toolbar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;border-bottom:1px solid #2b4158;background:#0d1b2c}
+.azpa-preview-toolbar h2{flex:1 1 200px;margin:0;font-size:16px;line-height:1.3}
+.azpa-preview-toolbar button{min-height:42px;padding:0 11px;border:1px solid #46647e;border-radius:8px;background:#142a3e;color:#f2f7ff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.azpa-preview-toolbar button:focus-visible{outline:2px solid #fde68a;outline-offset:2px}
+.azpa-preview-area{max-height:calc(100dvh - 127px);overflow:auto;overscroll-behavior:contain}
+.azpa-preview-area img{display:block;width:100%;height:auto;margin:auto}
+.azpa-preview-area[data-zoomed] img{width:1200px;max-width:none;margin:0}
 @media(max-width:640px){.azpa-package-visual{margin:3px 0 12px;border-radius:10px}}
 </style>
 </head>
@@ -379,12 +393,12 @@ body.az-role-is-admin .market-nav .nav-whatsapp-link{
     <header class="azpa-manual-head">
       <div><span class="azpa-manual-label">Semakan manual &bull; Tiada bayaran automatik</span>
       <h2 id="azpa-manual-title">Pakej Info &amp; Lokasi Tanah</h2>
-      <p>Pilih pakej mengikut kegunaan anda. Harga bermula bagi satu lot biasa; kami menyemak ketersediaan data, kesesuaian format dan harga akhir sebelum menerima sebarang bayaran.</p><p class="azpa-visual-note">Gambar adalah ilustrasi contoh hasil perkhidmatan, bukan peta, koordinat atau dokumen lot sebenar.</p></div>
+      <p>Pilih pakej mengikut kegunaan anda. Harga bermula bagi satu lot biasa; kami menyemak ketersediaan data, kesesuaian format dan harga akhir sebelum menerima sebarang bayaran.</p><p class="azpa-visual-note">Keempat-empat contoh menggunakan geometri lot demo yang sama untuk menunjukkan bentuk hasil kerja.</p></div>
     </header>
     <div class="azpa-manual-grid">
       <article class="azpa-manual-card">
         <div class="azpa-manual-top"><h3>Pakej Lokasi</h3><span class="azpa-manual-price">RM50<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><img src="/assets/images/land-packages/pakej-lokasi.svg" width="720" height="340" alt="Contoh peta lokasi dengan pin GPS dan Pelan Akui PDF." decoding="async"></figure>
+        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-lokasi-demo.webp" data-preview-title="Pakej Lokasi" aria-label="Besarkan contoh hasil Pakej Lokasi"><img src="/assets/images/land-packages/pakej-lokasi-demo.webp" width="1200" height="750" alt="Peta lokasi dengan pin rujukan dan pratonton PDF peta lot demo." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
         <p>Untuk mencari lokasi tanah dengan lebih mudah.</p>
         <ul class="public-pa-list"><li>Pelan Akui (PDF)</li><li>Koordinat lokasi rujukan (latitud dan longitud)</li><li>Pautan pin Google Maps</li><li>Peta lokasi ringkas</li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20Lokasi%20%28bermula%20RM50%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej Lokasi">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
@@ -392,21 +406,21 @@ body.az-role-is-admin .market-nav .nav-whatsapp-link{
       <article class="azpa-manual-card featured">
         <span class="azpa-manual-reco">Disarankan &bull; Untuk telefon</span>
         <div class="azpa-manual-top"><h3>Pakej Google Earth</h3><span class="azpa-manual-price">RM75<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><img src="/assets/images/land-packages/pakej-google-earth.svg" width="720" height="340" alt="Contoh poligon lot pada peta bergaya satelit dan paparan telefon untuk fail KML atau KMZ." decoding="async"></figure>
+        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-google-earth-demo.webp" data-preview-title="Pakej Google Earth" aria-label="Besarkan contoh hasil Pakej Google Earth"><img src="/assets/images/land-packages/pakej-google-earth-demo.webp" width="1200" height="750" alt="Poligon KML lot demo di atas imej satelit Copernicus Sentinel-2." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
         <p>Untuk melihat bentuk dan lokasi lot pada telefon atau komputer.</p>
         <ul class="public-pa-list"><li>Semua kandungan Pakej Lokasi</li><li>Fail KML atau KMZ bentuk lot (jika data tersedia)</li><li>Paparan di Google Earth</li><li>Panduan ringkas membuka fail pada telefon</li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20Google%20Earth%20%28bermula%20RM75%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej Google Earth">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
       </article>
       <article class="azpa-manual-card">
         <div class="azpa-manual-top"><h3>Pakej AutoCAD</h3><span class="azpa-manual-price">RM100<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><img src="/assets/images/land-packages/pakej-autocad.svg" width="720" height="340" alt="Contoh lukisan CAD bentuk lot dengan titik koordinat dan jadual CSV." decoding="async"></figure>
+        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-autocad-demo.webp" data-preview-title="Pakej AutoCAD" aria-label="Besarkan contoh hasil Pakej AutoCAD"><img src="/assets/images/land-packages/pakej-autocad-demo.webp" width="1200" height="750" alt="Paparan fail DXF lot demo dan jadual koordinat CSV untuk titik yang sama." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
         <p>Untuk rujukan lukisan teknikal dan kerja perancangan awal.</p>
         <ul class="public-pa-list"><li>Pelan Akui (PDF)</li><li>Fail DXF bentuk lot, jika data mencukupi</li><li>Senarai koordinat CSV, jika data mencukupi</li><li>Maklumat sistem koordinat jika dikenal pasti</li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20AutoCAD%20%28bermula%20RM100%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej AutoCAD">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
       </article>
       <article class="azpa-manual-card">
         <div class="azpa-manual-top"><h3>Pakej Lengkap</h3><span class="azpa-manual-price">RM130<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><img src="/assets/images/land-packages/pakej-lengkap.svg" width="720" height="340" alt="Contoh set lengkap Pelan Akui, peta, lukisan teknikal dan fail PDF, KML, DXF serta CSV." decoding="async"></figure>
+        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-lengkap-demo.webp" data-preview-title="Pakej Lengkap" aria-label="Besarkan contoh hasil Pakej Lengkap"><img src="/assets/images/land-packages/pakej-lengkap-demo.webp" width="1200" height="750" alt="Gabungan peta lokasi, bentuk lot, PDF rujukan, KML, DXF dan koordinat CSV daripada lot demo yang sama." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
         <p>Gabungan lokasi, paparan telefon dan fail teknikal.</p>
         <ul class="public-pa-list"><li>Pelan Akui (PDF) + pautan Google Maps</li><li>KML / KMZ + DXF + CSV, jika data tersedia</li><li>Peta lokasi PDF beranotasi</li><li>Ringkasan nombor lot, PA, keluasan dan butiran yang tersedia pada sumber</li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20Lengkap%20%28bermula%20RM130%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej Lengkap">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
@@ -556,4 +570,46 @@ body.az-role-is-admin .market-nav .nav-whatsapp-link{
 </script>
 <script id="azobss-render-smart-prewarm-v1040" src="/scripts/azobss-render-smart-prewarm-v1040.js" defer></script>
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
+<dialog id="azpa-package-preview" aria-labelledby="azpa-package-preview-title">
+  <div class="azpa-preview-toolbar">
+    <h2 id="azpa-package-preview-title">Contoh hasil</h2>
+    <button type="button" data-preview-zoom aria-pressed="false">Zum</button>
+    <button type="button" data-preview-close autofocus>Tutup</button>
+  </div>
+  <div class="azpa-preview-area"><img alt="" width="1200" height="750"></div>
+</dialog>
+<script>
+(() => {
+  const preview = document.getElementById('azpa-package-preview');
+  if (typeof preview.showModal !== 'function') return;
+  const packs = document.getElementById('azpa-manual-packages');
+  const title = document.getElementById('azpa-package-preview-title');
+  const area = preview.querySelector('.azpa-preview-area');
+  const image = area.querySelector('img');
+  const zoom = preview.querySelector('[data-preview-zoom]');
+  let opener;
+
+  function setZoom(expanded) {
+    area.toggleAttribute('data-zoomed', expanded);
+    zoom.setAttribute('aria-pressed', String(expanded));
+    zoom.textContent = expanded ? 'Muat skrin' : 'Zum';
+    area.scrollTo(0, 0);
+  }
+
+  packs.addEventListener('click', event => {
+    const link = event.target.closest('.azpa-package-visual a');
+    if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    opener = link;
+    title.textContent = 'Contoh hasil · ' + link.dataset.previewTitle;
+    image.alt = link.querySelector('img').alt;
+    image.src = link.href;
+    setZoom(false);
+    preview.showModal();
+  });
+  zoom.addEventListener('click', () => setZoom(!area.hasAttribute('data-zoomed')));
+  preview.querySelector('[data-preview-close]').addEventListener('click', () => preview.close());
+  preview.addEventListener('close', () => opener?.focus({preventScroll:true}));
+})();
+</script>
 </body></html>
