@@ -322,17 +322,47 @@ body.az-role-is-admin .market-nav .nav-whatsapp-link{
 .azpa-package-preview-caption span+span{color:#8ee9db}
 .azpa-manual-card.featured .azpa-package-visual{border-color:rgba(52,211,153,.4)}
 .azpa-visual-note{margin:8px 0 0!important;color:var(--muted);font-size:12px!important}
-#azpa-package-preview{position:fixed;inset:0;width:min(1000px,calc(100% - 20px));max-height:calc(100dvh - 20px);padding:0;border:1px solid #3c556e;border-radius:14px;background:#0d1b2c;color:#eaf2ff;box-shadow:0 20px 55px #0009}
+#azpa-package-preview{position:fixed;inset:0;width:min(1000px,calc(100% - 20px));max-height:calc(100dvh - 20px);padding:0;overflow:hidden;border:1px solid #3c556e;border-radius:14px;background:#0d1b2c;color:#eaf2ff;box-shadow:0 20px 55px #0009}
+#azpa-package-preview[open]{display:flex;flex-direction:column}
 #azpa-package-preview::backdrop{background:#000c}
 html:has(#azpa-package-preview[open]){overflow:hidden}
-.azpa-preview-toolbar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;border-bottom:1px solid #2b4158;background:#0d1b2c}
-.azpa-preview-toolbar h2{flex:1 1 200px;margin:0;font-size:16px;line-height:1.3}
-.azpa-preview-toolbar button{min-height:42px;padding:0 11px;border:1px solid #46647e;border-radius:8px;background:#142a3e;color:#f2f7ff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.azpa-preview-toolbar button:focus-visible{outline:2px solid #fde68a;outline-offset:2px}
-.azpa-preview-area{max-height:calc(100dvh - 127px);overflow:auto;overscroll-behavior:contain}
+.azpa-manual-card .public-pa-list li{align-items:center;min-width:0;gap:7px}
+.azpa-package-feature{flex:1;min-width:0}
+.azpa-package-detail{flex:none;min-height:34px;padding:3px 5px;border:0;border-radius:5px;background:transparent;color:#8ee9db;font:inherit;font-weight:750;white-space:nowrap;text-underline-offset:3px;cursor:pointer}
+.azpa-package-detail:hover,.azpa-package-detail:focus-visible{text-decoration:underline}
+.azpa-preview-toolbar,.azpa-preview-navigation{flex:none;display:flex;align-items:center;gap:6px 10px;padding:8px 12px;border-bottom:1px solid #2b4158;background:#0d1b2c}
+.azpa-preview-toolbar{flex-wrap:wrap}
+.azpa-preview-toolbar h2{flex:1 1 185px;margin:0;font-size:16px;line-height:1.3}
+.azpa-preview-toolbar button,.azpa-preview-navigation button{min-height:42px;padding:0 11px;border:1px solid #46647e;border-radius:8px;background:#142a3e;color:#f2f7ff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.azpa-preview-navigation{justify-content:space-between;padding-block:6px}
+.azpa-preview-navigation button{min-width:104px}
+.azpa-preview-navigation button[aria-disabled="true"]{opacity:.46;cursor:default}
+.azpa-preview-navigation span[role="status"]{font-size:12px;color:#b6c9dd;text-align:center;line-height:1.35}
+.azpa-preview-toolbar button:focus-visible,.azpa-preview-navigation button:focus-visible,.azpa-package-detail:focus-visible,.azpa-preview-maps:focus-visible{outline:2px solid #fde68a;outline-offset:2px}
+.azpa-preview-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.azpa-preview-body[data-detail]{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,33%);align-items:start}
+.azpa-preview-area{min-width:0;overflow:auto;overscroll-behavior-inline:contain;background:#091524}
 .azpa-preview-area img{display:block;width:100%;height:auto;margin:auto}
-.azpa-preview-area[data-zoomed] img{width:1200px;max-width:none;margin:0}
-@media(max-width:640px){.azpa-package-visual{margin:3px 0 12px;border-radius:10px}}
+.azpa-preview-area[data-zoomed] img{width:max(1200px,100%);max-width:none;margin:0}
+.azpa-preview-copy{grid-area:1/2;min-width:0;padding:18px 18px 20px;font-size:14px;line-height:1.58;color:#cedbec}
+.azpa-preview-copy h3{margin:0 0 9px;font-size:18px;line-height:1.3;color:#f3f7fc}
+.azpa-preview-copy p{margin:0 0 10px}
+.azpa-preview-copy p:last-child{margin-bottom:0}
+.azpa-preview-copy ol{padding-left:21px;margin:0}
+.azpa-preview-copy li+li{margin-top:5px}
+.azpa-preview-facts{margin:8px 0 12px;padding:8px 10px;border:1px solid #304960;border-radius:8px}
+.azpa-preview-facts>div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.azpa-preview-facts dt{font-weight:700;color:#ecf3fb}
+.azpa-preview-facts dd{margin:0;text-align:right}
+.azpa-preview-maps{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:6px 10px;border:1px solid #398b87;border-radius:8px;background:#122d35;color:#9cf0dd;font-size:13px;font-weight:750;text-decoration:none}
+.azpa-preview-maps:hover{background:#18404b}
+@media(max-width:640px){
+  .azpa-package-visual{margin:3px 0 12px;border-radius:10px}
+  .azpa-preview-body[data-detail]{display:block}
+  .azpa-preview-copy{padding:13px 13px 14px}
+  .azpa-preview-navigation{gap:5px;padding-inline:8px}
+  .azpa-preview-navigation button{min-width:0;padding-inline:8px}
+}
 </style>
 </head>
 <body class="public-pa-page">
@@ -398,31 +428,31 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
     <div class="azpa-manual-grid">
       <article class="azpa-manual-card">
         <div class="azpa-manual-top"><h3>Pakej Lokasi</h3><span class="azpa-manual-price">RM50<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-lokasi-lot-621-paparan.webp" data-preview-title="Pakej Lokasi" aria-label="Besarkan contoh hasil Pakej Lokasi"><img src="/assets/images/land-packages/pakej-lokasi-lot-621-paparan.webp" width="1200" height="750" alt="Peta lokasi Lot 621 (PA 3884) dengan garisan merah dan bulatan pada sembilan bucu, garisan biru serta No. Lot dan No. PA lot jiran." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
+        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-lokasi-lot-621-paparan.webp" aria-haspopup="dialog" data-preview-example="lokasi" data-preview-title="Pakej Lokasi" aria-label="Besarkan contoh hasil Pakej Lokasi"><img src="/assets/images/land-packages/pakej-lokasi-lot-621-paparan.webp" width="1200" height="750" alt="Peta lokasi Lot 621 (PA 3884) dengan garisan merah dan bulatan pada sembilan bucu, garisan biru serta No. Lot dan No. PA lot jiran." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
         <p>Untuk mencari lokasi tanah dengan lebih mudah.</p>
-        <ul class="public-pa-list"><li>Pelan Akui (PDF)</li><li>Koordinat lokasi rujukan (latitud dan longitud)</li><li>Pautan pin Google Maps</li><li>Peta lokasi ringkas</li></ul>
+        <ul class="public-pa-list"><li><span class="azpa-package-feature">Pelan Akui (PDF)</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Pelan Akui (PDF)" data-package-detail="pa" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Koordinat lokasi rujukan (latitud dan longitud)</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Koordinat lokasi rujukan (latitud dan longitud)" data-package-detail="koordinat" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Pautan pin Google Maps</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Pautan pin Google Maps" data-package-detail="pin" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Peta lokasi ringkas</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Peta lokasi ringkas" data-package-detail="peta" hidden>Lihat detail</button></li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20Lokasi%20%28bermula%20RM50%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej Lokasi">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
       </article>
       <article class="azpa-manual-card featured">
         <span class="azpa-manual-reco">Disarankan &bull; Untuk telefon</span>
         <div class="azpa-manual-top"><h3>Pakej Google Earth</h3><span class="azpa-manual-price">RM75<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-google-earth-lot-621-g1.jpg" data-preview-title="Pakej Google Earth" aria-label="Besarkan contoh hasil Pakej Google Earth"><img src="/assets/images/land-packages/pakej-google-earth-lot-621-g1.jpg" width="1217" height="765" alt="Sempadan KML Lot 621 (PA 3884) di atas imej satelit, dengan garisan merah, sembilan bulatan bucu dan No. Lot di atas No. PA bagi lot jiran." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
+        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-google-earth-lot-621-g1.jpg" aria-haspopup="dialog" data-preview-example="satelit" data-preview-title="Pakej Google Earth" aria-label="Besarkan contoh hasil Pakej Google Earth"><img src="/assets/images/land-packages/pakej-google-earth-lot-621-g1.jpg" width="1217" height="765" alt="Sempadan KML Lot 621 (PA 3884) di atas imej satelit, dengan garisan merah, sembilan bulatan bucu dan No. Lot di atas No. PA bagi lot jiran." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
         <p>Untuk melihat bentuk dan lokasi lot pada telefon atau komputer.</p>
-        <ul class="public-pa-list"><li>Semua kandungan Pakej Lokasi</li><li>Fail KML atau KMZ bentuk lot (jika data tersedia)</li><li>Paparan di Google Earth</li><li>Panduan ringkas membuka fail pada telefon</li></ul>
+        <ul class="public-pa-list"><li><span class="azpa-package-feature">Semua kandungan Pakej Lokasi</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Semua kandungan Pakej Lokasi" data-package-detail="kandungan-lokasi" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Fail KML atau KMZ bentuk lot (jika data tersedia)</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Fail KML atau KMZ bentuk lot (jika data tersedia)" data-package-detail="kml" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Paparan di Google Earth</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Paparan di Google Earth" data-package-detail="earth" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Panduan ringkas membuka fail pada telefon</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Panduan ringkas membuka fail pada telefon" data-package-detail="telefon" hidden>Lihat detail</button></li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20Google%20Earth%20%28bermula%20RM75%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej Google Earth">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
       </article>
       <article class="azpa-manual-card">
         <div class="azpa-manual-top"><h3>Pakej AutoCAD</h3><span class="azpa-manual-price">RM100<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-autocad-lot-621-paparan.webp" data-preview-title="Pakej AutoCAD" aria-label="Besarkan contoh hasil Pakej AutoCAD"><img src="/assets/images/land-packages/pakej-autocad-lot-621-paparan.webp" width="1200" height="750" alt="Lukisan AutoCAD Lot 621 (PA 3884) berlatar hitam dengan sembilan bulatan bucu, garisan merah dan label No. PA berwarna cerah." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
+        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-autocad-lot-621-paparan.webp" aria-haspopup="dialog" data-preview-example="autocad" data-preview-title="Pakej AutoCAD" aria-label="Besarkan contoh hasil Pakej AutoCAD"><img src="/assets/images/land-packages/pakej-autocad-lot-621-paparan.webp" width="1200" height="750" alt="Lukisan AutoCAD Lot 621 (PA 3884) berlatar hitam dengan sembilan bulatan bucu, garisan merah dan label No. PA berwarna cerah." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
         <p>Untuk rujukan lukisan teknikal dan kerja perancangan awal.</p>
-        <ul class="public-pa-list"><li>Pelan Akui (PDF)</li><li>Fail DXF bentuk lot, jika data mencukupi</li><li>Senarai koordinat CSV, jika data mencukupi</li><li>Maklumat sistem koordinat jika dikenal pasti</li></ul>
+        <ul class="public-pa-list"><li><span class="azpa-package-feature">Pelan Akui (PDF)</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Pelan Akui (PDF)" data-package-detail="pa" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Fail DXF bentuk lot, jika data mencukupi</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Fail DXF bentuk lot, jika data mencukupi" data-package-detail="dxf" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Senarai koordinat CSV, jika data mencukupi</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Senarai koordinat CSV, jika data mencukupi" data-package-detail="csv" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Maklumat sistem koordinat jika dikenal pasti</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Maklumat sistem koordinat jika dikenal pasti" data-package-detail="sistem" hidden>Lihat detail</button></li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20AutoCAD%20%28bermula%20RM100%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej AutoCAD">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
       </article>
       <article class="azpa-manual-card">
         <div class="azpa-manual-top"><h3>Pakej Lengkap</h3><span class="azpa-manual-price">RM130<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-lengkap-lot-621-paparan.webp" data-preview-title="Pakej Lengkap" aria-label="Besarkan contoh hasil Pakej Lengkap"><img src="/assets/images/land-packages/pakej-lengkap-lot-621-paparan.webp" width="1200" height="750" alt="Paparan satelit Pakej Lengkap untuk Lot 621 (PA 3884) dengan sembilan bulatan bucu dan pin kuning di sisi No. Lot serta No. PA lot jiran." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
+        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-lengkap-lot-621-paparan.webp" aria-haspopup="dialog" data-preview-example="lengkap" data-preview-title="Pakej Lengkap" aria-label="Besarkan contoh hasil Pakej Lengkap"><img src="/assets/images/land-packages/pakej-lengkap-lot-621-paparan.webp" width="1200" height="750" alt="Paparan satelit Pakej Lengkap untuk Lot 621 (PA 3884) dengan sembilan bulatan bucu dan pin kuning di sisi No. Lot serta No. PA lot jiran." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
         <p>Gabungan lokasi, paparan telefon dan fail teknikal.</p>
-        <ul class="public-pa-list"><li>Pelan Akui (PDF) + pautan Google Maps</li><li>KML / KMZ + DXF + CSV, jika data tersedia</li><li>Peta lokasi PDF beranotasi</li><li>Ringkasan nombor lot, PA, keluasan dan butiran yang tersedia pada sumber</li></ul>
+        <ul class="public-pa-list"><li><span class="azpa-package-feature">Pelan Akui (PDF) + pautan Google Maps</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Pelan Akui (PDF) + pautan Google Maps" data-package-detail="pa-peta" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">KML / KMZ + DXF + CSV, jika data tersedia</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail KML / KMZ + DXF + CSV, jika data tersedia" data-package-detail="fail-lengkap" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Peta lokasi PDF beranotasi</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Peta lokasi PDF beranotasi" data-package-detail="peta-pdf" hidden>Lihat detail</button></li><li><span class="azpa-package-feature">Ringkasan nombor lot, PA, keluasan dan butiran yang tersedia pada sumber</span><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Ringkasan nombor lot, PA, keluasan dan butiran yang tersedia pada sumber" data-package-detail="ringkasan" hidden>Lihat detail</button></li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20Lengkap%20%28bermula%20RM130%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej Lengkap">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
       </article>
     </div>
@@ -576,40 +606,75 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
     <button type="button" data-preview-zoom aria-pressed="false">Zum</button>
     <button type="button" data-preview-close autofocus>Tutup</button>
   </div>
-  <div class="azpa-preview-area"><img alt="" width="1200" height="750"></div>
+  <nav class="azpa-preview-navigation" aria-label="Galeri contoh hasil">
+    <button type="button" data-preview-previous><span aria-hidden="true">‹</span> Sebelumnya</button>
+    <span role="status" data-preview-position></span>
+    <button type="button" data-preview-next>Seterusnya <span aria-hidden="true">›</span></button>
+  </nav>
+  <div class="azpa-preview-body">
+    <section class="azpa-preview-copy" hidden></section>
+    <div class="azpa-preview-area"><img alt=""></div>
+  </div>
 </dialog>
-<script>
-(() => {
-  const preview = document.getElementById('azpa-package-preview');
-  if (typeof preview.showModal !== 'function') return;
-  const packs = document.getElementById('azpa-manual-packages');
-  const title = document.getElementById('azpa-package-preview-title');
-  const area = preview.querySelector('.azpa-preview-area');
-  const image = area.querySelector('img');
-  const zoom = preview.querySelector('[data-preview-zoom]');
-  let opener;
-
-  function setZoom(expanded) {
-    area.toggleAttribute('data-zoomed', expanded);
-    zoom.setAttribute('aria-pressed', String(expanded));
-    zoom.textContent = expanded ? 'Muat skrin' : 'Zum';
-    area.scrollTo(0, 0);
-  }
-
-  packs.addEventListener('click', event => {
-    const link = event.target.closest('.azpa-package-visual a');
-    if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    opener = link;
-    title.textContent = 'Contoh hasil · ' + link.dataset.previewTitle;
-    image.alt = link.querySelector('img').alt;
-    image.src = link.href;
-    setZoom(false);
-    preview.showModal();
-  });
-  zoom.addEventListener('click', () => setZoom(!area.hasAttribute('data-zoomed')));
-  preview.querySelector('[data-preview-close]').addEventListener('click', () => preview.close());
-  preview.addEventListener('close', () => opener?.focus({preventScroll:true}));
-})();
-</script>
+<template id="azpa-detail-pa" data-example="pa">
+  <h3>Pelan Akui (PDF)</h3>
+  <p>Pelan Akui (PA) ialah pelan ukur yang membantu mengenal pasti lot berdasarkan nombor lot, sempadan serta maklumat ukur yang tercatat. Nombor PA ialah rujukan kepada pelan tersebut.</p><p>Dalam contoh ini, <strong>621</strong> ialah nombor lot dan <strong>PA 3884</strong> ialah rujukan pelan. Gambar ini ialah lakaran rujukan AZOBSS.</p>
+</template>
+<template id="azpa-detail-koordinat" data-example="lokasi">
+  <h3>Koordinat lokasi rujukan</h3>
+  <p>Latitud menunjukkan kedudukan utara atau selatan. Longitud menunjukkan kedudukan timur atau barat. Masukkan latitud dahulu, diikuti longitud.</p><dl class="azpa-preview-facts"><div><dt>Latitud</dt><dd>2.43740</dd></div><div><dt>Longitud</dt><dd>102.18237</dd></div></dl><p>Pasangan ini ialah satu titik rujukan di dalam Lot 621. Bucu lot menggunakan titik yang berasingan.</p><a class="azpa-preview-maps" href="https://www.google.com/maps/search/?api=1&amp;query=2.43740%2C102.18237" target="_blank" rel="noopener noreferrer">Buka pin dalam Google Maps <span aria-hidden="true">↗</span></a>
+</template>
+<template id="azpa-detail-pin" data-example="lokasi">
+  <h3>Pautan pin Google Maps</h3>
+  <p>Pautan ini membuka pin pada koordinat lokasi rujukan supaya pelanggan boleh melihat jalan sekeliling dan merancang perjalanan.</p><p>Pin menunjukkan titik rujukan Lot 621. Semak akses sebenar ke lot sebelum menuju ke lokasi.</p><a class="azpa-preview-maps" href="https://www.google.com/maps/search/?api=1&amp;query=2.43740%2C102.18237" target="_blank" rel="noopener noreferrer">Buka pin dalam Google Maps <span aria-hidden="true">↗</span></a>
+</template>
+<template id="azpa-detail-peta" data-example="lokasi">
+  <h3>Peta lokasi ringkas</h3>
+  <p>Garisan merah menonjolkan Lot 621. Garisan biru menunjukkan sempadan lot sekeliling. No. Lot dan No. PA membantu anda membezakan lot utama daripada lot jiran.</p><p>Jalan dan sungai pada peta memudahkan anda mengenal pasti kawasan sekitar.</p>
+</template>
+<template id="azpa-detail-kandungan-lokasi" data-example="pa">
+  <h3>Kandungan Pakej Lokasi</h3>
+  <p>Pakej ini merangkumi Pelan Akui (PDF), koordinat lokasi rujukan, pautan pin Google Maps dan peta lokasi ringkas.</p><p>No. Lot mengenal pasti lot. No. PA merujuk pelan ukur yang berkaitan. Contoh di sini menunjukkan Lot 621 dan PA 3884.</p><a class="azpa-preview-maps" href="https://www.google.com/maps/search/?api=1&amp;query=2.43740%2C102.18237" target="_blank" rel="noopener noreferrer">Buka pin dalam Google Maps <span aria-hidden="true">↗</span></a>
+</template>
+<template id="azpa-detail-kml" data-example="satelit">
+  <h3>Fail KML atau KMZ</h3>
+  <p>KML menyimpan bentuk atau tanda lokasi yang boleh dibuka di Google Earth. KMZ ialah versi mampat yang boleh mengandungi fail KML dan aset berkaitan.</p><p>Fail bentuk lot disediakan jika data sempadan tersedia.</p>
+</template>
+<template id="azpa-detail-earth" data-example="satelit">
+  <h3>Paparan di Google Earth</h3>
+  <p>Buka fail KML atau KMZ di Google Earth untuk melihat bentuk lot bersama imej satelit, jalan dan lot sekeliling. Anda boleh zum untuk lihat kawasan dengan lebih dekat.</p><p>Garisan merah pada contoh menonjolkan sempadan Lot 621.</p>
+</template>
+<template id="azpa-detail-telefon" data-example="satelit">
+  <h3>Panduan membuka fail pada telefon</h3>
+  <ol><li>Simpan fail KML atau KMZ pada telefon.</li><li>Buka Google Earth dan pilih pilihan untuk mengimport fail daripada peranti.</li><li>Pilih fail lot yang diterima, kemudian zum ke kawasan lot.</li></ol>
+</template>
+<template id="azpa-detail-dxf" data-example="autocad">
+  <h3>Fail DXF bentuk lot</h3>
+  <p>DXF ialah format pertukaran lukisan yang boleh dibuka dalam AutoCAD dan perisian CAD serasi. Fail bentuk lot membantu anda merujuk garisan sempadan dalam lukisan teknikal.</p><p>Contoh menunjukkan Lot 621 dan sembilan bucu. DXF disediakan jika data mencukupi.</p>
+</template>
+<template id="azpa-detail-csv" data-example="autocad">
+  <h3>Senarai koordinat CSV</h3>
+  <p>CSV ialah fail jadual yang boleh dibuka di Excel atau diimport ke perisian yang serasi. Setiap baris boleh mewakili satu bucu, dengan ID titik dan pasangan koordinatnya.</p><p>Contohnya, label P1 dan P2 merujuk kepada dua bucu yang berlainan. Senarai koordinat disediakan jika data mencukupi.</p>
+</template>
+<template id="azpa-detail-sistem" data-example="autocad">
+  <h3>Sistem koordinat</h3>
+  <p>Sistem koordinat menerangkan cara kedudukan dalam fail perlu dibaca, termasuk datum, unjuran dan unit yang dikenal pasti. Fail Lot 621 yang digunakan dalam contoh merujuk kepada GDM2000 NS/Melaka.</p><p>Gunakan sistem koordinat yang dinyatakan semasa mengimport lukisan atau CSV.</p>
+</template>
+<template id="azpa-detail-pa-peta" data-example="pa">
+  <h3>Pelan Akui (PDF) dan pin Google Maps</h3>
+  <p>Pelan Akui memberi rujukan nombor lot dan butiran ukur. Pin Google Maps membantu mencari satu titik rujukan dalam lot yang sama.</p><p>Contoh ini menggunakan Lot 621 dan PA 3884.</p><a class="azpa-preview-maps" href="https://www.google.com/maps/search/?api=1&amp;query=2.43740%2C102.18237" target="_blank" rel="noopener noreferrer">Buka pin dalam Google Maps <span aria-hidden="true">↗</span></a>
+</template>
+<template id="azpa-detail-fail-lengkap" data-example="lengkap">
+  <h3>Fail KML / KMZ, DXF dan CSV</h3>
+  <dl class="azpa-preview-facts"><div><dt>KML / KMZ</dt><dd>Lihat bentuk lot dalam Google Earth.</dd></div><div><dt>DXF</dt><dd>Buka garisan bentuk lot dalam AutoCAD.</dd></div><div><dt>CSV</dt><dd>Semak senarai koordinat bucu dalam jadual.</dd></div></dl><p>Fail disediakan mengikut ketersediaan data.</p>
+</template>
+<template id="azpa-detail-peta-pdf" data-example="lokasi">
+  <h3>Peta lokasi PDF beranotasi</h3>
+  <p>Peta beranotasi menambah label pada lot, jalan dan ciri sekeliling supaya kawasan lebih mudah dikenal pasti. PDF boleh disimpan atau dicetak untuk rujukan.</p><p>Contoh menunjukkan lot utama bergaris merah bersama No. Lot dan No. PA jiran.</p>
+</template>
+<template id="azpa-detail-ringkasan" data-example="pa">
+  <h3>Ringkasan butiran lot</h3>
+  <dl class="azpa-preview-facts"><div><dt>No. Lot</dt><dd>621</dd></div><div><dt>No. PA</dt><dd>3884</dd></div><div><dt>Mukim</dt><dd>Taboh Naning, Melaka</dd></div></dl><p>Ringkasan pelanggan turut menyertakan keluasan dan butiran lain apabila dinyatakan pada sumber.</p>
+</template>
+<script defer src="/assets/js/azobss-land-package-gallery-v1857.js"></script>
 </body></html>
