@@ -2246,6 +2246,16 @@ body[data-dashboard-page="admin"] .topbar{
 #siteactivity th{color:#9fe5e0}
 #siteactivity #activity-more{margin-top:12px}
 #siteactivity [hidden]{display:none!important}
+#siteActivityMenuToggle{display:none}
+@media(max-width:980px){
+  .admin-shell:has(> .main > #siteactivity.active){display:block}
+  .admin-shell:has(> .main > #siteactivity.active) > .sidebar{padding:6px 12px}
+  .admin-shell:has(> .main > #siteactivity.active) > .sidebar > .brand{justify-content:space-between;margin:4px 0}
+  .admin-shell:has(> .main > #siteactivity.active) #siteActivityMenuToggle{display:inline-flex;align-items:center;min-height:36px;padding:6px 10px;font-size:12px}
+  .admin-shell:has(> .main > #siteactivity.active) > .sidebar:has(#siteActivityMenuToggle[aria-expanded="false"]) > :is(.nav,.side-footer){display:none}
+  #siteactivity table{min-width:0;table-layout:fixed}
+  #siteactivity :is(th,td){padding:8px 5px;overflow-wrap:anywhere}
+}
 @media(max-width:640px){
   .az-admin-subtabs{width:100%;box-sizing:border-box;gap:5px;padding:5px}
   .az-admin-subtabs button{flex:1 1 auto;text-align:center;padding:7px 8px;font-size:11.5px}
@@ -2976,8 +2986,8 @@ body[data-dashboard-page="admin"] .topbar{
 
 <div class="admin-shell">
   <aside class="sidebar">
-    <div class="brand"><div class="logo">A</div><span>AZOBSS Admin</span></div>
-    <nav class="nav">
+    <div class="brand"><div class="logo">A</div><span>AZOBSS Admin</span><button id="siteActivityMenuToggle" class="btn gray" type="button" aria-expanded="false" aria-controls="adminSectionNav">Menu admin</button></div>
+    <nav class="nav" id="adminSectionNav">
       <div class="nav-group">Main</div>
       <button data-tab="businessfinance">Business Finance</button>
       <button data-tab="salesreceipts" class="active">🧾 Sales &amp; Receipts <span id="adminPaymentAlertBadge" class="az-nav-badge" hidden>0</span></button>
@@ -9324,6 +9334,11 @@ function azDebtBind(){const root=document.getElementById('debtsloans');if(!root|
 async function loadDebtsLoans(){if(!azDebtState)azDebtState=azDebtReadLocal()||azDebtDefaultState();azDebtState=azDebtSafeState(azDebtState);azDebtBind();azDebtRender();await azDebtLoadCloud();setTimeout(azDebtReadShopeeBridge,150);}
 
 let azAdminSiteActivityReport;
+const siteActivityMenuToggle=$('#siteActivityMenuToggle');
+siteActivityMenuToggle.addEventListener('click',()=>{
+  const expanded=siteActivityMenuToggle.getAttribute('aria-expanded')==='true';
+  siteActivityMenuToggle.setAttribute('aria-expanded',String(!expanded));
+});
 async function loadAdminSiteActivity(){
   if(!isAdminUser())return;
   const {mountSiteActivityReport}=await import('/assets/js/azobss-site-activity-v1842.js?v=1846');
@@ -9392,6 +9407,10 @@ document.addEventListener('click',async e=>{
     document.querySelectorAll('.section').forEach(sec=>sec.classList.remove('active'));
     const section=$('#'+id);
     if(section)section.classList.add('active');
+    if(id==='siteactivity'){
+      siteActivityMenuToggle.setAttribute('aria-expanded','false');
+      if(window.matchMedia('(max-width:980px)').matches)window.scrollTo(0,0);
+    }
     await initSection(id);
     return;
   }
