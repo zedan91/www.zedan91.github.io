@@ -5559,7 +5559,7 @@ function normalizeItem(item){
     const isPremium = item.type === 'premium' || item.type === 'ebook';
     const freeDownloadFileLink = isSolatTime ? 'https://files.azobss.com/liyabudun/releases/Latest/Liyabudun_Setup.exe' : String(item.freeDownloadFileLink || (!isPremium ? (item.downloadLink || item.link || '') : '')).trim();
     const secondaryActionHtml = isPremium && freeDownloadFileLink
-      ? `<a class="az-card-cart-btn az-software-free-download-icon" data-free-download-file-link="${esc(freeDownloadFileLink)}" href="${esc(freeDownloadFileLink)}" aria-label="Free download / trial" title="Free download / trial"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></a>`
+      ? `<a class="az-card-cart-btn az-software-free-download-icon" data-free-download-file-link="${esc(freeDownloadFileLink)}" href="${esc(freeDownloadFileLink)}" target="_blank" rel="noopener" aria-label="Free download / trial" title="Free download / trial"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></a>`
       : `<button type="button" class="az-card-cart-btn" data-az-stable-cart-placeholder="1" aria-label="Add to cart"><span class="az-card-cart-icon">🛒</span></button>`;
     const badgeText = isPremium ? ('🛒 ' + item.price) : '';
     const usdBadge = isPremium ? azUsdBadge(item.price) : '';
@@ -7857,7 +7857,22 @@ import { getFirestore, doc, getDoc, setDoc, runTransaction } from 'https://www.g
   document.addEventListener('keydown',function(e){const hit=e.target.closest?.('.download-card .azb-stat-like');if(!hit||!['Enter',' '].includes(e.key))return;clickSoftwareLikeStat(hit,e);},true);
   async function recordRating(card,rating){const key=slug(productId(card));const voter=voterId();const st=statsFor(card);st.ratings=st.ratings||{};st.ratedBy=st.ratedBy||{};const old=Number(st.ratedBy[voter]||0);if(old>=1&&old<=5)st.ratings[String(old)]=Math.max(0,Number(st.ratings[String(old)]||0)-1);st.ratings[String(rating)]=Math.max(0,Number(st.ratings[String(rating)]||0)+1);st.ratedBy[voter]=rating;let votes=0,total=0;for(let i=1;i<=5;i++){const c=Math.max(0,Math.round(Number(st.ratings[String(i)]||0)));st.ratings[String(i)]=c;votes+=c;total+=i*c;}st.ratingVotes=votes;st.votes=votes;st.ratingTotal=total;st.rating=votes?Math.round((total/votes)*10)/10:Number(st.rating||0);st.ratingAverage=st.rating;st.name=card.querySelector('h3')?.textContent?.trim()||st.name||'';st.updatedAtMs=Date.now();saveLocal(card,st);try{await runTransaction(db,async(tx)=>{const snap=await tx.get(STATS_DOC);const data=snap.exists()?(snap.data()||{}):{items:{}};const items=itemsOf(data);const remote=norm(items[key]||{},card);remote.ratings=remote.ratings||{};remote.ratedBy=remote.ratedBy||{};const prev=Number(remote.ratedBy[voter]||0);if(prev>=1&&prev<=5)remote.ratings[String(prev)]=Math.max(0,Number(remote.ratings[String(prev)]||0)-1);remote.ratings[String(rating)]=Math.max(0,Number(remote.ratings[String(rating)]||0)+1);remote.ratedBy[voter]=rating;let rv=0,rt=0;for(let i=1;i<=5;i++){const c=Math.max(0,Math.round(Number(remote.ratings[String(i)]||0)));remote.ratings[String(i)]=c;rv+=c;rt+=i*c;}remote.ratingVotes=rv;remote.votes=rv;remote.ratingTotal=rt;remote.rating=rv?Math.round((rt/rv)*10)/10:remote.rating;remote.ratingAverage=remote.rating;remote.downloads=Math.max(0,Math.round(Number(remote.downloads||0)));remote.name=st.name;remote.updatedAtMs=Date.now();tx.set(STATS_DOC,{items:{[key]:remote}},{merge:true});});loadRemote();}catch(e){console.warn('AZOBSS rating save skipped:',e);}}
   document.addEventListener('pointerdown',function(e){const hit=e.target.closest?.('.azb-stars,.azb-star');if(!hit)return;const wrap=hit.classList.contains('azb-stars')?hit:hit.closest('.azb-stars');const card=wrap&&wrap.closest('.download-card');if(!wrap||!card)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation?.();const now=Date.now();if(wrap.dataset.busyUntil&&now<Number(wrap.dataset.busyUntil))return;wrap.dataset.busyUntil=String(now+300);const rating=rateFromEvent(e,wrap);if(rating)recordRating(card,rating);},true);
-  document.addEventListener('click',function(e){if(e.target.closest?.('.azb-stars,.azb-star')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation?.();return;}const btn=e.target.closest?.('.download-card .download-btn');if(btn){if(btn.matches?.('[data-az-affiliate-offer="1"]')) return;if(isPaidProductButton(btn)) return;const card=btn.closest('.download-card');if(card)recordDownload(card,{source:'free-download-click'});}},true);
+  document.addEventListener('click', function(e){
+    if(e.target.closest?.('.azb-stars,.azb-star')){
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      return;
+    }
+    const action = e.target.closest?.('.download-card :is(.download-btn, a.az-software-free-download-icon[href])');
+    if(!action || action.matches('[data-az-affiliate-offer="1"]') || isPaidProductButton(action)) return;
+    const card = action.closest('.download-card');
+    if(action.matches('.az-software-free-download-icon')){
+      const href = action.getAttribute('href').trim();
+      if(e.defaultPrevented || action.getAttribute('aria-disabled') === 'true' || !href || href.startsWith('#') || !/^https?:$/.test(action.protocol)) return;
+      recordDownload(card, {source:'trial-download-click'});
+    }else recordDownload(card, {source:'free-download-click'});
+  }, true);
   document.addEventListener('keydown',function(e){const wrap=e.target.closest?.('.azb-stars');if(!wrap||!['1','2','3','4','5'].includes(e.key))return;e.preventDefault();const btn=wrap.querySelector('[data-rate="'+e.key+'"]');if(btn)btn.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,clientX:btn.getBoundingClientRect().left+2}));},true);
   window.azobssSoftwareStatsSingleSync290=loadRemote;
   window.azobssSoftwareStatsSingleSync440=loadRemote;
