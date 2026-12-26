@@ -409,6 +409,37 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
   .azpa-preview-navigation button{min-width:0;padding-inline:8px}
 }
 </style>
+
+<style id="azpa-custom-package-v1863">
+.azpa-custom{margin:16px 0;padding:clamp(15px,2.5vw,24px);border:1px solid #38586f;border-radius:16px;background:#0f1e31}
+.azpa-custom h3{margin:0 0 6px;color:#f3f8fc;font-size:clamp(19px,2.5vw,23px)}
+.azpa-custom p{margin:0;color:#c9daea;font-size:13px;line-height:1.55}
+.azpa-custom-form{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(245px,1fr);gap:16px;margin-top:15px}
+.azpa-custom fieldset{min-width:0;margin:0;padding:0;border:0}
+.azpa-custom fieldset+fieldset{margin-top:14px}
+.azpa-custom legend{padding:0;margin:0 0 7px;font-size:14px;font-weight:750;color:#eff7ff}
+.azpa-custom-option{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:44px;margin-top:6px;padding:9px 10px;border:1px solid #334c64;border-radius:9px;background:#0b1728;color:#e8f3ff;font-size:13px;cursor:pointer}
+.azpa-custom-option:has(input:checked){border-color:#5bbaab;background:#112e3a}
+.azpa-custom-option:focus-within{outline:2px solid #fde68a;outline-offset:2px}
+.azpa-custom-option input{margin:0;width:16px;height:16px;accent-color:#6ee7ce}
+.azpa-custom-rate{color:#ffe08a;font-size:12px;font-weight:750;text-align:right}
+.azpa-custom-print-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.azpa-custom-print-fields label{display:grid;min-width:0;gap:4px;color:#c9daea;font-size:12px}
+.azpa-custom-print-fields select{width:100%;min-height:42px;padding:6px;border:1px solid #3d5970;border-radius:8px;background:#0b1728;color:#eff7ff;font:inherit}
+.azpa-custom-summary{min-width:0;align-self:start;padding:13px 14px;border:1px solid #3d655f;border-radius:12px;background:#102631}
+.azpa-custom-summary .azpa-custom-total-label{color:#c6e0dd;font-weight:750}
+.azpa-custom-total{display:block;margin:2px 0 7px;color:#99f4e4;font-size:25px;font-weight:850}
+.azpa-custom-summary p+p{margin-top:7px}
+.azpa-custom-summary .azpa-custom-quote-note{color:#ffe08a}
+.azpa-custom-summary button{width:100%;margin-top:12px;border:0;cursor:pointer}
+.azpa-custom-summary button:disabled{opacity:.55;cursor:default}
+.azpa-print-samples{margin-top:16px;padding-top:13px;border-top:1px solid #334c64}
+.azpa-print-samples h4{margin:0 0 4px;color:#eff7ff;font-size:15px}
+.azpa-print-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.azpa-print-links a{min-height:44px}
+.azpa-preview-copy .azpa-print-links{margin-bottom:5px}
+@media(max-width:670px){.azpa-custom-form{grid-template-columns:minmax(0,1fr);gap:12px}.azpa-custom-option{padding-inline:8px;gap:7px}}
+</style>
 </head>
 <body class="public-pa-page">
 <header class="market-sticky-bar" aria-label="AZOBSS navigation">
@@ -527,6 +558,70 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20Lengkap%20%28bermula%20RM130%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej Lengkap">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
       </article>
     </div>
+    <section class="azpa-custom" aria-labelledby="azpa-custom-title">
+      <h3 id="azpa-custom-title">Pakej Custom</h3>
+      <p>Pilih hasil yang anda perlukan. Semak anggaran, kemudian teruskan ke WhatsApp untuk semakan juruteknik.</p>
+      <form id="azpa-custom-form" class="azpa-custom-form" action="https://wa.me/601135600723" method="get" target="_blank" rel="noopener noreferrer">
+        <div>
+          <fieldset>
+            <legend>Pilih hasil</legend>
+            <label class="azpa-custom-option">
+              <input type="checkbox" data-custom-choice>
+              <span data-custom-name>Carian lokasi + pin Google Maps</span>
+              <span class="azpa-custom-rate">Dari <data value="20">RM20</data></span>
+            </label>
+            <label class="azpa-custom-option">
+              <input type="checkbox" data-custom-choice>
+              <span data-custom-name>Fail KML / KMZ</span>
+              <span class="azpa-custom-rate">Dari <data value="40">RM40</data></span>
+            </label>
+            <label class="azpa-custom-option">
+              <input type="checkbox" data-custom-choice>
+              <span data-custom-name>Fail DXF + koordinat WGS84 (CSV)</span>
+              <span class="azpa-custom-rate">Dari <data value="60">RM60</data></span>
+            </label>
+            <label class="azpa-custom-option">
+              <input type="checkbox" data-custom-choice>
+              <span data-custom-name>PDF pelan berbingkai</span>
+              <span class="azpa-custom-rate">Sebut harga</span>
+            </label>
+          </fieldset>
+          <fieldset data-custom-print hidden disabled>
+            <legend>Butiran cetakan</legend>
+            <div class="azpa-custom-print-fields">
+              <label for="azpa-custom-paper">Saiz kertas
+                <select id="azpa-custom-paper"><option>A4 landskap</option><option>A3 landskap</option></select>
+              </label>
+              <label for="azpa-custom-scale">Skala cetak
+                <select id="azpa-custom-scale">
+                  <option>Cadangan juruteknik</option>
+                  <option>1:500</option><option>1:1000</option><option>1:1500</option>
+                  <option>1:2000</option><option>1:2500</option><option>1:5000</option>
+                </select>
+              </label>
+            </div>
+            <p>Juruteknik akan sahkan skala yang muat pada saiz kertas pilihan.</p>
+          </fieldset>
+        </div>
+        <div class="azpa-custom-summary">
+          <label class="azpa-custom-total-label" for="azpa-custom-total">Jumlah anggaran</label>
+          <output class="azpa-custom-total" id="azpa-custom-total" aria-live="polite">—</output>
+          <p class="azpa-custom-quote-note" data-custom-quote-note hidden>Harga PDF berbingkai diberi selepas semakan.</p>
+          <p>AZOBSS akan sahkan harga akhir sebelum bayaran.</p>
+          <input type="hidden" name="text" value="">
+          <button type="submit" class="azpa-wa-btn" disabled>Hantar pilihan ke WhatsApp <span aria-hidden="true">↗</span></button>
+          <noscript><p>Aktifkan JavaScript untuk kira anggaran, atau hubungi AZOBSS melalui butang WhatsApp.</p></noscript>
+        </div>
+      </form>
+      <div class="azpa-print-samples">
+        <h4>Contoh PDF berbingkai Lot 621</h4>
+        <p>Pilih saiz kertas yang sepadan dan cetak pada saiz sebenar (100%).</p>
+        <div class="azpa-print-links">
+  <a class="azpa-preview-maps" href="/assets/images/land-packages/Lot-621-PA3884-A4-Landskap-1-2500.pdf" download>Muat turun A4 · 1:2500</a>
+  <a class="azpa-preview-maps" href="/assets/images/land-packages/Lot-621-PA3884-A3-Landskap-1-1500.pdf" download>Muat turun A3 · 1:1500</a>
+</div>
+      </div>
+    </section>
     <div class="azpa-manual-addons" aria-label="Perkhidmatan berasingan">
       <h3>Perkhidmatan berasingan (tanpa PDF Pelan Akui)</h3>
       <a class="azpa-manual-addon azpa-addon-link" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Carian%20lokasi%20dan%20pin%20Google%20Maps%20%28Dari%20RM20%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Tanya melalui WhatsApp — Carian lokasi dan pin Google Maps"><span>Carian lokasi dan pin Google Maps</span><strong>Dari RM20 <span aria-hidden="true">↗</span></strong></a>
@@ -695,7 +790,10 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
 </template>
 <template id="azpa-detail-pa" data-example="pa">
   <h3>Pelan Akui (PDF)</h3>
-  <p>Pelan Akui (PA) ialah pelan ukur yang membantu mengenal pasti lot berdasarkan nombor lot, sempadan serta maklumat ukur yang tercatat. Nombor PA ialah rujukan kepada pelan tersebut.</p><p>Dalam contoh ini, <strong>621</strong> ialah nombor lot dan <strong>PA 3884</strong> ialah rujukan pelan. Gambar ini ialah lakaran rujukan AZOBSS.</p>
+  <p>Pelan Akui (PA) ialah pelan ukur yang membantu mengenal pasti lot berdasarkan nombor lot, sempadan serta maklumat ukur yang tercatat. Nombor PA ialah rujukan kepada pelan tersebut.</p><p>Dalam contoh ini, <strong>621</strong> ialah nombor lot dan <strong>PA 3884</strong> ialah rujukan pelan. Gambar ini ialah lakaran rujukan AZOBSS.</p><p>Untuk cetakan berskala, pilih kertas sepadan dan cetak pada saiz sebenar (100%).</p><div class="azpa-print-links">
+  <a class="azpa-preview-maps" href="/assets/images/land-packages/Lot-621-PA3884-A4-Landskap-1-2500.pdf" download>Muat turun A4 · 1:2500</a>
+  <a class="azpa-preview-maps" href="/assets/images/land-packages/Lot-621-PA3884-A3-Landskap-1-1500.pdf" download>Muat turun A3 · 1:1500</a>
+</div>
 </template>
 <template id="azpa-detail-koordinat" data-example="lokasi-wgs84">
   <h3>Koordinat lokasi rujukan WGS84</h3>
@@ -754,4 +852,5 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
   <dl class="azpa-preview-facts"><div><dt>No. Lot</dt><dd>621</dd></div><div><dt>No. PA</dt><dd>3884</dd></div><div><dt>Mukim</dt><dd>Taboh Naning, Melaka</dd></div></dl><p>Ringkasan pelanggan turut menyertakan keluasan dan butiran lain apabila dinyatakan pada sumber.</p>
 </template>
 <script defer src="/assets/js/azobss-land-package-gallery-v1861.js"></script>
+<script defer src="/assets/js/azobss-land-custom-package-v1863.js"></script>
 </body></html>
