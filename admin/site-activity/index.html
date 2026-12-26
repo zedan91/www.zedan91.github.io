@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Aktiviti Laman | AZOBSS Admin</title>
+<style>
+  :root{color-scheme:dark;background:#0a1321;color:#eff7ff;font:16px/1.5 system-ui,sans-serif}
+  *{box-sizing:border-box}body{margin:0}main{max-width:1120px;margin:auto;padding:24px clamp(14px,4vw,42px) 48px}
+  nav{display:flex;gap:16px;flex-wrap:wrap;color:#b5c7da}a{color:#87e7e7}h1{font-size:clamp(25px,4vw,38px);margin:20px 0 2px}
+  p{color:#b5c7da}button,input,select{font:inherit}button,input,select{min-height:42px;border:1px solid #46647f;border-radius:8px;background:#15283c;color:#eef7ff;padding:6px 10px}
+  button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}button:hover{border-color:#80e7e5}
+  :focus-visible{outline:2px solid #80e7e5;outline-offset:3px}[hidden]{display:none!important}
+  .totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+  .totals div,.panel{border:1px solid #2b4765;border-radius:12px;background:#102036;padding:14px}
+  .totals strong{display:block;color:#90e7df;font-size:30px;font-variant-numeric:tabular-nums}
+  .filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}label{display:grid;gap:4px}
+  .scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:480px}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid #2a425c}th{color:#9fe5e0}
+  td:nth-child(2){overflow-wrap:anywhere}#activity-more{margin-top:12px}
+</style>
+</head>
+<body>
+<main data-site-activity-report>
+  <nav aria-label="Navigasi admin"><a href="/">Laman utama</a><a href="/admin/">Dashboard Admin</a></nav>
+  <h1>Aktiviti Laman</h1>
+  <p>Tarikh mengikut waktu Malaysia. Pelawat dikira sekali setiap pelayar sehari. Butiran lawatan dipaparkan untuk tujuh hari terkini.</p>
+  <p role="status" aria-live="polite">Memuatkan statistik…</p>
+  <button type="button" data-auth-open="login" hidden>Log masuk admin</button>
+  <div data-report-content hidden>
+    <div class="totals">
+      <div>Pelawat pada tarikh dipilih<strong data-report-visitors>—</strong></div>
+      <div>Pendaftaran pada tarikh dipilih<strong data-report-signups>—</strong></div>
+    </div>
+    <section class="panel" aria-label="Rekod aktiviti">
+      <div class="filters">
+        <label>Tarikh<input type="date" id="activity-date"></label>
+        <label>Paparan<select id="activity-kind"><option value="visits">Pelawat</option><option value="signups">Pendaftaran</option></select></label>
+        <button type="button" id="activity-refresh">Muat semula</button>
+      </div>
+      <div class="scroll"><table><thead><tr></tr></thead><tbody></tbody></table></div>
+      <button type="button" id="activity-more" hidden>Lihat lagi</button>
+    </section>
+  </div>
+</main>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1842"></script>
+<script type="module" src="/assets/js/azobss-site-activity-v1842.js"></script>
+</body>
+</html>

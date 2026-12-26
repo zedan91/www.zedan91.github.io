@@ -10217,6 +10217,17 @@ html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home
 <div class="section services-section" id="Software">
 <h2>Our Services</h2>
 <p class="services-subtitle">Tech &amp; Services | Info Lot | Digital Tools | CAD Tools &amp; Resources</p>
+<style>
+.az-site-activity-home{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px auto 16px;padding:0 12px}
+.az-site-activity-home[hidden]{display:none}
+.az-site-activity-home a{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #36566b;border-radius:10px;background:#132336;color:#dceefb;font:600 13px/1.35 system-ui,sans-serif;text-decoration:none;min-height:40px}
+.az-site-activity-home a:hover,.az-site-activity-home a:focus-visible{border-color:#65dedb;outline-offset:3px}
+.az-site-activity-home strong{color:#7ce7e2;font-size:16px}
+</style>
+<nav class="az-site-activity-home" data-site-activity-home aria-label="Statistik admin hari ini" hidden>
+  <a href="/admin/site-activity/">Pelawat hari ini <strong data-today-visitors>—</strong></a>
+  <a href="/admin/site-activity/?kind=signups">Pendaftaran hari ini <strong data-today-signups>—</strong></a>
+</nav>
 
 <style id="az693-home-website-service-card-beside-troubleshoot-fix">
 /* AZOBSS 693: move the Website for Business CTA into the service grid,

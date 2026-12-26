@@ -21581,6 +21581,11 @@ async function azShopeeResolveMetadataAuto(affiliateUrl,{force=false}={}){
 const {createPcShopRuntime}=require('./lib/azobss-pc-shop-runtime');
 const {claimPayment:claimMarketPayment,clearUnsentClaim:clearUnsentMarketClaim}=require('./lib/azobss-market-checkout');
 const {createMarketEngagement}=require('./lib/azobss-market-engagement.cjs');
+const {createSiteActivity}=require('./lib/azobss-site-activity.cjs');
+const azSiteActivity=createSiteActivity({
+  getDb:getAzobssBackendDb, getIdentity:azCommissionIdentityFromRequest, getAdminIdentity:azAdminIdentityFromRequest,
+  readJson:async req=>JSON.parse(await readBody(req)), send, rateLimit:azRateLimitOrSend
+});
 const azMarketEngagement=createMarketEngagement({
   getDb:getAzobssBackendDb, getIdentity:azCommissionIdentityFromRequest,
   readJson:async req=>JSON.parse(await readBody(req)), send, rateLimit:azRateLimitOrSend
@@ -21620,6 +21625,10 @@ async function handler(req, res) {
 
     const parsed = url.parse(req.url, true);
     const pathname = parsed.pathname || "/";
+
+    if ((pathname === '/api/site-activity/visit' || pathname === '/api/admin/site-activity') && req.method !== 'OPTIONS') {
+      return azSiteActivity(req, res, parsed);
+    }
 
     if (pathname === '/api/market/engagement' && req.method !== 'OPTIONS') {
       return azMarketEngagement(req, res, parsed.query);
