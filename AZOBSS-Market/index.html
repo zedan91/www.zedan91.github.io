@@ -900,13 +900,13 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 .az-market-detail-grid{grid-template-columns:minmax(0,1.48fr) minmax(330px,.88fr)!important;gap:22px!important;align-items:start!important}
 .az-market-gallery{min-width:0!important}
 .az-market-detail-photo{
-  min-height:clamp(440px,56vh,620px)!important;
-  aspect-ratio:auto!important;
+  aspect-ratio:4/3;
+  max-height:min(58dvh,620px);
   border-radius:14px!important;
   background:#02050a!important;
   border:1px solid rgba(148,163,184,.18)!important;
 }
-.az-market-detail-photo img{width:100%!important;height:100%!important;max-height:620px!important;object-fit:contain!important;background:#02050a!important}
+.az-market-detail-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain!important;background:#02050a!important}
 .az-market-detail-photo::after{right:14px!important;bottom:14px!important;width:42px!important;height:42px!important;font-size:19px!important}
 .az-market-thumbs{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:8px!important;margin-top:10px!important}
 .az-market-thumb{aspect-ratio:1.2/1!important;border-radius:10px!important;background:#02050a!important}
@@ -950,9 +950,9 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 .az-market-share-icon{width:46px;height:46px;border-radius:999px;border:0;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;text-decoration:none}.az-market-share-icon svg{width:25px;height:25px;display:block;fill:currentColor}.az-market-share-icon.wa{background:#25d366}.az-market-share-icon.tg{background:#229ed9}.az-market-share-icon.fb{background:#1877f2}.az-market-share-icon.ms{background:linear-gradient(135deg,#00B2FF,#006AFF 45%,#A033FF 78%,#FF5280)}.az-market-share-icon.x{background:#111;border:1px solid rgba(255,255,255,.2)}.az-market-share-icon.em{background:#2563eb}
 .az-market-share-copy-label{text-align:center;color:#f3f4f6;font-size:14px;margin:2px 0 12px}.az-market-share-copy{display:flex;align-items:center;gap:8px;width:min(390px,100%);margin:0 auto;background:#374151;border-radius:7px;padding:8px 10px}.az-market-share-input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:13px}.az-market-share-copy-btn{border:0;background:transparent;color:#e5e7eb;cursor:pointer;font-size:23px;line-height:1;padding:2px 4px}.az-market-share-note{text-align:center;color:#a7f3d0;font-size:12px;margin-top:10px;min-height:16px}
 .az-market-share-toast{position:fixed;left:50%;bottom:24px;z-index:120001;transform:translateX(-50%) translateY(12px);background:rgba(15,23,42,.97);color:#ecfdf5;border:1px solid rgba(52,211,153,.38);border-radius:999px;padding:10px 14px;font-size:13px;font-weight:800;box-shadow:0 18px 44px rgba(0,0,0,.42);opacity:0;transition:.18s;max-width:min(430px,92vw);text-align:center}.az-market-share-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-@media(max-width:900px){.az-market-detail-grid{grid-template-columns:1fr!important}.az-market-detail-photo{min-height:min(56vh,520px)!important}.az-market-detail-info{padding:15px}.az-market-thumbs{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
-@media(max-width:720px){.az-market-detail.az-market-modal-box{width:min(100%,98vw)!important;max-height:96vh!important;padding:12px!important}.az-market-detail-photo{min-height:360px!important}.az-market-card-share,.az-market-detail-share{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important}.az-market-card-share{top:7px!important;right:7px!important}.az-market-card-delete{width:34px;height:34px;top:47px;right:7px}.az-market-card-share svg,.az-market-detail-share svg{width:16px;height:16px}.az-market-share-icons{gap:14px}.az-market-share-icon{width:42px;height:42px}}
-@media(max-width:430px){.az-market-detail-photo{min-height:300px!important}.az-market-thumbs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.az-market-detail-title-row h2{font-size:23px!important}.az-market-detail .price{font-size:30px!important}}
+@media(max-width:900px){.az-market-detail-grid{grid-template-columns:1fr!important}.az-market-detail-info{padding:15px}.az-market-thumbs{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+@media(max-width:720px){.az-market-detail.az-market-modal-box{width:min(100%,98vw)!important;max-height:96vh!important;padding:12px!important}.az-market-card-share,.az-market-detail-share{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important}.az-market-card-share{top:7px!important;right:7px!important}.az-market-card-delete{width:34px;height:34px;top:47px;right:7px}.az-market-card-share svg,.az-market-detail-share svg{width:16px;height:16px}.az-market-share-icons{gap:14px}.az-market-share-icon{width:42px;height:42px}}
+@media(max-width:430px){.az-market-thumbs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.az-market-detail-title-row h2{font-size:23px!important}.az-market-detail .price{font-size:30px!important}}
 </style>
 
 <style id="azobss-market-v1276">
