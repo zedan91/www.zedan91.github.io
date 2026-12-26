@@ -1369,7 +1369,7 @@ window.getSavedUser = getSavedUser;
 window.hasSavedLogin = function(){ return !!getSavedUser(); };
 window.azobssIsAdminUser = isAzobssAdmin;
 window.azobssHasPaBmAccess = hasPaBmTabAccess;
-import('/assets/js/azobss-site-activity-v1842.js').then(({startSiteActivity})=>{
+import('/assets/js/azobss-site-activity-v1842.js?v=1846').then(({startSiteActivity})=>{
   startSiteActivity({auth,onAuthStateChanged,getProfile:getSavedUser,isAdmin:isAzobssAdmin});
 }).catch(()=>{});
 function fieldValue(...ids){

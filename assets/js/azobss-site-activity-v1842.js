@@ -25,11 +25,11 @@ export function startSiteActivity({auth, onAuthStateChanged, getProfile, isAdmin
   async function recordVisit() {
     if (document.visibilityState !== 'visible' || sending || Date.now() < retryAfter) return;
     const user = auth.currentUser, day = localDay();
+    const account = user?.uid || '';
     const receiptKey = 'azobssDailyVisitRecorded';
     try {
       const recorded = JSON.parse(localStorage.getItem(receiptKey) || 'null');
-      const account = user?.uid || '';
-      if (recorded?.day === day && (!account || recorded.account === account)) return;
+      if (recorded?.day === day && recorded.adminFilter === true && (!account || recorded.account === account)) return;
       sending = true;
       const headers = {'Content-Type': 'application/json'};
       if (user) headers.Authorization = 'Bearer ' + await user.getIdToken();
@@ -37,11 +37,12 @@ export function startSiteActivity({auth, onAuthStateChanged, getProfile, isAdmin
         ? await navigator.locks.request('azobss-daily-visit', () => browserForDay(day))
         : browserForDay(day);
       const result = await request('/api/site-activity/visit', {method: 'POST', headers, body: JSON.stringify({browser})});
-      localStorage.setItem(receiptKey, JSON.stringify({day: result.day, account}));
+      localStorage.setItem(receiptKey, JSON.stringify({day: result.day, account, adminFilter: true}));
     } catch (_) {
       retryAfter = Date.now() + 60000;
     } finally {
       sending = false;
+      if ((auth.currentUser?.uid || '') !== account) await recordVisit();
     }
   }
 
@@ -75,11 +76,13 @@ export function startSiteActivity({auth, onAuthStateChanged, getProfile, isAdmin
 
 export function mountSiteActivityReport(report, getToken) {
   const date = report.querySelector('#activity-date');
-  const kind = report.querySelector('#activity-kind');
-  if (new URLSearchParams(location.search).get('kind') === 'signups') kind.value = 'signups';
+  const views = report.querySelectorAll('[data-activity-kind]');
+  let kind = new URLSearchParams(location.search).get('kind') === 'signups' ? 'signups' : 'visits';
   const status = report.querySelector('[role="status"]');
   const body = report.querySelector('tbody');
   const columns = report.querySelector('thead tr');
+  const title = report.querySelector('[data-activity-title]');
+  const total = report.querySelector('[data-activity-total]');
   const more = report.querySelector('#activity-more');
   const login = report.querySelector('[data-auth-open]');
   const content = report.querySelector('[data-report-content]');
@@ -94,15 +97,18 @@ export function mountSiteActivityReport(report, getToken) {
 
   async function load(append = false) {
     if (append && (loading || !next)) return;
-    const current = ++generation, type = kind.value;
+    const current = ++generation, type = kind;
     loading = true;
     more.disabled = true;
     status.textContent = 'Memuatkan statistik…';
     if (!append) {
       body.replaceChildren();
       next = '';
-      report.querySelector('[data-report-visitors]').textContent = '—';
-      report.querySelector('[data-report-signups]').textContent = '—';
+      total.textContent = '—';
+      title.textContent = type === 'visits' ? 'Pelawat pada tarikh dipilih' : 'Pendaftaran pada tarikh dipilih';
+      const labels = type === 'visits' ? ['Masa lawatan pertama', 'Alamat IP', 'Akaun semasa lawatan'] : ['Masa daftar', 'Nama pengguna', 'Pengesahan e-mel'];
+      columns.replaceChildren(...labels.map(label => cell('th', label)));
+      for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.activityKind === type));
     }
     try {
       const token = await getToken();
@@ -115,10 +121,7 @@ export function mountSiteActivityReport(report, getToken) {
       date.min = data.oldest;
       date.max = data.today;
       date.value = data.date;
-      report.querySelector('[data-report-visitors]').textContent = number.format(data.totals.visits);
-      report.querySelector('[data-report-signups]').textContent = number.format(data.totals.signups);
-      const labels = type === 'visits' ? ['Masa lawatan pertama', 'Alamat IP', 'Akaun semasa lawatan'] : ['Masa daftar', 'Nama pengguna', 'Pengesahan e-mel'];
-      columns.replaceChildren(...labels.map(label => cell('th', label)));
+      total.textContent = number.format(data.totals[type]);
       for (const item of data.items) {
         const row = document.createElement('tr');
         const time = myTime.format(new Date(item.atMs));
@@ -150,7 +153,16 @@ export function mountSiteActivityReport(report, getToken) {
   }
 
   date.addEventListener('change', () => load());
-  kind.addEventListener('change', () => load());
+  for (const button of views) button.addEventListener('click', () => {
+    if (button.dataset.activityKind === kind) return;
+    kind = button.dataset.activityKind;
+    const url = new URL(location.href);
+    if (report.id === 'siteactivity') url.searchParams.set('tab', 'siteactivity');
+    if (kind === 'signups') url.searchParams.set('kind', kind);
+    else url.searchParams.delete('kind');
+    history.replaceState(history.state, '', url);
+    load();
+  });
   report.querySelector('#activity-refresh').addEventListener('click', () => load());
   more.addEventListener('click', () => load(true));
   function reset() {

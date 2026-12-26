@@ -21614,8 +21614,22 @@ const {createPcShopRuntime}=require('./lib/azobss-pc-shop-runtime');
 const {claimPayment:claimMarketPayment,clearUnsentClaim:clearUnsentMarketClaim}=require('./lib/azobss-market-checkout');
 const {createMarketEngagement}=require('./lib/azobss-market-engagement.cjs');
 const {createSiteActivity}=require('./lib/azobss-site-activity.cjs');
+let azSiteActivityAdminCache;
+async function azSiteActivityAdminUids(){
+  const now = Date.now();
+  if (azSiteActivityAdminCache?.expires > now) return azSiteActivityAdminCache.uids;
+  const uids = azAdminAllowedUidSet();
+  const emails = [...azAdminAllowedEmailSet()];
+  for (let offset = 0; offset < emails.length; offset += 100) {
+    const {users} = await firebaseAdmin.auth().getUsers(emails.slice(offset, offset + 100).map(email => ({email})));
+    for (const user of users) uids.add(user.uid);
+  }
+  azSiteActivityAdminCache = {uids, expires: now + 5 * 60 * 1000};
+  return uids;
+}
 const azSiteActivity=createSiteActivity({
   getDb:getAzobssBackendDb, getIdentity:azCommissionIdentityFromRequest, getAdminIdentity:azAdminIdentityFromRequest,
+  getAdminUids:azSiteActivityAdminUids,
   readJson:async req=>JSON.parse(await readBody(req)), send, rateLimit:azRateLimitOrSend
 });
 const azMarketEngagement=createMarketEngagement({

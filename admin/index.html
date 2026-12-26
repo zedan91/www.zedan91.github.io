@@ -2234,9 +2234,10 @@ body[data-dashboard-page="admin"] .topbar{
   color:#fff;background:linear-gradient(135deg,rgba(34,197,94,.25),rgba(59,130,246,.16));
   border-color:rgba(34,197,94,.52);box-shadow:0 0 0 1px rgba(34,197,94,.05) inset;
 }
-#siteactivity .site-activity-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
-#siteactivity .site-activity-totals .card{margin:0;text-align:left}
-#siteactivity .site-activity-totals strong{display:block;color:#9fe5e0;font-size:26px;font-variant-numeric:tabular-nums}
+#siteactivity .site-activity-views{display:flex;justify-content:center;gap:8px;margin:12px 0}
+#siteactivity .site-activity-views button[aria-pressed="true"]{border-color:#65dedb;background:#15384a;color:#b8fbf5}
+#siteactivity .site-activity-total{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+#siteactivity .site-activity-total strong{color:#9fe5e0;font-size:26px;font-variant-numeric:tabular-nums}
 #siteactivity .site-activity-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 #siteactivity .site-activity-controls label{display:grid;gap:4px}
 #siteactivity .site-activity-table{overflow:auto}
@@ -3564,17 +3565,17 @@ body[data-dashboard-page="admin"] .topbar{
         <button type="button" data-tab="auditlogs">Admin Audit Logs</button>
       </div>
       <h2>Aktiviti Laman</h2>
-      <p class="az-section-help">Tarikh mengikut waktu Malaysia. Pelawat dikira sekali setiap pelayar sehari. Butiran lawatan tersedia untuk tujuh hari terkini.</p>
+      <p class="az-section-help">Tarikh mengikut waktu Malaysia. Pelawat dikira sekali setiap pelayar sehari dan lawatan admin dikecualikan. Butiran tersedia untuk tujuh hari terkini.</p>
       <p role="status" aria-live="polite">Memuatkan statistik…</p>
       <div data-report-content hidden>
-        <div class="site-activity-totals">
-          <div class="card">Pelawat pada tarikh dipilih<strong data-report-visitors>—</strong></div>
-          <div class="card">Pendaftaran pada tarikh dipilih<strong data-report-signups>—</strong></div>
+        <div class="site-activity-views" role="group" aria-label="Jenis aktiviti">
+          <button class="btn gray" type="button" data-activity-kind="visits" aria-pressed="true">Pelawat</button>
+          <button class="btn gray" type="button" data-activity-kind="signups" aria-pressed="false">Pendaftaran</button>
         </div>
-        <section class="card" aria-label="Rekod aktiviti laman">
+        <section class="card" aria-labelledby="activity-view-title">
+          <p class="site-activity-total"><span id="activity-view-title" data-activity-title>Pelawat pada tarikh dipilih</span><strong data-activity-total>—</strong></p>
           <div class="site-activity-controls">
             <label>Tarikh<input type="date" id="activity-date"></label>
-            <label>Paparan<select id="activity-kind"><option value="visits">Pelawat</option><option value="signups">Pendaftaran</option></select></label>
             <button class="btn" type="button" id="activity-refresh">Muat semula</button>
           </div>
           <div class="site-activity-table"><table><thead><tr></tr></thead><tbody></tbody></table></div>
@@ -9325,7 +9326,7 @@ async function loadDebtsLoans(){if(!azDebtState)azDebtState=azDebtReadLocal()||a
 let azAdminSiteActivityReport;
 async function loadAdminSiteActivity(){
   if(!isAdminUser())return;
-  const {mountSiteActivityReport}=await import('/assets/js/azobss-site-activity-v1842.js?v=1845');
+  const {mountSiteActivityReport}=await import('/assets/js/azobss-site-activity-v1842.js?v=1846');
   if(!isAdminUser())return;
   if(!azAdminSiteActivityReport)azAdminSiteActivityReport=mountSiteActivityReport($('#siteactivity'),()=>
     isAdminUser()?auth.currentUser?.getIdToken():null);
@@ -9703,7 +9704,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1831"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1831&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
