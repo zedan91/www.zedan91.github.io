@@ -2244,6 +2244,9 @@ body[data-dashboard-page="admin"] .topbar{
 #siteactivity table{width:100%;min-width:470px;border-collapse:collapse}
 #siteactivity :is(th,td){text-align:left;padding:10px;border-bottom:1px solid #32445d}
 #siteactivity th{color:#9fe5e0}
+#siteactivity tr:has(.site-activity-visit-times)>td{vertical-align:top}
+#siteactivity .site-activity-visit-times summary{color:#9fe5e0;cursor:pointer;min-height:28px}
+#siteactivity .site-activity-visit-times ul{margin:4px 0 2px;padding-inline-start:20px;font-variant-numeric:tabular-nums}
 #siteactivity #activity-more{margin-top:12px}
 #siteactivity [hidden]{display:none!important}
 #siteActivityMenuToggle{display:none}
@@ -9341,7 +9344,7 @@ siteActivityMenuToggle.addEventListener('click',()=>{
 });
 async function loadAdminSiteActivity(){
   if(!isAdminUser())return;
-  const {mountSiteActivityReport}=await import('/assets/js/azobss-site-activity-v1842.js?v=1846');
+  const {mountSiteActivityReport}=await import('/assets/js/azobss-site-activity-v1842.js?v=1850');
   if(!isAdminUser())return;
   if(!azAdminSiteActivityReport)azAdminSiteActivityReport=mountSiteActivityReport($('#siteactivity'),()=>
     isAdminUser()?auth.currentUser?.getIdToken():null);

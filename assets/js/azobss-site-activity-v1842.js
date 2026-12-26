@@ -1,5 +1,6 @@
 const backend = 'https://azobss-backend.onrender.com';
 const myTime = new Intl.DateTimeFormat('ms-MY', {timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', hour12: false});
+const myVisitTime = new Intl.DateTimeFormat('ms-MY', {timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
 const number = new Intl.NumberFormat('ms-MY');
 const localDay = () => new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -95,6 +96,30 @@ export function mountSiteActivityReport(report, getToken) {
     return node;
   }
 
+  function visitAccount(item) {
+    return item.username || (item.signedIn ? 'Log masuk' : 'Tetamu');
+  }
+
+  function groupedVisitCells(item) {
+    const account = visitAccount(item);
+    const ip = item.ip || '—';
+    const details = document.createElement('details');
+    details.className = 'site-activity-visit-times';
+    const summary = document.createElement('summary');
+    summary.textContent = `${number.format(item.times.length)} rekod`;
+    summary.setAttribute('aria-label', `${summary.textContent} untuk ${account}, IP ${ip}`);
+    const times = document.createElement('ul');
+    for (const at of item.times) {
+      const time = document.createElement('li');
+      time.textContent = myVisitTime.format(at);
+      times.append(time);
+    }
+    details.append(summary, times);
+    const history = document.createElement('td');
+    history.append(details);
+    return [cell('td', account), cell('td', ip), history];
+  }
+
   async function load(append = false) {
     if (append && (loading || !next)) return;
     const current = ++generation, type = kind;
@@ -114,6 +139,7 @@ export function mountSiteActivityReport(report, getToken) {
       const token = await getToken();
       if (!token) throw Object.assign(new Error(), {status: 401});
       const params = new URLSearchParams({kind: type});
+      if (type === 'visits') params.set('group', 'account-ip');
       if (date.value) params.set('date', date.value);
       if (append) params.set('cursor', next);
       const data = await request('/api/admin/site-activity?' + params, {headers: {Authorization: 'Bearer ' + token}});
@@ -122,13 +148,20 @@ export function mountSiteActivityReport(report, getToken) {
       date.max = data.today;
       date.value = data.date;
       total.textContent = number.format(data.totals[type]);
+      const grouped = type === 'visits' && data.grouped === true;
+      if (grouped && !append) {
+        columns.replaceChildren(...['Akaun semasa lawatan', 'Alamat IP', 'Jumlah & waktu lawatan'].map(label => cell('th', label)));
+      }
       for (const item of data.items) {
         const row = document.createElement('tr');
-        const time = myTime.format(new Date(item.atMs));
-        const values = type === 'visits'
-          ? [time, item.ip || '—', item.username || (item.signedIn ? 'Log masuk' : 'Tetamu')]
-          : [time, item.username, item.verified ? 'Disahkan' : 'Belum disahkan'];
-        row.append(...values.map(value => cell('td', value)));
+        if (grouped) row.append(...groupedVisitCells(item));
+        else {
+          const time = myTime.format(item.atMs);
+          const values = type === 'visits'
+            ? [time, item.ip || '—', visitAccount(item)]
+            : [time, item.username, item.verified ? 'Disahkan' : 'Belum disahkan'];
+          row.append(...values.map(value => cell('td', value)));
+        }
         body.append(row);
       }
       next = data.next;
