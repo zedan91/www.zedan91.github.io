@@ -844,6 +844,10 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 .az-market-place ul button{display:block;width:100%;padding:8px 10px;text-align:left;border:1px solid #304459;border-radius:8px;background:#101f31;color:#e3f4ff;cursor:pointer}
 .az-market-place ul button small{display:block;margin-top:2px;color:#adbed1}
 .az-market-place a,.az-market-loc a,.az-market-detail-fact a{color:#80e0ef;text-underline-offset:3px}
+.az-market-loc{display:flex;align-items:flex-start;gap:5px;white-space:normal;overflow:visible}
+[data-market-location]{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.az-market-address-line{display:block}
+.az-market-address-locality{display:block;color:#b9ccdc}
 .az-market-drop{display:grid;place-items:center;min-height:66px;border:1px dashed #58728c;border-radius:10px;background:#0d1d30;cursor:pointer;text-align:center;padding:10px}
 .az-market-drop[data-dragging],.az-market-drop:focus-within{border-color:#66e0e7;background:#153849}
 .az-market-drop input{position:absolute;width:1px;height:1px;opacity:0}
@@ -1127,7 +1131,7 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 <label>Location<input name="location" maxlength="180" required autocomplete="off" placeholder="Shop name, address or GPS coordinates" aria-describedby="azMarketPlaceHint"></label>
 <label>State for search<select name="locationState"><option value="">Select state</option></select></label>
 </div>
-<span id="azMarketPlaceHint" class="az-market-hint">Use a public shop or pickup location. Select a suggestion to save its map pin.</span>
+<span id="azMarketPlaceHint" class="az-market-hint">Use a public shop or pickup location. Enter the street, area, town and state, or select a suggestion to save its full address and map pin.</span>
 <span id="azMarketPlaceStatus" class="az-market-hint az-market-inline-status" role="status"></span>
 <ul id="azMarketPlaceResults" aria-label="Location suggestions"></ul>
 <a id="azMarketPlacePreview" target="_blank" rel="noopener noreferrer" hidden>Preview in Google Maps ↗</a>
@@ -1194,6 +1198,7 @@ const locationInput=form.elements.namedItem('location'),locationState=form.eleme
 const locationResults=$('#azMarketPlaceResults'),locationStatus=$('#azMarketPlaceStatus'),locationPreview=$('#azMarketPlacePreview');
 marketStates.forEach((state,index)=>locationState.add(new Option(state,String(index+1).padStart(2,'0'))));
 let locationPin=null,locationTimer,locationRequest;
+let marketPickupLocation=null,marketPickupRequest=null;
 function validMapPin(value){
  if(!value||!Number.isFinite(value.latitude)||!Number.isFinite(value.longitude))return null;
  const {latitude,longitude}=value;
@@ -1211,9 +1216,47 @@ function marketMapsUrl(location,pin){
  url.search=new URLSearchParams({api:'1',query:target});
  return url.href;
 }
+function marketAddressParts(value){
+ const parts=String(value||'').split(',').map(part=>part.trim().replace(/^\d{5}\s+/,'')).filter(part=>part&&!/^(Malaysia|\d{5})$/i.test(part));
+ return parts.filter((part,index)=>parts.findIndex(value=>value.toLowerCase()===part.toLowerCase())===index);
+}
+function marketLocationLink(listing){
+ const saved=String(listing.location||'').trim();
+ const pin=validMapPin(listing.locationPin)||coordinateText(saved);
+ const stateForSearch=marketStates[Number(listing.locationState)-1];
+ const address=marketAddressParts(saved);
+ const isState=part=>marketStates.some(state=>state.toLowerCase()===part.toLowerCase());
+ const shortAddress=address.filter(part=>!isState(part)).length<2;
+ const pickup=listing.onlineCheckout===true&&!pin&&shortAddress?marketPickupLocation:null;
+ const parts=pickup?marketAddressParts(pickup.streetAddress):address;
+ const state=parts.findLast(isState)||stateForSearch||'';
+ const names=parts.filter(part=>part.toLowerCase()!==state.toLowerCase());
+ const town=!coordinateText(saved)&&names.length>1&&!marketStates.slice(-3).includes(state)?names.pop():'';
+ const street=names.join(', ')||saved||state||'Malaysia';
+ const locality=[town,state].filter(part=>part&&part.toLowerCase()!==street.toLowerCase()).join(', ');
+ const destination=pickup?.address||[saved, state&&!address.some(isState)?state:''].filter(Boolean).join(', ');
+ const url=marketMapsUrl(destination,pickup?.pin||pin);
+ const label=`<span class="az-market-address-line">${esc(street)}${url&&!locality?' ↗':''}</span>${locality?`<span class="az-market-address-locality">${esc(locality)}${url?' ↗':''}</span>`:''}`;
+ return url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`:label;
+}
 function marketLocationMarkup(listing){
- const url=marketMapsUrl(listing.location,listing.locationPin),label=esc(listing.location||'Malaysia');
- return url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label;
+ return `<span data-market-location="${esc(listing.id)}">${marketLocationLink(listing)}</span>`;
+}
+function refreshMarketPickupLocation(){
+ if(marketPickupRequest||!allListings.some(listing=>listing.onlineCheckout===true))return;
+ marketPickupRequest=fetch('https://azobss-backend.onrender.com/api/pc-shop/shipping-settings',{signal:AbortSignal.timeout(8000)})
+  .then(response=>response.ok?response.json():null)
+  .then(data=>{
+   const location=data?.location,address=String(location?.address||'').trim();
+   if(data?.pickup!==true||!address)return;
+   const parts=marketAddressParts(address);
+   const streetIndex=parts.findIndex(part=>/^(?:jalan|jln\.?|lorong|persiaran|lebuh(?:raya)?|laluan|pintasan)\s/i.test(part));
+   marketPickupLocation={address,pin:validMapPin(location),streetAddress:parts.slice(Math.max(streetIndex,0)).join(', ')};
+   for(const box of document.querySelectorAll('[data-market-location]')){
+    const listing=allListings.find(row=>row.id===box.dataset.marketLocation);
+    if(listing)box.innerHTML=marketLocationLink(listing);
+   }
+  }).catch(()=>{}).finally(()=>{if(!marketPickupLocation)marketPickupRequest=null});
 }
 const marketCheckoutApi='https://azobss-backend.onrender.com/api/pc-shop/market-item';
 const marketEngagementApi='https://azobss-backend.onrender.com/api/market/engagement';
@@ -1592,7 +1635,7 @@ async function prepareListingPhotos(photos){
  let nextPhoto=0;
  return photos.map(photo=>typeof photo==='string'?photo:added[nextPhoto++]);
 }
-async function loadListings(){try{const snap=await getDocs(collection(db,COLLECTION));allListings=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status!=='deleted');render();refreshAllMarketStats();const wanted=new URL(location.href).searchParams.get('listing');if(wanted&&allListings.some(x=>x.id===wanted))openDetail(wanted,false)}catch(err){console.error(err);$('#azMarketGrid').innerHTML='<div class="az-market-empty">AZOBSS Market is being prepared. Unable to load listings right now.<br><small>'+esc(err.code||err.message||'')+'</small></div>';$('#azMarketCount').textContent='0 listings'}}
+async function loadListings(){try{const snap=await getDocs(collection(db,COLLECTION));allListings=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status!=='deleted');render();refreshAllMarketStats();refreshMarketPickupLocation();const wanted=new URL(location.href).searchParams.get('listing');if(wanted&&allListings.some(x=>x.id===wanted))openDetail(wanted,false)}catch(err){console.error(err);$('#azMarketGrid').innerHTML='<div class="az-market-empty">AZOBSS Market is being prepared. Unable to load listings right now.<br><small>'+esc(err.code||err.message||'')+'</small></div>';$('#azMarketCount').textContent='0 listings'}}
 function createdMs(x){const c=x.createdAt;return c?.toMillis?c.toMillis():Number(c||0)}
 function filtered(){const q=$('#azMarketSearch').value.trim().toLowerCase(),cond=$('#azMarketCondition').value,cat=$('#azMarketCategory').value,loc=$('#azMarketLocation').value.trim().toLowerCase();let a=allListings.filter(x=>(!cond||x.condition===cond)&&(!cat||x.category===cat)&&(!loc||String(x.location||'').toLowerCase().includes(loc))&&(!q||[x.title,x.category,x.location,x.description].join(' ').toLowerCase().includes(q)));const sort=$('#azMarketSort').value;if(sort==='price-low')a.sort((a,b)=>Number(a.price)-Number(b.price));else if(sort==='price-high')a.sort((a,b)=>Number(b.price)-Number(a.price));else if(sort==='az')a.sort((a,b)=>String(a.title).localeCompare(String(b.title)));else a.sort((a,b)=>createdMs(b)-createdMs(a));return a}
 function render(){const a=filtered(),grid=$('#azMarketGrid');$('#azMarketCount').textContent=a.length+' listing'+(a.length===1?'':'s');if(!a.length){grid.innerHTML='<div class="az-market-empty">No listings found.</div>';return}grid.innerHTML=a.map(x=>{const imgs=imagesOf(x),cover=imgs[0]||'',admin=adminSession();return `<article class="az-market-card" data-market-id="${x.id}"><div class="az-market-photo">${cover?`<img src="${cover}" alt="${esc(x.title)}">`:'<span class="ph">🛍️</span>'}${imgs.length>1?`<span class="az-market-photo-count">📷 ${imgs.length}</span>`:''}</div><button class="az-market-card-share" type="button" data-market-share="${x.id}" data-share-label="Share listing" aria-label="Share ${esc(x.title)}">${shareSvg()}</button>${admin?`<button class="az-market-card-delete" type="button" data-market-delete="${x.id}" aria-label="Delete ${esc(x.title)}" title="Delete listing">🗑</button>`:''}<div class="az-market-card-body"><h3>${esc(x.title)}</h3><div class="az-market-price">${money(x.price)}</div><div class="az-market-meta"><span class="az-market-chip ${String(x.condition).startsWith('New')?'new':'used'}">${esc(x.condition)}</span><span class="az-market-chip">${esc(x.category)}</span></div><div class="az-market-loc">📍 ${marketLocationMarkup(x)}</div>${marketStatsMarkup(x)}</div></article>`}).join('');a.forEach(x=>paintMarketStats(x.id));}
