@@ -21580,6 +21580,11 @@ async function azShopeeResolveMetadataAuto(affiliateUrl,{force=false}={}){
 // AZOBSS v1478+: PC Build & Hardware Shop API lives in deploy-server.js because this is the Render runtime entrypoint.
 const {createPcShopRuntime}=require('./lib/azobss-pc-shop-runtime');
 const {claimPayment:claimMarketPayment,clearUnsentClaim:clearUnsentMarketClaim}=require('./lib/azobss-market-checkout');
+const {createMarketEngagement}=require('./lib/azobss-market-engagement.cjs');
+const azMarketEngagement=createMarketEngagement({
+  getDb:getAzobssBackendDb, getIdentity:azCommissionIdentityFromRequest,
+  readJson:async req=>JSON.parse(await readBody(req)), send, rateLimit:azRateLimitOrSend
+});
 const {createPcCatalogVisibility}=require('./lib/azobss-pc-catalog-visibility-v1537');
 const pcCatalogVisibility=createPcCatalogVisibility({store:createSoftwareR2Store({baseUrl:azR2DownloadBaseUrl,secret:azR2TokenSecret,purpose:'azobss-pc-catalog-v1537',route:'/pc-catalog-admin'}),getAdminIdentity:azAdminIdentityFromRequest,readBody,send});
 const azMarketVerificationTimes=new Map();
@@ -21615,6 +21620,10 @@ async function handler(req, res) {
 
     const parsed = url.parse(req.url, true);
     const pathname = parsed.pathname || "/";
+
+    if (pathname === '/api/market/engagement' && req.method !== 'OPTIONS') {
+      return azMarketEngagement(req, res, parsed.query);
+    }
 
     // AZOBSS v1478+: runtime PC Shop routes (health/catalog/orders/admin orders).
     const pcShopHandled = await azPcShopRuntime.handle(req, res, parsed);
