@@ -357,7 +357,20 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
 .azpa-preview-body[data-detail]{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,33%);align-items:start}
 .azpa-preview-area{min-width:0;overflow:auto;overscroll-behavior-inline:contain;background:#091524}
 .azpa-preview-area img{display:block;width:100%;height:auto;margin:auto}
-.azpa-preview-area[data-zoomed] img{width:max(var(--azpa-preview-zoom-width,1200px),100%);max-width:none;margin:0}
+.azpa-package-visual[data-composite-cover],.azpa-preview-media{position:relative}
+.azpa-preview-area[data-zoomed] .azpa-preview-media{width:max(var(--azpa-preview-zoom-width,1200px),100%)}
+.azpa-composite-targets:not([hidden]){position:absolute;inset:0 0 auto;display:grid;width:100%;aspect-ratio:8/5;box-sizing:border-box;padding:1.25%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));column-gap:1%;row-gap:1.6%;pointer-events:none}
+.azpa-composite-targets button{position:relative;min-width:0;min-height:0;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#efffff;cursor:zoom-in;pointer-events:auto}
+.azpa-composite-targets button > span{position:absolute;top:5px;right:6px;display:grid;place-items:center;width:24px;height:24px;border:1px solid #8cbdc6;border-radius:50%;background:#102a39e8;font:750 15px/1 Arial,sans-serif}
+.azpa-composite-targets button:hover,.azpa-composite-targets button:focus-visible{border-color:#79ead5;box-shadow:inset 0 0 0 1px #79ead5;background:#86ffe314}
+.azpa-composite-targets button:focus-visible{outline:2px solid #fde68a;outline-offset:-3px}
+.azpa-preview-toolbar [data-preview-back]{margin-right:auto}
+@media(max-width:640px){
+  #azpa-package-preview[data-panel-view] .azpa-preview-toolbar h2{flex-basis:100%}
+  #azpa-package-preview[data-panel-view] .azpa-preview-navigation button{flex:none;white-space:nowrap}
+  #azpa-package-preview[data-panel-view] .azpa-preview-navigation button span[aria-hidden]{display:none}
+  .azpa-composite-targets button > span{top:3px;right:3px;width:19px;height:19px;font-size:12px}
+}
 .azpa-preview-copy{grid-area:1/2;min-width:0;padding:18px 18px 20px;font-size:14px;line-height:1.58;color:#cedbec}
 .azpa-preview-copy h3{margin:0 0 9px;font-size:18px;line-height:1.3;color:#f3f7fc}
 .azpa-preview-copy p{margin:0 0 10px}
@@ -464,7 +477,7 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
       </article>
       <article class="azpa-manual-card">
         <div class="azpa-manual-top"><h3>Pakej Lengkap</h3><span class="azpa-manual-price">RM130<small>bermula</small></span></div>
-        <figure class="azpa-package-visual"><a href="/assets/images/land-packages/pakej-lengkap-lot-621-gabungan.webp" aria-haspopup="dialog" data-preview-example="lengkap" data-preview-title="Pakej Lengkap" aria-label="Besarkan contoh hasil Pakej Lengkap"><img src="/assets/images/land-packages/pakej-lengkap-lot-621-gabungan.webp" width="1600" height="1000" alt="Gabungan empat contoh untuk Lot 621 (PA 3884): Peta Lokasi, paparan satelit untuk Pakej Google Earth, lukisan AutoCAD dan lakaran rujukan Pelan Akui." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a></figure>
+        <figure class="azpa-package-visual" data-composite-cover><a href="/assets/images/land-packages/pakej-lengkap-lot-621-gabungan.webp" aria-haspopup="dialog" data-preview-example="lengkap" data-preview-title="Pakej Lengkap" aria-label="Besarkan contoh hasil Pakej Lengkap"><img src="/assets/images/land-packages/pakej-lengkap-lot-621-gabungan.webp" width="1600" height="1000" alt="Gabungan empat contoh untuk Lot 621 (PA 3884): Peta Lokasi, paparan satelit untuk Pakej Google Earth, lukisan AutoCAD dan lakaran rujukan Pelan Akui." decoding="async" loading="lazy"><span class="azpa-package-preview-caption"><span>Contoh hasil</span><span>Besarkan <span aria-hidden="true">↗</span></span></span></a><div class="azpa-composite-targets" data-composite-targets role="group" aria-label="Panel Pakej Lengkap" hidden></div></figure>
         <p>Gabungan lokasi, paparan telefon dan fail teknikal.</p>
         <ul class="public-pa-list"><li><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Pelan Akui (PDF) + pautan Google Maps" data-package-detail="pa-peta" disabled><span class="azpa-package-feature">Pelan Akui (PDF) + pautan Google Maps</span><span class="azpa-detail-action" aria-hidden="true"><span class="azpa-detail-label">Lihat detail</span><span class="azpa-detail-icon">i</span></span></button></li><li><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail KML / KMZ + DXF + CSV, jika data tersedia" data-package-detail="fail-lengkap" disabled><span class="azpa-package-feature">KML / KMZ + DXF + CSV, jika data tersedia</span><span class="azpa-detail-action" aria-hidden="true"><span class="azpa-detail-label">Lihat detail</span><span class="azpa-detail-icon">i</span></span></button></li><li><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Peta lokasi PDF beranotasi" data-package-detail="peta-pdf" disabled><span class="azpa-package-feature">Peta lokasi PDF beranotasi</span><span class="azpa-detail-action" aria-hidden="true"><span class="azpa-detail-label">Lihat detail</span><span class="azpa-detail-icon">i</span></span></button></li><li><button type="button" class="azpa-package-detail" aria-haspopup="dialog" aria-label="Lihat detail Ringkasan nombor lot, PA, keluasan dan butiran yang tersedia pada sumber" data-package-detail="ringkasan" disabled><span class="azpa-package-feature">Ringkasan nombor lot, PA, keluasan dan butiran yang tersedia pada sumber</span><span class="azpa-detail-action" aria-hidden="true"><span class="azpa-detail-label">Lihat detail</span><span class="azpa-detail-icon">i</span></span></button></li></ul>
       <a class="azpa-wa-btn" href="https://wa.me/601135600723?text=Salam%20AZOBSS%2C%20saya%20berminat%20dengan%20Pakej%20Lengkap%20%28bermula%20RM130%29.%0A%0ANegeri%3A%0ANo.%20PA%20%2F%20No.%20lot%20%28jika%20ada%29%3A%0ADaerah%20%2F%20Mukim%20atau%20lokasi%20rujukan%3A%0A%0AMohon%20semakan%20ketersediaan%20data%2C%20harga%20akhir%20dan%20tempoh%20siap%20sebelum%20pembayaran.%20Terima%20kasih." target="_blank" rel="noopener noreferrer" aria-label="Pilih pakej melalui WhatsApp — Pakej Lengkap">Pilih pakej melalui WhatsApp <span aria-hidden="true">↗</span></a>
@@ -617,6 +630,7 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
 <dialog id="azpa-package-preview" aria-labelledby="azpa-package-preview-title">
   <div class="azpa-preview-toolbar">
     <h2 id="azpa-package-preview-title">Contoh hasil</h2>
+    <button type="button" data-preview-back hidden>Kembali ke kolaj</button>
     <button type="button" data-preview-zoom aria-pressed="false">Zum</button>
     <button type="button" data-preview-close autofocus>Tutup</button>
   </div>
@@ -627,9 +641,15 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
   </nav>
   <div class="azpa-preview-body">
     <section class="azpa-preview-copy" hidden></section>
-    <div class="azpa-preview-area"><img alt=""></div>
+    <div class="azpa-preview-area"><div class="azpa-preview-media"><img alt=""><div class="azpa-composite-targets" data-composite-targets role="group" aria-label="Panel kolaj" hidden></div></div></div>
   </div>
 </dialog>
+<template id="azpa-composite-panel-buttons">
+  <button type="button" data-composite-panel="lokasi" data-panel-label="Peta Lokasi" aria-label="Buka panel Peta Lokasi"><span aria-hidden="true">↗</span></button>
+  <button type="button" data-composite-panel="satelit" data-panel-label="Pakej Google Earth" aria-label="Buka panel Pakej Google Earth"><span aria-hidden="true">↗</span></button>
+  <button type="button" data-composite-panel="autocad" data-panel-label="AutoCAD" aria-label="Buka panel AutoCAD"><span aria-hidden="true">↗</span></button>
+  <button type="button" data-composite-panel="pa" data-panel-label="Pelan Akui (PDF)" aria-label="Buka panel Pelan Akui (PDF)"><span aria-hidden="true">↗</span></button>
+</template>
 <template id="azpa-detail-pa" data-example="pa">
   <h3>Pelan Akui (PDF)</h3>
   <p>Pelan Akui (PA) ialah pelan ukur yang membantu mengenal pasti lot berdasarkan nombor lot, sempadan serta maklumat ukur yang tercatat. Nombor PA ialah rujukan kepada pelan tersebut.</p><p>Dalam contoh ini, <strong>621</strong> ialah nombor lot dan <strong>PA 3884</strong> ialah rujukan pelan. Gambar ini ialah lakaran rujukan AZOBSS.</p>
@@ -690,5 +710,5 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
   <h3>Ringkasan butiran lot</h3>
   <dl class="azpa-preview-facts"><div><dt>No. Lot</dt><dd>621</dd></div><div><dt>No. PA</dt><dd>3884</dd></div><div><dt>Mukim</dt><dd>Taboh Naning, Melaka</dd></div></dl><p>Ringkasan pelanggan turut menyertakan keluasan dan butiran lain apabila dinyatakan pada sumber.</p>
 </template>
-<script defer src="/assets/js/azobss-land-package-gallery-v1858.js"></script>
+<script defer src="/assets/js/azobss-land-package-gallery-v1859.js"></script>
 </body></html>
