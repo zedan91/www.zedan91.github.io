@@ -373,8 +373,15 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
 .azpa-preview-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .azpa-preview-body[data-detail]{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,33%);align-items:start}
 .azpa-preview-area{min-width:0;overflow:auto;overscroll-behavior-inline:contain;background:#091524}
-.azpa-preview-area img{display:block;width:100%;height:auto;margin:auto}
-.azpa-preview-area[data-plan]:not([data-zoomed]) img{max-height:calc(90dvh - 155px);object-fit:contain;background:#fff}
+.azpa-preview-image{position:relative;display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+.azpa-preview-image:focus-visible{outline:2px solid #fde68a;outline-offset:-3px}
+.azpa-preview-area[data-zoomed] .azpa-preview-image{cursor:zoom-out}
+.azpa-preview-image img{display:block;width:100%;height:auto;margin:auto}
+.azpa-preview-area[data-plan]:not([data-zoomed]) .azpa-preview-image{background:#fff}
+.azpa-preview-area[data-plan]:not([data-zoomed]) img{width:auto;max-width:100%;max-height:calc(90dvh - 155px);object-fit:contain}
+.azpa-preview-lens{position:absolute;z-index:1;right:9px;bottom:9px;display:grid;place-items:center;width:32px;height:32px;border:1px solid #8cb3c8;border-radius:50%;background:#102a39e8;color:#efffff;box-shadow:0 2px 8px #0005}
+.azpa-preview-lens::before{content:"";box-sizing:border-box;width:12px;height:12px;border:2px solid currentColor;border-radius:50%;transform:translate(-1px,-1px)}
+.azpa-preview-lens::after{content:"";position:absolute;left:18px;top:19px;width:7px;height:2px;border-radius:2px;background:currentColor;transform:rotate(45deg);transform-origin:left center}
 .azpa-package-visual[data-composite-cover],.azpa-preview-media{position:relative}
 .azpa-preview-area[data-zoomed] .azpa-preview-media{width:max(var(--azpa-preview-zoom-width,1200px),100%)}
 .azpa-composite-targets:not([hidden]){position:absolute;inset:0 0 auto;display:grid;width:100%;aspect-ratio:8/5;box-sizing:border-box;padding:1.25%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));column-gap:1%;row-gap:1.6%;pointer-events:none}
@@ -769,7 +776,6 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
   <div class="azpa-preview-toolbar">
     <h2 id="azpa-package-preview-title">Contoh hasil</h2>
     <button type="button" data-preview-back hidden>Kembali ke kolaj</button>
-    <button type="button" data-preview-zoom aria-pressed="false">Zum</button>
     <button type="button" data-preview-close autofocus>Tutup</button>
   </div>
   <nav class="azpa-preview-navigation" aria-label="Galeri contoh hasil">
@@ -779,7 +785,15 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
   </nav>
   <div class="azpa-preview-body">
     <section class="azpa-preview-copy" hidden></section>
-    <div class="azpa-preview-area"><div class="azpa-preview-media"><img alt=""><div class="azpa-composite-targets" data-composite-targets role="group" aria-label="Panel kolaj" hidden></div></div></div>
+    <div class="azpa-preview-area">
+      <div class="azpa-preview-media">
+        <button type="button" class="azpa-preview-image" data-preview-zoom aria-label="Zum gambar" aria-pressed="false" title="Besarkan gambar">
+          <img alt="" draggable="false">
+          <span class="azpa-preview-lens" aria-hidden="true"></span>
+        </button>
+        <div class="azpa-composite-targets" data-composite-targets role="group" aria-label="Panel kolaj" hidden></div>
+      </div>
+    </div>
   </div>
 </dialog>
 <template id="azpa-composite-panel-buttons">
@@ -851,6 +865,6 @@ html:has(#azpa-package-preview[open]){overflow:hidden}
   <h3>Ringkasan butiran lot</h3>
   <dl class="azpa-preview-facts"><div><dt>No. Lot</dt><dd>621</dd></div><div><dt>No. PA</dt><dd>3884</dd></div><div><dt>Mukim</dt><dd>Taboh Naning, Melaka</dd></div></dl><p>Ringkasan pelanggan turut menyertakan keluasan dan butiran lain apabila dinyatakan pada sumber.</p>
 </template>
-<script defer src="/assets/js/azobss-land-package-gallery-v1861.js"></script>
+<script defer src="/assets/js/azobss-land-package-gallery-v1864.js"></script>
 <script defer src="/assets/js/azobss-land-custom-package-v1863.js"></script>
 </body></html>
