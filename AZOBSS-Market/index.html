@@ -834,6 +834,12 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 .az-market-editor-preview:empty{display:none}
 .az-market-edit-photo{position:relative;width:96px;height:82px;border:1px solid rgba(148,163,184,.28);border-radius:10px;overflow:hidden;background:#020617}
 .az-market-edit-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.az-market-edit-photo[data-sort-photo] img{cursor:grab;user-select:none}
+.az-market-photo-grip{position:absolute;top:5px;left:5px;display:grid;place-items:center;width:26px;height:26px;border:1px solid #73869b;border-radius:7px;background:#0b1725;color:#fff;font-size:18px;line-height:1;cursor:grab;touch-action:none;user-select:none}
+.az-market-photo-grip:focus-visible{outline:2px solid #66e0e7;outline-offset:2px}
+.az-market-edit-photo[data-photo-dragging]{opacity:.5}
+.az-market-edit-photo[data-photo-drop-target]{outline:2px solid #66e0e7;outline-offset:1px}
+.az-market-editor-preview[data-photo-reordering],.az-market-editor-preview[data-photo-reordering] :is(img,button){cursor:grabbing}
 .az-market-edit-photo .remove{position:absolute;right:5px;top:5px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(127,29,29,.94);color:#fff;font-size:17px;line-height:1;cursor:pointer}
 .az-market-edit-photo .cover{position:absolute;left:5px;bottom:5px;padding:3px 6px;border-radius:999px;background:rgba(5,150,105,.92);color:#fff;font-size:9px;font-weight:900}
 .az-market-edit-photo .make-cover{position:absolute;left:5px;bottom:5px;border:0;border-radius:999px;background:rgba(15,23,42,.94);color:#dbeafe;padding:4px 6px;font-size:9px;font-weight:900;cursor:pointer}
@@ -1138,7 +1144,7 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 </div>
 <div class="full az-market-photos">
 <label class="az-market-drop" id="azMarketPhotoDrop"><input name="photos" type="file" accept="image/*" multiple aria-label="Choose listing photos" aria-describedby="azMarketPhotoHint"><span>Drop photos here or choose files</span></label>
-<span class="az-market-hint" id="azMarketPhotoHint">Up to 8 photos. Large images are compressed when you save. Choose the cover from the preview.</span>
+<span class="az-market-hint" id="azMarketPhotoHint">Up to 8 photos. Drag to reorder, or focus a handle and use the left and right arrow keys. The first photo is the cover. Large images are compressed when you save.</span>
 <span class="az-market-hint az-market-inline-status" id="azMarketPhotoStatus" role="status"></span>
 <div class="az-market-editor-preview" id="azMarketEditorPreview"></div>
 </div>
@@ -1493,15 +1499,83 @@ locationInput.addEventListener('keydown',event=>{
  if(event.key==='Enter'){event.preventDefault();queuePlaceSearch();}
 });
 function clearSelectedPreviewUrls(){selectedPreviewUrls.forEach(u=>URL.revokeObjectURL(u));selectedPreviewUrls=[]}
+const editorPreview=$('#azMarketEditorPreview');
+let photoDrag=null;
+function clearPhotoDrag(){
+ if(!photoDrag)return;
+ const {pointerId,source,target}=photoDrag;
+ photoDrag=null;
+ source.removeAttribute('data-photo-dragging');
+ target?.removeAttribute('data-photo-drop-target');
+ editorPreview.removeAttribute('data-photo-reordering');
+ if(editorPreview.hasPointerCapture(pointerId))editorPreview.releasePointerCapture(pointerId);
+}
 function renderEditorPreview(){
+ clearPhotoDrag();
  clearSelectedPreviewUrls();
- $('#azMarketEditorPreview').innerHTML=editorPhotos.map((photo,index)=>{
+ const sortable=editorPhotos.length>1;
+ editorPreview.innerHTML=editorPhotos.map((photo,index)=>{
   const existing=typeof photo==='string';
   const src=existing?photo:URL.createObjectURL(photo);
   if(!existing)selectedPreviewUrls.push(src);
-  return `<div class="az-market-edit-photo"><img src="${esc(src)}" alt="Photo ${index+1}"><button class="remove" type="button" data-remove-photo="${index}" aria-label="Remove photo ${index+1}">×</button>${index===0?'<span class="cover">COVER</span>':`<button class="make-cover" type="button" data-cover-photo="${index}">Set cover</button>`}</div>`;
+  const position=index+1;
+  const grip=sortable?`<button class="az-market-photo-grip" type="button" aria-label="Reorder photo ${position}" aria-describedby="azMarketPhotoHint"><span aria-hidden="true">⠿</span></button>`:'';
+  const cover=index===0?'<span class="cover">COVER</span>':`<button class="make-cover" type="button" data-cover-photo="${index}">Set cover</button>`;
+  return `<div class="az-market-edit-photo"${sortable?` data-sort-photo="${index}"`:''}><img src="${esc(src)}" alt="Photo ${position}" draggable="false">${grip}<button class="remove" type="button" data-remove-photo="${index}" aria-label="Remove photo ${position}">×</button>${cover}</div>`;
  }).join('');
 }
+function moveEditorPhoto(from,to,focusGrip=false){
+ if(form.dataset.saving||from===to||from<0||to<0||from>=editorPhotos.length||to>=editorPhotos.length)return;
+ const [photo]=editorPhotos.splice(from,1);
+ editorPhotos.splice(to,0,photo);
+ renderEditorPreview();
+ $('#azMarketPhotoStatus').textContent=`${editorPhotos.length} / ${MAX_IMAGES} photos · Moved to position ${to+1}${to===0?' (cover)':''}.`;
+ if(focusGrip)editorPreview.querySelector(`[data-sort-photo="${to}"] .az-market-photo-grip`)?.focus();
+}
+function photoDropTarget(event){
+ const tile=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-sort-photo]');
+ return editorPreview.contains(tile)&&tile!==photoDrag.source?tile:null;
+}
+editorPreview.addEventListener('pointerdown',event=>{
+ if(form.dataset.saving||photoDrag||!event.isPrimary||event.button!==0)return;
+ const grip=event.target.closest('.az-market-photo-grip');
+ if(!grip&&!(event.pointerType==='mouse'&&event.target.matches('img')))return;
+ const source=event.target.closest('[data-sort-photo]');
+ if(!source)return;
+ photoDrag={pointerId:event.pointerId,source,x:event.clientX,y:event.clientY,target:null,active:false};
+ editorPreview.setPointerCapture(event.pointerId);
+});
+editorPreview.addEventListener('pointermove',event=>{
+ if(photoDrag?.pointerId!==event.pointerId)return;
+ if(!photoDrag.active){
+  if(Math.hypot(event.clientX-photoDrag.x,event.clientY-photoDrag.y)<6)return;
+  photoDrag.active=true;
+  photoDrag.source.setAttribute('data-photo-dragging','');
+  editorPreview.setAttribute('data-photo-reordering','');
+ }
+ const target=photoDropTarget(event);
+ if(target===photoDrag.target)return;
+ photoDrag.target?.removeAttribute('data-photo-drop-target');
+ target?.setAttribute('data-photo-drop-target','');
+ photoDrag.target=target;
+});
+editorPreview.addEventListener('pointerup',event=>{
+ if(photoDrag?.pointerId!==event.pointerId)return;
+ const source=photoDrag.source;
+ const target=photoDrag.active?photoDropTarget(event):null;
+ clearPhotoDrag();
+ if(target)moveEditorPhoto(Number(source.dataset.sortPhoto),Number(target.dataset.sortPhoto));
+});
+for(const name of ['pointercancel','lostpointercapture'])editorPreview.addEventListener(name,event=>{
+ if(photoDrag?.pointerId===event.pointerId)clearPhotoDrag();
+});
+editorPreview.addEventListener('keydown',event=>{
+ const grip=event.target.closest('.az-market-photo-grip');
+ if(!grip||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+ event.preventDefault();
+ const from=Number(grip.closest('[data-sort-photo]').dataset.sortPhoto);
+ moveEditorPhoto(from,from+(event.key==='ArrowLeft'?-1:1),true);
+});
 function addEditorPhotos(files){
  if(form.dataset.saving)return;
  const images=Array.from(files).filter(file=>file.type.startsWith('image/')&&file.type!=='image/svg+xml');
@@ -1526,12 +1600,15 @@ photoDrop.addEventListener('drop',event=>{
  photoDrop.removeAttribute('data-dragging');
  addEditorPhotos(event.dataTransfer?.files||[]);
 });
-$('#azMarketEditorPreview').addEventListener('click',event=>{
+editorPreview.addEventListener('click',event=>{
  if(form.dataset.saving)return;
  const button=event.target.closest('[data-remove-photo],[data-cover-photo]');
  if(!button)return;
- if(button.hasAttribute('data-remove-photo'))editorPhotos.splice(Number(button.dataset.removePhoto),1);
- else editorPhotos.unshift(...editorPhotos.splice(Number(button.dataset.coverPhoto),1));
+ if(button.hasAttribute('data-cover-photo')){
+  moveEditorPhoto(Number(button.dataset.coverPhoto),0);
+  return;
+ }
+ editorPhotos.splice(Number(button.dataset.removePhoto),1);
  $('#azMarketPhotoStatus').textContent=`${editorPhotos.length} / ${MAX_IMAGES} photos`;
  renderEditorPreview();
 });
@@ -1659,6 +1736,7 @@ form.addEventListener('submit',async event=>{
  if(!adminSession()){alert('Only AZOBSS Administrator can publish or edit Market listings.');return;}
  if(form.dataset.saving)return;
  const btn=$('#azMarketPublishBtn'),isEdit=!!editingListingId,fields=new FormData(form),profile=localProfile()||{};
+ clearPhotoDrag();
  const photoList=editorPhotos.slice(),pin=locationPin||coordinateText(fields.get('location'));
  form.dataset.saving='1';
  btn.disabled=true;
