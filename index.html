@@ -185,12 +185,11 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
       box-shadow: 0 10px 24px rgba(0,0,0,0.28);
     }
 
-    .az-site-activity-home{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:4px clamp(8px,2vw,26px);background:#0d1827}
-    .az-site-activity-home[hidden]{display:none}
+    .hero > .az-site-activity-home{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;width:max-content;max-width:100%;margin:0 0 8px auto;z-index:15}
+    .hero > .az-site-activity-home[hidden]{display:none}
     .az-site-activity-home a{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #36566b;border-radius:7px;background:#132336;color:#dceefb;font:600 12px/1.3 system-ui,sans-serif;text-decoration:none;min-height:32px;box-sizing:border-box}
     .az-site-activity-home a:is(:hover,:focus-visible){border-color:#65dedb;outline-offset:2px}
     .az-site-activity-home strong{color:#7ce7e2;font-size:14px;font-variant-numeric:tabular-nums}
-    body:has(.az-site-activity-home:not([hidden])){padding-top:94px!important}
 
     #azobssTopbar {
       display: none !important;
@@ -10140,10 +10139,6 @@ html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home
 <button class="market-search-btn" type="submit">Search</button>
 </form>
 </div>
-<nav class="az-site-activity-home" data-site-activity-home aria-label="Statistik admin hari ini" hidden>
-  <a href="/admin/?tab=siteactivity">Pelawat hari ini <strong data-today-visitors>—</strong></a>
-  <a href="/admin/?tab=siteactivity&amp;kind=signups">Pendaftaran hari ini <strong data-today-signups>—</strong></a>
-</nav>
 </header>
 <div class="admin-online-summary" hidden="" id="adminOnlineSummary">
 <div class="admin-online-chip">
@@ -10157,6 +10152,10 @@ html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home
 </div>
 <div class="hero">
 <h1 class="hero-azobss-title-hidden">AZOBSS</h1>
+<nav class="az-site-activity-home" data-site-activity-home aria-label="Statistik admin hari ini" hidden>
+  <a href="/admin/?tab=siteactivity">Pelawat hari ini <strong data-today-visitors>—</strong></a>
+  <a href="/admin/?tab=siteactivity&amp;kind=signups">Pendaftaran hari ini <strong data-today-signups>—</strong></a>
+</nav>
 <div class="az-home-banner-layer" id="azHomeBannerLayer1285" aria-label="AZOBSS promotional banners">
 <a class="az-home-exabytes-promo az-home-managed-banner" id="azHomeBannerLegacyExabytes1285" data-az-banner-id="legacy-exabytes" data-az-banner-default="1" href="https://billing.exabytes.my/mypanel/aff.php?aff=8106115&amp;page=home" target="_blank" rel="noopener sponsored" aria-label="Exabytes Double Day 10.10 domain promotion - .MY domains for RM1">
   <img src="/images/exabytes-1010-my-domain-promo-v1278.webp" alt="Exabytes Double Day 10.10 Domain Discount - Purchase .MY Domains for RM1 only, promotion 9 to 13 October 2026" loading="eager" decoding="async"/>
