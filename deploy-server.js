@@ -25749,6 +25749,7 @@ async function handler(req, res) {
           shippingDispatchStatusSchema: 1,
           pcPaidPurchaseLogSchema: 1,
           myPurchasesHistoryVersion: 1868,
+          marketDailyViewsVersion: 1869,
           shippingWaybillQueueSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
