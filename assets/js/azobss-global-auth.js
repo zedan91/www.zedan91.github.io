@@ -225,7 +225,7 @@ function normalizePhoneNumber(phone, countryCode="+60"){
 // Use this file on every page: <script type="module" src="/assets/js/azobss-global-auth.js"></script>
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword, signInWithCredential as firebaseSignInWithCredential, setPersistence, browserLocalPersistence, inMemoryPersistence, onAuthStateChanged, signOut, updatePassword, updateProfile, reauthenticateWithCredential as firebaseReauthenticateWithCredential, reauthenticateWithPopup as firebaseReauthenticateWithPopup, EmailAuthProvider, sendPasswordResetEmail, sendEmailVerification, deleteUser, unlink, GoogleAuthProvider, signInWithPopup as firebaseSignInWithPopup, linkWithCredential } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, deleteField, serverTimestamp, collection, addDoc, getDocs, query, where, arrayUnion, onSnapshot, orderBy} from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, deleteField, serverTimestamp, collection, addDoc, getDocs, query, where, arrayUnion, onSnapshot, orderBy, limit} from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDuf03esBSpddXAOwuP-uOmHVRp54pZyr8',
@@ -3205,6 +3205,8 @@ let azobssPresenceHeartbeatTimer = null;
 
 
 async function azobssCleanupCollection(collectionName){
+ // Never apply activity retention to financial data, even when called by older code.
+ if(collectionName!=='loginHistory'&&collectionName!=='guestHistory')return;
  try{
  const snap=await getDocs(query(collection(db,collectionName),orderBy("createdAt","desc")));
  if(snap.size<=25) return;
@@ -3417,11 +3419,14 @@ async function deleteAdminRegisteredUser(userId){
 
 This removes the website profile record from Firestore. Firebase Auth login account may still need removal from Firebase Console if required.`)) return;
   try{
+    // Legacy sales can be keyed solely by username. Avoid reassignment or cascading deletion.
+    const linked=await getDocs(query(collection(db,'purchaseLogs'),where('usernameKey','==',docId),limit(1)));
+    if(!linked.empty){alert('This profile has linked purchase records. Deletion stopped to preserve its history.');return;}
     await deleteDoc(doc(db, 'users', docId));
     try{ await deleteDoc(doc(db, AZOBSS_ONLINE_USERS_COLLECTION, docId)); }catch(e){}
     try{ await deleteDoc(doc(db,'purchaseSummaries',docId)); }catch(e){}
     try{
-      const cols=['loginHistory','purchaseLogs'];
+      const cols=['loginHistory'];
       for(const c of cols){
         const qs=await getDocs(query(collection(db,c), where('usernameKey','==',docId)));
         for(const d of qs.docs){ await deleteDoc(d.ref); }
@@ -9143,7 +9148,7 @@ setupCountryPhoneSelectors(document);
 var __az1223CountrySelectorTimer = 0;
 new MutationObserver(()=>{clearTimeout(__az1223CountrySelectorTimer);__az1223CountrySelectorTimer=setTimeout(()=>{if(!document.hidden)setupCountryPhoneSelectors(document);},140);}).observe(document.body,{childList:true,subtree:true});
 
-setTimeout(()=>{azobssCleanupCollection("loginHistory");azobssCleanupCollection("guestHistory");azobssCleanupCollection("purchaseLogs");},5000);
+setTimeout(()=>{azobssCleanupCollection("loginHistory");azobssCleanupCollection("guestHistory");},5000);
 
 
 
@@ -9957,7 +9962,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1831';
+  var VERSION_TEXT = 'v1867';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

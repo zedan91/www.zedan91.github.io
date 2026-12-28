@@ -13,7 +13,7 @@ const BACKEND='https://azobss-backend.onrender.com';
 const MANUAL_SOURCE='admin-manual-sale';
 const RECEIPT_DELIVERY_STATE_SOURCE='admin-receipt-delivery-state';
 const AUTO_INVOICE_EDIT_SOURCE='admin-auto-invoice-edit';
-const PAGE_SIZE=10;
+let PAGE_SIZE=10;
 const FIRESTORE_LIST_LIMIT=300;
 const LOAD_CACHE_MS=60*1000;
 const AUTO_PAYMENT_REFRESH_MS=5*60*1000;
@@ -777,12 +777,12 @@ async function waitForUser(){
   if(auth.currentUser)return auth.currentUser;
   return await new Promise(resolve=>{let done=false;let off=()=>{};off=onAuthStateChanged(auth,u=>{if(done)return;done=true;off();resolve(u)});setTimeout(()=>{if(done)return;done=true;off();resolve(auth.currentUser)},7000)});
 }
-async function loadPremiumOrders(user){
+async function loadPremiumOrders(user,force=false){
   try{
     const headers={};
     if(user){headers.Authorization='Bearer '+await user.getIdToken()}
     try{const key=sessionStorage.getItem('azobssAdminApiKey')||localStorage.getItem('azobssAdminApiKey')||localStorage.getItem('azobssLuckyDrawAdminKey')||'';if(key)headers['x-admin-key']=key}catch(_e){}
-    const res=await fetch(BACKEND+'/api/admin/export?type=premiumOrders&format=json&limit=300',{headers,cache:'no-store'});
+    const res=await fetch(BACKEND+'/api/admin/export?type=premiumOrders&format=json&limit=300'+(force?'':'&view=ledger'),{headers,cache:'no-store'});
     if(!res.ok)throw new Error('premiumOrders HTTP '+res.status);
     const data=await res.json();return Array.isArray(data.records)?data.records:[];
   }catch(e){console.warn('Sales & Receipts premiumOrders read skipped:',e);return []}
@@ -803,7 +803,7 @@ async function loadData(options={}){
     const [receiptSnap,purchaseSnap,premium]=await Promise.all([
       getDocs(query(collection(db,'receipts'),limit(FIRESTORE_LIST_LIMIT))),
       getDocs(query(collection(db,'purchaseLogs'),limit(FIRESTORE_LIST_LIMIT))),
-      loadPremiumOrders(user)
+      loadPremiumOrders(user,force)
     ]);
     const receiptDocs=[];receiptSnap.forEach(d=>receiptDocs.push({id:d.id,data:d.data()||{}}));
     receiptDeliveryStateByKey.clear();autoInvoiceEditByKey.clear();
@@ -2244,6 +2244,10 @@ function bind(){
     const filter=el('salesReceiptShipmentFilter1813');
     filter.value=filter.value==='not-shipped'?'all':'not-shipped';
     filter.dispatchEvent(new Event('change'));
+  });
+  el('salesReceiptPageSize')?.addEventListener('change',event=>{
+    const value=Number(event.target.value);
+    if([10,25,50].includes(value)){PAGE_SIZE=value;currentPage=1;renderTable();}
   });
   el('salesReceiptBulkShipping')?.addEventListener('click',()=>window.AZOBSSShippingLabels.open(getSelectedRows().map(refForLedger).filter(Boolean)));
   ['salesReceiptSearch','salesReceiptCategory','salesReceiptStatus','salesReceiptSource','salesReceiptPaymentFilter','salesReceiptShipmentFilter1813','salesReceiptSort','salesReceiptFrom','salesReceiptTo'].forEach(id=>el(id)?.addEventListener(id==='salesReceiptSearch'?'input':'change',()=>{currentPage=1;applyFilters()}));

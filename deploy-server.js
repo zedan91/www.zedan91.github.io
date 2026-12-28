@@ -2782,7 +2782,45 @@ async function azAdminDeletePaymentLogRecords(req, parsed, body = {}) {
   return result;
 }
 
-async function azLoadPremiumOrdersMerged(maxRows = 500) {
+// v1867. Only authenticated dashboard views share this short-lived snapshot.
+ // Exports, checkout, status checks and explicit refreshes still use a fresh read.
+const azReportViews=new Map();
+function azReportPremiumRows(limitRows){
+  const db=getAzobssBackendDb();
+  const direct=()=>azExportFirestoreRows("premiumOrders",limitRows);
+  if(!db||![300,500].includes(limitRows))return direct();
+  let state=azReportViews.get(limitRows);
+  if(state && (state.db!==db || Date.now()>=state.expires)) {state.stop();state=null;}
+  if(!state){
+    const query=db.collection("premiumOrders").orderBy("createdAtMs","desc").limit(limitRows);
+    if(typeof query.onSnapshot!=="function")return direct();
+    let complete;
+    state={db,expires:Date.now()+15*60000,ready:new Promise(resolve=>{complete=resolve;})};
+    state.stop=()=>{
+      if(azReportViews.get(limitRows)!==state)return;
+      azReportViews.delete(limitRows);
+      clearTimeout(state.idle);clearTimeout(state.initial);
+      state.value=null;complete();
+      try{state.unsubscribe?.();}catch{}
+    };
+    azReportViews.set(limitRows,state);
+    state.initial=setTimeout(state.stop,8000);
+    try{
+      state.unsubscribe=query.onSnapshot(snap=>{
+        if(azReportViews.get(limitRows)!==state)return;
+        const rows=[];
+        snap.forEach(doc=>rows.push({docId:doc.id,...(doc.data()||{})}));
+        state.value={firestoreOk:true,rows,error:""};
+        clearTimeout(state.initial);complete();
+      },state.stop);
+    }catch{state.stop();}
+  }
+  clearTimeout(state.idle);
+  state.idle=setTimeout(state.stop,Math.min(330000,state.expires-Date.now()));
+  state.idle.unref?.();
+  return state.ready.then(()=>state.value||direct());
+}
+async function azLoadPremiumOrdersMerged(maxRows = 500, reportView=false) {
   const limitRows = Math.max(1, Math.min(5000, Number(maxRows || 500) || 500));
   const merged = [];
   const seen = new Set();
@@ -2798,7 +2836,7 @@ async function azLoadPremiumOrdersMerged(maxRows = 500) {
     merged.push({ ...(row || {}), docId: docId || row.docId || row.id || "", _backupSource: source || "unknown" });
   };
   try {
-    const fsRows = await azExportFirestoreRows("premiumOrders", limitRows);
+    const fsRows = reportView ? await azReportPremiumRows(limitRows) : await azExportFirestoreRows("premiumOrders", limitRows);
     firestoreOk = !!fsRows.firestoreOk;
     error = fsRows.error || "";
     (Array.isArray(fsRows.rows) ? fsRows.rows : []).forEach(row => add(row, row.docId || row.id || row.orderId || row.billCode || "", "firestore"));
@@ -19357,6 +19395,28 @@ function azSoundExtractCategoryFromHtml(html = "") {
   }
   return best;
 }
+// Recent public metadata only. Never cache the download route or admin responses.
+const azRecentCache=new Map();
+function azInvalidateRecent(){
+  azRecentCache.clear();
+}
+async function azRecentPublicRows(limit){
+  const size=Math.max(1,Math.min(5000,Math.floor(Number(limit)||3000)));
+  if(![3000,5000].includes(size))return azSoundReadRecentFirestore(size);
+  const previous=azRecentCache.get(size);
+  if(previous && previous.until>Date.now())return previous.pending;
+  const entry={until:Date.now()+300000};
+  entry.pending=azSoundReadRecentFirestore(size);
+  azRecentCache.set(size,entry);
+  try{
+    const rows=await entry.pending;
+    if(!rows.length&&azRecentCache.get(size)===entry)azRecentCache.delete(size);
+    return rows;
+  }catch(err){
+    if(azRecentCache.get(size)===entry)azRecentCache.delete(size);
+    throw err;
+  }
+}
 async function azSoundReadRecentFirestore(limit = 3000) {
   const db = getAzobssBackendDb();
   if (!db) return [];
@@ -19384,10 +19444,7 @@ async function azSoundUpdateRecentlyAdded(maxPages = 3) {
   if (!db) throw new Error("Firebase Admin is not configured.");
   const pages = Math.max(1, Math.min(5, Number(maxPages || 3) || 3));
   const baseIds = azSoundBaseCatalogIds();
-  const existingSnap = await db.collection(AZ_SOUND_RECENT_COLLECTION).limit(5000).get();
   const existing = new Map();
-  existingSnap.forEach(docSnap => existing.set(String(docSnap.id || ""), { id:docSnap.id, ...(docSnap.data() || {}) }));
-
   const candidates = [];
   const candidateSeen = new Set();
   let scannedPages = 0;
@@ -19410,6 +19467,12 @@ async function azSoundUpdateRecentlyAdded(maxPages = 3) {
     }
   }
 
+  // Compare only the candidates found on the requested pages.
+  for(let offset=0;offset<candidates.length;offset+=200){
+    const refs=candidates.slice(offset,offset+200).map(row=>db.collection(AZ_SOUND_RECENT_COLLECTION).doc(row.id));
+    const docs=await db.getAll(...refs);
+    for(const snap of docs)if(snap.exists)existing.set(snap.id,{id:snap.id,...snap.data()});
+  }
   const nowMs = Date.now();
   const enriched = [];
   let cursor = 0;
@@ -19454,7 +19517,7 @@ async function azSoundUpdateRecentlyAdded(maxPages = 3) {
           const changed = !sameCategories(old.categories, record.categories)
             || azSoundValidateMyInstantsMedia(old.mp3Url) !== record.mp3Url
             || azSoundRecentText(old.name, 160) !== record.name;
-          if (changed) refreshed++; else unchanged++;
+          if (changed) refreshed++; else { unchanged++; continue; }
         }
         enriched.push(record);
       } catch (err) {
@@ -19470,9 +19533,13 @@ async function azSoundUpdateRecentlyAdded(maxPages = 3) {
     const chunk = enriched.slice(offset, offset + 400);
     chunk.forEach(item => batch.set(db.collection(AZ_SOUND_RECENT_COLLECTION).doc(item.id), item, { merge:true }));
     await batch.commit();
+    azInvalidateRecent();
   }
-
-  const totalRows = await azSoundReadRecentFirestore(5000);
+  let recentStored;
+  try{
+    const count=await db.collection(AZ_SOUND_RECENT_COLLECTION).orderBy("syncedAtMs","desc").limit(5000).count().get();
+    recentStored=count.data().count;
+  }catch{recentStored=(await azRecentPublicRows(5000)).length;}
   return {
     ok:true,
     added,
@@ -19484,8 +19551,8 @@ async function azSoundUpdateRecentlyAdded(maxPages = 3) {
     skippedRepeated,
     scannedPages,
     scannedCandidates:candidates.length,
-    recentStored:totalRows.length,
-    totalCatalog:7210 + totalRows.length,
+    recentStored,
+    totalCatalog:7210 + recentStored,
     sounds:enriched.filter(row => !existing.has(row.id))
   };
 }
@@ -22093,8 +22160,8 @@ async function handler(req, res) {
 
     if (pathname === "/api/sound-effects/recent" && req.method === "GET") {
       try {
-        const rows = await azSoundReadRecentFirestore(parsed.query && parsed.query.limit);
-        return send(res, 200, JSON.stringify({ ok:true, count:rows.length, baseCount:7210, totalCatalog:7210 + rows.length, sounds:rows }, null, 2), "application/json", { "Cache-Control":"public, max-age=60, stale-while-revalidate=300" });
+        const rows = await azRecentPublicRows(parsed.query && parsed.query.limit);
+        return send(res, 200, JSON.stringify({ ok:true, count:rows.length, baseCount:7210, totalCatalog:7210 + rows.length, sounds:rows }, null, 2), "application/json", { "Cache-Control":"public, max-age=60, s-maxage=60", "X-AZOBSS-Catalog":"1867" });
       } catch (error) {
         return send(res, 500, JSON.stringify({ ok:false, error:String(error && error.message || "Unable to load recent sounds."), sounds:[] }, null, 2), "application/json", { "Cache-Control":"no-store" });
       }
@@ -24623,7 +24690,8 @@ async function handler(req, res) {
           azFireAndForget(azWriteAdminAuditLog(req, adminIdentity, "admin_export_download", "allReports", "all", { type:"all", format:"json", limit:maxRows, meta }, "success"), "Admin export audit log failed");
           return send(res, 200, JSON.stringify({ ok:true, exportedAt:new Date().toISOString(), type:"all", meta, data:all }, null, 2), "application/json", { "Content-Disposition": `attachment; filename="${azExportFileName("all", "json")}"` });
         }
-        const result = await azLoadAdminExportRows(type, maxRows);
+        const reportView = type==="premiumOrders" && format==="json" && parsed.query.view==="ledger" && [300,500].includes(maxRows);
+        const result = reportView ? await azLoadPremiumOrdersMerged(maxRows,true) : await azLoadAdminExportRows(type, maxRows);
         const filename = azExportFileName(type, format);
         azFireAndForget(azWriteAdminAuditLog(req, adminIdentity, "admin_export_download", type, type, { type, format, limit:maxRows, count:result.rows.length, source:result.source, firestoreOk:result.firestoreOk }, "success"), "Admin export audit log failed");
         if (format === "csv") {
