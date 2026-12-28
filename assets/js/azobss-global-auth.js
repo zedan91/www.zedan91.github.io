@@ -4489,6 +4489,7 @@ function azobssPurchaseDownloadRemainingDays(r){
   return Math.max(0, Math.ceil(ms / (24 * 60 * 60 * 1000)));
 }
 function azobssPurchaseDownloadExpired(r){
+  if(r && r.historyOnly) return true;
   return Date.now() > azobssPurchaseDownloadExpiresAtMs(r);
 }
 function azobssPurchaseDownloadLimitReached(r){
@@ -9478,7 +9479,7 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
   const SHOP_LOCAL_PREFIX = 'azobss_shop_purchase_history_';
   const HIDDEN_LOCAL_PREFIX = 'azobss_my_purchases_hidden_';
   // AZOBSS FIX 382: My Purchases should not get stuck on "Loading purchases..." when Render/Firebase is slow.
-  const CACHE_LOCAL_PREFIX = 'azobss_my_purchases_cached_paid_v415_';
+  const CACHE_LOCAL_PREFIX = 'azobss_my_purchases_cached_paid_v1868_';
   const FETCH_TIMEOUT_MS = 9000;
   const MIN_REFRESH_GAP_MS = 2500;
   let loadPromise = null;
@@ -9529,6 +9530,7 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
     if(row && String(row.source || '').toLowerCase() === 'localhistory') return true;
     const needles = currentMyPurchasesNeedles();
     if(!needles.size) return false;
+    if(row?.uid && auth?.currentUser?.uid) return row.uid === auth.currentUser.uid;
     const vals = myPurchasesOwnerValues(row);
     if(!vals.length) return false;
     return vals.some(v => needles.has(v));
@@ -9597,7 +9599,7 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
   }
   function normalizePaBmFallback(r){
     const paid = (typeof azobssIsPurchasePaidForDownload === 'function') ? azobssIsPurchasePaidForDownload(r) : isPaid(r);
-    const allowed = (typeof azobssPurchaseDownloadAllowed === 'function') ? azobssPurchaseDownloadAllowed(r) : paid;
+    const allowed = !r.historyOnly && ((typeof azobssPurchaseDownloadAllowed === 'function') ? azobssPurchaseDownloadAllowed(r) : paid);
     const amount = Number(r.amount || 0) || 0;
     const id = String(r.firestoreId || r.purchaseLogId || r.id || r.orderId || r.itemCode || '').trim();
     return {
@@ -9714,9 +9716,10 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
           if(cached.length) rows = cached;
         }
         if(!rows.length && typeof loadAzobssPurchaseRecords === 'function'){
-          try{ rows = rows.concat((await loadAzobssPurchaseRecords()).map(normalizePaBmFallback)); }catch(_){ }
+          try{ rows = rows.concat((await loadAzobssPurchaseRecords()).filter(r=>r && !r.historyOnly).map(normalizePaBmFallback)); }catch(_){ }
         }
-        rows = rows.concat(readLocalShopHistory());
+        const serverIds = new Set(rows.flatMap(r=>[r.recordId, r.orderId, r.raw?.paymentOrderId]).filter(Boolean));
+        rows = rows.concat(readLocalShopHistory().filter(r=>!serverIds.has(r.recordId)));
         rows = rows.filter(myPurchasesBelongsToCurrentUser);
         const map = new Map();
         rows.filter(Boolean).filter(shouldShowCustomerPurchase).filter(r => !isLocallyHidden(r)).forEach(r => {
@@ -9725,7 +9728,7 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
         });
         var nextRows = Array.from(map.values()).sort((a,b)=>Number(b.paidAtMs || b.createdAtMs || 0)-Number(a.paidAtMs || a.createdAtMs || 0));
         state.rows = await refreshPremiumTokenStatusRows(nextRows);
-        if(state.rows.length) writeCachedRows(state.rows);
+        if(!state.error) writeCachedRows(state.rows);
       }finally{
         state.loading = false;
         loadPromise = null;
@@ -9774,13 +9777,13 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
       if(state.status === 'expired' && !(isPaid(r) && !r.downloadActive)) return false;
       if(state.status === 'failed' && !(st.includes('fail') || st.includes('cancel') || st.includes('reject') || st.includes('expired'))) return false;
       if(!q) return true;
-      return [r.recordId,r.category,r.status,r.productName,r.productId,r.itemCode,r.state,r.amountText,r.dateText].join(' ').toLowerCase().includes(q);
+      return [r.recordId,r.category,r.status,r.productName,r.productId,r.itemCode,r.state,r.amountText,r.dateText,...(r.purchaseItems || []).flatMap(x=>[x.itemCode,x.state,x.variant])].join(' ').toLowerCase().includes(q);
     });
   }
   function renderKpis(rows){
     const paidRows = rows.filter(isPaid);
     const total = paidRows.reduce((sum,r)=>sum + (Number(r.amount)||0), 0);
-    const active = rows.filter(r=>r.downloadActive).length;
+    const active = rows.reduce((n,r)=>n+(r.purchaseItems ? r.purchaseItems.filter(x=>x.downloadActive).length : Number(!!r.downloadActive)),0);
     const kpis = document.getElementById('azMyProKpis');
     if(kpis) kpis.innerHTML = `<div class="az-mypro-kpi"><span>Total Paid</span><strong>${esc(money(total))}</strong></div><div class="az-mypro-kpi"><span>Records</span><strong>${esc(rows.length)}</strong></div><div class="az-mypro-kpi"><span>Active Downloads</span><strong>${esc(active)}</strong></div><div class="az-mypro-kpi"><span>Paid Orders</span><strong>${esc(paidRows.length)}</strong></div>`;
   }
@@ -9789,7 +9792,13 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
     const cls = isPaid(r) ? 'paid' : ((st.includes('fail') || st.includes('cancel') || st.includes('reject')) ? 'bad' : 'pending');
     return `<span class="az-mypro-badge ${cls}">${esc(st.toUpperCase())}</span>`;
   }
-  function downloadStateHtml(r, i){
+  function downloadStateHtml(r, i, itemIndex){
+    if(r.purchaseItems?.length){
+      return r.purchaseItems.map((x,j)=>{
+        const name = [x.productType,x.itemCode,x.state,x.variant].filter(Boolean).join(' · ');
+        return '<div style="flex-basis:100%;overflow-wrap:anywhere"><strong>'+esc(name)+'</strong> '+ downloadStateHtml(x,i,j)+'</div>';
+      }).join('');
+    }
     const used = Number(r.downloadUsed || 0);
     const max = Math.max(1, Number(r.downloadMax || 1) || 1);
     const st = String(r.status || '').toLowerCase();
@@ -9802,7 +9811,7 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
       return `<span class="az-mypro-status-note bad">Download expired</span>`;
     }
     if(r.downloadActive){
-      return `<button class="az-mypro-action good" data-mypro-action="download" data-index="${i}">Download ${used}/${max}</button>`;
+      return `<button class="az-mypro-action good" data-mypro-action="download" data-index="${i}" ${itemIndex == null ? "" : `data-item="${itemIndex}"`}>Download ${used}/${max}</button>`;
     }
     if(!paid){
       if(failed) return `<span class="az-mypro-status-note bad">Payment not completed</span>`;
@@ -9887,8 +9896,10 @@ window.azobssFormatLocalPhoneForDisplay = function(value){
       if(action === 'receipt') await openReceipt(row, 'html');
       else if(action === 'pdf') await openReceipt(row, 'pdf');
       else if(action === 'download'){
-        if(row.source === 'purchaseLogs' && row.raw && typeof azobssClientControlledDownload === 'function' && typeof azobssPurchaseDownloadPayload === 'function'){
-          await azobssClientControlledDownload(azobssPurchaseDownloadPayload(row.raw), btn, e);
+        const item = btn.dataset.item == null ? row : row.purchaseItems?.[Number(btn.dataset.item)];
+        if(!item?.downloadActive || item.downloadExpired || (item.downloadExpiresAtMs && Date.now()>item.downloadExpiresAtMs)) return;
+        if((item !== row || row.source === 'purchaseLogs') && item.raw && typeof azobssClientControlledDownload === 'function' && typeof azobssPurchaseDownloadPayload === 'function'){
+          await azobssClientControlledDownload(azobssPurchaseDownloadPayload(item.raw), btn, e);
           scheduleLoadRows(1400);
         }else if(row.downloadUrl){
           window.open(row.downloadUrl, '_blank', 'noopener');
@@ -9962,7 +9973,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1867';
+  var VERSION_TEXT = 'v1868';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

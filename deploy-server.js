@@ -5166,6 +5166,7 @@ function azobssRecordDownloadCount(record) {
   return Math.max(0, Number.isFinite(value) ? value : 0);
 }
 function azobssRecordExpiresAtMs(record) {
+  if (record.historyOnly) return 0;
   const explicit = Number(record.downloadExpiresAtMs || record.expiresAtMs || 0)
     || azobssFirestoreMs(record.downloadExpiresAtClient)
     || azobssFirestoreMs(record.expiresAt);
@@ -5310,6 +5311,7 @@ async function azobssIncrementPurchaseDownload(ref, record, nowMs, attemptId = "
     const snap = await tx.get(ref);
     const current = snap.exists ? (snap.data() || {}) : (record || {});
 
+    if (current.historyOnly) throw Object.assign(new Error("History only"), {statusCode:403});
     // downloadCount is authoritative, including an explicit zero.
     // Legacy aliases are only fallbacks when downloadCount is genuinely absent.
     const used = azobssRecordDownloadCount(current);
@@ -5472,6 +5474,12 @@ async function azobssUpdatePaBmPurchaseLogsForOrder(order, status = "pending", e
   }
 
   const db = firebaseAdmin.firestore();
+  // Check once before matching legacy item IDs. A replay must not revive an archived sale.
+  const linkedOrder = String(order.orderId || order.paymentOrderId || "").trim();
+  const linkedLogs = linkedOrder ? await db.collection("purchaseLogs").where("paymentOrderId", "==", linkedOrder).limit(50).get() : null;
+  if (linkedLogs && linkedLogs.docs.some(d => d.data().historyOnly === true)) {
+    return {ok:true, updated:0, skipped:true, reason:"history_only"};
+  }
   if (paid && !azIsManualSalesInvoiceOrder(order)) {
     try {
       order = await azEnsureAutomaticSalesDocumentNumbers(order, { db });
@@ -5519,7 +5527,7 @@ async function azobssUpdatePaBmPurchaseLogsForOrder(order, status = "pending", e
 
   const findPurchaseLogRefs = async (item) => {
     const id = String(item && (item.id || item.firestoreId || item.purchaseLogId || item.recordId) || "").trim();
-    if (id && !id.startsWith("local-")) return [db.collection("purchaseLogs").doc(id)];
+    if (id && !id.startsWith("local-") && !id.startsWith("history1868_")) return [db.collection("purchaseLogs").doc(id)];
 
     const productType = String(item && (item.productType || item.product) || "").trim().toUpperCase();
     const rawItemCode = String(item && (item.itemCode || item.code) || "").trim();
@@ -5535,7 +5543,7 @@ async function azobssUpdatePaBmPurchaseLogsForOrder(order, status = "pending", e
     const paymentOrderId = String(order.orderId || order.paymentOrderId || "").trim();
     if (paymentOrderId) {
       try {
-        let orderSnap = await db.collection("purchaseLogs").where("paymentOrderId", "==", paymentOrderId).limit(50).get();
+        let orderSnap = linkedLogs;
         if (orderSnap.empty) orderSnap = await db.collection("purchaseLogs").where("orderId", "==", paymentOrderId).limit(50).get();
         const exact = [];
         orderSnap.forEach((docSnap) => {
@@ -5571,6 +5579,8 @@ async function azobssUpdatePaBmPurchaseLogsForOrder(order, status = "pending", e
         const typeOk = !productType || !xType || xType === productType;
         const negeriOk = !negeri || !xNegeri || xNegeri === negeri;
         const variantOk = !variant || !xVariant || xVariant === variant;
+        const priorOrder = String(x.paymentOrderId || x.orderId || "").trim();
+        if (x.historyOnly || (paymentOrderId && priorOrder && priorOrder !== paymentOrderId)) return;
         if (userOk && typeOk && negeriOk && variantOk) matches.push(docSnap.ref);
       });
       return matches.slice(0, 1);
@@ -5639,6 +5649,7 @@ async function azobssUpdatePaBmPurchaseLogsForOrder(order, status = "pending", e
       continue;
     }
     for (const ref of refs) {
+      if (ref.id.startsWith("history1868_")) continue;
       batch.set(ref, update, { merge: true });
       updated += 1;
     }
@@ -9799,6 +9810,7 @@ function azMyPurchasesMs(row = {}) {
   return 0;
 }
 function azMyPurchasesPaBmDownloadMeta(row = {}) {
+  if (row.historyOnly) return { used:null, max:0, expiresAtMs:Number(row.downloadExpiresAtMs || 0), expired:true, active:false };
   const paid = azReceiptStatusBucket(row) === "paid";
   const used = azobssRecordDownloadCount(row);
   const max = Math.max(1, Number(row.maxDownloads || row.maxDownload || 5) || 5);
@@ -9945,7 +9957,7 @@ function azSyncPremiumOrderTokenState(saved = {}, token = "", now = Date.now()) 
 }
 async function azReconcileMyPurchasePremiumRows(rows = [], req = null) {
   for (const row of rows || []) {
-    if (!row || String(row.source || "").toLowerCase() !== "premiumorders") continue;
+    if (!row || row.purchaseItems || String(row.source || "").toLowerCase() !== "premiumorders") continue;
     try {
       const tokenData = await azFindPremiumTokenForMyPurchaseRow(row);
       if (tokenData) {
@@ -10027,13 +10039,76 @@ function azMyPurchasesPublicRow(row = {}, source = "", docId = "", req = null) {
     }
   };
 }
+// v1868: payment is the receipt. Only a matching, owned item log supplies its download.
+function azGroupPaBmPurchases(entries) {
+  const orders = new Map(), logs = new Map(), other = [];
+  const text = value => String(value || "").trim();
+  const upper = value => text(value).toUpperCase();
+  const itemKey = x => {
+    if (!x || typeof x !== "object") return "";
+    const type = upper(x.productType || x.product);
+    const code = text(x.itemCode || x.code || x.stesen || x.stationNo);
+    if (!type || !code) return "";
+    return JSON.stringify([type, /^NDCDB/.test(type) ? code : upper(code),
+      upper(x.negeri || x.state), upper(x.variant || x.areaSize)]);
+  };
+  for (const entry of entries) {
+    const {row, pub, hidden, embedded} = entry;
+    const id = text(row.orderId || row.paymentOrderId || (pub.source === "premiumOrders" ? pub.recordId : ""));
+    if (pub.source === "premiumOrders" && id && Array.isArray(row.paBmItems) && row.paBmItems.length) {
+      if (!orders.has(id) || hidden) orders.set(id, entry);
+    } else if (pub.source === "purchaseLogs" && id && itemKey(row)) {
+      if (!logs.has(id)) logs.set(id, new Map());
+      const group = logs.get(id), key = itemKey(row), prior = group.get(key);
+      // Prefer Firestore over the profile fallback regardless of query completion order.
+      if (!prior || hidden || (!prior.hidden && (prior.embedded && !embedded ||
+          prior.embedded === embedded && !row.historyOnly && (prior.row.historyOnly || pub.recordId < prior.pub.recordId)))) {
+        group.set(key, entry);
+      }
+    } else if (!hidden && !row.historyOnly) other.push(pub);
+  }
+  for (const [id, {row, pub, hidden}] of orders) {
+    const group = logs.get(id);
+    if (hidden) { logs.delete(id); continue; }
+    pub.category = "PA/BM";
+    pub.orderId = id;
+    pub.purchaseItems = [];
+    for (const item of row.paBmItems) {
+      const key = itemKey(item), match = group && group.get(key);
+      if (!match) continue;
+      group.delete(key);
+      if (match.hidden) continue;
+      const log = match.pub;
+      pub.purchaseItems.push({
+        itemCode:log.itemCode, state:log.state, productType:log.raw.productType,
+        variant:text(item.variant || item.areaSize).slice(0,120),
+        downloadUsed:log.downloadUsed, downloadMax:log.downloadMax,
+        downloadExpiresAtMs:log.downloadExpiresAtMs, downloadExpired:log.downloadExpired,
+        downloadActive:log.downloadActive, raw:log.downloadActive ? log.raw : null
+      });
+    }
+    pub.downloadActive = pub.purchaseItems.some(i => i.downloadActive);
+    pub.downloadExpired = !pub.downloadActive && pub.purchaseItems.some(i => i.downloadExpired);
+    pub.downloadUrl = "";
+    pub.downloadExpiresAtMs = 0;
+    other.push(pub);
+  }
+  // History-only rows never grant access or reappear as standalone sales.
+  for (const group of logs.values()) for (const {row, pub, hidden} of group.values()) {
+    if (!hidden && !row.historyOnly) other.push(pub);
+  }
+  return other;
+}
+
 async function azLoadMyPurchasesForIdentity(req, identity = {}, limitRows = 300) {
-  const rows = [];
+  const entries = [];
   const seen = new Set();
   const db = getAzobssBackendDb();
-  const push = (row, source, docId) => {
+  const push = (row, source, docId, embedded = false) => {
     if (!row || !azMyPurchasesBelongsToIdentity(row, identity)) return;
-    if (azMyPurchasesIsHiddenForIdentity(row, identity)) return;
+    const ownerUid = String(row.uid || row.user?.uid || "").trim();
+    if (ownerUid && ownerUid !== identity.uid && (isPaBmPremiumOrder(row) || source === "purchaseLogs")) return;
+    const hidden = azMyPurchasesIsHiddenForIdentity(row, identity);
 
     // AZOBSS FIX 377:
     // Customer My Purchases must not show abandoned/halfway checkout invoices.
@@ -10042,10 +10117,11 @@ async function azLoadMyPurchasesForIdentity(req, identity = {}, limitRows = 300)
     if (azReceiptStatusBucket(row) !== "paid") return;
 
     const pub = azMyPurchasesPublicRow(row, source, docId, req);
-    const key = `${pub.source}:${pub.recordId || docId || rows.length}`.toLowerCase();
+    const key = `${pub.source}:${pub.recordId || docId || entries.length}`;
     if (seen.has(key)) return;
     seen.add(key);
-    rows.push(pub);
+    if (ownerUid && ownerUid === identity.uid) pub.uid = ownerUid;
+    entries.push({row, pub, hidden, embedded});
   };
   const uid = cleanPremiumText(identity.uid || "", 160);
   const username = cleanPremiumText(identity.username || "", 120).toLowerCase();
@@ -10094,7 +10170,7 @@ async function azLoadMyPurchasesForIdentity(req, identity = {}, limitRows = 300)
         userSeen.add(d.id);
         const u = d.data() || {};
         const list = Array.isArray(u.purchaseRecords) ? u.purchaseRecords : [];
-        list.forEach((r, i) => push({ ...(r || {}), usernameKey:r.usernameKey || u.usernameKey || d.id, username:r.username || u.usernameKey || d.id, email:r.email || u.email || u.authEmail || "", uid:r.uid || u.uid || "", docId:r.firestoreId || r.purchaseLogId || r.id || `embedded_${i}` }, "purchaseLogs", r.firestoreId || r.purchaseLogId || r.id || `embedded_${i}`));
+        list.forEach((r, i) => push({ ...(r || {}), usernameKey:r.usernameKey || u.usernameKey || d.id, username:r.username || u.usernameKey || d.id, email:r.email || u.email || u.authEmail || "", uid:r.uid || u.uid || "", docId:r.firestoreId || r.purchaseLogId || r.id || `embedded_${i}` }, "purchaseLogs", r.firestoreId || r.purchaseLogId || r.id || `embedded_${i}`, true));
       });
     } catch (_) {}
   }
@@ -10105,6 +10181,7 @@ async function azLoadMyPurchasesForIdentity(req, identity = {}, limitRows = 300)
     localPremium.forEach((x, i) => push(x || {}, "premiumOrders", x.orderId || x.billCode || `local_${i}`));
   } catch (_) {}
 
+  const rows = azGroupPaBmPurchases(entries);
   await azReconcileMyPurchasePremiumRows(rows, req);
   rows.sort((a,b) => Number(b.paidAtMs || b.createdAtMs || 0) - Number(a.paidAtMs || a.createdAtMs || 0));
   return rows.slice(0, limitRows);
@@ -25671,6 +25748,7 @@ async function handler(req, res) {
           shippingSaleItemsSchema: 1,
           shippingDispatchStatusSchema: 1,
           pcPaidPurchaseLogSchema: 1,
+          myPurchasesHistoryVersion: 1868,
           shippingWaybillQueueSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
@@ -27230,6 +27308,7 @@ if (pathname === "/api/pa-bm-download/reset-count" && req.method === "POST") {
     }
 
     const nowMs = Date.now();
+    if (record.historyOnly) return send(res, 403, JSON.stringify({ok:false,error:"History only"}), "application/json");
     const reset = await azobssResetPurchaseDownloadCounter(ref, record, adminIdentity, nowMs);
     const embedded = await azobssResetEmbeddedPurchaseDownloadCounter(Object.assign({}, record, { firestoreId: recordId }), adminIdentity, nowMs);
     azFireAndForget(azWriteAdminAuditLog(req, adminIdentity, "pa_bm_download_counter_reset", "purchaseLogs", recordId, { recordId, itemCode: record.itemCode || record.stesen || record.stationNo || "", productType: record.productType || record.product || "", usernameKey: record.usernameKey || "", oldDownloadCount: azobssRecordDownloadCount(record), maxDownloads: reset.maxDownloads, embeddedUpdated: embedded && embedded.updated || 0, stableLinkPreserved:true }, "success"), "PA/BM download reset audit log failed");
@@ -27292,6 +27371,7 @@ if (pathname === "/api/pa-bm-download" && req.method === "GET") {
   }
 
   if (!record) return azobssPaBmDownloadError(res, 404, "Purchase record not found.");
+  if (record.historyOnly) return azobssPaBmDownloadError(res, 403, "Download expired.");
   if (!azobssPaidStatus(record.status)) return azobssPaBmDownloadError(res, 403, "Payment is still pending.");
 
   const nowMs = Date.now();

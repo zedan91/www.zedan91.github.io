@@ -816,6 +816,7 @@ async function loadData(options={}){
     const map=new Map();
     const addWebsitePurchase = d => {
       const x = d.data() || {};
+      if (x.historyOnly) return; // The paid order already contributes the full sale.
       if (isAdminTestRecord(x) || isInternalAutoCheckoutAttempt(x)) return;
       const row = normalizeWebsite(d.id,x,'purchaseLogs');
       map.set(websiteDedupKey(row),row);
