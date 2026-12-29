@@ -543,6 +543,9 @@ test('direct courier rates consolidate accessories, enforce the bulky minimum an
    const {delivery}=await price([pc]);
    assert.equal(delivery.shippingCharge,null);
    assert.equal(delivery.shippingReason,'parcel-limit');
+   assert.equal(delivery.parcelLimit.kind,sizes[0]===31?'weight':'size');
+   assert.equal(delivery.parcelLimit.kg,sizes[0]===31?31:undefined);
+   assert.equal(delivery.parcelLimit.maxKg,30);
    assert.equal(delivery.pickup,true);
   }
  }finally{f.close();}
@@ -674,3 +677,30 @@ test('checkout automatically discounts eligible Peninsular shipping up to RM85 w
  }finally{f.close();}
 });
 
+
+test('parcel limit reports the rejected item, not a failed combination or the total cart',()=>{
+ const {checkoutParcelRate,FIXED_DELIVERY}=require('../lib/azobss-tech-delivery');
+ const limits=[];
+ function price(kg,qty=1,dimensions=[40,35,30]){
+   const [length,width,height]=dimensions;
+   return checkoutParcelRate([{category:'Printer',productId:'x',qty}],{x:{kg,length,width,height}},FIXED_DELIVERY,d=>limits.push(d));
+ }
+ assert.equal(price(30).charge,110);
+ assert.equal(price(19,2).parcels.length,2);
+ assert.deepEqual(limits,[]);
+ assert.equal(price(30.01),null);
+ assert.deepEqual(limits.pop(),{kind:'weight',kg:30.01,maxKg:30,estimated:false});
+ assert.equal(price(12,1,[80,50,40]),null);
+ assert.deepEqual(limits.pop(),{kind:'volumetric',kg:32,maxKg:30,estimated:false});
+});
+test('parcel message distinguishes actual weight, volume, size and older servers',()=>{
+ const src=require('node:fs').readFileSync(require.resolve('../assets/js/azobss-pc-shop-v1487.js'),'utf8');
+ const message=require('node:vm').runInNewContext('('+src.slice(src.indexOf('function parcelLimitMessage('),src.indexOf('function openDeliveryCheckout('))+')');
+ const info=(kind,kg,pickup=true)=>message({pickup,parcelLimit:{kind,kg,maxKg:30}});
+ assert.equal(info('weight',31),'Berat bungkusan 31 kg melebihi had kurier 30 kg. Sila pilih Pickup di AZOBSS.');
+ assert.match(info('weight',30.01),/30[.]01 kg/);
+ assert.doesNotMatch(info('weight',31,false),/Pickup/);
+ assert.match(info('volumetric',32),/mengikut saiz bungkusan 32 kg/);
+ assert.doesNotMatch(info('size'),/kg/);
+ assert.match(message({pickup:true}),/berat atau saiz/);
+});

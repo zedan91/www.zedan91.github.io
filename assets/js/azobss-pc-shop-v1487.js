@@ -462,6 +462,16 @@ async function continueToChip(order,root){
    toast(error.message||'CHIP belum tersedia. Cuba semula dari invois.');
  }
 }
+function parcelLimitMessage(delivery){
+ const {kind,kg,maxKg,estimated}=delivery.parcelLimit||{};
+ const pickup=delivery.pickup?' Sila pilih Pickup di AZOBSS.':'';
+ if(kind==='size')return 'Saiz bungkusan melebihi had kurier.'+pickup;
+ if((kind==='weight'||kind==='volumetric')&&Number.isFinite(kg)&&Number.isFinite(maxKg)&&kg>maxKg&&maxKg>0){
+   const name=kind==='weight'?'Berat bungkusan':'Berat bercaj mengikut saiz bungkusan';
+   return name+(estimated?' (anggaran)':'')+' '+kg+' kg melebihi had kurier '+maxKg+' kg.'+pickup;
+ }
+ return 'Melebihi had berat atau saiz kurier.'+pickup;
+}
 function openDeliveryCheckout(order){
  const root=modal('Maklumat pesanan',deliveryCheckoutHtml(order));
  root.dataset.pcCustomerOwner=currentCustomerUid();
@@ -613,9 +623,7 @@ function openDeliveryCheckout(order){
    if(direct){
      if(courierHint)courierHint.textContent=estimate?.delivery.shippingService==='parcel'?'Kurier parcel · Semenanjung Malaysia':defaultCourierHint;
      const parcelLimit=estimate?.delivery.shippingReason==='parcel-limit';
-     if(parcelLimit&&courierHint)courierHint.textContent=estimate.delivery.pickup
-       ?'Melebihi had berat atau saiz kurier. Ambil sendiri tersedia.'
-       :'Melebihi had berat atau saiz kurier.';
+     if(parcelLimit&&courierHint)courierHint.textContent=parcelLimitMessage(estimate.delivery);
      if(estimate?.delivery.shippingReason==='market-pickup'&&courierHint)courierHint.textContent='Item Market tersedia untuk pengambilan sendiri di AZOBSS.';
      const details=pickup?'':checkoutShippingDetails(estimate);
      if(shippingDetails.innerHTML!==details)shippingDetails.innerHTML=details;
@@ -634,7 +642,7 @@ function openDeliveryCheckout(order){
      button.disabled=busy||!shippingReady||submitTotal==null;
      button.textContent=submitTotal!=null?'Pay Now · '+money(submitTotal):'Pay Now';
      if(shippingReady&&estimate&&!selected)message.textContent=parcelLimit
-       ?'Barang melebihi had kurier untuk checkout ini.'
+       ?parcelLimitMessage(estimate.delivery)
        :'Pilihan penghantaran atau ambil sendiri tiada untuk troli ini.';
    }else if(order.newRequest){
      if(totalSummary)totalSummary.textContent='Menunggu pengesahan';
