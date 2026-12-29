@@ -69,6 +69,7 @@ body.az-cart-page{overflow-x:clip!important}
   #azCheckoutStage .az-checkout-rail .az-checkout-actions{flex:none;margin:0}
 }
 @media(max-width:700px){
+  #azCheckoutStage .az-pc-choice-section:has(input[name="azPcShipping"]) :is(label,input){scroll-margin-top:calc(var(--az-cart-header-height,64px) + 128px)}
   #azCheckoutStage .az-pc-checkout-layout:has(.az-checkout-breakdown){display:flex;flex-direction:column;align-items:stretch}
   #azCheckoutStage .az-checkout-rail{display:contents}
   #azCheckoutStage .az-checkout-breakdown,#azCheckoutStage .az-checkout-rail{order:-1;max-height:min(52dvh,calc(100dvh - var(--az-cart-header-height,64px) - 24px));padding:10px 12px}

@@ -55,3 +55,37 @@ test('existing wake status is separate from main status and phase updates preser
   assert.ok(Number(version)>=1751,name);
  }
 });
+
+function shippingFixture({mobile=true,top=455,anchor=false,missing=false}={}){
+ const items={open:true,parentElement:{getBoundingClientRect:()=>({bottom:items.open?429:199})}};
+ const shipping={contains:target=>target===radio,getBoundingClientRect:()=>{
+   const y=top-(items.open||anchor?0:230)-scroll;
+   return {top:y,bottom:y+160};
+ }};
+ let scroll=0;
+ const radio={closest:()=>shipping};
+ const stage={querySelector:s=>s.includes('[open]')?(items.open?items:null):missing?null:radio,addEventListener(){}};
+ const window={matchMedia:q=>({matches:mobile&&q==='(max-width:700px)'}),addEventListener(){},scrollBy:o=>{scroll+=o.top}};
+ const ctx=vm.createContext({window,stage});
+ vm.runInContext(source.slice(source.indexOf('function compactShippingSummary('),source.indexOf('function showPolicy(')),ctx);
+ return {items,shipping,radio,run:(type='scroll',target=null)=>ctx.compactShippingSummary({type,target}),offset:()=>scroll};
+}
+test('mobile shipping approach collapses once and keeps the choices in place',()=>{
+ for(const anchor of [true,false]){
+  const f=shippingFixture({anchor});
+  f.run();f.run();
+  assert.equal(f.items.open,false);
+  assert.equal(f.shipping.getBoundingClientRect().top,455);
+  assert.equal(f.offset(),anchor?0:-230);
+ }
+});
+test('keep desktop, other checkouts and the upper part of the form unchanged',()=>{
+ for(const config of [{mobile:false},{top:700},{missing:true}]){
+  const f=shippingFixture(config);f.run();assert(f.items.open);assert.equal(f.offset(),0);
+ }
+});
+test('keyboard focus on shipping compacts the panel and clears an obscured option',()=>{
+ const f=shippingFixture({top:160});
+ f.run('focusin',{});assert(f.items.open);
+ f.run('focusin',f.radio);assert(!f.items.open);assert.equal(f.shipping.getBoundingClientRect().top,211);
+});
