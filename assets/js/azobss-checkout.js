@@ -7,27 +7,33 @@ const policySelect=policyDialog.querySelector('select');
 const policyContent=policyDialog.querySelector('.az-checkout-policy-content');
 function compactShippingSummary(event){
  if(!window.matchMedia('(max-width:700px)').matches)return;
- const items=stage.querySelector('.az-checkout-breakdown > details.az-pc-summary-items[open]');
+ const items=stage.querySelector('.az-checkout-breakdown > details.az-pc-summary-items');
  if(!items)return;
  const shipping=stage.querySelector('input[name="azPcShipping"]')?.closest('.az-pc-choice-section');
  if(!shipping)return;
  const panel=items.parentElement;
- const before=shipping.getBoundingClientRect();
  const focus=event.type==='focusin';
  if(focus&&!shipping.contains(event.target))return;
- // Leave room for a heading and a finger target before the sticky panel reaches the choices.
- if(!focus&&before.top>panel.getBoundingClientRect().bottom+80)return;
- items.open=false;
- // Compensate only for layout movement that the browser did not anchor itself.
- const after=shipping.getBoundingClientRect().top;
- let target=before.top;
- const clear=panel.getBoundingClientRect().bottom+12;
- if(focus||(before.top<clear&&before.bottom>clear))target=Math.max(target,clear);
- if(Math.abs(after-target)>1)window.scrollBy({top:after-target,behavior:'instant'});
+ const before=shipping.getBoundingClientRect();
+ // Keep measuring the normal sticky inset even when the panel has moved up.
+ const inset=parseFloat(getComputedStyle(panel).top)||0;
+ if(items.open&&(focus||before.top<=inset+panel.offsetHeight+80)){
+  items.open=false;
+  const after=shipping.getBoundingClientRect().top;
+  const target=focus?Math.max(before.top,inset+panel.offsetHeight+12):before.top;
+  if(Math.abs(after-target)>1)window.scrollBy({top:after-target,behavior:'instant'});
+ }
+ // Push the bar above the delivery heading, including on reverse scroll.
+ const shift=Math.min(0,Math.floor(shipping.getBoundingClientRect().top-inset-panel.offsetHeight-12));
+ const offset=Math.max(-panel.offsetHeight-inset,shift)+'px';
+ if(panel.style.getPropertyValue('--az-summary-shift')!==offset)panel.style.setProperty('--az-summary-shift',offset);
 }
 window.addEventListener('scroll',compactShippingSummary,{passive:true});
 window.addEventListener('resize',compactShippingSummary);
 stage.addEventListener('focusin',compactShippingSummary);
+if(window.ResizeObserver)new ResizeObserver(()=>{
+ if(stage.querySelector('.az-pc-summary-items:not([open])'))compactShippingSummary({type:'layout'});
+}).observe(stage);
 function showPolicy(){
  for(const section of policyContent.querySelectorAll('[data-checkout-policy]')){
   section.hidden=section.dataset.checkoutPolicy!==policySelect.value;

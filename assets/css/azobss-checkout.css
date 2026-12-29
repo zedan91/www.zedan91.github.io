@@ -69,13 +69,31 @@ body.az-cart-page{overflow-x:clip!important}
   #azCheckoutStage .az-checkout-rail .az-checkout-actions{flex:none;margin:0}
 }
 @media(max-width:700px){
-  #azCheckoutStage .az-pc-choice-section:has(input[name="azPcShipping"]) :is(label,input){scroll-margin-top:calc(var(--az-cart-header-height,64px) + 128px)}
+  #azCheckoutStage .az-pc-choice-section:has(input[name="azPcShipping"]) :is(label,input){scroll-margin-top:calc(var(--az-cart-header-height,64px) + 72px)}
   #azCheckoutStage .az-pc-checkout-layout:has(.az-checkout-breakdown){display:flex;flex-direction:column;align-items:stretch}
   #azCheckoutStage .az-checkout-rail{display:contents}
   #azCheckoutStage .az-checkout-breakdown,#azCheckoutStage .az-checkout-rail{order:-1;max-height:min(52dvh,calc(100dvh - var(--az-cart-header-height,64px) - 24px));padding:10px 12px}
   #azCheckoutStage .az-checkout-breakdown .az-pc-summary-items:not([open])~.az-pc-cart-summary-row:not(.az-checkout-grand-total){display:none}
   #azCheckoutStage .az-checkout-breakdown .az-checkout-grand-total{margin-top:5px;padding-top:6px}
   #azCheckoutStage .az-checkout-breakdown .az-checkout-lines{max-height:26dvh}
+  /* The sticky row yields to the shipping controls on narrow screens. */
+  #azCheckoutStage .az-checkout-breakdown{transform:translateY(var(--az-summary-shift,0px))}
+  #azCheckoutStage .az-checkout-breakdown:has(> .az-pc-summary-items:not([open])){
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    column-gap:6px;padding:2px 10px;
+  }
+  #azCheckoutStage .az-pc-summary-items:not([open])>summary{
+    box-sizing:border-box;min-height:44px;padding:6px 0;align-content:center;
+    font-size:13px;line-height:1.2;overflow-wrap:anywhere;
+  }
+  #azCheckoutStage .az-pc-summary-items:not([open])~.az-checkout-grand-total{
+    display:grid;justify-items:end;gap:0;margin:0;padding:0;border:0;
+    font-size:15px;line-height:1.15;font-variant-numeric:tabular-nums;
+  }
+  #azCheckoutStage .az-pc-summary-items:not([open])~.az-checkout-grand-total span{
+    color:#bcd1e4;font-size:11px;font-weight:600;
+  }
+  #azCheckoutStage .az-checkout-unavailable{grid-column:1/-1}
 }
 
 #azCheckoutStage .az-checkout-actions{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:6px}

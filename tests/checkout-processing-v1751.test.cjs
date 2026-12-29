@@ -57,18 +57,19 @@ test('existing wake status is separate from main status and phase updates preser
 });
 
 function shippingFixture({mobile=true,top=455,anchor=false,missing=false}={}){
- const items={open:true,parentElement:{getBoundingClientRect:()=>({bottom:items.open?429:199})}};
+ const style={getPropertyValue:k=>style[k],setProperty:(k,v)=>style[k]=v};
+ const items={open:true,parentElement:{style,get offsetHeight(){return items.open?327:50}}};
  const shipping={contains:target=>target===radio,getBoundingClientRect:()=>{
    const y=top-(items.open||anchor?0:230)-scroll;
    return {top:y,bottom:y+160};
  }};
  let scroll=0;
  const radio={closest:()=>shipping};
- const stage={querySelector:s=>s.includes('[open]')?(items.open?items:null):missing?null:radio,addEventListener(){}};
+ const stage={querySelector:s=>s.includes('details.az-pc-summary-items')?items:missing?null:radio,addEventListener(){}};
  const window={matchMedia:q=>({matches:mobile&&q==='(max-width:700px)'}),addEventListener(){},scrollBy:o=>{scroll+=o.top}};
- const ctx=vm.createContext({window,stage});
+ const ctx=vm.createContext({window,stage,getComputedStyle:()=>({top:'102px'})});
  vm.runInContext(source.slice(source.indexOf('function compactShippingSummary('),source.indexOf('function showPolicy(')),ctx);
- return {items,shipping,radio,run:(type='scroll',target=null)=>ctx.compactShippingSummary({type,target}),offset:()=>scroll};
+ return {items,shipping,radio,move:y=>top=y,run:(type='scroll',target=null)=>ctx.compactShippingSummary({type,target}),offset:()=>scroll};
 }
 test('mobile shipping approach collapses once and keeps the choices in place',()=>{
  for(const anchor of [true,false]){
@@ -87,5 +88,16 @@ test('keep desktop, other checkouts and the upper part of the form unchanged',()
 test('keyboard focus on shipping compacts the panel and clears an obscured option',()=>{
  const f=shippingFixture({top:160});
  f.run('focusin',{});assert(f.items.open);
- f.run('focusin',f.radio);assert(!f.items.open);assert.equal(f.shipping.getBoundingClientRect().top,211);
+ f.run('focusin',f.radio);assert(!f.items.open);assert.equal(f.shipping.getBoundingClientRect().top,164);
+});
+
+test('collapsed mobile summary yields to shipping and returns on reverse scroll',()=>{
+ const f=shippingFixture({anchor:true});f.run();
+ for(const top of [270,164,141,135,110,92,30,-100,85,120,170,430]){
+  f.move(top);f.run();
+  const shift=parseFloat(f.items.parentElement.style['--az-summary-shift']);
+  assert.equal(shift,Math.max(-152,Math.min(0,top-164)));
+  assert(152+shift<=Math.max(0,top-12));
+  assert.equal(f.offset(),0);
+ }
 });
