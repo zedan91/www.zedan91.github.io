@@ -757,3 +757,20 @@ test('splitting accessories can cost less than a single standard parcel',()=>{
  assert.equal(q.charge,18);
  assert.deepEqual(q.parcels.map(p=>p.charge),[9,9]);
 });
+
+test('large mixed cart retains all quantities when counts exceed safe numeric key space',()=>{
+ const specs=Array.from({length:24},(_,i)=>[.07+i/100,i<8?6:5,['Mice','SSD','Memory cards','USB flash drives','RAM','Cables'][i%6],12+i%6,8+i%3,1+i%4]);
+ assert(specs.reduce((p,s)=>p*(s[1]+1),1)>Number.MAX_SAFE_INTEGER);
+ const q=parcelExample(specs);
+ assert.equal(q.charge,171);
+ assert.equal(q.parcels.length,9);
+ assert.equal(q.parcels.reduce((n,p)=>n+p.itemCount,0),128);
+});
+test('full cart of individually packed bulky items retains sensitive rates and limits',()=>{
+ const specs=Array.from({length:24},(_,i)=>[6+i/2,20,['Printers','Chassis','UPS','Interactive displays'][i%4],48,36,18]);
+ const q=parcelExample(specs);
+ assert.equal(q.parcels.length,480);
+ assert.equal(q.charge,31800);
+ assert.equal(q.parcels.filter(p=>p.tier==='sensitive').length,120);
+ assert.equal(parcelExample([...specs,[31,1,'Printers']]),null);
+});
