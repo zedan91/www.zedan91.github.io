@@ -19014,7 +19014,7 @@ function azServiceBookingEstimate(serviceIds, screenSize, screenType, serviceMet
 function azServiceBookingDirectionsUrl(originLat, originLng, store) {
   const lat = Number(originLat), lng = Number(originLng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return "";
-  return `https://www.google.com/maps/dir/?api=1&origin=${lat.toFixed(7)},${lng.toFixed(7)}&destination=${store.latitude},${store.longitude}&travelmode=driving&dir_action=navigate`;
+  return require('./lib/azobss-store-location').directions(store,lat.toFixed(7)+','+lng.toFixed(7),true);
 }
 function azServiceBookingWhatsappNumber() {
   const raw = String(process.env.AZOBSS_SERVICE_WHATSAPP || "601135600723").replace(/\D/g, "");

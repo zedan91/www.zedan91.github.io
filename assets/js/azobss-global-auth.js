@@ -1829,7 +1829,7 @@ function syncHeader(user){
   // v1066: centralize the left role slot too.
   const adminButtons = Array.from(document.querySelectorAll('.azAdminDashboardBtn, .admin-dashboard-btn, .market-nav a[href="/admin/"]'));
   const staffButtons = Array.from(document.querySelectorAll('.azStaffDashboardBtn, .staff-dashboard-btn, .market-nav a[href="/staff/"]'));
-  const whatsappButtons = Array.from(document.querySelectorAll('.market-nav .nav-whatsapp-link, .market-nav a[href*="alvo.chat"]'));
+  const whatsappButtons = Array.from(document.querySelectorAll('.market-nav .nav-whatsapp-link, .market-nav a[data-store-chat]'));
 
   // v1199: make the live role state authoritative for both visibility AND clickability.
   // Some compact navbar styles intentionally pre-hide role buttons with
@@ -10132,7 +10132,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1874';
+  var VERSION_TEXT = 'v1875';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

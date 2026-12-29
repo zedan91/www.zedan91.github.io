@@ -1403,7 +1403,7 @@ body:not(.is-admin) #registeredUsersPanel {
 
     #signupForm .admin-whatsapp-link,
     #signupForm .force-hide-registration-whatsapp,
-    #signupForm .register-title-row a[href*="alvo.chat"] {
+    #signupForm .register-title-row a[data-store-chat] {
       display: none !important;
       visibility: hidden !important;
       width: 0 !important;

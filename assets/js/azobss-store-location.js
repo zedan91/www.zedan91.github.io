@@ -8,6 +8,14 @@ function url(loc){
  if(Number.isFinite(loc.latitude)&&Number.isFinite(loc.longitude))return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(loc.latitude+','+loc.longitude);
  return '';
 }
+function directions(loc,origin='',navigate=false){
+ const known=loc.cid==='4345884322807141097'&&loc.latitude===3.2554988&&loc.longitude===101.6941377;
+ const destination=known?'AZOBSS ENTERPRISE, '+loc.address:loc.latitude+','+loc.longitude;
+ return 'https://www.google.com/maps/dir/?api=1'+(origin?'&origin='+encodeURIComponent(origin):'')+
+   '&destination='+encodeURIComponent(destination)+(known?'&destination_place_id=ChIJPff93_5HzDER6dLbH8SuTzw':'')+
+   (navigate?'&travelmode=driving&dir_action=navigate':'');
+}
+function whatsapp(){return 'https://wa.me/'+current.phone.slice(1)+'?text=Elo%2FSalam%20AZOBSS'}
 function format(p){return p.replace(/^\+60(1\d)(\d{3,4})(\d{4})$/,'0$1-$2 $3')}
 const all=(s,f)=>document.querySelectorAll(s).forEach(f);
 function show(){
@@ -17,10 +25,21 @@ function show(){
  all('[data-store-appointment]',el=>el.hidden=!l.appointment);
  all('[data-store-phone]',el=>el.textContent=phone);
  all('[data-store-map],.az-map-pin,.az-shop-map',el=>{el.href=url(l);el.title=l.name+' · '+addr});
- all('#openShopDirections',el=>el.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(l.latitude+','+l.longitude)+'&travelmode=driving&dir_action=navigate');
+ all('#openShopDirections',el=>el.href=directions(l,'',true));
  all('[data-store-tel]',el=>{el.href='tel:'+l.phone;el.setAttribute('aria-label','Call '+l.name+' '+phone)});
- all('[data-store-wa]',el=>{const a=el.tagName==='FORM'?'action':'href';el[a]=el[a].replace(/^https:\/\/wa\.me\/\d+/, 'https://wa.me/'+l.phone.slice(1))});
+ all('[data-store-wa]',syncWhatsApp);
 }
+function syncWhatsApp(el){
+ const attr=el.tagName==='FORM'?'action':'href';
+ const next=el[attr].replace(/^https:\/\/wa\.me\/\d+/, 'https://wa.me/'+current.phone.slice(1));
+ if(next!==el[attr])el[attr]=next;
+}
+// Links created after the shop catalogue loads can outlive an admin update.
+function refreshTarget(event){
+ const el=event.target.closest?.('[data-store-wa]');
+ if(el)syncWhatsApp(el);
+}
+for(const event of ['click','auxclick','contextmenu','submit'])document.addEventListener(event,refreshTarget,true);
 let time=0,seq=0;
 function apply(loc){
  if(!loc||!/^\+60\d{8,10}$/.test(loc.phone)||!Number.isFinite(loc.latitude)||!Number.isFinite(loc.longitude)||!loc.address)return;
@@ -37,7 +56,7 @@ async function load(){
  }catch{}
 }
 current.mapsListingUrl=url(current);
-window.AZStore={get current(){return current},get digits(){return current.phone.slice(1)},format,url,apply,load};
+window.AZStore={get current(){return current},get digits(){return current.phone.slice(1)},directions,whatsapp,format,url,apply,load};
 show();window.AZStore.ready=load();
 addEventListener('pageshow',e=>{if(e.persisted)load()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-time>30000)load()});

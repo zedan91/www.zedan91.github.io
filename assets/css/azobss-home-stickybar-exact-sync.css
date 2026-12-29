@@ -428,15 +428,15 @@ a#paBmNavButton.is-hidden{display:none!important;visibility:hidden!important;poi
 .market-icon-btn{position:relative;}.az-shop-cart-badge{position:absolute;right:-7px;top:-8px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:900;line-height:18px;text-align:center;box-shadow:0 0 0 2px rgba(2,6,23,.95);display:none;}.az-shop-cart-badge.is-show{display:inline-block;}
 
 /* homepage style block 45 */
-html.azobss-admin-cache .market-nav a[href*="alvo.chat"],
+html.azobss-admin-cache .market-nav a[data-store-chat],
 html.azobss-admin-cache .market-nav a:has(.nav-whatsapp-circle),
-body[data-dashboard-page="admin"] .market-nav a[href*="alvo.chat"],
+body[data-dashboard-page="admin"] .market-nav a[data-store-chat],
 body[data-dashboard-page="admin"] .market-nav a:has(.nav-whatsapp-circle),
-body.is-admin .market-nav a[href*="alvo.chat"],
+body.is-admin .market-nav a[data-store-chat],
 body.is-admin .market-nav a:has(.nav-whatsapp-circle),
-body.az-role-is-admin .market-nav a[href*="alvo.chat"],
+body.az-role-is-admin .market-nav a[data-store-chat],
 body.az-role-is-admin .market-nav a:has(.nav-whatsapp-circle),
-body[data-role="admin"] .market-nav a[href*="alvo.chat"],
+body[data-role="admin"] .market-nav a[data-store-chat],
 body[data-role="admin"] .market-nav a:has(.nav-whatsapp-circle){
   display:none!important;
   visibility:hidden!important;
@@ -455,19 +455,19 @@ body[data-role="admin"] .market-nav a:has(.nav-whatsapp-circle){
 /* homepage style block 46 */
 html.azobss-admin-cache .market-nav .nav-whatsapp-circle,
 html.azobss-admin-cache .market-nav a:has(.nav-whatsapp-circle),
-html.azobss-admin-cache .market-nav a[href*="alvo.chat"],
+html.azobss-admin-cache .market-nav a[data-store-chat],
 body[data-dashboard-page="admin"] .market-nav .nav-whatsapp-circle,
 body[data-dashboard-page="admin"] .market-nav a:has(.nav-whatsapp-circle),
-body[data-dashboard-page="admin"] .market-nav a[href*="alvo.chat"],
+body[data-dashboard-page="admin"] .market-nav a[data-store-chat],
 body.is-admin .market-nav .nav-whatsapp-circle,
 body.is-admin .market-nav a:has(.nav-whatsapp-circle),
-body.is-admin .market-nav a[href*="alvo.chat"],
+body.is-admin .market-nav a[data-store-chat],
 body.az-role-is-admin .market-nav .nav-whatsapp-circle,
 body.az-role-is-admin .market-nav a:has(.nav-whatsapp-circle),
-body.az-role-is-admin .market-nav a[href*="alvo.chat"],
+body.az-role-is-admin .market-nav a[data-store-chat],
 body[data-role="admin"] .market-nav .nav-whatsapp-circle,
 body[data-role="admin"] .market-nav a:has(.nav-whatsapp-circle),
-body[data-role="admin"] .market-nav a[href*="alvo.chat"]{
+body[data-role="admin"] .market-nav a[data-store-chat]{
   display:none!important;
   visibility:hidden!important;
   width:0!important;

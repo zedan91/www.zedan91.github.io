@@ -697,15 +697,15 @@ body.azobss-support-admin .azobss-admin-only-lite{display:block}
 
 
 <style id="azobss-admin-whatsapp-clean-hide-css">
-html.azobss-admin-cache .market-nav a[href*="alvo.chat"],
+html.azobss-admin-cache .market-nav a[data-store-chat],
 html.azobss-admin-cache .market-nav a:has(.nav-whatsapp-circle),
-body[data-dashboard-page="admin"] .market-nav a[href*="alvo.chat"],
+body[data-dashboard-page="admin"] .market-nav a[data-store-chat],
 body[data-dashboard-page="admin"] .market-nav a:has(.nav-whatsapp-circle),
-body.is-admin .market-nav a[href*="alvo.chat"],
+body.is-admin .market-nav a[data-store-chat],
 body.is-admin .market-nav a:has(.nav-whatsapp-circle),
-body.az-role-is-admin .market-nav a[href*="alvo.chat"],
+body.az-role-is-admin .market-nav a[data-store-chat],
 body.az-role-is-admin .market-nav a:has(.nav-whatsapp-circle),
-body[data-role="admin"] .market-nav a[href*="alvo.chat"],
+body[data-role="admin"] .market-nav a[data-store-chat],
 body[data-role="admin"] .market-nav a:has(.nav-whatsapp-circle){
   display:none!important;
   visibility:hidden!important;
@@ -736,19 +736,19 @@ body[data-role="admin"] .market-nav a:has(.nav-whatsapp-circle){
 <style id="azobss-hide-whatsapp-admin-only-safe-final">
 html.azobss-admin-cache .market-nav .nav-whatsapp-circle,
 html.azobss-admin-cache .market-nav a:has(.nav-whatsapp-circle),
-html.azobss-admin-cache .market-nav a[href*="alvo.chat"],
+html.azobss-admin-cache .market-nav a[data-store-chat],
 body[data-dashboard-page="admin"] .market-nav .nav-whatsapp-circle,
 body[data-dashboard-page="admin"] .market-nav a:has(.nav-whatsapp-circle),
-body[data-dashboard-page="admin"] .market-nav a[href*="alvo.chat"],
+body[data-dashboard-page="admin"] .market-nav a[data-store-chat],
 body.is-admin .market-nav .nav-whatsapp-circle,
 body.is-admin .market-nav a:has(.nav-whatsapp-circle),
-body.is-admin .market-nav a[href*="alvo.chat"],
+body.is-admin .market-nav a[data-store-chat],
 body.az-role-is-admin .market-nav .nav-whatsapp-circle,
 body.az-role-is-admin .market-nav a:has(.nav-whatsapp-circle),
-body.az-role-is-admin .market-nav a[href*="alvo.chat"],
+body.az-role-is-admin .market-nav a[data-store-chat],
 body[data-role="admin"] .market-nav .nav-whatsapp-circle,
 body[data-role="admin"] .market-nav a:has(.nav-whatsapp-circle),
-body[data-role="admin"] .market-nav a[href*="alvo.chat"]{
+body[data-role="admin"] .market-nav a[data-store-chat]{
   display:none!important;
   visibility:hidden!important;
   width:0!important;
@@ -1450,7 +1450,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 #ld-join .rules,#ld-join .mini-status-grid,#ld-join #luckyJoinChecklist{display:none!important}
 #az-r-policy{margin:14px 0;font-size:13px;line-height:1.6}#az-r-policy summary{cursor:pointer;font-weight:700}#az-r-policy li{margin:5px 0}
 @media(max-width:480px){#az-rewards-progress{padding:12px}.az-r-task{gap:8px}#az-r-value{font-size:29px}}
-</style></head>
+</style><script defer src="/assets/js/azobss-store-location.js?v=1875"></script></head>
 <body>
 <header aria-label="AZOBSS navigation" class="market-sticky-bar">
 <div class="market-bar-inner">
@@ -1461,7 +1461,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <nav aria-label="AZOBSS quick actions" class="market-nav az-more-enabled">
 <a class="azobss-nav-chip azAdminDashboardBtn admin-dashboard-btn" href="/admin/" title="Admin Dashboard" aria-label="Admin Dashboard">🛠️</a>
 <a class="azobss-nav-chip azStaffDashboardBtn staff-dashboard-btn" href="/staff/" title="Staff Dashboard" aria-label="Staff Dashboard">🧑‍💼</a>
-<a class="nav-whatsapp-link" href="https://alvo.chat/6nZ2" rel="noopener" target="_blank" aria-label="WhatsApp"><span aria-label="WhatsApp" class="nav-whatsapp-circle"></span></a>
+<a class="nav-whatsapp-link" data-store-chat data-store-wa href="https://wa.me/601135600723?text=Elo%2FSalam%20AZOBSS" rel="noopener" target="_blank" aria-label="WhatsApp"><span aria-label="WhatsApp" class="nav-whatsapp-circle"></span></a>
 <a class="nav-pa-bm-link is-hidden" hidden="" href="/PA-BM/" id="paBmNavButton">PA / BM</a>
 <a class="nav-public-pa-link" href="/Perkhidmatan-Ukur-Tanah/" title="Carian Lokasi &amp; Data Lot" aria-label="Carian Lokasi &amp; Data Lot"><span data-az-land-nav-label="1789" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;max-width:100%;font-size:10px;line-height:1.1;white-space:nowrap;text-align:center"><span>Carian Lokasi</span><span>&amp; Data Lot</span></span></a> <a href="/Software-Tools/">Software</a>
 <a href="/CAD-Tools-&amp;-Resources/">CAD Tools</a>
@@ -1494,7 +1494,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 <a aria-label="Notifications" class="market-icon-btn" href="/PA-BM/#request">
 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"></path><path d="M10 21h4"></path></svg>
 </a>
-<a aria-label="Chat" class="market-icon-btn" href="https://alvo.chat/6nZ2" rel="noopener" target="_blank">
+<a aria-label="Chat" class="market-icon-btn" data-store-chat data-store-wa href="https://wa.me/601135600723?text=Elo%2FSalam%20AZOBSS" rel="noopener" target="_blank">
 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.3A8.2 8.2 0 0 1 3 11.5a8.5 8.5 0 1 1 18 0Z"></path></svg>
 </a>
 </div>
@@ -1746,7 +1746,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
 </div></section></div><div class="ld-dialog-footer"><p id="ld-settings-status" role="status" aria-live="polite">Perubahan hanya diterbitkan selepas Simpan tetapan.</p><div><button class="btn dark" type="button" id="ld-preview-settings">Pratonton</button><button class="btn green" type="submit" id="ld-save-settings">Simpan tetapan</button></div></div></form></dialog>
 </section><footer>© 2026 AZOBSS. All rights reserved.</footer></main>
 <script type="module" src="/assets/js/azobss-lucky-draw-studio.js?v=1795"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1795"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
-<a aria-label="WhatsApp" class="whatsapp" href="https://alvo.chat/6nZ2" rel="noopener" target="_blank"></a>
+<a aria-label="WhatsApp" class="whatsapp" data-store-chat data-store-wa href="https://wa.me/601135600723?text=Elo%2FSalam%20AZOBSS" rel="noopener" target="_blank"></a>
 <script id="az-lucky-draw-correct-api-url-migration-408">
 (function(){
   var GOOD='https://azobss-lucky-draw-api.onrender.com';
@@ -3908,7 +3908,7 @@ body.az-role-is-staff .market-nav a[href="/admin/"]{
     if (isAdmin(readUser())) loadReferralAudit();
     window.azobssLongSessionInterval(function(){if(document.hidden)return;loadEntries();loadWinner();loadReferralStatus(readUser()).then(updateInvitePanel);}, 60000);
   </script>
-<script src="/assets/js/azobss-global-auth.js?v=1874" type="module"></script><script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><script id="azobss-shop-cart-js">
+<script src="/assets/js/azobss-global-auth.js?v=1875" type="module"></script><script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><script id="azobss-shop-cart-js">
 (function(){
   if(window.__azobssShopCartReady) return; window.__azobssShopCartReady=true;
   const getKey=()=>window.__azobssCurrentCartKey||'azobss_shop_cart_guest_v1';
@@ -5059,7 +5059,7 @@ import { getFirestore, deleteDoc, doc } from 'https://www.gstatic.com/firebasejs
 
   function hideWhatsapp(){
     document.querySelectorAll('.market-nav a').forEach(function(a){
-      if(!a.matches('a[href*="alvo.chat"]') && !a.querySelector('.nav-whatsapp-circle')) return;
+      if(!a.matches('a[data-store-chat]') && !a.querySelector('.nav-whatsapp-circle')) return;
       a.style.setProperty('display','none','important');
       a.style.setProperty('visibility','hidden','important');
       a.style.setProperty('width','0','important');
@@ -5166,7 +5166,7 @@ import { getFirestore, deleteDoc, doc } from 'https://www.gstatic.com/firebasejs
     document.documentElement.classList.add('azobss-admin-cache');
 
     // IMPORTANT: hide only WhatsApp inside left .market-nav, not Chat icon inside .market-user-tools
-    document.querySelectorAll('.market-nav .nav-whatsapp-circle, .market-nav a[href*="alvo.chat"]').forEach(hideEl);
+    document.querySelectorAll('.market-nav .nav-whatsapp-circle, .market-nav a[data-store-chat]').forEach(hideEl);
     document.querySelectorAll('.market-nav a').forEach(function(a){
       if(a.querySelector('.nav-whatsapp-circle')) hideEl(a);
     });

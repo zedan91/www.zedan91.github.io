@@ -2,7 +2,7 @@
   'use strict';
   const api='https://azobss-backend.onrender.com/api';
   const esc=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-  const fallback={name:'AZOBSS',address:'Tingkat 1, 30-1B, Jalan Pinggiran 2/2, Pinggiran Batu Caves, 68100 Batu Caves, Selangor, Malaysia',latitude:3.255498,longitude:101.694146,phone:'+601135600723',website:'https://www.azobss.com',
+  const fallback={name:'AZOBSS',address:'Tingkat 1, 30-1B, Jalan Pinggiran 2/2, Taman Pinggiran, 68100 Batu Caves, Selangor',cid:'4345884322807141097',latitude:3.2554988,longitude:101.6941377,phone:'+601135600723',website:'https://www.azobss.com',
     hours:'Berdasarkan Tempahan / Sila Hubungi Terlebih Dahulu',instructions:'Urusan pembelian, pengambilan dan perkhidmatan adalah berdasarkan tempahan. Sila hubungi AZOBSS sebelum hadir.'};
   const money=n=>new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR'}).format(n);
   let config;
@@ -19,7 +19,7 @@
     return '<section class="az-tech-location"><strong>'+esc(location.name)+'</strong><p>'+esc(location.address||fallback.address)+
       '<br>'+esc(phone==='+601135600723'?'011-3560 0723':phone)+'<br>'+esc((location.appointment?'Dengan janji temu · ':'')+location.hours)+'</p>'+
       '<p>'+esc(location.instructions)+'</p><div class="az-tech-actions">'+link(location.mapsListingUrl||'https://www.google.com/maps/search/?api=1&query='+point,'Buka Google Maps')+
-      link('https://www.google.com/maps/dir/?api=1&destination='+point,'Dapatkan Arah')+link('tel:'+phone,'Hubungi AZOBSS')+
+      link(window.AZStore?.directions(location)||location.mapsListingUrl||mapsSearch(point),'Dapatkan Arah')+link('tel:'+phone,'Hubungi AZOBSS')+
       link('https://wa.me/'+phone.replace(/^\+/,''),'WhatsApp')+link(location.website,'Website')+
       '<button type="button" class="az-pc-shop-btn" data-az-tech-copy="'+esc(location.address||fallback.address)+'">Salin alamat</button>'+
       '<button type="button" class="az-pc-shop-btn" data-az-tech-copy="'+esc(location.latitude+', '+location.longitude)+'">Salin koordinat</button></div><small role="status" data-az-tech-copy-status></small>'+
