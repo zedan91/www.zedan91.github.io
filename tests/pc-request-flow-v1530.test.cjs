@@ -704,3 +704,56 @@ test('parcel message distinguishes actual weight, volume, size and older servers
  assert.doesNotMatch(info('size'),/kg/);
  assert.match(message({pickup:true}),/berat atau saiz/);
 });
+
+function parcelExample(specs,rates){
+ const D=require('../lib/azobss-tech-delivery'),boxes={};
+ const items=specs.map(([kg,qty=1,category='Equipment',length=35,width=25,height=10],i)=>{
+   boxes[i]={kg,length,width,height};
+   return {productId:String(i),category,qty};
+ });
+ return D.checkoutParcelRate(items,boxes,rates||D.FIXED_DELIVERY);
+}
+
+test('38 kg uses 18 and 20 kg instead of the first stack that fits',()=>{
+ for(const weights of [[18,12,8],[8,18,12],[12,8,18]]){
+   const q=parcelExample(weights.map(w=>[w]));
+   assert.equal(q.charge,120);
+   assert.deepEqual(q.parcels.map(p=>[p.kg,p.itemCount,p.charge]),[[18,1,60],[20,2,60]]);
+ }
+});
+test('split baskets keep quantities and round each parcel independently',()=>{
+ for(const [specs,total,kg] of [[[[16],[15]],120,[16,15]],[[[14,3],[2]],160,[28,16]],[[[21.2,2],[18.4]],200,[22,22,19]]]){
+   const q=parcelExample(specs);
+   assert.equal(q.charge,total);
+   assert.deepEqual(q.parcels.map(p=>p.billableKg),kg);
+   assert.equal(q.parcels.reduce((n,p)=>n+p.itemCount,0),specs.reduce((n,[,qty=1])=>n+qty,0));
+ }
+});
+test('optimizer respects sensitive displays, bulky pairs and volumetric limits',()=>{
+ const q=parcelExample([[4,1,'Monitors',80,40,10],[2,1],[3,2,'Printers']]);
+ assert.equal(q.parcels.length,3);
+ assert.equal(q.parcels.find(p=>p.tier==='sensitive').itemCount,1);
+ const oversized=parcelExample([[2,2,'Equipment',60,50,30]]);
+ assert.deepEqual(oversized.parcels.map(p=>p.billableKg),[18,18]);
+ assert.equal(parcelExample([[1],[31]]),null);
+});
+test('cheaper groups reflect configured rates and dimensions rather than mass alone',()=>{
+ assert.equal(parcelExample([[18],[12],[8]],{van:65,car:25}).charge,130);
+ const q=parcelExample([[18],[12],[8,1,'Equipment',60,50,30]]);
+ assert.equal(q.parcels.every(p=>p.billableKg<=30),true);
+ assert.equal(q.charge,140);
+});
+test('repeated small units and large orders keep stable costs and counts',()=>{
+ for(const n of [25,132]){
+   const a=parcelExample([[0.25,n,'USB flash drives',10,8,2]]);
+   assert.deepEqual(a,parcelExample([[0.25,n,'USB flash drives',10,8,2]]));
+   assert.equal(a.parcels.reduce((sum,p)=>sum+p.itemCount,0),n);
+   assert(a.parcels.every(p=>p.billableKg<=30));
+ }
+});
+
+test('splitting accessories can cost less than a single standard parcel',()=>{
+ const q=parcelExample([[0.2,3,'USB flash drives',12,10,2]]);
+ assert.equal(q.charge,18);
+ assert.deepEqual(q.parcels.map(p=>p.charge),[9,9]);
+});
