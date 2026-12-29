@@ -183,7 +183,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 @media(max-width:660px){.rental-packages,.rental-detail{grid-template-columns:1fr}.rental-type{grid-template-columns:1fr;gap:6px;padding:7px}.rental-type img{height:88px}}
 
 </style>
-</head><body><header aria-label="Carousell style navigation" class="market-sticky-bar">
+<script defer src="/assets/js/azobss-store-location.js?v=1874"></script></head><body><header aria-label="Carousell style navigation" class="market-sticky-bar">
 <div class="market-bar-inner">
 <div class="market-main-row">
 <a aria-label="AZOBSS" class="market-brand" href="/"><img alt="AZOBSS" src="/images/logo-azobss.jpg"/></a>
@@ -257,8 +257,8 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
     <div>
       <h3>Deposit dan penerimaan</h3>
       <p>Deposit wajib dan dikira berasingan daripada sewa. AZOBSS akan sahkan jumlah deposit dan syarat pemulangan sebelum bayaran.</p>
-      <p><strong>Ambil sendiri (percuma, dengan janji temu)</strong><br>Tingkat 1, 30-1B, Jalan Pinggiran 2/2, Pinggiran Batu Caves, 68100 Batu Caves, Selangor.</p>
-      <a href="https://www.google.com/maps/search/?api=1&amp;query=3.255498%2C101.694146" target="_blank" rel="noopener noreferrer">Lihat lokasi pickup di Google Maps ↗</a>
+      <p><strong>Ambil sendiri (percuma)</strong><br><span data-store-address>Tingkat 1, 30-1B, Jalan Pinggiran 2/2, Taman Pinggiran, 68100 Batu Caves, Selangor</span><br><span data-store-appointment>Dengan janji temu · </span><span data-store-hours>Mon–Fri 10 am – 5 pm · Sat 10 am – noon</span></p>
+      <a data-store-map href="https://www.google.com/maps?cid=4345884322807141097" target="_blank" rel="noopener noreferrer">Lihat lokasi pickup di Google Maps ↗</a>
       <p><strong>Penghantaran Sri Gombak</strong> · RM20 sehala. Alamat dan waktu disahkan melalui WhatsApp.</p>
     </div>
     <form id="azEquipmentRentalForm" action="/Sewaan/" method="post">
@@ -353,7 +353,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
     'Tempoh: '+details.period,'Pakej: '+values.get('tier'),
     'Kadar sewa: '+details.price,
     'Penerimaan: '+values.get('method')].join('\n');
-  const link=new URL('https://wa.me/601135600723');
+  const link=new URL('https://wa.me/'+(window.AZStore?.digits||'601135600723'));
   link.searchParams.set('text',note);
   window.open(link.href,'_blank','noopener,noreferrer');
  });
@@ -362,6 +362,6 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 </main><script src="/assets/js/azobss-long-session-stability.js?v=1487"></script>
 <script src="/assets/js/azobss-mobile-view-switcher.js?v=1470"></script>
 <script defer="" src="/assets/js/azobss-more-nav.js?v=1585"></script>
-<script src="/assets/js/azobss-global-auth.js?v=1873" type="module"></script>
-<script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script><script>(function(){function measure(){const h=document.querySelector('#marketHomeTopbar,header'),bottom=h?Math.max(48,Math.min(160,h.getBoundingClientRect().bottom)):72;document.documentElement.style.setProperty('--support-nav-height',bottom+'px');}window.addEventListener('resize',measure);document.addEventListener('DOMContentLoaded',measure);new MutationObserver(measure).observe(document.body,{childList:true});[0,300,1000,2500].forEach(t=>setTimeout(measure,t));})();</script><a class="az-tech-whatsapp-fab" href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer" aria-label="Hubungi AZOBSS di WhatsApp"><img src="/assets/images/whatsapp-bootstrap.svg" alt="" width="26" height="26"></a>
+<script src="/assets/js/azobss-global-auth.js?v=1874" type="module"></script>
+<script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script><script>(function(){function measure(){const h=document.querySelector('#marketHomeTopbar,header'),bottom=h?Math.max(48,Math.min(160,h.getBoundingClientRect().bottom)):72;document.documentElement.style.setProperty('--support-nav-height',bottom+'px');}window.addEventListener('resize',measure);document.addEventListener('DOMContentLoaded',measure);new MutationObserver(measure).observe(document.body,{childList:true});[0,300,1000,2500].forEach(t=>setTimeout(measure,t));})();</script><a data-store-wa class="az-tech-whatsapp-fab" href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer" aria-label="Hubungi AZOBSS di WhatsApp"><img src="/assets/images/whatsapp-bootstrap.svg" alt="" width="26" height="26"></a>
 </body></html>

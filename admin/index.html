@@ -2582,7 +2582,7 @@ body[data-dashboard-page="admin"] .topbar{
 <link rel="stylesheet" href="/assets/css/azobss-document-manager.css?v=1793">
 <link rel="stylesheet" href="/assets/css/azobss-document-backup.css?v=1767">
 <link rel="stylesheet" href="/assets/css/azobss-document-erp.css?v=1793">
-</head>
+<script defer src="/assets/js/azobss-store-location.js?v=1874"></script><script defer src="/assets/js/azobss-admin-location.js?v=1874"></script></head>
 
 <style id="az-admin-sidebar-narrow-1169">
 /* AZOBSS 1169: narrow desktop Admin sidebar so Sales & Receipts has more horizontal room */
@@ -5159,6 +5159,34 @@ Special member-only promotion" style="width:100%;box-sizing:border-box;min-heigh
     <section id="settings" class="section">
       <h2><span class="az-user-menu-icon" aria-hidden="true" style="width:20px;height:20px;flex:0 0 20px;display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:16px">⚙️</span><span class="az-user-menu-label">Settings</span></h2>
       <p class="az-section-help">Tetapan admin seperti signup gate, backend admin auth dan konfigurasi dalaman.</p>
+      <details class="card" id="az-store-settings">
+  <summary style="cursor:pointer;font-weight:700;font-size:1.05rem">Lokasi kedai · Google Maps</summary>
+  <p class="tabs-note">Alamat awam, waktu dan pengambilan sendiri. Kadar, pusat servis dan alamat asal kurier kekal berasingan dalam Shipping &amp; Pickup Settings.</p>
+  <style>
+    #az-store-form fieldset{border:none;padding:0;margin:12px 0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+    #az-store-form label{display:grid;gap:6px;min-width:0}
+    #az-store-form input:not([type=checkbox]){width:100%;box-sizing:border-box;min-width:0;padding:10px}
+    #az-store-form .wide{grid-column:1/-1;overflow-wrap:anywhere}
+    #az-store-form a{color:#62dfdb;display:inline-block;margin:6px 16px 6px 0}
+    #az-store-form [role=status]{display:inline-block;margin:6px;color:#89e2ed}
+  </style>
+  <form id="az-store-form">
+    <button class="btn gray" type="button" data-fetch>Muat semula</button><span role="status"></span>
+    <fieldset disabled>
+      <label>Nama kedai<input name="name" required maxlength="60"></label>
+      <label>Telefon dan WhatsApp<input type="tel" name="phone" required maxlength="24"></label>
+      <label class="wide">Alamat penuh termasuk tingkat<input name="address" required minlength="8" maxlength="260"></label>
+      <label>Latitud<input name="latitude" type="number" step="any" min="-90" max="90" required></label>
+      <label>Longitud<input name="longitude" type="number" step="any" min="-180" max="180" required></label>
+      <label class="wide">CID profil Google Maps (pilihan)<input name="cid" inputmode="numeric" pattern="[1-9][0-9]{4,19}" maxlength="20"><small>Jika pin berubah, semak CID baharu atau kosongkan untuk guna koordinat sahaja. Semak kedua-dua pautan sebelum simpan.</small></label>
+      <label>Waktu operasi<input name="hours" required maxlength="150"></label>
+      <label style="display:flex;align-items:center"><input type="checkbox" name="appointment" style="width:auto">Dengan janji temu sahaja</label>
+      <label class="wide">Arahan pengambilan<input name="instructions" maxlength="240"></label>
+      <div class="wide"><div data-preview></div><a data-pin="profile" target="_blank" rel="noopener noreferrer">Lihat Google Maps ↗</a><a data-pin="pin" target="_blank" rel="noopener noreferrer">Semak pin koordinat ↗</a></div>
+      <div class="wide"><button class="btn green" type="submit">Simpan lokasi kedai</button></div>
+    </fieldset>
+  </form>
+</details>
       <div class="card">
         <h2>Backend Admin Auth</h2>
         <p class="tabs-note">Auto mode: bila login sebagai zedan91/admin, dashboard guna Firebase ID token. ADMIN_KEY kekal rahsia di Render ENV dan tidak perlu disimpan dalam browser. Ruang key di bawah hanya fallback manual jika token Firebase bermasalah.</p>
@@ -9726,7 +9754,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1873&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1874&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -11283,7 +11311,7 @@ document.addEventListener('click', async function(e){
 })();
 </script>
 
-<script src="/assets/js/azobss-admin-sales-receipt-pdf.js?v=1741"></script>
+<script src="/assets/js/azobss-admin-sales-receipt-pdf.js?v=1874"></script>
 <!-- AZOBSS PATCH 760: Sales & Receipts default; Overview manual-load only -->
 <script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1648"></script>
 <script defer src="/assets/js/azobss-admin-business-checkout.js?v=1738"></script>
@@ -11402,8 +11430,8 @@ document.addEventListener('click', async function(e){
 </dialog>
 <script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1868" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
-<script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1577"></script>
-<script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1816"></script>
+<script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1874"></script>
+<script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1874"></script>
 <script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1741"></script>
 <script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1647"></script>
 

@@ -53,7 +53,7 @@
           const check=document.createElement('button');check.type='button';check.textContent='Check Payment';
           check.addEventListener('click',()=>checkStatus(row.order_id));card.append(check);
         }
-        const support=document.createElement('a');support.href='https://wa.me/601135600723?text='+encodeURIComponent('I need help with AZDM. Order ID: '+row.order_id);support.target='_blank';support.rel='noopener';support.textContent='Contact Support';card.append(support);
+        const support=document.createElement('a');support.href='https://wa.me/'+(window.AZStore?.digits||'601135600723')+'?text='+encodeURIComponent('I need help with AZDM. Order ID: '+row.order_id);support.target='_blank';support.rel='noopener';support.textContent='Contact Support';card.append(support);
         orders.append(card);
       }
     }catch(error){orders.textContent=error.message;}

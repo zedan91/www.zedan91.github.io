@@ -868,7 +868,7 @@ html.az618-modal-open,html.az618-modal-open body{overflow:hidden!important}
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1867"></script>
-</head>
+<script defer src="/assets/js/azobss-store-location.js?v=1874"></script></head>
 <body>
 <header aria-label="Carousell style navigation" class="market-sticky-bar">
   <div class="market-bar-inner">
@@ -1142,7 +1142,7 @@ Tidak perlu berikan password, kod pengesahan, kod 2FA atau recovery code. Reposi
   form.addEventListener('submit',e=>{
     e.preventDefault();
     if(!validateAll()) return;
-    const whatsappUrl='https://wa.me/'+whatsappPhone+'?text='+encodeURIComponent(message());
+    const whatsappUrl='https://wa.me/'+(window.AZStore?.digits||whatsappPhone)+'?text='+encodeURIComponent(message());
     status.textContent='Membuka WhatsApp dengan maklumat permintaan yang telah siap diisi…';
     const win=window.open(whatsappUrl,'_blank');
     if(win){
@@ -1277,7 +1277,7 @@ Tidak perlu berikan password, kod pengesahan, kod 2FA atau recovery code. Reposi
   setTimeout(run, 2500);
 })();
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1873" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1874" type="module"></script>
 <script src="/assets/js/azobss-cart-bell-global.js?v=1537" defer></script>
 <script src="/assets/js/azobss-radio-player.js?v=372" defer></script>
 

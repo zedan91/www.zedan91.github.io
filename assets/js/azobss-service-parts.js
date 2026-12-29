@@ -224,7 +224,7 @@
       esc(part.image) + '" alt="' + esc(title(part)) + '"><div><strong class="part-price">' +
       esc(referencePrice(part)) + '</strong><p class="parts-note">' + esc(stockMessage(part)) + '. Harga alat ganti sahaja. Pilih penghantaran atau ambil sendiri semasa checkout.</p>' +
       '<button type="button" class="btn primary" id="partsSpecAdd">＋ Add to Cart</button>' +
-      '<a href="https://wa.me/601135600723?text=' + encodeURIComponent('Salam AZOBSS, saya ingin semak harga, stok dan keserasian ' + part.name) +
+      '<a href="https://wa.me/'+(window.AZStore?.digits||'601135600723')+'?text=' + encodeURIComponent('Salam AZOBSS, saya ingin semak harga, stok dan keserasian ' + part.name) +
       '" target="_blank" rel="noopener noreferrer" class="part-help">Tanya melalui WhatsApp ↗</a></div></div>' +
       '<div class="part-spec-content">' + details + '<h4>' + (part.deviceScope === 'accessory' ? 'Peranti rujukan' : 'Model laptop rujukan') + '</h4>' +
       models + '<p class="parts-note">' + esc(fit) + (part.specReview ? ' ' + esc(part.specReview) : '') + '</p></div>';

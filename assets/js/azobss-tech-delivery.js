@@ -13,10 +13,11 @@
     return config;
   }
   function locationCard(location=fallback,embed=false){
+    if(location===fallback)location=window.AZStore?.current||fallback;
     const point=encodeURIComponent(location.latitude+','+location.longitude),phone=String(location.phone).replace(/[^+\d]/g,'');
     const link=(url,label)=>'<a class="az-pc-shop-btn" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>';
     return '<section class="az-tech-location"><strong>'+esc(location.name)+'</strong><p>'+esc(location.address||fallback.address)+
-      '<br>'+esc(phone==='+601135600723'?'011-3560 0723':phone)+'<br>'+esc(location.hours)+'</p>'+
+      '<br>'+esc(phone==='+601135600723'?'011-3560 0723':phone)+'<br>'+esc((location.appointment?'Dengan janji temu · ':'')+location.hours)+'</p>'+
       '<p>'+esc(location.instructions)+'</p><div class="az-tech-actions">'+link(location.mapsListingUrl||'https://www.google.com/maps/search/?api=1&query='+point,'Buka Google Maps')+
       link('https://www.google.com/maps/dir/?api=1&destination='+point,'Dapatkan Arah')+link('tel:'+phone,'Hubungi AZOBSS')+
       link('https://wa.me/'+phone.replace(/^\+/,''),'WhatsApp')+link(location.website,'Website')+
@@ -247,6 +248,9 @@
     const status=button.closest('.az-tech-location').querySelector('[data-az-tech-copy-status]');
     try{await navigator.clipboard.writeText(button.dataset.azTechCopy);status.textContent='Disalin.';}
     catch{status.textContent='Salin maklumat ini: '+button.dataset.azTechCopy;}
+  });
+  window.addEventListener('az-store-updated',e=>{
+    document.querySelectorAll('[data-tech-location],[data-az-pickup-location]').forEach(el=>{el.innerHTML=locationCard(e.detail,true);});
   });
   window.AZOBSSTechDelivery={checkout,pickupCheckout,attachCheckout,pin,orderDelivery};
   document.querySelectorAll('[data-tech-location]').forEach(el=>getConfig().then(cfg=>{el.innerHTML=locationCard(cfg.location,true);}));

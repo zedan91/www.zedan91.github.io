@@ -99,7 +99,7 @@
  function support(name='Software'){
   const d=document.getElementById('softwareSupportDialog');d.querySelector('[data-support-name]').textContent='Support for '+name;
   d.querySelector('[data-support-email]').href='mailto:zedan9107@gmail.com?subject='+encodeURIComponent('Support '+name);
-  d.querySelector('[data-support-whatsapp]').href='https://wa.me/601135600723?text='+encodeURIComponent('I need help with '+name+'.');d.showModal();
+  d.querySelector('[data-support-whatsapp]').href='https://wa.me/'+(window.AZStore?.digits||'601135600723')+'?text='+encodeURIComponent('I need help with '+name+'.');d.showModal();
  }
  async function open(productId,name='',mode='download'){
   const current=++generation;offer=null;available=false;paymentMethods={toyyibpay:false,stripe:false};stripeMode='';plan.replaceChildren();message.textContent='Loading plan options…';$('[data-azdm-summary]').textContent='';paymentButtons.forEach(b=>b.disabled=true);

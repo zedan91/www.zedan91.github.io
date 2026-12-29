@@ -19011,10 +19011,10 @@ function azServiceBookingEstimate(serviceIds, screenSize, screenType, serviceMet
   const onsiteFee = Number(logisticsConfig.onsiteFee || 0);
   return { services, logistics, minimum:Math.round(minimum*100)/100, maximum:Math.round(maximum*100)/100, total:Math.round(minimum*100)/100, suffix:plus?"+":"", plus, pickupFee, deliveryFee, transportFee, onsiteFee, logisticsTotal:pickupFee+deliveryFee+transportFee+onsiteFee, display:azServiceBookingRangeLabel(minimum,maximum,plus) };
 }
-function azServiceBookingDirectionsUrl(originLat, originLng) {
+function azServiceBookingDirectionsUrl(originLat, originLng, store) {
   const lat = Number(originLat), lng = Number(originLng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return "";
-  return `https://www.google.com/maps/dir/?api=1&origin=${lat.toFixed(7)},${lng.toFixed(7)}&destination=${AZ_SERVICE_BOOKING_CENTER.lat},${AZ_SERVICE_BOOKING_CENTER.lng}&travelmode=driving&dir_action=navigate`;
+  return `https://www.google.com/maps/dir/?api=1&origin=${lat.toFixed(7)},${lng.toFixed(7)}&destination=${store.latitude},${store.longitude}&travelmode=driving&dir_action=navigate`;
 }
 function azServiceBookingWhatsappNumber() {
   const raw = String(process.env.AZOBSS_SERVICE_WHATSAPP || "601135600723").replace(/\D/g, "");
@@ -19125,7 +19125,7 @@ async function azCreatePublicServiceBooking(req, body = {}) {
     locationCenterLabel:AZ_SERVICE_BOOKING_CENTER.label,
     locationCenterLatitude:AZ_SERVICE_BOOKING_CENTER.lat,
     locationCenterLongitude:AZ_SERVICE_BOOKING_CENTER.lng,
-    locationMapUrl:onlineOnly?"":azServiceBookingDirectionsUrl(locationLatitude, locationLongitude),
+    locationMapUrl:"",
     floorUnit:onlineOnly?"":floorUnit,
     fullAddress:onlineOnly?"":azServiceBookingText(body.fullAddress, 400),
     deviceType, deviceBrand, deviceModel,
@@ -19183,8 +19183,10 @@ async function azCreatePublicServiceBooking(req, body = {}) {
     row.invoiceStatus = "not_created";
     row.paymentStatus = "unpaid";
   }
+  const store = await require('./lib/azobss-store-location').read(db);
+  if(!onlineOnly)row.locationMapUrl=azServiceBookingDirectionsUrl(locationLatitude,locationLongitude,store);
   row.whatsappMessage = azServiceBookingMessage(row);
-  row.whatsappNumber = azServiceBookingWhatsappNumber();
+  row.whatsappNumber = store.revision ? store.phone.slice(1) : azServiceBookingWhatsappNumber();
   await ref.set(azJsonSafe(row), { merge:true });
   const notificationId = `service_${bookingId.toLowerCase().replace(/[^a-z0-9_-]+/g, "-")}`;
   const notificationPayload = azJsonSafe({

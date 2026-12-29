@@ -1058,7 +1058,7 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
 <link rel="stylesheet" href="/assets/css/azobss-customer-hub-v1538.css?v=1575">
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1867"></script>
-</head>
+<script defer src="/assets/js/azobss-store-location.js?v=1874"></script></head>
 <body>
   <header aria-label="Carousell style navigation" class="market-sticky-bar">
     <div class="market-bar-inner">
@@ -1166,7 +1166,7 @@ body{background:radial-gradient(circle at top,#102746 0,#07111f 48%,#040914 100%
   </div>
 </div>
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1873"></script>
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1874"></script>
 <script type="module">
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
@@ -1239,6 +1239,7 @@ function marketLocationLink(listing){
  const isState=part=>marketStates.some(state=>state.toLowerCase()===part.toLowerCase());
  const shortAddress=address.filter(part=>!isState(part)).length<2;
  const pickup=listing.onlineCheckout===true&&!pin&&shortAddress?marketPickupLocation:null;
+ if(pickup?.mapsListingUrl)return '<a href="'+esc(pickup.mapsListingUrl)+'" target="_blank" rel="noopener noreferrer"><span class="az-market-address-line">'+esc(pickup.address)+' ↗</span></a>';
  const parts=pickup?marketAddressParts(pickup.streetAddress):address;
  const state=parts.findLast(isState)||stateForSearch||'';
  const names=parts.filter(part=>part.toLowerCase()!==state.toLowerCase());
@@ -1253,6 +1254,9 @@ function marketLocationLink(listing){
 function marketLocationMarkup(listing){
  return `<span data-market-location="${esc(listing.id)}">${marketLocationLink(listing)}</span>`;
 }
+window.addEventListener('az-store-updated',()=>{
+ if(marketPickupLocation){marketPickupRequest=null;refreshMarketPickupLocation()}
+});
 function refreshMarketPickupLocation(){
  if(marketPickupRequest||!allListings.some(listing=>listing.onlineCheckout===true))return;
  marketPickupRequest=fetch('https://azobss-backend.onrender.com/api/pc-shop/shipping-settings',{signal:AbortSignal.timeout(8000)})
@@ -1262,7 +1266,7 @@ function refreshMarketPickupLocation(){
    if(data?.pickup!==true||!address)return;
    const parts=marketAddressParts(address);
    const streetIndex=parts.findIndex(part=>/^(?:jalan|jln\.?|lorong|persiaran|lebuh(?:raya)?|laluan|pintasan)\s/i.test(part));
-   marketPickupLocation={address,pin:validMapPin(location),streetAddress:parts.slice(Math.max(streetIndex,0)).join(', ')};
+   marketPickupLocation={address,pin:validMapPin(location),mapsListingUrl:window.AZStore?.url(location),streetAddress:address};
    for(const box of document.querySelectorAll('[data-market-location]')){
     const listing=allListings.find(row=>row.id===box.dataset.marketLocation);
     if(listing)box.innerHTML=marketLocationLink(listing);

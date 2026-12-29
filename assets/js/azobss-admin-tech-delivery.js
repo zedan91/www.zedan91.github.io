@@ -33,11 +33,11 @@
     try{
       const data=await call('shipping-settings'),s=data.settings,l=s.location;
       notice.textContent='Lalamove '+data.providers.lalamove+' · Google Places '+(data.providers.places?'aktif':'belum dikonfigurasi');
-      body.innerHTML='<form class="az-tech-admin-grid"><h4>Lokasi pengambilan</h4>'+
+      body.innerHTML='<form class="az-tech-admin-grid"><h4>Asal penghantaran kurier</h4><p>Untuk kadar dan tempahan kurier sahaja. Ubah lokasi pelanggan di Settings → Lokasi kedai. Perubahan di sini boleh membatalkan sebut harga penghantaran.</p>'+
         label('name','Nama paparan',l.name)+label('address','Alamat penuh termasuk Tingkat 1',l.address)+
         label('latitude','Latitud',l.latitude,'number')+label('longitude','Longitud',l.longitude,'number')+
         label('phone','Telefon (+60)',l.phone)+label('website','Website',l.website,'url')+
-        label('mapsListingUrl','Pautan profil Google Maps disahkan',l.mapsListingUrl,'url')+label('hours','Waktu',l.hours)+label('instructions','Arahan pengambilan',l.instructions)+
+        '<div hidden>'+label('mapsListingUrl','Pautan lama',l.mapsListingUrl,'url')+label('hours','Waktu',l.hours)+label('instructions','Arahan',l.instructions)+'</div>'+
         '<h4>Kadar tetap pelanggan</h4><p>Motor RM10</p>'+label('fixedCar','Kereta (RM)',s.fixedDelivery?.car??25,'number')+label('fixedVan','Van (RM)',s.fixedDelivery?.van??60,'number')+'<h4>Tetapan penghantaran lain</h4>'+check('pickup','Ambil sendiri',s.pickup)+check('delivery','Penghantaran ke alamat',s.delivery)+
         check('manual','Benarkan quotation manual',s.manual)+check('subsidyEnabled','Aktifkan subsidi',s.subsidyEnabled)+
         label('maxKm','Had perjalanan (km)',s.maxKm,'number')+label('marginReserve','Margin minimum disimpan (RM)',s.marginReserve,'number')+

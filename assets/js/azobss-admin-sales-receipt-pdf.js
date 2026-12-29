@@ -515,6 +515,11 @@
     line(commands,MARGIN_X,786,PAGE_W-MARGIN_X,786,[203,213,225],0.7);
     text(commands,`${BUSINESS_NAME} | SSM: ${BUSINESS_SSM} | www.azobss.com`,MARGIN_X,805,{size:7.0,bold:true,color:[71,85,105]});
     text(commands,`Page ${pageNumber} / ${pageCount}`,PAGE_W-MARGIN_X,805,{size:7.5,align:'right',color:[71,85,105]});
+    const loc=global.AZStore?.current;
+    if(loc&&['invoice','receipt','quotation','delivery-order'].includes(docType)){
+      const lines=wrapText(loc.phone+' | '+loc.address,CONTENT_W,6.4,false);
+      lines.slice(0,2).forEach((line,i)=>text(commands,line,MARGIN_X,792+i*6.4,{size:6.4,color:[71,85,105]}));
+    }
     let note='';
     if(docType==='quotation') note='This quotation is a price offer only and is not a demand for payment or proof of payment.';
     else if(docType==='invoice') note=normalizedPaymentStatus(row.status)==='deposit-paid'?'A 50% deposit has been received. This invoice remains open until the remaining balance is paid.':'This invoice is a request for payment and is not proof that payment has been received.';

@@ -85,7 +85,9 @@ test('pickup stays free and requires paid ready status before completion',async(
   const id=a.body.order.orderId;
   assert.equal(b.body.order.orderId,id);
   assert.equal(f.row(id).customerAddress,'');
-  assert.equal(a.body.order.delivery.pickupLocation.latitude,3.255498);
+  assert.equal(a.body.order.delivery.pickupLocation.latitude,3.2554988);
+  assert.equal(a.body.order.delivery.pickupLocation.longitude,101.6941377);
+  assert.equal(require('../lib/azobss-tech-delivery').DEFAULTS.location.latitude,3.255498);
   const q=await f.patch(id,{publishQuote:true,stockConfirmed:true,confirmedItemTotal:25,shippingCharge:70});
   assert.equal(q.body.order.confirmedTotal,25);
   await f.decision(id,{action:'accept',quoteVersion:q.body.order.quoteVersion});

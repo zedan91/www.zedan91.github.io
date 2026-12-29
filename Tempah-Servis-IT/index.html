@@ -369,7 +369,7 @@ body.is-admin .market-nav a[href="/admin/"]{
 <script src="/assets/js/azobss-customer-session-v1546.js?v=1546"></script>
 <script src="/assets/js/azobss-customer-hub-v1538.js?v=1867"></script>
 <link rel="stylesheet" href="/assets/css/azobss-service-parts.css?v=1657">
-</head>
+<script defer src="/assets/js/azobss-store-location.js?v=1874"></script></head>
 <body>
 <header aria-label="Carousell style navigation" class="market-sticky-bar">
 <div class="market-bar-inner">
@@ -575,8 +575,8 @@ body.is-admin .market-nav a[href="/admin/"]{
 <div class="field" id="serviceMethodField"><label for="serviceMethod">Kaedah servis <span class="required">*</span></label><select id="serviceMethod" required=""><option value="Hantar sendiri ke Kedai">Hantar sendiri ke Kedai</option><option value="Pengambilan / Penghantaran">Pengambilan / Penghantaran — RM30</option><option value="Pengambilan &amp; Penghantaran">Pengambilan &amp; Penghantaran — RM60</option><option value="Servis On-site">Servis On-site — RM50</option><option hidden="" id="onlineServiceMethodOption" value="Bantuan Windows Online">Bantuan Windows Online — melalui internet</option></select><small class="transport-note" id="transportNote">Pengambilan atau penghantaran satu hala RM30. Pengambilan dan penghantaran RM60. Servis On-site RM50.</small></div>
 <div class="field"><label for="preferredDate">Tarikh pilihan</label><input id="preferredDate" type="date"/></div>
 <div class="shop-location-card" id="shopLocationCard">
-<div class="shop-location-copy"><b>📍 Hantar ke Kedai AZOBSS</b><span>Tekan untuk lihat arah dan jarak ke kedai.</span></div>
-<a class="btn secondary" id="openShopDirections" href="https://www.google.com/maps/dir/?api=1&amp;destination=3.255511332218502%2C101.69410874034087&amp;travelmode=driving&amp;dir_action=navigate" rel="noopener noreferrer" target="_blank">Lihat Arah ke Kedai</a>
+<div class="shop-location-copy"><b>📍 Hantar ke Kedai AZOBSS</b><span><span data-store-address>Tingkat 1, 30-1B, Jalan Pinggiran 2/2, Taman Pinggiran, 68100 Batu Caves, Selangor</span><br><span data-store-appointment>Dengan janji temu · </span><span data-store-hours>Mon–Fri 10 am – 5 pm · Sat 10 am – noon</span></span></div>
+<a class="btn secondary" id="openShopDirections" href="https://www.google.com/maps/dir/?api=1&amp;destination=3.2554988%2C101.6941377&amp;travelmode=driving&amp;dir_action=navigate" rel="noopener noreferrer" target="_blank">Lihat Arah ke Kedai</a>
 </div>
 <div class="field"><label for="preferredTime">Masa pilihan</label><select id="preferredTime"><option value="Fleksibel">Fleksibel</option><option value="Pagi (9am–12pm)">Pagi (9am–12pm)</option><option value="Petang (12pm–5pm)">Petang (12pm–5pm)</option><option value="Malam (selepas 5pm)">Malam (selepas 5pm)</option></select></div>
 <div class="field"><label for="urgency">Keutamaan</label><select id="urgency"><option value="Biasa">Biasa</option><option value="Segera">Segera</option><option value="Boleh tunggu">Boleh tunggu</option></select></div>
@@ -638,7 +638,7 @@ body.is-admin .market-nav a[href="/admin/"]{
   'use strict';
   const API='https://azobss-backend.onrender.com/api/service-bookings';
   const FALLBACK_WA='601135600723';
-  const SHOP_LOCATION={lat:3.255511332218502,lng:101.69410874034087,label:'Lokasi AZOBSS'};
+  const SHOP_LOCATION={lat:3.2554988,lng:101.6941377,label:'Lokasi AZOBSS'};
   const catalog={
     'format-windows':{name:'Format Windows 10 / 11',min:30,max:30},
     'windows-online':{name:'Bantuan Windows Online',min:30,max:30,plus:true},
@@ -927,13 +927,13 @@ body.is-admin .market-nav a[href="/admin/"]{
   function customerToShopDirectionsUrl(lat,lng){
     const originLat=parseCoordinate(lat),originLng=parseCoordinate(lng);
     if(!validCoords(originLat,originLng))return '';
-    return `https://www.google.com/maps/dir/?api=1&origin=${originLat.toFixed(7)},${originLng.toFixed(7)}&destination=${SHOP_LOCATION.lat},${SHOP_LOCATION.lng}&travelmode=driving&dir_action=navigate`;
+    return `https://www.google.com/maps/dir/?api=1&origin=${originLat.toFixed(7)},${originLng.toFixed(7)}&destination=${window.AZStore?.current.latitude??SHOP_LOCATION.lat},${window.AZStore?.current.longitude??SHOP_LOCATION.lng}&travelmode=driving&dir_action=navigate`;
   }
   function customerDisplayAddress(p){return [clean(p.floorUnit),clean(p.fullAddress||p.customerArea)].filter(Boolean).join(', ')||'-';}
   function localMessage(p){const e=estimate(),onlineOnly=p.serviceMode==='online';const serviceLines=e.items.map((item,i)=>`*${i+1}. ${item.name} — ${item.priceLabel}*`);const logisticLines=e.logistics.items.map(item=>`*- ${item.name} — ${item.priceLabel}*`);const directionsUrl=customerToShopDirectionsUrl(p.locationLatitude,p.locationLongitude);const locationLines=onlineOnly?['Mod servis: *Online / remote*','Alamat: *Tidak diperlukan*']:[`Alamat : *${customerDisplayAddress(p)}*`,directionsUrl?`Lokasi Kedai: *${directionsUrl}*`:'Lokasi Kedai: *-*'];return[
     'Salam AZOBSS, saya ingin membuat tempahan servis laptop / PC.','',`Nama: *${p.customerName}*`,`Telefon: *${p.customerPhone}*`,`E-mel: *${p.customerEmail||'-'}*`,...locationLines,`Cara servis: *${p.serviceMethod||'-'}*`,'',`Peranti : *${p.deviceType} — ${p.deviceBrand} ${p.deviceModel}*`,`Saiz skrin : *${p.deviceType==='Desktop PC'?'Tidak berkaitan (desktop)':(p.screenSize||'-')}*`,`Jenis skrin : *${p.deviceType==='Desktop PC'?'Tidak berkaitan (desktop)':(p.screenType||'-')}*`,`Serial : *${p.deviceSerial||'-'}*`,`Keadaan : *${p.devicePowerState||'-'}*`,'','Servis dipilih:',...(serviceLines.length?serviceLines:['- Pemeriksaan / harga belum dipilih']),'','Kos logistik:',...(logisticLines.length?logisticLines:['*- Tiada caj pickup/penghantaran dipilih*']),`Anggaran Keseluruhan: *${(e.items.length||e.logistics.items.length)?e.display:'Perlu pemeriksaan'}*`,'',`Masalah: *${p.issues.join(', ')||'-'}*`,'',`Tarikh / masa : *${p.preferredDate||'Fleksibel'} • ${p.preferredTime||'Fleksibel'}*`,`Data / backup : *${p.backupRequirement||'Tidak pasti'}*`,`Catatan masalah: *${p.problemDetails||'-'}*`,`Permintaan tambahan: *${p.extraRequests||'-'}*`,'','Anggaran ini bukan harga final. Admin AZOBSS akan mengesahkan harga sebenar selepas menyemak masalah, model dan kaedah servis.'
   ].join('\n');}
-  function fallbackUrl(p){return `https://wa.me/${FALLBACK_WA}?text=${encodeURIComponent(localMessage(p))}`;}
+  function fallbackUrl(p){return `https://wa.me/${window.AZStore?.digits||FALLBACK_WA}?text=${encodeURIComponent(localMessage(p))}`;}
   function showStatus(message,type){status.textContent=message;status.className='form-status show '+type;}
   function validateSelection(){const e=estimate();if(!e.ids.length&&!e.issues.length){showStatus('Pilih sekurang-kurangnya satu servis atau satu masalah yang berlaku.','error');document.getElementById('serviceChoices').scrollIntoView({behavior:'smooth',block:'center'});return false;}if(!onlineOnlyServices(e.ids)){const lat=parseCoordinate($('locationLatitude').value),lng=parseCoordinate($('locationLongitude').value);if(!validCoords(lat,lng)||!clean($('customerArea').value)){showStatus('Pilih lokasi menggunakan butang Cari Lokasi atau Lokasi Semasa.','error');$('openLocationPicker').focus();return false;}const d=locationDistance(lat,lng);if(d>SERVICE_RADIUS_KM){showStatus(`Lokasi berada ${d.toFixed(2)} km dari kedai AZOBSS dan melebihi radius servis 10 km.`,'error');$('openLocationPicker').focus();return false;}}return true;}
   form.addEventListener('submit',async ev=>{
@@ -1109,13 +1109,13 @@ body.is-admin .market-nav a[href="/admin/"]{
   requestSync();
 })();
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1873" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1874" type="module"></script>
 <script defer="" src="/assets/js/azobss-pro-ui.js"></script>
 <script defer="" src="/assets/js/azobss-radio-player.js?v=372"></script>
 <script id="azobss-render-smart-prewarm-v1040" src="/scripts/azobss-render-smart-prewarm-v1040.js" defer></script>
   <script defer src="/assets/js/azobss-business-registration-v1455.js?v=1455"></script>
 
-<script defer src="/assets/js/azobss-service-parts.js?v=1817"></script>
+<script defer src="/assets/js/azobss-service-parts.js?v=1874"></script>
 <dialog class="part-dialog" id="partsSpecDialog" aria-labelledby="partsSpecTitle"><button type="button" class="part-close" id="partsSpecClose" aria-label="Tutup spesifikasi">×</button><h2 id="partsSpecTitle"></h2><div id="partsSpecBody"></div></dialog>
 </body>
 </html>

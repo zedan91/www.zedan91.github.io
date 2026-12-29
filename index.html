@@ -9817,7 +9817,7 @@ html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home
 <style id="az-shop-location">
 .hero .social-strip a.az-map-pin:focus-visible{outline:2px solid #5eead4;outline-offset:3px;border-radius:4px}
 .hero .social-strip a.az-map-pin:hover img{filter:brightness(1.18)}
-footer.az-shop-footer{background:#070f20;padding:0;text-align:left;color:#c7d5e6;font:400 13px/1.55 system-ui,sans-serif;border-top:1px solid #1f3247}
+.az-shop-footer [hidden]{display:none!important}.az-shop-footer [data-store-address],.az-shop-footer [data-store-hours]{overflow-wrap:anywhere}footer.az-shop-footer{background:#070f20;padding:0;text-align:left;color:#c7d5e6;font:400 13px/1.55 system-ui,sans-serif;border-top:1px solid #1f3247}
 .az-shop-footer .az-shop-grid{max-width:1080px;margin:auto;padding:26px 32px 22px;display:grid;grid-template-columns:1fr 1.4fr .56fr;gap:32px}
 .az-shop-footer .az-shop-brand>img{display:block;border-radius:5px;object-fit:contain}
 .az-shop-footer h2{font:700 15px/1.45 system-ui,sans-serif;letter-spacing:0;margin:0 0 10px;color:#f4f8ff;text-align:left;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -9855,7 +9855,7 @@ body #azobssBusinessRegistration1455 .azobss-business-ssm{display:inline-block;w
 @media(min-width:681px) and (max-width:1160px){.az-shop-footer .az-shop-grid{padding-right:clamp(80px,11vw,128px)}}
 @media(min-width:681px) and (max-width:880px){.az-shop-footer .az-shop-links{padding-right:0}}
 </style>
-</head>
+<script defer src="/assets/js/azobss-store-location.js?v=1874"></script></head>
 <body id="top">
 <nav class="azobss-topbar azobss-topbar-carousel" hidden="" id="azobssTopbar">
 <div class="azobss-topbar-inner">
@@ -10905,14 +10905,14 @@ body #azobssBusinessRegistration1455 .azobss-business-ssm{display:inline-block;w
       <img src="/images/logo-azobss.jpg" width="114" height="36" loading="lazy" alt="AZOBSS"/>
       <p>Custom PCs, laptop repairs and upgrades.<br/>Printing and photocopying in Batu Caves.</p>
       <div class="az-shop-contact">
-        <a href="tel:+601135600723" aria-label="Call AZOBSS on 011-3560 0723"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3Z"/></svg>011-3560 0723</a>
-        <a href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+        <a data-store-tel href="tel:+601135600723" aria-label="Call AZOBSS on 011-3560 0723"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3Z"/></svg><span data-store-phone>011-3560 0723</span></a>
+        <a data-store-wa href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
       </div>
     </div>
     <div class="az-shop-visit" id="visit-azobss">
-      <h2>Visit our store <span>By appointment only</span></h2>
-      <address><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><div>Level 1, 30-1B, Jalan Pinggiran 2/2, Taman Pinggiran, <br/>68100 Batu Caves, Selangor</div></address>
-      <p><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Mon–Fri <b>10 am – 5 pm</b> <span class="az-shop-sat">Sat <b>10 am – noon</b></span></span></p>
+      <h2>Visit our store <span data-store-appointment>By appointment only</span></h2>
+      <address><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><div lang="en" data-store-address>Level 1, 30-1B, Jalan Pinggiran 2/2, Taman Pinggiran, 68100 Batu Caves, Selangor</div></address>
+      <p><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-store-hours>Mon–Fri 10 am – 5 pm · Sat 10 am – noon</span></p>
       <a class="az-shop-map" href="https://www.google.com/maps?cid=4345884322807141097" target="_blank" rel="noopener noreferrer"><img src="/images/google-maps.png" width="18" height="18" loading="lazy" alt=""/>View on Google Maps <span aria-hidden="true">↗</span></a>
     </div>
     <nav aria-label="Quick links" class="az-shop-links">
@@ -14039,7 +14039,7 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 })();
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1873&amp;activity=1846" type="module"></script><script type="module" src="/assets/js/azobss-home-likes-lite.js?v=704"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><style>
+<script src="/assets/js/azobss-global-auth.js?v=1874&amp;activity=1846" type="module"></script><script type="module" src="/assets/js/azobss-home-likes-lite.js?v=704"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><style>
 /* AZOBSS FINAL FIX: keep purchase rows compact but make Show + Reset fully visible */
 body.pa-bm-page.pabm-owner-admin #purchaseSummaryList,
 body.pa-bm-page.pabm-owner-admin #purchaseSummaryList *{
