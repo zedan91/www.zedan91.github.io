@@ -3804,6 +3804,14 @@ function azPaBmNoTransactionsText1754(value) {
 async function azPaBmQueryTransactions1754(billCode) {
   const result = await postToyyib("getBillTransactions",{billCode},{signal:AbortSignal.timeout(12000)});
   const outcome = azPaBmClassifyToyyib1753(result,billCode);
+  if(outcome.state==='awaiting-channel' && result.length===1){
+    const tx=result[0];
+    if(String(tx.billStatus)==='0' && String(tx.billpaymentStatus)==='4' && tx.billpaymentChannel==='' &&
+       /^\d+(?:\.\d{1,2})?$/.test(String(tx.billpaymentAmount))){
+      outcome.pendingOrder=tx.billExternalReferenceNo;
+      outcome.pendingSen=Math.round(Number(tx.billpaymentAmount)*100);
+    }
+  }
   // No record is NOT proof of bill closure. It only allows a trusted, existing
   // fixed-price bill to be resumed; replacement requires positive deactivation.
   if (azPaBmNoTransactionsText1754(result)) return {state:"no-record"};
@@ -3849,6 +3857,8 @@ async function azPaBmClosedMissingReference1845(identity,orderId,billCode) {
   const originalBill = String(draft?.billCode || '');
   if(!originalBill || !/^[a-zA-Z0-9_-]{1,100}$/.test(originalBill) ||
      (orderId && String(draft.orderId || '') !== orderId) || (billCode && originalBill !== billCode))return null;
+  if((/paid|verified|success/i.test(draft.clearReason||'') && !azPaBmStaleMarker1871(draft)) ||
+     draft.paymentReference || /^(paid|success|completed)$/i.test(draft.orderStatus||''))return null;
   const refs = {orderId:String(draft.orderId || ''),billCode:originalBill};
   // A callback may identify only the order. Check the draft's bill against the
   // durable order index as well before treating it as an orphaned reference.
@@ -3857,6 +3867,36 @@ async function azPaBmClosedMissingReference1845(identity,orderId,billCode) {
   const outcome = await azPaBmQueryTransactions1754(originalBill);
   if(!['unpaid','no-record'].includes(outcome.state))return null;
   return (await azPaBmFindStatusOrder1845(refs.orderId,originalBill,String(identity.uid))).missing?refs:null;
+}
+
+// A merged draft can carry a clear marker from an earlier checkout.
+// Only the creation timestamp in a NEW order ID can disambiguate it.
+// updatedAt alone also changes on an ordinary cart sync.
+function azPaBmStaleMarker1871(d){
+  const m=/^pabm-([a-z0-9]{7,10})-[a-z0-9]{6,8}$/.exec(d?.orderId||'');
+  const created=m && parseInt(m[1],36);
+  return !!(created && d.active===true && d.orderStatus==='pending' && d.billCode &&
+    d.clearReason==='paid' && !d.paymentReference && !d.paid && !d.paidAt && !d.paidAtMs &&
+    Number.isSafeInteger(d.clearedAtMs) && d.clearedAtMs>0 && d.clearedAtMs<created &&
+    Number.isSafeInteger(d.updatedAtMs) && created<=d.updatedAtMs && d.updatedAtMs<=Date.now() &&
+    (!d.clearedAt || Date.parse(d.clearedAt)===d.clearedAtMs));
+}
+function azPaBmSeparate1871(d,status){
+  if(!azPaBmStaleMarker1871(d) || !Number.isSafeInteger(d.expiresAtMs) ||
+     d.expiresAtMs<=d.updatedAtMs || d.expiresAtMs>Date.now() ||
+     !Array.isArray(d.items) || !d.items.length || d.items.length>50 ||
+     status.state!=='awaiting-channel' || status.pendingOrder!==d.orderId)return null;
+  const heldPa=[];
+  let sen=0;
+  for(const item of d.items){
+    const code=/^(?:PA[\s_-]*)?0*([1-9]\d*)(?:\.pdf)?$/i.exec(String(item?.itemCode||'').trim());
+    if(!code || item.productType!=='PA' || !item.negeri || !Number.isFinite(item.amount) || item.amount<=0)return null;
+    heldPa.push(code[1]);
+    sen+=Math.round(item.amount*100);
+  }
+  // Deliberately ignore state aliases when excluding potentially identical PA numbers.
+  if(!sen || status.pendingSen!==sen)return null;
+  return {state:'separate',reason:'unrelated_pending',heldPa};
 }
 
 // A repair only retires the browser pointer. It cannot issue, cancel, settle
@@ -3879,7 +3919,8 @@ async function azPaBmRepair1870(identity,orderId,billCode,lookup) {
         if(d.active!==false || (orderId && orderId===d.orderId) || (billCode && billCode===d.billCode))return {conflict:true};
         continue;
       }
-      if(/(?:^|[^a-z])(?:paid|verified|success)(?:$|[^a-z])/i.test(d.clearReason||'') || /^(paid|success|completed)$/i.test(d.orderStatus||''))return {conflict:true};
+      if(d.paymentReference || d.paid || d.paidAt || d.paidAtMs ||
+         (/(?:^|[^a-z])(?:paid|verified|success)(?:$|[^a-z])/i.test(d.clearReason||'') && !azPaBmStaleMarker1871(d)) || /^(paid|success|completed)$/i.test(d.orderStatus||''))return {conflict:true};
       if(match && (match.orderId!==d.orderId || match.billCode!==d.billCode))return {conflict:true};
       match=d;
     }
@@ -3897,15 +3938,18 @@ async function azPaBmRepair1870(identity,orderId,billCode,lookup) {
   if((!orderId||!billCode) && !await missing())return null;
   if(await azPaBmCheckBillPage1797(bill)!=='inactive')return null;
   const status=await azPaBmQueryTransactions1754(bill);
-  if(!['unpaid','no-record'].includes(status.state))return null;
+  const separate=azPaBmSeparate1871(initial.match,status);
+  if(!separate && !['unpaid','no-record'].includes(status.state))return null;
   // Re-check both stores after the provider round trip, including surviving
   // purchase records when the original premiumOrders document is missing.
   const latest=await saved();
   if(latest.conflict || (initial.match && !latest.match) ||
      (latest.match && (latest.match.orderId!==id || latest.match.billCode!==bill)))return null;
+  if(separate && (JSON.stringify(separate)!==JSON.stringify(azPaBmSeparate1871(latest.match,status)) ||
+      latest.match.updatedAtMs!==initial.match.updatedAtMs))return null;
   if(!await azPaBmNoSettlement1870(db,id,bill))return null;
   if(!await missing())return null;
-  return {orderId:id,billCode:bill,proof:initial.match?'owned_draft':'inactive_pair'};
+  return {orderId:id,billCode:bill,proof:initial.match?'owned_draft':'inactive_pair',...separate};
 }
 
 async function azPaBmNoSettlement1870(db,id,bill){
@@ -6765,14 +6809,36 @@ async function azPersistPaBmCartDraft(identity = {}, data = {}) {
     expiresAtMs:nowMs + 10 * 24 * 60 * 60 * 1000
   };
 
+  // A new draft is a replacement. Never inherit another order's clear
+  // metadata, or resurrect a confirmed payment on a delayed write.
+  const writable=old=>!old || (!old.uid || old.uid===row.uid) &&
+    !(old.updatedAtMs>nowMs || ((old.paymentReference || /paid|success|verified/i.test(old.clearReason||'') ||
+      /^(paid|success|completed)$/i.test(old.orderStatus||'')) && !azPaBmStaleMarker1871(old) &&
+      ((row.orderId && row.orderId===old.orderId) || (row.billCode && row.billCode===old.billCode))));
   // v1266: Firestore remains the primary durable store, but never make browser-
   // restart recovery depend on Firebase Admin being configured correctly on
   // Render. The backend already keeps premium-orders.json as a local fallback;
   // keep the latest cart draft the same way. This survives browser/private-window
   // restarts even when Admin SDK writes are temporarily unavailable.
+  let firestoreStored = false;
+  if (db) {
+    try {
+      const ref=db.collection('paBmCartDrafts').doc(docId);
+      firestoreStored=await db.runTransaction(async tx=>{
+        const previous=await tx.get(ref);
+        if(previous.exists && !writable(previous.data()))return false;
+        tx.set(ref,row);
+        return true;
+      });
+      if(!firestoreStored)return {ok:false,stored:false,reason:'newer_or_paid_draft'};
+    } catch (err) {
+      console.warn('PA/BM Firestore cart draft persist failed:', err && (err.message || err));
+    }
+  }
   let localStored = false;
   try {
     const all = readPremiumJson(PA_BM_CART_DRAFTS_FILE, {}) || {};
+    if(!firestoreStored && !writable(all[docId]))return {ok:false,stored:false,reason:'newer_or_paid_draft'};
     all[docId] = row;
     fs.writeFileSync(PA_BM_CART_DRAFTS_FILE, JSON.stringify(all, null, 2), 'utf8');
     localStored = true;
@@ -6780,15 +6846,6 @@ async function azPersistPaBmCartDraft(identity = {}, data = {}) {
     console.warn('PA/BM local cart draft persist failed:', err && (err.message || err));
   }
 
-  let firestoreStored = false;
-  if (db) {
-    try {
-      await db.collection('paBmCartDrafts').doc(docId).set(row, { merge:true });
-      firestoreStored = true;
-    } catch (err) {
-      console.warn('PA/BM Firestore cart draft persist failed:', err && (err.message || err));
-    }
-  }
   return {
     ok:localStored || firestoreStored,
     stored:localStored || firestoreStored,
@@ -23832,7 +23889,7 @@ async function handler(req, res) {
             return reply(400,{ok:false,state:'unknown'});
           const repaired=await azPaBmRepair1870(identity,orderId,billCode,lookup);
           if(!repaired)return reply(409,{ok:false,state:'unknown',reason:'verification_required'});
-          return reply(200,{ok:true,cartRecoveryVersion:1870,state:'closed',reason:'inactive_unpaid_reference',...repaired});
+          return reply(200,{ok:true,cartRecoveryVersion:1871,state:'closed',reason:'inactive_unpaid_reference',...repaired});
         }
         let order = lookup.order;
         if(!order){
@@ -25818,7 +25875,7 @@ async function handler(req, res) {
           pcPaidPurchaseLogSchema: 1,
           myPurchasesHistoryVersion: 1868,
           marketDailyViewsVersion: 1869,
-          paBmCartRecoveryVersion: 1870,
+          paBmCartRecoveryVersion: 1871,
           shippingWaybillQueueSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),

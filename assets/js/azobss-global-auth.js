@@ -6367,7 +6367,24 @@ function azobssPaBmSafeResumeUrl1753(value,billCode){
 function azobssPaBmCanResume1753(view){
   return !!(view?.resumeUrl && view.cartSignature && view.cartSignature===azobssPaBmCartSignature1753(azobssPaBmCartRows1753()));
 }
+function azobssHeldPaKey1871(uid){return 'azobss_pa_review_1871_'+uid;}
+function azobssPaNumber1871(item){
+  if(String(item?.productType||'').toUpperCase()!=='PA')return '';
+  return /^(?:PA[\s_-]*)?0*([1-9]\d*)(?:\.pdf)?$/i.exec(String(item.itemCode||'').trim())?.[1]||'';
+}
+function azobssPaReview1871(uid){
+  const held=JSON.parse(globalThis.localStorage?.getItem(azobssHeldPaKey1871(uid))||'[]');
+  if(!Array.isArray(held)||held.some(v=>typeof v!=='string'||!/^[1-9]\d*$/.test(v)))throw Error('invalid review');
+  return held;
+}
 function azobssPaBmCheckoutGate1753(){
+  try{
+    const held=azobssPaReview1871(auth?.currentUser?.uid||'');
+    if(held.length && azobssPaBmCartRows1753().some(r=>held.includes(azobssPaNumber1871(r)))){
+      azobssPaBmVerificationMessage1436('PA ini ada dalam bil lama yang masih menunggu pengesahan. Hubungi AZOBSS sebelum membayar semula.','failed');
+      return false;
+    }
+  }catch(_){return false;}
   if(azobssPaBmCheckoutBusy1753)return false;
   const pending=azobssReadPaBmPendingReturn();
   if(pending.orderId||pending.billCode || (azobssPaBmView1436 && !azobssPaBmView1436.paid && ['checking','delayed','resume','cancel'].includes(azobssPaBmView1436.state))){
@@ -6561,6 +6578,7 @@ async function azobssRepairCart1870(){
   azobssPaBmVerificationMessage1436('Menyemak bil lama tanpa membuat bayaran...','checking');
   const deadline=setTimeout(()=>controller.abort(),30000);
   try{
+    const startUrl=location.href;
     const savedKey='azobss_pa_bm_pending_return';
     const stored=localStorage.getItem(savedKey);
     const local=JSON.parse(stored||'{}');
@@ -6582,9 +6600,10 @@ async function azobssRepairCart1870(){
     const response=await azobssPaBmBounded1779(fetch(azobssGetBackendBaseUrl()+'/api/pa-bm/payment-status-v1753?'+query,
       {method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token},signal:controller.signal}),controller.signal);
     const data=await azobssPaBmBounded1779(response.json(),controller.signal);
+    const separate=data.state==='separate' && data.reason==='unrelated_pending' && data.proof==='owned_draft';
     const bound=local.ownerUid===uid && local.orderId===orderId && local.billCode===billCode;
     if(!active() || controller.signal.aborted || !response.ok || data.ok!==true ||
-       data.cartRecoveryVersion!==1870 || data.state!=='closed' || data.reason!=='inactive_unpaid_reference' ||
+       data.cartRecoveryVersion!==1871 || (!separate && (data.state!=='closed' || data.reason!=='inactive_unpaid_reference')) ||
        !(data.proof==='owned_draft' || (data.proof==='inactive_pair' && bound)) ||
        !data.orderId || !data.billCode || (orderId && data.orderId!==orderId) || (billCode && data.billCode!==billCode) ||
        localStorage.getItem(savedKey)!==stored || JSON.stringify(pending)!==JSON.stringify(azobssReadPaBmPendingReturn()) ||
@@ -6592,6 +6611,25 @@ async function azobssRepairCart1870(){
        JSON.stringify(backup)!==JSON.stringify(window.azobssPaBmStoreCart?.readPaymentBackup?.()))throw Error('not confirmed');
     const rows=previous.length?previous:backup?.items;
     if(!Array.isArray(rows) || !rows.length || rows.length>50 || rows.some(r=>!r?.id) || new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('missing cart');
+    if(separate){
+      // Only detach a stale URL. Never consume this pending payment or
+      // remove a local return record, payment backup or resumable item.
+      const params=new URL(startUrl).searchParams;
+      const held=data.heldPa;
+      if(startUrl!==location.href || params.get('payment')!=='return' || params.get('orderId')!==data.orderId ||
+         [...params.keys()].some(k=>!['payment','orderId','billCode'].includes(k) || params.getAll(k).length!==1) ||
+         stored || pending.orderId || pending.billCode || backup || !previous.length ||
+         !Array.isArray(held) || !held.length || held.some(n=>typeof n!=='string'||!/^[1-9]\d*$/.test(n)) ||
+         rows.some(r=>r.resumeOrderId || r.resumeBillCode || r.resumePaymentUrl || r.restoredFromPending ||
+              !azobssPaNumber1871(r) || held.includes(azobssPaNumber1871(r))))throw Error('possible overlap');
+      const exclude=[...new Set([...azobssPaReview1871(uid),...held])];
+      localStorage.setItem(azobssHeldPaKey1871(uid),JSON.stringify(exclude));
+      azobssCleanPaBmPaymentReturnUrl();
+      azobssPaBmView1436=null;
+      azobssPaBmVerificationMessage1436('Troli dipulihkan. Bil lama untuk PA lain masih menunggu pengesahan. Jangan bayar semula bil itu.','failed');
+      window.azobssPaBmStoreCart?.render?.();
+      return;
+    }
     const restored=rows.map(item=>{
       if(!item.resumeOrderId && !item.resumeBillCode && !item.resumePaymentUrl && !item.restoredFromPending)return item;
       if((item.resumeOrderId && item.resumeOrderId!==data.orderId) ||
@@ -10068,7 +10106,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1870';
+  var VERSION_TEXT = 'v1871';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 
