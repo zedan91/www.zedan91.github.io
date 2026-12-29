@@ -9814,6 +9814,47 @@ html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home
 html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home-counter-shortcut:hover{background:#17474a}
 .az-home-counter-shortcut:focus-visible{outline:2px solid #91f1d7;outline-offset:3px}
 </style>
+<style id="az-shop-location">
+.hero .social-strip a.az-map-pin:focus-visible{outline:2px solid #5eead4;outline-offset:3px;border-radius:4px}
+.hero .social-strip a.az-map-pin:hover img{filter:brightness(1.18)}
+footer.az-shop-footer{background:#070f20;padding:0;text-align:left;color:#c7d5e6;font:400 13px/1.55 system-ui,sans-serif;border-top:1px solid #1f3247}
+.az-shop-footer .az-shop-grid{max-width:1080px;margin:auto;padding:26px 32px 22px;display:grid;grid-template-columns:1fr 1.4fr .56fr;gap:32px}
+.az-shop-footer .az-shop-brand>img{display:block;border-radius:5px;object-fit:contain}
+.az-shop-footer h2{font:700 15px/1.45 system-ui,sans-serif;letter-spacing:0;margin:0 0 10px;color:#f4f8ff;text-align:left;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.az-shop-footer h2 span{color:#64ebcf;font-size:11px;font-weight:600;border:1px solid #245554;background:#0c252f;border-radius:20px;padding:2px 9px}
+.az-shop-footer p,.az-shop-footer address{margin:8px 0;font:inherit;color:inherit;text-align:left}
+.az-shop-footer a{color:#dce9f9;text-decoration:none;display:inline-flex;align-items:center;gap:7px;min-height:26px;font:inherit}
+.az-shop-footer a:hover,.az-shop-footer a:focus-visible{color:#7af6e3;text-decoration:underline;text-underline-offset:3px}
+.az-shop-footer a:focus-visible{outline:2px solid #5eead4;outline-offset:3px}
+.az-shop-footer svg{width:15px;height:15px;stroke:#82e9dc;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.az-shop-footer .az-shop-contact{display:flex;gap:16px;flex-wrap:wrap}
+.az-shop-footer .az-shop-map,.az-shop-footer .az-shop-contact a:last-child{color:#61ead6;font-weight:650}
+.az-shop-footer .az-shop-visit p,.az-shop-footer address{display:flex;align-items:flex-start;gap:9px}
+.az-shop-footer .az-shop-visit svg{margin-top:3px}
+.az-shop-footer .az-shop-sat{display:inline-block;margin-left:12px}
+.az-shop-footer .az-shop-visit b{font-weight:600;color:#eef4ff;white-space:nowrap}
+.az-shop-footer .az-shop-links{display:flex;flex-direction:column;align-items:start}
+.az-shop-footer .az-shop-copy{color:#a7b7cd;font-size:12px;padding:12px 16px;border-top:1px solid #1c2b42;text-align:center;background:#020617}
+@media(max-width:1060px){.az-shop-footer .az-shop-grid{padding:22px 22px 18px;gap:20px;grid-template-columns:1fr 1.38fr .63fr}}
+@media(max-width:880px){.az-shop-footer .az-shop-grid{grid-template-columns:1fr 1.25fr}.az-shop-footer .az-shop-links{grid-column:1/-1;flex-direction:row;align-items:center;gap:4px 18px;flex-wrap:wrap;padding-right:112px}.az-shop-footer .az-shop-links h2{margin:0}.az-shop-footer a{min-height:34px}}
+@media(max-width:680px){
+.az-shop-footer .az-shop-grid{grid-template-columns:1fr;gap:16px;padding:22px 20px 18px}
+.az-shop-footer .az-shop-visit,.az-shop-footer .az-shop-links{border-top:1px solid #1c2b42;padding-top:15px}
+.az-shop-footer .az-shop-links{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding-right:0}
+.az-shop-footer .az-shop-links h2{grid-column:1/-1;margin-bottom:4px}
+.az-shop-footer .az-shop-links a{width:fit-content}
+.az-shop-footer .az-shop-sat{margin-left:6px}
+.az-shop-footer .az-shop-visit p{margin-bottom:4px}
+.az-shop-footer .az-shop-copy{padding:10px 14px 4px}
+body #azobssBusinessRegistration1455{padding:4px 12px calc(80px + env(safe-area-inset-bottom))!important;background:#020617!important}
+body #azobssBusinessRegistration1455 .azobss-business-ssm{display:inline-block;white-space:nowrap}
+.az-shop-footer address br{display:none}
+.az-shop-footer .az-shop-brand p{margin-bottom:3px}
+}
+@media(max-width:355px){.az-shop-footer .az-shop-sat{display:block;margin-left:0}}
+@media(min-width:681px) and (max-width:1160px){.az-shop-footer .az-shop-grid{padding-right:clamp(80px,11vw,128px)}}
+@media(min-width:681px) and (max-width:880px){.az-shop-footer .az-shop-links{padding-right:0}}
+</style>
 </head>
 <body id="top">
 <nav class="azobss-topbar azobss-topbar-carousel" hidden="" id="azobssTopbar">
@@ -10164,6 +10205,7 @@ html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home
 <a aria-label="YouTube" href="https://www.youtube.com/@AZTech-d3b" rel="noopener" target="_blank"><img alt="" loading="lazy" src="images/youtube.svg"/></a>
 <a aria-label="Carousell" href="https://www.carousell.com.my/u/azobss_07/" rel="noopener" target="_blank"><img alt="" loading="lazy" src="images/carousell.svg"/></a>
 <a aria-label="Gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=zedan9107@gmail.com" rel="noopener" target="_blank"><img alt="" loading="lazy" src="images/email.svg"/></a>
+<a class="az-map-pin" aria-label="AZOBSS ENTERPRISE on Google Maps" href="https://www.google.com/maps?cid=4345884322807141097" rel="noopener noreferrer" target="_blank" title="Google Maps · AZOBSS, Batu Caves"><img alt="" width="20" height="20" src="/images/google-maps.png"/></a>
 </div>
 <button class="az-home-banner-admin-toggle" id="azHomeBannerAdminToggle1285" type="button" hidden aria-haspopup="dialog" aria-controls="azHomeBannerAdminModal1285">⚙ Banner</button>
 <button class="az-home-banner-resize-handle" id="azHomeBannerResizeHandle1285" type="button" hidden aria-label="Resize selected banner" title="Drag to resize banner"></button>
@@ -10857,8 +10899,31 @@ html[data-azobss-nav-synced="1"] body.az-role-is-admin.is-authenticated .az-home
 </div>
 <a class="az-home-counter-shortcut" href="/admin/kaunter/" target="_blank" rel="noopener">Mod Kaunter</a>
 <a class="whatsapp" href="https://alvo.chat/6nZ2" rel="noopener" target="_blank"></a>
-<footer>
-<div>(c) 2026 AZOBSS. All rights reserved.</div>
+<footer class="az-shop-footer" lang="en">
+  <div class="az-shop-grid">
+    <div class="az-shop-brand">
+      <img src="/images/logo-azobss.jpg" width="114" height="36" loading="lazy" alt="AZOBSS"/>
+      <p>Custom PCs, laptop repairs and upgrades.<br/>Printing and photocopying in Batu Caves.</p>
+      <div class="az-shop-contact">
+        <a href="tel:+601135600723" aria-label="Call AZOBSS on 011-3560 0723"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3Z"/></svg>011-3560 0723</a>
+        <a href="https://wa.me/601135600723" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+      </div>
+    </div>
+    <div class="az-shop-visit" id="visit-azobss">
+      <h2>Visit our store <span>By appointment only</span></h2>
+      <address><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><div>Level 1, 30-1B, Jalan Pinggiran 2/2, Taman Pinggiran, <br/>68100 Batu Caves, Selangor</div></address>
+      <p><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Mon–Fri <b>10 am – 5 pm</b> <span class="az-shop-sat">Sat <b>10 am – noon</b></span></span></p>
+      <a class="az-shop-map" href="https://www.google.com/maps?cid=4345884322807141097" target="_blank" rel="noopener noreferrer"><img src="/images/google-maps.png" width="18" height="18" loading="lazy" alt=""/>View on Google Maps <span aria-hidden="true">↗</span></a>
+    </div>
+    <nav aria-label="Quick links" class="az-shop-links">
+      <h2>Quick links</h2>
+      <a href="/Tempah-Servis-IT/">Book a repair</a>
+      <a href="/PC-Build/">Build a PC</a>
+      <a href="/AZOBSS-Market/">AZOBSS Market</a>
+      <a href="/Software-Tools/">Software Tools</a>
+    </nav>
+  </div>
+  <div class="az-shop-copy">© 2026 AZOBSS. All rights reserved.</div>
 </footer>
 <script>
 (function(){
@@ -13974,7 +14039,7 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 })();
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1872&amp;activity=1846" type="module"></script><script type="module" src="/assets/js/azobss-home-likes-lite.js?v=704"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><style>
+<script src="/assets/js/azobss-global-auth.js?v=1873&amp;activity=1846" type="module"></script><script type="module" src="/assets/js/azobss-home-likes-lite.js?v=704"></script><script src="/assets/js/azobss-pro-ui.js" defer></script><style>
 /* AZOBSS FINAL FIX: keep purchase rows compact but make Show + Reset fully visible */
 body.pa-bm-page.pabm-owner-admin #purchaseSummaryList,
 body.pa-bm-page.pabm-owner-admin #purchaseSummaryList *{
@@ -19670,7 +19735,7 @@ import { collection, doc, getDoc, getDocs, getFirestore } from 'https://www.gsta
 </style>
 
 
-\n<!-- AZOBSS v1286 drag/resize fix: docked non-blocking editor -->
+<!-- AZOBSS v1286 drag/resize fix: docked non-blocking editor -->
 <script type="module" id="azobss-home-banner-manager-1292">
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
@@ -20106,7 +20171,7 @@ if(softwarePromo){new MutationObserver(()=>{updateHeroHeight();requestAnimationF
 placeEditorDock();ensureBuiltinModels();bindExisting();renderAll();setAdmin(storedAdmin()||firebaseAdmin(auth.currentUser));
 onAuthStateChanged(auth,user=>setAdmin(storedAdmin()||firebaseAdmin(user)));
 loadCloud();
-</script>\n
+</script>
 
 <div class="az-home-banner-admin-modal" id="azHomeBannerAdminModal1285" hidden role="dialog" aria-modal="false" aria-labelledby="azHomeBannerAdminTitle1285">
   <div class="az-home-banner-admin-panel">
