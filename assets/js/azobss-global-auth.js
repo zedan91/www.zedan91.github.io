@@ -6597,15 +6597,34 @@ async function azobssRepairCart1870(){
     const token=await azobssPaBmBounded1779(user.getIdToken(false),controller.signal);
     if(!token || !active())throw Error('session changed');
     const query=new URLSearchParams({orderId,billCode,recoverCart:'1'});
+    // Only send canonical PA numbers. Never send names, URLs or payment details.
+    const partial=!!orderId!==!!billCode;
+    const params=new URL(startUrl).searchParams;
+    const candidateRows=previous.length?previous:backup?.items;
+    const safePartial=partial && Array.isArray(candidateRows) && candidateRows.length>0 && candidateRows.length<=50 &&
+      (!stored || local.ownerUid===uid) && (!backup || (!orderId && backup.billCode===billCode)) &&
+      !['status_id','status','transaction_id','payment_id'].some(k=>params.has(k)) &&
+      ['payment','orderId','order_id','billcode','billCode','BillCode'].every(k=>params.getAll(k).length<=1) &&
+      (!params.has('payment') || params.get('payment')==='return') &&
+      ['orderId','order_id'].every(k=>!params.has(k)||params.get(k)===orderId) &&
+      ['billcode','billCode','BillCode'].every(k=>!params.has(k)||params.get(k)===billCode) &&
+      candidateRows.every(r=>azobssPaNumber1871(r) && r.negeri && !r.partialRecovery1872 &&
+        (!orderId || (!r.resumeOrderId && !r.resumePaymentUrl && !r.restoredFromPending)));
+    if(safePartial){
+      query.set('cartPa',candidateRows.map(azobssPaNumber1871).join(','));
+      query.set('added',String(Math.min(...candidateRows.map(r=>Number(r.addedAtMs||r.createdAtMs||0)))));
+    }
     const response=await azobssPaBmBounded1779(fetch(azobssGetBackendBaseUrl()+'/api/pa-bm/payment-status-v1753?'+query,
       {method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token},signal:controller.signal}),controller.signal);
     const data=await azobssPaBmBounded1779(response.json(),controller.signal);
+    const detached=safePartial && data.state==='detached' && data.reason==='independent_pa_cart' &&
+      data.proof==='partial_cart' && data.orderId===orderId && data.billCode===billCode;
     const separate=data.state==='separate' && data.reason==='unrelated_pending' && data.proof==='owned_draft';
     const bound=local.ownerUid===uid && local.orderId===orderId && local.billCode===billCode;
     if(!active() || controller.signal.aborted || !response.ok || data.ok!==true ||
-       data.cartRecoveryVersion!==1871 || (!separate && (data.state!=='closed' || data.reason!=='inactive_unpaid_reference')) ||
-       !(data.proof==='owned_draft' || (data.proof==='inactive_pair' && bound)) ||
-       !data.orderId || !data.billCode || (orderId && data.orderId!==orderId) || (billCode && data.billCode!==billCode) ||
+       data.cartRecoveryVersion!==1872 || startUrl!==location.href || (!detached && !separate && (data.state!=='closed' || data.reason!=='inactive_unpaid_reference')) ||
+       !detached && !(data.proof==='owned_draft' || (data.proof==='inactive_pair' && bound)) ||
+       (!detached && (!data.orderId || !data.billCode)) || (orderId && data.orderId!==orderId) || (billCode && data.billCode!==billCode) ||
        localStorage.getItem(savedKey)!==stored || JSON.stringify(pending)!==JSON.stringify(azobssReadPaBmPendingReturn()) ||
        signature!==JSON.stringify(azobssPaBmCartRows1753()) ||
        JSON.stringify(backup)!==JSON.stringify(window.azobssPaBmStoreCart?.readPaymentBackup?.()))throw Error('not confirmed');
@@ -6630,7 +6649,8 @@ async function azobssRepairCart1870(){
       window.azobssPaBmStoreCart?.render?.();
       return;
     }
-    const restored=rows.map(item=>{
+    const restored=rows.map(source=>{
+      const item=detached?{...source,partialRecovery1872:{orderId,billCode}}:source;
       if(!item.resumeOrderId && !item.resumeBillCode && !item.resumePaymentUrl && !item.restoredFromPending)return item;
       if((item.resumeOrderId && item.resumeOrderId!==data.orderId) ||
          (item.resumeBillCode && item.resumeBillCode!==data.billCode))throw Error('different checkout');
@@ -6653,8 +6673,13 @@ async function azobssRepairCart1870(){
     const remaining=azobssReadPaBmPendingReturn();
     if(remaining.orderId || remaining.billCode || localStorage.getItem(savedKey))throw Error('storage unavailable');
     if(backup)window.azobssPaBmStoreCart.clearPaymentBackup();
-    azobssMarkPaBmReturnConsumed(azobssPaBmReturnKey(data.orderId,data.billCode));
+    if(!detached)azobssMarkPaBmReturnConsumed(azobssPaBmReturnKey(data.orderId,data.billCode));
     azobssPaBmView1436=null;
+    if(detached){
+      azobssPaBmVerificationMessage1436('Troli dipulihkan. Item anda kekal dan tiada bil baharu dibuat. Jika wang telah ditolak, jangan bayar semula.','failed');
+      window.azobssPaBmStoreCart?.render?.();
+      return;
+    }
     azobssPaBmVerificationMessage1436('Troli dipulihkan. Bil lama tidak aktif dan tiada bayaran direkodkan. Semak item sebelum meneruskan pembayaran.','failed');
     window.azobssPaBmStoreCart?.render?.();
   }catch(_){
@@ -7352,6 +7377,7 @@ async function azobssPayPaBmDedicatedFallback1262(event){
         selectionToken: item.selectionToken || '',
         variant: item.variant || '',
         areaRatio: Number(item.areaRatio || 0),
+        partialRecovery1872: item.partialRecovery1872,
         createdAtMs: Number(item.addedAtMs || item.createdAtMs || Date.now())
       }))
     };
@@ -10106,7 +10132,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1871';
+  var VERSION_TEXT = 'v1872';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

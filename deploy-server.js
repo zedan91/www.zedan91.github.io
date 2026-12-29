@@ -3899,9 +3899,85 @@ function azPaBmSeparate1871(d,status){
   return {state:'separate',reason:'unrelated_pending',heldPa};
 }
 
+// v1872: an orphaned return is not proof of cancellation. For a partial
+// reference, detach only a clean PA cart, never change an order or entitlement.
+function azPaKey1872(value){
+  return /^(?:PA[\s_-]*)?0*([1-9]\d{0,11})(?:\.(?:pdf|tiff?))?$/i.exec(String(value||'').trim())?.[1]||'';
+}
+async function azPaCartClear1872(db,uid,codes,id,bill){
+  if(!uid || !codes.length || codes.length>50 || codes.some(n=>!n || azPaKey1872(n)!==n))return false;
+  const conflict=row=>{
+    if((id && (row.orderId===id || row.paymentOrderId===id || row.targetOrderId===id)) ||
+       (bill && row.billCode===bill))return true;
+    const lines=row.paBmItems || row.items || [row];
+    if(!Array.isArray(lines))return true;
+    const paid=/^(paid|success|completed|verified)$/i.test(row.status||row.paymentStatus||'');
+    const closed=row.paBmGatewayClosed1754===true && row.status==='void';
+    if(closed)return false;
+    for(const line of lines){
+      if(!line)return true;
+      if(String(line.productType||'PA').toUpperCase()!=='PA')continue;
+      const code=azPaKey1872(line.itemCode||line.noPA||line.filename||line.productId);
+      if(!code && !row.paBmItems && !line.itemCode && !line.noPA)continue;
+      if(!paid || !code || codes.includes(code))return true;
+    }
+    return false;
+  };
+  for(const row of readPremiumOrders()){
+    if((row.uid===uid || row.user?.uid===uid) && conflict(row))return false;
+  }
+  // Scope reads to this account. Incomplete scans and errors never grant a retry.
+  for(const [name,field] of [['premiumOrders','user.uid'],['premiumOrders','uid'],['purchaseLogs','uid'],['receipts','uid']]){
+    const q=await db.collection(name).where(field,'==',uid)
+      .select('orderId','paymentOrderId','targetOrderId','billCode','status','paymentStatus','paBmGatewayClosed1754',
+        'paBmItems','items','itemCode','noPA','filename','productType','productId').limit(501).get();
+    if(q.size>=501 || q.docs.some(doc=>conflict(doc.data())))return false;
+  }
+  return true;
+}
+async function azPaPartial1872(identity,id,bill,partial,saved){
+  if(!partial || !!id===!!bill)return null;
+  const db=getAzobssBackendDb(),uid=String(identity.uid||'');
+  const codes=String(partial.pa||'').split(',');
+  if(id){
+    const m=/^pabm-([a-z0-9]{7,10})-[a-z0-9]{6,8}$/.exec(id);
+    const created=m && parseInt(m[1],36), oldest=Number(partial.added),now=Date.now();
+    // Without a bill code there is no provider query. Only a later, independent
+    // cart can be detached, outside the three-day PA/BM bill window.
+    if(!created || created<Date.UTC(2020,0,1) || now-created<=3*86400000 ||
+       !Number.isSafeInteger(oldest) || oldest<=created+60000 || oldest>now+60000)return null;
+  }else{
+    if(!/^[a-zA-Z0-9_-]{1,100}$/.test(bill) || await azPaBmCheckBillPage1797(bill)!=='inactive')return null;
+    const outcome=await azPaBmQueryTransactions1754(bill);
+    if(!['unpaid','no-record'].includes(outcome.state))return null;
+  }
+  if(!await azPaCartClear1872(db,uid,codes,id,bill))return null;
+  const latest=await saved();
+  if(latest.conflict || latest.match || !await azPaBmNoSettlement1870(db,id,bill) ||
+     !(await azPaBmFindStatusOrder1845(id,bill,uid)).missing)return null;
+  return {orderId:id,billCode:bill,proof:'partial_cart',state:'detached',reason:'independent_pa_cart'};
+}
+
+// Repeat the ledger check under the checkout lock if an actual payment is
+// requested later, including after a refresh. This check never creates a bill.
+async function azPaCheckoutClear1872(identity,rawItems,items){
+  const guarded=rawItems.filter(i=>i?.partialRecovery1872);
+  if(!guarded.length)return true;
+  const refs=guarded[0].partialRecovery1872;
+  const {orderId:id,billCode:bill}=refs;
+  if(typeof id!=='string' || typeof bill!=='string' || !!id===!!bill ||
+     guarded.some(i=>i.partialRecovery1872.orderId!==id || i.partialRecovery1872.billCode!==bill ||
+        i.productType!=='PA'))return false;
+  const pa=items.filter(i=>i.productType==='PA').map(i=>azPaKey1872(i.itemCode)).join(',');
+  const added=Math.min(...guarded.map(i=>Number(i.createdAtMs||0)));
+  const lookup=await azPaBmFindStatusOrder1845(id,bill,String(identity.uid));
+  const check=await azPaBmRepair1870(identity,id,bill,lookup,{pa,added});
+  return check?.proof==='partial_cart';
+}
+
 // A repair only retires the browser pointer. It cannot issue, cancel, settle
 // or grant access to an order. Missing storage alone is never proof of closure.
-async function azPaBmRepair1870(identity,orderId,billCode,lookup) {
+async function azPaBmRepair1870(identity,orderId,billCode,lookup,partial=null) {
   const uid=String(identity.uid || '');
   const db=getAzobssBackendDb();
   if(!uid || !db || !lookup.missing)return null;
@@ -3930,6 +4006,7 @@ async function azPaBmRepair1870(identity,orderId,billCode,lookup) {
   if(initial.conflict)return null;
   const id=orderId||initial.match?.orderId||'';
   const bill=billCode||initial.match?.billCode||'';
+  if(!initial.match && partial && (!!id!==!!bill))return azPaPartial1872(identity,id,bill,partial,saved);
   // Without an archived draft, require BOTH original identifiers. A callback
   // containing only an order number cannot prove which provider bill to check.
   if(!/^[a-zA-Z0-9_-]{1,100}$/.test(bill) || !/^[a-zA-Z0-9_-]{1,160}$/.test(id))return null;
@@ -23535,6 +23612,9 @@ async function handler(req, res) {
               error:"Bil terdahulu perlu disemak sebelum meneruskan pembayaran."}),"application/json",{"Cache-Control":"no-store"});
           }
 
+        if(!await azPaCheckoutClear1872({uid},rawItems,items)){
+          return send(res,409,JSON.stringify({ok:false,error:"Ada rekod bil yang perlu disemak. Troli kekal disimpan. Jangan bayar semula. Hubungi AZOBSS."}),"application/json",{"Cache-Control":"no-store"});
+        }
         const orderId = makeId("pabm");
         const apiBase = publicBaseUrlFromReq(req);
         const returnUrl = `${FRONTEND_BASE_URL}/PA-BM/?payment=return&orderId=${encodeURIComponent(orderId)}`; // v1055: PA/BM return must never be overridden by a global TOYYIB_RETURN_URL
@@ -23887,9 +23967,10 @@ async function handler(req, res) {
         if(parsed.query.recoverCart==='1'){
           if(req.method!=='GET' || orderId!==String(parsed.query.orderId||'') || billCode!==String(parsed.query.billCode||''))
             return reply(400,{ok:false,state:'unknown'});
-          const repaired=await azPaBmRepair1870(identity,orderId,billCode,lookup);
+          const partial=typeof parsed.query.cartPa==='string' ? {pa:parsed.query.cartPa,added:parsed.query.added} : null;
+          const repaired=await azPaBmRepair1870(identity,orderId,billCode,lookup,partial);
           if(!repaired)return reply(409,{ok:false,state:'unknown',reason:'verification_required'});
-          return reply(200,{ok:true,cartRecoveryVersion:1871,state:'closed',reason:'inactive_unpaid_reference',...repaired});
+          return reply(200,{ok:true,cartRecoveryVersion:1872,state:'closed',reason:'inactive_unpaid_reference',...repaired});
         }
         let order = lookup.order;
         if(!order){
@@ -25875,7 +25956,7 @@ async function handler(req, res) {
           pcPaidPurchaseLogSchema: 1,
           myPurchasesHistoryVersion: 1868,
           marketDailyViewsVersion: 1869,
-          paBmCartRecoveryVersion: 1871,
+          paBmCartRecoveryVersion: 1872,
           shippingWaybillQueueSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),

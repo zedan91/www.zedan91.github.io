@@ -1058,6 +1058,7 @@ function checkoutPayload(items) {
       selectionToken: item.selectionToken,
       variant: item.variant,
       areaRatio: Number(item.areaRatio || 0),
+      partialRecovery1872: item.partialRecovery1872,
       createdAtMs: item.addedAtMs
     }))
   };
