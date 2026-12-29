@@ -67,9 +67,10 @@ function shippingFixture({mobile=true,top=455,anchor=false,missing=false}={}){
  const radio={closest:()=>shipping};
  const stage={querySelector:s=>s.includes('details.az-pc-summary-items')?items:missing?null:radio,addEventListener(){}};
  const window={matchMedia:q=>({matches:mobile&&q==='(max-width:700px)'}),addEventListener(){},scrollBy:o=>{scroll+=o.top}};
- const ctx=vm.createContext({window,stage,getComputedStyle:()=>({top:'102px'})});
+ const nav={offsetHeight:92,style:{getPropertyValue:k=>nav.style[k]||'',setProperty:(k,v)=>nav.style[k]=v}};
+ const ctx=vm.createContext({window,stage,document:{querySelector:()=>nav},getComputedStyle:()=>({top:'102px'})});
  vm.runInContext(source.slice(source.indexOf('function compactShippingSummary('),source.indexOf('function showPolicy(')),ctx);
- return {items,shipping,radio,move:y=>top=y,run:(type='scroll',target=null)=>ctx.compactShippingSummary({type,target}),offset:()=>scroll};
+ return {items,shipping,radio,nav,move:y=>top=y,run:(type='scroll',target=null)=>ctx.compactShippingSummary({type,target}),offset:()=>scroll};
 }
 test('mobile shipping approach collapses once and keeps the choices in place',()=>{
  for(const anchor of [true,false]){
@@ -99,5 +100,23 @@ test('collapsed mobile summary yields to shipping and returns on reverse scroll'
   assert.equal(shift,Math.max(-152,Math.min(0,top-164)));
   assert(152+shift<=Math.max(0,top-12));
   assert.equal(f.offset(),0);
+ }
+});
+
+test('mobile checkout navigation clears delivery heading, tracks height and returns on scroll up',()=>{
+ const f=shippingFixture({anchor:true});
+ for(const height of [92,70,105]){
+  f.nav.offsetHeight=height;
+  for(const y of [455,180,163,122,81,36,0,-130,63,90,139,165,260]){
+   f.move(y);f.run();
+   const val=f.nav.style['--az-shipping-nav-offset'];
+   const dy=val?parseFloat(val.split(' ')[1]):0;
+   assert.equal(dy,Math.max(-height,Math.min(0,y-164)));
+   assert(height+dy<=Math.max(0,y-10));
+  }
+ }
+ for(const cfg of [{mobile:false},{missing:true}]){
+  const other=shippingFixture({...cfg,top:36});other.run();
+  assert.equal(other.nav.style['--az-shipping-nav-offset'],undefined);
  }
 });

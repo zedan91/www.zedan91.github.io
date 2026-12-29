@@ -26,6 +26,13 @@ function compactShippingSummary(event){
  // Push the bar above the delivery heading, including on reverse scroll.
  const shift=Math.min(0,Math.floor(shipping.getBoundingClientRect().top-inset-panel.offsetHeight-12));
  const offset=Math.max(-panel.offsetHeight-inset,shift)+'px';
+ // Move both fixed layers together so the heading and both delivery labels stay clear.
+ const nav=document.querySelector('body.az-checkout-page > header.market-sticky-bar');
+ if(nav){
+  const shiftY=Math.max(-nav.offsetHeight,shift);
+  const value=shiftY?'0 '+shiftY+'px':'';
+  if(nav.style.getPropertyValue('--az-shipping-nav-offset')!==value)nav.style.setProperty('--az-shipping-nav-offset',value);
+ }
  if(panel.style.getPropertyValue('--az-summary-shift')!==offset)panel.style.setProperty('--az-summary-shift',offset);
 }
 window.addEventListener('scroll',compactShippingSummary,{passive:true});

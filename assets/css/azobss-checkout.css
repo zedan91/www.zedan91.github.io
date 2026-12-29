@@ -76,7 +76,10 @@ body.az-cart-page{overflow-x:clip!important}
   #azCheckoutStage .az-checkout-breakdown .az-pc-summary-items:not([open])~.az-pc-cart-summary-row:not(.az-checkout-grand-total){display:none}
   #azCheckoutStage .az-checkout-breakdown .az-checkout-grand-total{margin-top:5px;padding-top:6px}
   #azCheckoutStage .az-checkout-breakdown .az-checkout-lines{max-height:26dvh}
-  /* The sticky row yields to the shipping controls on narrow screens. */
+  /* Keep navigation available above the delivery section and on other checkout flows. */
+  body.az-checkout-page:has(#azCheckoutStage input[name="azPcShipping"]) > header.market-sticky-bar{
+    translate:var(--az-shipping-nav-offset,none);
+  }
   #azCheckoutStage .az-checkout-breakdown{transform:translateY(var(--az-summary-shift,0px))}
   #azCheckoutStage .az-checkout-breakdown:has(> .az-pc-summary-items:not([open])){
     display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
