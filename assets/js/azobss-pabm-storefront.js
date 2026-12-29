@@ -1373,6 +1373,7 @@ function publishPaBmStoreCartApi(){
     clear: () => (core && typeof core.write === 'function' ? core.write([]) : writeCart([])),
     render: () => (core && typeof core.render === 'function' ? core.render() : renderCart()),
     restorePendingOrder: restorePendingOrderToCart,
+    readPaymentBackup: readPaymentCartBackup,
     restorePaymentBackup: restorePaymentCartBackup,
     clearPaymentBackup: clearPaymentCartBackup,
     removeRecord: removeRecordFromStoreCart

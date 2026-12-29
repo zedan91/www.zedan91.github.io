@@ -3855,7 +3855,68 @@ async function azPaBmClosedMissingReference1845(identity,orderId,billCode) {
   if(!billCode && !(await azPaBmFindStatusOrder1845(refs.orderId,originalBill,String(identity.uid))).missing)return null;
   if(await azPaBmCheckBillPage1797(originalBill)!=='inactive')return null;
   const outcome = await azPaBmQueryTransactions1754(originalBill);
-  return ['unpaid','no-record','awaiting-channel'].includes(outcome.state)?refs:null;
+  if(!['unpaid','no-record'].includes(outcome.state))return null;
+  return (await azPaBmFindStatusOrder1845(refs.orderId,originalBill,String(identity.uid))).missing?refs:null;
+}
+
+// A repair only retires the browser pointer. It cannot issue, cancel, settle
+// or grant access to an order. Missing storage alone is never proof of closure.
+async function azPaBmRepair1870(identity,orderId,billCode,lookup) {
+  const uid=String(identity.uid || '');
+  const db=getAzobssBackendDb();
+  if(!uid || !db || !lookup.missing)return null;
+  const saved=async()=>{
+    const snap=await db.collection('paBmCartDrafts').doc(azPaBmCartDraftDocId(identity)).get();
+    const row=snap.exists?snap.data():null;
+    if(row && String(row.uid||'')!==uid)return {conflict:true};
+    const active=await azLoadPaBmCartDraft(identity);
+    // An expired draft can still corroborate an exact reference. Never restore
+    // its items, nor infer a bill by looking up the customer's latest purchase.
+    const candidates=[active,row].filter(x=>x && (x.orderId || x.billCode));
+    let match=null;
+    for(const d of candidates){
+      if((orderId && orderId!==d.orderId)||(billCode && billCode!==d.billCode)){
+        if(d.active!==false || (orderId && orderId===d.orderId) || (billCode && billCode===d.billCode))return {conflict:true};
+        continue;
+      }
+      if(/(?:^|[^a-z])(?:paid|verified|success)(?:$|[^a-z])/i.test(d.clearReason||'') || /^(paid|success|completed)$/i.test(d.orderStatus||''))return {conflict:true};
+      if(match && (match.orderId!==d.orderId || match.billCode!==d.billCode))return {conflict:true};
+      match=d;
+    }
+    return {match};
+  };
+  const initial=await saved();
+  if(initial.conflict)return null;
+  const id=orderId||initial.match?.orderId||'';
+  const bill=billCode||initial.match?.billCode||'';
+  // Without an archived draft, require BOTH original identifiers. A callback
+  // containing only an order number cannot prove which provider bill to check.
+  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(bill) || !/^[a-zA-Z0-9_-]{1,160}$/.test(id))return null;
+  if(!initial.match && !/^pabm-[a-z0-9]{7,10}-[a-z0-9]{6,8}$/.test(id))return null;
+  const missing=async()=> (await azPaBmFindStatusOrder1845(id,bill,uid)).missing;
+  if((!orderId||!billCode) && !await missing())return null;
+  if(await azPaBmCheckBillPage1797(bill)!=='inactive')return null;
+  const status=await azPaBmQueryTransactions1754(bill);
+  if(!['unpaid','no-record'].includes(status.state))return null;
+  // Re-check both stores after the provider round trip, including surviving
+  // purchase records when the original premiumOrders document is missing.
+  const latest=await saved();
+  if(latest.conflict || (initial.match && !latest.match) ||
+     (latest.match && (latest.match.orderId!==id || latest.match.billCode!==bill)))return null;
+  if(!await azPaBmNoSettlement1870(db,id,bill))return null;
+  if(!await missing())return null;
+  return {orderId:id,billCode:bill,proof:initial.match?'owned_draft':'inactive_pair'};
+}
+
+async function azPaBmNoSettlement1870(db,id,bill){
+  for(const collection of ['purchaseLogs','receipts']){
+    for(const [field,value] of [['orderId',id],['paymentOrderId',id],['billCode',bill]]){
+      if(!value)continue;
+      const found=await db.collection(collection).where(field,'==',value).limit(1).get();
+      if(!found.empty)return false;
+    }
+  }
+  return true;
 }
 
 async function azVerifyToyyibPaidTransaction(order = {}) {
@@ -23766,11 +23827,18 @@ async function handler(req, res) {
         const billCode = cleanPremiumText(parsed.query.billCode || "",100);
         if (!orderId && !billCode) return reply(400,{ok:false,state:"unknown"});
         const lookup = await azPaBmFindStatusOrder1845(orderId,billCode,String(identity.uid));
+        if(parsed.query.recoverCart==='1'){
+          if(req.method!=='GET' || orderId!==String(parsed.query.orderId||'') || billCode!==String(parsed.query.billCode||''))
+            return reply(400,{ok:false,state:'unknown'});
+          const repaired=await azPaBmRepair1870(identity,orderId,billCode,lookup);
+          if(!repaired)return reply(409,{ok:false,state:'unknown',reason:'verification_required'});
+          return reply(200,{ok:true,cartRecoveryVersion:1870,state:'closed',reason:'inactive_unpaid_reference',...repaired});
+        }
         let order = lookup.order;
         if(!order){
           if(req.method==='GET' && lookup.missing){
             const closed = await azPaBmClosedMissingReference1845(identity,orderId,billCode);
-            if(closed)return reply(200,{ok:true,state:'closed',reason:'inactive_unpaid_reference',...closed});
+            if(closed && await azPaBmNoSettlement1870(getAzobssBackendDb(),closed.orderId,closed.billCode))return reply(200,{ok:true,state:'closed',reason:'inactive_unpaid_reference',...closed});
           }
           return reply(404,{ok:false,state:"unknown",reason:"reference_not_found"});
         }
@@ -25750,6 +25818,7 @@ async function handler(req, res) {
           pcPaidPurchaseLogSchema: 1,
           myPurchasesHistoryVersion: 1868,
           marketDailyViewsVersion: 1869,
+          paBmCartRecoveryVersion: 1870,
           shippingWaybillQueueSchema: 1,
           jupemStoreVersion: 36,
           serviceIntakePdf: Boolean(PDFDocument),
