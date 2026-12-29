@@ -197,3 +197,47 @@ test('480-unit estimate matches ordinary parcel reads even with reversed snapsho
  db.getAll=async()=>[];await assert.rejects(quote(true),/Incomplete parcel lookup/);
 });
 
+
+function firstCartFixture({blocked=false,failWrite=false,fetch}={}){
+ const hub=fs.readFileSync(path.join(root,'assets/js/azobss-customer-hub-v1538.js'),'utf8');
+ const sent=[],storage=new Map(),clock={now:1000000};let cart=[];
+ const c=vm.createContext({API:'https://azobss-backend.onrender.com',AbortSignal,Date:{now:()=>clock.now},
+ sessionStorage:blocked?undefined:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+ fetch:(...a)=>{sent.push(a);return fetch?fetch(...a):Promise.resolve({ok:true})},
+ syncIdentity(){},techUpdated(){},techKey:()=>'test',read:()=>cart,write:(_,items)=>{if(failWrite)throw Error('storage full');cart=items}});
+ vm.runInContext(hub.slice(hub.indexOf('function withBuilderDisplay('),hub.indexOf('function mergeTech('))+
+ hub.slice(hub.indexOf('let lastCartWake='),hub.indexOf('function techUpdated('))+
+ hub.slice(hub.indexOf('const quantity=p=>'),hub.indexOf('function safeImage(')),c);
+ const page=vm.createContext({window:{AZOBSSCustomerHub1538:c}});
+ vm.runInContext(pc.slice(pc.indexOf('function warmCartServer('),pc.indexOf('function prepareCheckoutContact(')),page);
+ return {save:c.saveTech,visit:page.warmCartServer,sent,clock,cart:()=>cart};
+}
+test('first physical item wakes checkout anonymously, once for 480 units and cart visit',()=>{
+ const f=firstCartFixture(),items=Array.from({length:24},(_,i)=>({productId:'model'+i,qty:1}));
+ f.save([]);assert.equal(f.sent.length,0);
+ for(let n=1;n<=24;n++)f.save(items.slice(0,n));
+ f.save(items.map(i=>({...i,qty:20})));f.visit();
+ assert.equal(f.cart().reduce((sum,i)=>sum+i.qty,0),480);assert.equal(f.sent.length,1);
+ const [url,o]=f.sent[0];assert.equal(url,'https://azobss-backend.onrender.com/api/pc-shop/health?view=checkout');
+ assert.equal(o.method,'GET');assert.equal(o.credentials,'omit');assert.equal(o.referrerPolicy,'no-referrer');
+ assert(o.keepalive&&!o.body&&!o.headers);
+});
+test('no wake during catalogue refresh, removal or quantity changes, older saved cart can wake on addition',()=>{
+ const f=firstCartFixture(),a={productId:'a'},b={productId:'b'};
+ f.save([a,b]);f.clock.now+=960000;f.save([{...a,qty:2},b]);f.save([{...a,unitPrice:6}]);assert.equal(f.sent.length,1);
+ f.save([a,b]);assert.equal(f.sent.length,2);f.save([]);f.save([a]);assert.equal(f.sent.length,2);
+ f.clock.now+=61000;f.visit();assert.equal(f.sent.length,3);
+});
+test('a failed cart write never wakes, unavailable storage or network does not block adding',async()=>{
+ const x=firstCartFixture({failWrite:true}),a={productId:'a'};
+ assert.throws(()=>x.save([a]),/storage full/);assert.equal(x.sent.length,0);
+ const f=firstCartFixture({blocked:true,fetch:async()=>{throw Error('offline')}});
+ f.save([a]);f.visit();assert.equal(f.sent.length,1);await new Promise(done=>setImmediate(done));
+ f.visit();assert.equal(f.sent.length,2);assert.equal(f.cart()[0].productId,'a');
+});
+test('a pending initial wake never blocks adding a build or invalidates a newer wake',async()=>{
+ let resolve;const f=firstCartFixture({fetch:()=>new Promise(done=>{resolve=done})});
+ f.save([{productId:'build'}],[{productId:'build',qty:1}]);assert.equal(f.cart()[0].builderSelection.length,1);
+ const previous=resolve;f.clock.now+=62000;f.visit();previous({ok:false});await new Promise(done=>setImmediate(done));
+ f.visit();assert.equal(f.sent.length,2);
+});

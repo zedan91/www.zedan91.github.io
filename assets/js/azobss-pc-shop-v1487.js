@@ -14,7 +14,7 @@ const pcLabel=value=>window.AZOBSSPcModel?.intelModelCase?.(value)??value;
 const pcLineName=item=>pcLabel(window.AZOBSSCustomPC1707?.cartTitle?.(item)||item.name);
 const money=n=>new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n)||0);
 const readCart=()=>{if(window.AZOBSSCustomerHub1538)return window.AZOBSSCustomerHub1538.readTech();try{const x=JSON.parse(localStorage.getItem(CART_KEY)||'[]');return Array.isArray(x)?x:[]}catch(_){return[]}};
-const saveCart=x=>{if(window.AZOBSSCustomerHub1538){window.AZOBSSCustomerHub1538.saveTech(x);updateCartFab();return;}try{localStorage.setItem(CART_KEY,JSON.stringify(x.slice(0,40)))}catch(_){}updateCartFab()};
+const saveCart=x=>{if(window.AZOBSSCustomerHub1538){window.AZOBSSCustomerHub1538.saveTech(x);updateCartFab();return;}try{const first=x.length&&!readCart().length;localStorage.setItem(CART_KEY,JSON.stringify(x.slice(0,40)));if(first)warmCartServer()}catch(_){}updateCartFab()};
 function toast(message, showCart=false){
  let notice=document.querySelector('.az-pc-shop-toast');
  if(!notice){notice=document.createElement('div');notice.className='az-pc-shop-toast';document.body.appendChild(notice)}
@@ -770,6 +770,7 @@ function checkoutReadiness(owner){
  return promise;
 }
 function warmCartServer(){
+ if(typeof window!=='undefined'&&window.AZOBSSCustomerHub1538?.warmCartServer)return window.AZOBSSCustomerHub1538.warmCartServer();
  // Start a real read even when the separate sleep monitor is unavailable.
  // A cart-to-checkout navigation need not interrupt the server's startup.
  const key='azobss.cart.health-start';

@@ -59,6 +59,30 @@ function syncIdentity(){let next=null;try{const actual=window.azobssGetCurrentFi
  update();if(uid)refreshNotices();
 }
 function readTech(){syncIdentity();return read(techKey());}
+let lastCartWake=0;
+function warmCartServer(existingCart=false){
+ // Share the cart-page guard. A new model in an old saved basket can also wake the server.
+ const key='azobss.cart.health-start',now=Date.now();
+ let last=lastCartWake;
+ try{
+  const stored=Number(sessionStorage.getItem(key));
+  if(stored>last&&stored<=now)last=stored;
+ }catch{}
+ if(last>0&&now>=last&&now-last<(existingCart?600000:60000))return;
+ lastCartWake=now;
+ try{sessionStorage.setItem(key,String(now))}catch{}
+ // Anonymous, best-effort GET only. Checkout must still verify readiness and price independently.
+ function failed(){
+  if(lastCartWake===now)lastCartWake=0;
+  try{if(sessionStorage.getItem(key)===String(now))sessionStorage.removeItem(key)}catch{}
+ }
+ try{
+  fetch(API+'/api/pc-shop/health?view=checkout',{
+   method:'GET',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive:true,
+   ...(typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{})
+  }).then(response=>{if(!response.ok)failed()},failed);
+ }catch{failed()}
+}
 function saveTech(items,addedBuild){
  syncIdentity();
  const previousItems=read(techKey()),old=new Map(previousItems.map(item=>[techId(item),item]));
@@ -75,6 +99,8 @@ function saveTech(items,addedBuild){
   return withBuilderDisplay({...item,...retained},display);
  });
  write(techKey(),attachCartBuilds(next,builds));
+ // Only a successful addition can start a wake. Never on price sync, removal or quantity changes.
+ if(next.some(item=>techId(item)&&!old.has(techId(item))))warmCartServer(previousItems.length>0);
  techUpdated();
 }
 function techUpdated(){window.dispatchEvent(new Event('azobss-pc-list-updated'));update();}
@@ -387,5 +413,5 @@ let checkoutStarted=false;function boot(){syncIdentity();update();const cart=doc
 // Only the explicit General announcements action owns the legacy inbox.
 function watchLegacyPanels(){new MutationObserver(records=>{for(const record of records){const el=record.target;if(!(el instanceof Element))continue;if(el.matches('.az-bell-panel.is-open,.az-bell-panel.open,#azBellModal.is-open,#azBellModal.open')&&!generalAllowed){el.classList.remove('is-open','open');}if(el.classList.contains('az-shop-cart-panel')&&el.classList.contains('is-open')){el.classList.remove('is-open');}}if(generalAllowed&&!document.querySelector('.az-bell-panel.is-open,#azBellModal.is-open'))generalAllowed=false;}).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});}
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',watchLegacyPanels,{once:true}):watchLegacyPanels();
-window.AZOBSSCustomerHub1538={openCart:goCart,openNotifications:showBell,activeTechCheckout,trackTechCheckout,settleTechCheckout,refreshTechCheckouts,readTech,readDigital,saveTech,techKey,productLink,checkoutDigital: item=>checkoutDigital(itemKey(item)),refreshNotifications:refreshNotices,close};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',boot,{once:true}):boot();setInterval(()=>{if(!document.hidden)boot();},1500);setInterval(()=>{if(!document.hidden)refreshNotices();},20000);
+window.AZOBSSCustomerHub1538={warmCartServer,openCart:goCart,openNotifications:showBell,activeTechCheckout,trackTechCheckout,settleTechCheckout,refreshTechCheckouts,readTech,readDigital,saveTech,techKey,productLink,checkoutDigital: item=>checkoutDigital(itemKey(item)),refreshNotifications:refreshNotices,close};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',boot,{once:true}):boot();setInterval(()=>{if(!document.hidden)boot();},1500);setInterval(()=>{if(!document.hidden)refreshNotices();},20000);
 })();
