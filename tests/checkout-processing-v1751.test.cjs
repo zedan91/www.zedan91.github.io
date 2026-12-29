@@ -120,3 +120,47 @@ test('mobile checkout navigation clears delivery heading, tracks height and retu
   assert.equal(other.nav.style['--az-shipping-nav-offset'],undefined);
  }
 });
+
+function readinessFixture(){
+ let calls=0,unlock;
+ const session={uid:'buyer'},result=new Promise(ok=>unlock=ok),redirects=[];
+ const ctx=vm.createContext({window:{},currentCustomerUid:()=>session.uid,checkBackend:()=>{calls++;return result;},location:{replace:url=>redirects.push(url)}});
+ vm.runInContext(pc.slice(pc.indexOf('async function waitForCheckoutBackend('),pc.indexOf('async function openCheckout(')),ctx);
+ return {ctx,unlock,redirects,calls:()=>calls};
+}
+test('checkout coalesces concurrent health reads and does not reuse another account readiness',async()=>{
+ const f=readinessFixture(),a=f.ctx.checkoutReadiness('buyer'),b=f.ctx.checkoutReadiness('buyer');
+ assert.equal(a,b);assert.equal(f.calls(),1);
+ const c=f.ctx.checkoutReadiness('another');
+ assert.notEqual(c,a);assert.equal(f.calls(),2);
+ f.unlock({ready:true});assert((await a).ready);await c;
+ await f.ctx.checkoutReadiness('buyer');assert.equal(f.calls(),3);
+});
+test('pending invoice resumes without submitting and cart identity includes quantities',()=>{
+ const f=readinessFixture(),items=[{productId:'z',qty:2},{productId:'a',qty:1}];
+ assert.equal(f.ctx.resumeExistingCheckout({activeTechCheckout:()=>null},items),false);
+ assert.equal(f.ctx.resumeExistingCheckout({activeTechCheckout:()=>({id:'one invoice'})},items),true);
+ assert.deepEqual(f.redirects,['/checkout/?order=one%20invoice&document=invoice']);
+ assert.equal(f.ctx.checkoutCartSignature(items),f.ctx.checkoutCartSignature([...items].reverse()));
+ assert.notEqual(f.ctx.checkoutCartSignature(items),f.ctx.checkoutCartSignature([items[0],{productId:'a',qty:2}]));
+});
+test('cart warmup sends just one public health GET per minute, without user data',async()=>{
+ let sent=[],keyValue;
+ const c=vm.createContext({HEALTH_API:'health',AbortSignal,fetch:async(...args)=>sent.push(args),sessionStorage:{getItem:()=>keyValue,setItem:(_,v)=>keyValue=v}});
+ vm.runInContext(pc.slice(pc.indexOf('function warmCartServer('),pc.indexOf('function prepareCheckoutContact(')),c);
+ c.warmCartServer();c.warmCartServer();assert.equal(sent.length,1);
+ const [path,options]=sent[0];assert.equal(path,'health');assert.equal(options.credentials,'omit');
+ assert.equal(options.method??'GET','GET');assert.equal(options.body,undefined);
+});
+test('early form waits for session and pending checks, fails closed on unavailable backend',async()=>{
+ let finish,opened=0,contact=0,owner='buyer';
+ const blocked=new Promise(ok=>finish=ok),cart=[{productId:'sku',qty:2}];
+ const hub={refreshTechCheckouts:async()=>{},activeTechCheckout:()=>null};
+ const ctx=vm.createContext({window:{AZOBSSCustomerHub1538:hub,AZOBSSTechDelivery:{}},document:{getElementById:()=>({querySelector:()=>null})},currentCustomerUid:()=>owner,readCart:()=>cart,checkoutReadiness:()=>blocked,withTimeout:p=>p,requireLogin:async()=>({}),resumeExistingCheckout:()=>false,prepareCheckoutContact:()=>{contact++;return {form:{isConnected:true}}},openDeliveryCheckout:()=>opened++});
+ vm.runInContext(pc.slice(pc.indexOf('async function openCheckout('),pc.indexOf('function removeSubmittedItems(')),ctx);
+ const waiting=ctx.openCheckout();await new Promise(ok=>setImmediate(ok));
+ assert.equal(contact,1);assert.equal(opened,0);
+ finish({ready:false});await waiting;assert.equal(opened,0);
+ hub.refreshTechCheckouts=async()=>{throw Error('timeout')};
+ await assert.rejects(ctx.openCheckout(),/timeout/);assert.equal(contact,1);
+});

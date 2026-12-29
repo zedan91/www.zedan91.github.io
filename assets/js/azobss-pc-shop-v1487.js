@@ -472,8 +472,8 @@ function parcelLimitMessage(delivery){
  }
  return 'Melebihi had berat atau saiz kurier.'+pickup;
 }
-function openDeliveryCheckout(order){
- const root=modal('Maklumat pesanan',deliveryCheckoutHtml(order));
+function openDeliveryCheckout(order,preparedRoot=null){
+ const root=preparedRoot||modal('Maklumat pesanan',deliveryCheckoutHtml(order));
  root.dataset.pcCustomerOwner=currentCustomerUid();
  const form=root.querySelector('form'),button=root.querySelector('[type=submit]'),message=form.querySelector('[data-delivery-message]');
  const pickupSlot=form.querySelector('#azTechPickupSlot');
@@ -671,7 +671,8 @@ function openDeliveryCheckout(order){
  root.querySelector('[data-back-to-quote]')?.addEventListener('click',()=>order.newRequest?location.assign('/cart/'):openOrders(order.orderId,'quote'));
  form.onsubmit=async event=>{
    event.preventDefault();
-   if(button.disabled)return;
+   if(busy||button.disabled||!form.isConnected||root.dataset.pcCustomerOwner!==currentCustomerUid())return;
+   if(direct&&(!estimate||!shippingReady||submitTotal==null))return;
    busy=true;button.disabled=true;
    if(direct)message.textContent='';
    try{
@@ -700,6 +701,9 @@ function openDeliveryCheckout(order){
        await window.AZOBSSRenderWake?.wait(root.querySelector('[data-payment-wake-status]')||message);
        if(!root.isConnected||root.dataset.pcCustomerOwner!==currentCustomerUid())return;
      }
+     if(!form.isConnected||root.dataset.pcCustomerOwner!==currentCustomerUid())return;
+     if(direct&&resumeExistingCheckout(window.AZOBSSCustomerHub1538,order.items))return;
+     if(order.checkCart&&checkoutCartSignature(readCart())!==checkoutCartSignature(order.items))throw Error('Troli berubah. Semak semula troli.');
      const result=await send(path,body);
      if(direct&&(!result.order?.directCheckout||!result.order.invoiceNo))throw Error('Checkout CHIP belum tersedia. Troli anda masih disimpan.');
      if(root.dataset.pcCustomerOwner!==currentCustomerUid())return;
@@ -734,35 +738,85 @@ async function checkBackend(force=false,timeout=12000){
 }
 async function waitForCheckoutBackend(owner){
  const deadline=Date.now()+90000;
- const delays=[2500,5000,10000,15000,20000,25000];
- let state=await checkBackend(false,10000);
+ const delays=[750,1500,3000,6000,10000,15000,20000];
+ // Keep a slow, valid connection open instead of aborting every ten seconds.
+ let state=await checkBackend(false,45000);
  for(const delay of delays){
    if(state.ready||!state.retryable||Date.now()+delay>=deadline||owner!==currentCustomerUid())break;
    await new Promise(resolve=>setTimeout(resolve,delay));
    if(owner!==currentCustomerUid()||Date.now()>=deadline)break;
-   state=await checkBackend(true,Math.min(12000,deadline-Date.now()));
+   state=await checkBackend(true,Math.min(45000,deadline-Date.now()));
  }
  return state;
 }
 async function refreshCheckoutBackendStatus(root,force=false){const el=root?.querySelector('#azPcBackendStatus'),btn=root?.querySelector('[data-submit-order]');if(btn)btn.disabled=true;if(el){el.textContent='Server request: menyemak…';el.style.color=''}const st=await checkBackend(force);if(st.ready){if(el){el.textContent=`Server request: sedia${st.release?' • v'+st.release:''}`;el.style.color='#86efac'}if(btn)btn.disabled=false;return st}if(el){el.innerHTML=`Server request: ${esc(st.message)} <button type="button" data-backend-retry style="margin-left:8px">Cuba Lagi</button>`;el.style.color='#fca5a5';el.querySelector('[data-backend-retry]')?.addEventListener('click',()=>refreshCheckoutBackendStatus(root,true),{once:true})}if(btn)btn.disabled=true;return st}
 async function requireBackendReady(force=false){const st=await checkBackend(force);if(!st.ready)throw new Error(st.message||'Backend PC Shop belum sedia.');return st}
+function checkoutCartSignature(items){
+ return JSON.stringify(items.map(row=>[row.productId,row.qty]).sort(([a],[b])=>String(a).localeCompare(String(b))));
+}
+function resumeExistingCheckout(hub,items){
+ const pending=hub?.activeTechCheckout?.(items);
+ if(!pending)return false;
+ location.replace('/checkout/?order='+encodeURIComponent(pending.id)+'&document=invoice');
+ return true;
+}
+// Only the unauthenticated health GET can be shared. Never retry an order here.
+let checkoutProbe=null;
+function checkoutReadiness(owner){
+ if(checkoutProbe?.owner===owner)return checkoutProbe.promise;
+ const promise=waitForCheckoutBackend(owner).catch(()=>({ready:false}));
+ checkoutProbe={owner,promise};
+ promise.then(()=>{if(checkoutProbe?.promise===promise)checkoutProbe=null;});
+ return promise;
+}
+function warmCartServer(){
+ // Start a real read even when the separate sleep monitor is unavailable.
+ // A cart-to-checkout navigation need not interrupt the server's startup.
+ const key='azobss.cart.health-start';
+ try{
+   const last=Number(sessionStorage.getItem(key));
+   if(last>0&&Date.now()>=last&&Date.now()-last<60000)return;
+   sessionStorage.setItem(key,String(Date.now()));
+ }catch(_){}
+ fetch(HEALTH_API,{cache:'no-store',credentials:'omit',keepalive:true,signal:AbortSignal.timeout(45000)}).catch(()=>{});
+}
+function prepareCheckoutContact(stage,items,notes){
+ const progress=stage.querySelector('.az-checkout-preflight');
+ if(!progress)return null;
+ const root=modal('Maklumat pesanan',deliveryCheckoutHtml({
+   newRequest:true,directCheckout:true,savedCheckoutAddress:true,items,notes,confirmedItemTotal:cartTotals(items)
+ }));
+ const form=root.querySelector('form');
+ // No address lookup, shipping quote or submit handler until the server is ready.
+ form.onsubmit=event=>event.preventDefault();
+ const rail=root.querySelector('.az-checkout-rail');
+ const contact=form.elements.firstName.closest('.az-pc-checkout-grid');
+ const phone=form.querySelector('#azPcCustomerPhone').closest('label');
+ const hidden=[rail,...Array.from(form.children).filter(el=>el!==contact&&el.tagName!=='H4'&&el!==phone.parentElement),
+   ...Array.from(phone.parentElement.children).filter(el=>el!==phone)].filter(el=>el&&!el.hidden);
+ hidden.forEach(el=>{el.hidden=true;});
+ form.append(progress);
+ return {root,form,finish(saved){
+   progress.remove();
+   hidden.forEach(el=>{el.hidden=false;});
+   if(!saved)form.querySelector('[data-save-address]')?.remove();
+ }};
+}
+
+
 async function openCheckout(intent='quote',itemsOverride=null,customSelection=null){
  const override=Array.isArray(itemsOverride)&&itemsOverride.length;
  if(customSelection===null&&!override&&!readCart().length)return;
  const hub=window.AZOBSSCustomerHub1538;
  const checkoutPage=document.getElementById('azCheckoutStage');
  let owner=currentCustomerUid();
+ const readiness=checkoutPage?checkoutReadiness(owner):null;
  if(checkoutPage){
    const session=withTimeout(requireLogin(),12000,'Pengesahan sesi checkout').catch(error=>{
      if(error.code==='AZOBSS_TIMEOUT')error.code='checkout_session_timeout';
      throw error;
    });
-   const status=checkoutPage.querySelector('[data-checkout-wake-status]');
-   const wake=window.AZOBSSRenderWake?.wait(status,{
-     waiting:'Sila tunggu. Checkout sedang disediakan.',
-     stillWaiting:'Checkout akan dibuka secara automatik apabila pelayan sedia.'
-   });
-   await Promise.all([session,wake]);
+   await session;
  }else{
    try{await requireLogin()}catch(_){return}
    owner=currentCustomerUid();
@@ -772,8 +826,8 @@ async function openCheckout(intent='quote',itemsOverride=null,customSelection=nu
  if(pendingPhase)pendingPhase.textContent='Checking previous orders and cart items.';
  const pendingCheck=hub?.refreshTechCheckouts?.();
  if(checkoutPage){
-   // The local pending invoice remains available if a background refresh stalls.
-   await withTimeout(pendingCheck,10000,'Semakan pesanan terdahulu').catch(()=>{});
+   // Do not advance to payment if checking older invoices times out.
+   await withTimeout(pendingCheck,10000,'Semakan pesanan terdahulu');
  }else{
    await pendingCheck;
  }
@@ -781,23 +835,34 @@ async function openCheckout(intent='quote',itemsOverride=null,customSelection=nu
  const cart=readCart();
  const items=customSelection!==null?window.AZOBSSCustomPC1707.selectCheckoutItems(cart,customSelection):override?itemsOverride.filter(item=>cart.some(line=>line.productId===item.productId)):cart;
  if(!items.length)return;
- const pending=hub?.activeTechCheckout?.(items);
- if(pending){
-   const page='/checkout/?order='+encodeURIComponent(pending.id)+'&document=invoice';
-   location.replace(page);return true;
- }
+ if(resumeExistingCheckout(hub,items))return true;
  const backendPhase=checkoutPage?.querySelector('[data-checkout-phase]');
  if(backendPhase)backendPhase.textContent='Connecting to the checkout server.';
- const state=checkoutPage?await waitForCheckoutBackend(owner):await checkBackend(false);
+ const status=checkoutPage?.querySelector('[data-checkout-wake-status]');
+ const standard=checkoutPage&&window.AZOBSSTechDelivery&&customSelection===null&&!override&&
+   items.every(item=>item.bundleType!=='custom-pc'&&!item.productId.startsWith('MARKET-'));
+ const notes=[...new Set(items.map(item=>item.requestNote).filter(Boolean))].join('\n').slice(0,800);
+ const prepared=standard?prepareCheckoutContact(checkoutPage,items,notes):null;
+ if(prepared&&status){
+   status.hidden=false;
+   status.textContent='Anda boleh isi maklumat untuk dihubungi sementara harga disemak.';
+ }
+ const state=checkoutPage?await readiness:await checkBackend(false);
  if(owner!==currentCustomerUid()||checkoutPage&&!state.ready)return;
+ if(prepared){
+   if(!prepared.form.isConnected)return;
+   if(resumeExistingCheckout(hub,items))return true;
+   if(checkoutCartSignature(readCart())!==checkoutCartSignature(items))throw Error('Troli berubah. Semak semula troli.');
+   if(!state.capabilities.chipOrderCheckout||!state.capabilities.directChipCheckout)throw Error('Checkout belum tersedia.');
+   prepared.finish(state.capabilities.savedCheckoutAddress===true);
+ }
  if(items.some(item=>item.bundleType==='custom-pc')&&!state.capabilities?.customPcBundleCart)throw Error('Backend Custom PC belum dikemas kini. Sila cuba semula selepas deploy.');
  if(items.some(item=>item.bundleType==='custom-pc'&&(item.productId.includes('~')||item.productId==='CUSTOM-PC-gaming-budget'))&&!state.capabilities?.customPcOptions1722)throw Error('Checkout untuk konfigurasi ini belum tersedia. Sila cuba semula sebentar lagi.');
  if(items.some(item=>item.productId.startsWith('MARKET-'))&&!(state.capabilities?.marketCheckout1838&&state.capabilities.directChipCheckout))
    throw Error('Checkout Market sementara tidak tersedia. Sila cuba semula sebentar lagi.');
  if(state.ready&&state.capabilities.chipOrderCheckout&&window.AZOBSSTechDelivery){
-   const notes=[...new Set(items.map(item=>item.requestNote).filter(Boolean))].join('\n').slice(0,800);
    const directCheckout=state.capabilities.directChipCheckout===true;
-   return openDeliveryCheckout({newRequest:true,directCheckout,savedCheckoutAddress:directCheckout&&state.capabilities.savedCheckoutAddress===true,items,notes,confirmedItemTotal:cartTotals(items)});
+   return openDeliveryCheckout({newRequest:true,directCheckout,savedCheckoutAddress:directCheckout&&state.capabilities.savedCheckoutAddress===true,items,notes,confirmedItemTotal:cartTotals(items),checkCart:!!prepared},prepared?.root);
  }
  const root=modal('Request Quote',checkoutHtml(items));
  root.dataset.pcCustomerOwner=currentCustomerUid();
@@ -905,7 +970,7 @@ function init(){if(document.getElementById('azCheckoutStage'))return;if(/^\/cart
  const warmCheckout=()=>{
    if(checkoutWarmed||!readCart().length)return;
    checkoutWarmed=true;
-   window.AZOBSSRenderWake?.wait().catch(()=>{});
+   warmCartServer();
  };
  warmCheckout();
  window.addEventListener('azobss:auth-state-ready',warmCheckout);
