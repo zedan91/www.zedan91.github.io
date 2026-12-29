@@ -164,3 +164,36 @@ test('early form waits for session and pending checks, fails closed on unavailab
  hub.refreshTechCheckouts=async()=>{throw Error('timeout')};
  await assert.rejects(ctx.openCheckout(),/timeout/);assert.equal(contact,1);
 });
+
+test('mobile checkout requests a small no-store health response with identical capability checks',async()=>{
+ const {createPcShopRuntime,CAPABILITIES,API_VERSION}=require('../lib/azobss-pc-shop-runtime');
+ const unexpected=()=>assert.fail('unexpected database, identity or payload access');
+ let payload;
+ const runtime=createPcShopRuntime({rootDir:root,getDb:unexpected,getUserIdentity:unexpected,getAdminIdentity:unexpected,readBody:unexpected,
+   send:(_,status,body,type,headers)=>{assert.equal(status,200);assert.equal(headers['Cache-Control'],'no-store');payload=JSON.parse(body);return true}});
+ await runtime.handle({method:'GET',headers:{}},{},{pathname:'/api/pc-shop/health',query:{view:'checkout'}});
+ assert(payload.ok&&payload.view==='checkout'&&!payload.catalog&&!payload.sourcePriceAudit);
+ assert.deepEqual(payload.capabilities,CAPABILITIES);assert.equal(payload.apiVersion,API_VERSION);
+ assert(pc.includes('/api/pc-shop/health?view=checkout')&&pc.includes("HEALTH_API+'&t='"));
+});
+test('full health remains available to older clients',async()=>{
+ const {createPcShopRuntime}=require('../lib/azobss-pc-shop-runtime');
+ let full;
+ const noop=()=>null;
+ const runtime=createPcShopRuntime({rootDir:root,getDb:noop,getUserIdentity:noop,getAdminIdentity:noop,readBody:noop,send:(_,code,s)=>{full=JSON.parse(s);return true}});
+ await runtime.handle({method:'GET',headers:{}},{},{pathname:'/api/pc-shop/health',query:{}});
+ assert(full.ok&&full.builds&&full.catalog&&full.sourcePriceAudit);
+});
+test('480-unit estimate matches ordinary parcel reads even with reversed snapshot order',async()=>{
+ const D=require('../lib/azobss-tech-delivery');
+ const service=require('../lib/azobss-tech-delivery-routes').createTechDelivery({provider:{}});
+ const items=Array.from({length:24},(_,i)=>({productId:'demo-'+i,qty:20,unitPrice:44,category:'Mice'}));
+ let batches=0,reads=0;
+ const snapshot=id=>({id,exists:true,data:()=>({kg:0.2+Number(id.slice(5))*.01,length:18,width:9,height:6,type:'box',eligible:true})});
+ const db={collection:()=>({doc:id=>({id,get:async()=>{reads++;return snapshot(id)}})}),getAll:async(...refs)=>{batches++;assert.equal(refs.length,24);return refs.reverse().map(r=>snapshot(r.id))}};
+ const quote=flag=>service.directCheckoutDelivery(db,items,D.DEFAULTS,480*44,undefined,flag);
+ const current=await quote(true);assert.equal(batches,1);assert.equal(reads,0);assert(current?.charge>0);
+ assert.deepEqual(current,await quote(false));assert.equal(reads,24);assert.equal(batches,1);
+ db.getAll=async()=>[];await assert.rejects(quote(true),/Incomplete parcel lookup/);
+});
+

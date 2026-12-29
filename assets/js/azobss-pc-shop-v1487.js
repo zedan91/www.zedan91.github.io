@@ -2,7 +2,7 @@
 'use strict';
 if(window.__azobssPcShop1509)return;window.__azobssPcShop1509=true;
 const CATALOG_API='https://azobss-backend.onrender.com/api/pc-shop/catalog';
-const HEALTH_API='https://azobss-backend.onrender.com/api/pc-shop/health';
+const HEALTH_API='https://azobss-backend.onrender.com/api/pc-shop/health?view=checkout';
 const BACKEND='https://azobss-backend.onrender.com';
 const CART_KEY='azobss_pc_hardware_cart_v1473';
 let catalogRequest=null,catalogRetry;let catalogAuthRevision=0,adminCatalogReload=null,adminCatalogReloadAgain=false;let shownRequestedBuild1537=false;let storefrontSnapshot=[];let nbLaptopReferenceRows=[];let viewnetSnapshotMeta=null;let latestLiveRows=null;let customHardwareUpgrades=false,customPerformanceRam=false,customExpandedProfiles=true,customExpandedCpuProfiles=false;let presentationById=new Map();let blockedProductImages=new Set();let catalog=[];let externalBuilds=new Map();let externalBuildsLoaded=false;let currentView='hardware';let modalAbort=null;let modalLastFocus=null;let catalogMeta={mode:'loading',fetchedAt:'',stats:{}};let backendState={checkedAt:0,ready:false,message:'Belum disemak',release:'',apiVersion:'',capabilities:{}};
@@ -724,7 +724,7 @@ async function checkBackend(force=false,timeout=12000){
  const now=Date.now();
  if(!force&&backendState.ready&&now-backendState.checkedAt<60000)return backendState;
  try{
-   const response=await fetchWithTimeout(HEALTH_API+'?t='+now,{cache:'no-store'},timeout,'Backend PC Shop');
+   const response=await fetchWithTimeout(HEALTH_API+'&t='+now,{cache:'no-store'},timeout,'Backend PC Shop');
    const data=await response.json().catch(()=>null);
    const caps=data?.capabilities&&typeof data.capabilities==='object'?data.capabilities:{};
    const ready=!!(response.ok&&data?.ok&&data.apiVersion==='pc-shop-v1'&&caps.catalog===true&&caps.orders===true&&caps.requestOnly===true&&caps.customerQuoteApproval===true&&caps.strictAvailability===true&&caps.staleCartReject===true);
