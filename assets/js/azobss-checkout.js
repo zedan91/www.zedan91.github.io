@@ -37,19 +37,19 @@ const owner=()=>String(window.azobssGetCurrentFirebaseUid?.()||'');
 let currentOrderOwner=null,authReady=false;
 let checkedOnlineReturn=false;
 let openingTech=null,checkoutErrorOwner=null;
-// This countdown is the estimated upper budget for preflight, not a payment timer.
-// Session/wake run in parallel; order refresh and backend checks follow.
+// The clock only times the next status message. Keep the original checkout request running.
 function startCheckoutProcessing(stage){
+ const noticeSeconds=15;
  stage.innerHTML='<div class="az-checkout-preflight" aria-busy="true">'+
   '<span class="az-checkout-spinner" aria-hidden="true"></span>'+
   '<div class="az-checkout-preflight-copy"><strong role="status">Processing checkout...</strong>'+
   '<p data-checkout-phase>Checking your session and preparing the server.</p>'+
-  '<p class="az-checkout-countdown" aria-live="off"><span data-checkout-countdown-label>Estimated maximum remaining time:</span> <time data-checkout-countdown>03:00</time></p>'+
+  '<p class="az-checkout-countdown" aria-live="off"><span data-checkout-countdown-label role="status">Next status update in:</span> <time data-checkout-countdown>00:'+noticeSeconds+'</time></p>'+
   '<p data-checkout-wake-status role="status" hidden></p></div></div>';
  const panel=stage.firstElementChild;
  const clock=panel.querySelector('[data-checkout-countdown]');
  const label=panel.querySelector('[data-checkout-countdown-label]');
- const deadline=Date.now()+180000;
+ const deadline=Date.now()+noticeSeconds*1000;
  let timer;
  const stop=()=>{clearInterval(timer);panel.setAttribute('aria-busy','false');};
  const tick=()=>{
@@ -57,7 +57,7 @@ function startCheckoutProcessing(stage){
   const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
   clock.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
   if(!seconds){
-   label.textContent='Still processing. The server is taking longer than expected.';
+   label.textContent='Still processing. Checkout will open automatically. Please keep this page open.';
    clock.hidden=true;
    clearInterval(timer);
   }

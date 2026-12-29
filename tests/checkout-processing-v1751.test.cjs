@@ -22,16 +22,22 @@ test('spinner, processing text and deadline-based countdown appear immediately',
  const f=fixture();
  assert.match(f.stage.innerHTML,/az-checkout-spinner/);
  assert.match(f.stage.innerHTML,/Processing checkout/);
- assert.equal(f.clock.textContent,'03:00');
- f.advance(1000);assert.equal(f.clock.textContent,'02:59');
- f.advance(62000);assert.equal(f.clock.textContent,'01:57');
+ assert.match(f.stage.innerHTML,/>00:15<\/time>/);
+ assert.match(f.stage.innerHTML,/Next status update in/);
+ assert.equal(f.clock.textContent,'00:15');
+ f.advance(1000);assert.equal(f.clock.textContent,'00:14');
+ f.advance(13999);assert.equal(f.clock.textContent,'00:01');assert.equal(f.clock.hidden,false);
  assert.match(css,/animation:azCheckoutSpin/);
  assert.match(css,/prefers-reduced-motion/);
 });
 test('countdown never goes negative and explicitly identifies delayed processing',()=>{
- const f=fixture();f.advance(181000);
+ const f=fixture();f.advance(15000);
  assert.equal(f.clock.textContent,'00:00');assert.equal(f.clock.hidden,true);
- assert.match(f.label.textContent,/Still processing/);assert.equal(f.active(),false);
+ assert.match(f.label.textContent,/Still processing/);assert.notEqual(f.panel.attrs['aria-busy'],'false');assert.equal(f.active(),false);
+});
+test('a delayed timer tick skips straight to the status message',()=>{
+ const f=fixture();f.advance(180000);assert.equal(f.clock.hidden,true);assert.equal(f.active(),false);
+ assert.match(f.label.textContent,/automatically/);assert.doesNotMatch(f.stage.innerHTML,/03:00|maximum remaining/);
 });
 test('timer stops on settlement and on panel removal',()=>{
  const a=fixture();a.stop();assert.equal(a.active(),false);assert.equal(a.panel.attrs['aria-busy'],'false');
