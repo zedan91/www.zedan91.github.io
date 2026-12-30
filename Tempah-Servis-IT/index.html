@@ -614,6 +614,46 @@ body.is-admin .market-nav a[href="/admin/"]{
 </div>
 </section>
 </details>
+<style>
+#bookingForm{scroll-margin-top:var(--booking-offset,116px)}
+</style>
+<script>
+(() => {
+  const panel = document.getElementById('serviceBooking');
+  const form = document.getElementById('bookingForm');
+  const parts = document.getElementById('laptopParts');
+  const header = document.querySelector('header.market-sticky-bar');
+  let stop;
+  function openBooking() {
+    stop?.();
+    if (location.hash !== '#bookingForm') return;
+    panel.open = true;
+    // The catalogue above the form fills asynchronously. Follow its height only until the visitor interacts.
+    const align = () => {
+      form.style.setProperty('--booking-offset', (Math.ceil(header?.getBoundingClientRect().height || 104) + 12) + 'px');
+      if (panel.open && location.hash === '#bookingForm') form.scrollIntoView({block:'start',behavior:'instant'});
+    };
+    const observer = new ResizeObserver(align);
+    const input = new AbortController();
+    const timeout = setTimeout(() => stop(), 12000);
+    stop = () => {
+      clearTimeout(timeout);
+      observer.disconnect();
+      input.abort();
+    };
+    for (const type of ['pointerdown','touchstart','wheel','keydown','pagehide']) {
+      window.addEventListener(type, stop, {capture:true,passive:true,signal:input.signal});
+    }
+    window.addEventListener('load',align,{once:true,signal:input.signal});
+    observer.observe(parts);
+    if (header) observer.observe(header);
+    align();
+  }
+  window.addEventListener('hashchange',openBooking);
+  openBooking();
+})();
+</script>
+
 </main>
 <div aria-hidden="true" class="location-modal" id="locationModal">
 <section aria-labelledby="locationDialogTitle" aria-modal="true" class="location-dialog" role="dialog">
@@ -1109,7 +1149,7 @@ body.is-admin .market-nav a[href="/admin/"]{
   requestSync();
 })();
 </script>
-<script src="/assets/js/azobss-global-auth.js?v=1887" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1888" type="module"></script>
 <script defer="" src="/assets/js/azobss-pro-ui.js"></script>
 <script defer="" src="/assets/js/azobss-radio-player.js?v=372"></script>
 <script id="azobss-render-smart-prewarm-v1040" src="/scripts/azobss-render-smart-prewarm-v1040.js" defer></script>
