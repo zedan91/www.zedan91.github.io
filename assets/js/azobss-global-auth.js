@@ -387,7 +387,7 @@ body:not(.is-authenticated) .market-user-tools{display:none!important;}
 .az-google-quick-continue:disabled{opacity:.65;cursor:wait;}
 body.is-authenticated .az-google-quick-card{display:none!important;}
 #siteAuthModal.is-open ~ .az-google-quick-card{display:none!important;}
-@media(max-width:720px){.az-google-quick-card{right:12px;left:12px;top:var(--az-google-quick-top,12px);width:auto;}.az-google-quick-sub{display:none;}}
+@media (max-width: 900px), (pointer: coarse){.az-google-quick-card.is-visible{display:none}}
 .google-profile-copy{margin:-4px 0 4px;color:#b7c5d9;font-size:13px;line-height:1.5;}
 .google-profile-identity{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(203,213,225,.18);border-radius:10px;background:rgba(8,19,38,.58);}
 .google-profile-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#0d1628;border:1px solid rgba(203,213,225,.25);}
@@ -560,6 +560,8 @@ function azobssHideGoogleQuickPrompt(remindThisSession=false){
   if(remindThisSession){try{sessionStorage.setItem('azobssGoogleQuickDismissed','1')}catch(_){}}
 }
 function azobssMaybeShowGoogleQuickPrompt(){
+  // Small screens and touch devices use the explicit Login button.
+  if(window.matchMedia?.("(max-width: 900px), (pointer: coarse)")?.matches){azobssHideGoogleQuickPrompt();return;}
   const card=document.getElementById('azGoogleQuickSignIn');
   if(!card||document.body.classList.contains('is-authenticated')) return;
   try{if(sessionStorage.getItem('azobssGoogleQuickDismissed')==='1') return;}catch(_){}
@@ -10132,7 +10134,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1888';
+  var VERSION_TEXT = 'v1889';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 
