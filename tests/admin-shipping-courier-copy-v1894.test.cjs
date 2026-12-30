@@ -11,7 +11,7 @@ function load(){
 const r={name:'Amir Test',company:'Test Co',phone:'+6011-2345 6789',email:'test@example.org',address:'7, Jalan Test\n68100 Batu Caves, Selangor',postcode:'68100',state:'Selangor',city:'Batu Caves',country:'Malaysia'};
 test('EasyParcel domestic receiver uses separate lines and a single postcode',()=>{
  const {ctx}=load();
- a.equal(ctx.courierText(r,'easy'),'Amir Test\n7, Jalan Test, 68100 Batu Caves, Selangor, Malaysia\n01123456789');
+ a.equal(ctx.courierText(r,'easy'),'Amir Test\n7, Jalan Test, 68100 Batu Caves, Selangor, Malaysia\n01123456789\ntest@example.org');
  a.equal(ctx.courierText({...r,phone:'+011-2345 6789',address:'7, Jalan Test'},'easy'),ctx.courierText(r,'easy'));
  for(const bad of [{name:''},{phone:'+6581111111'},{postcode:'12345'},{country:'SG'},{address:''},{address:'Unit 1',postcode:''}])a.throws(()=>ctx.courierText({...r,...bad},'easy'));
 });
@@ -47,4 +47,21 @@ test('Quick copy across history and draft keeps last recipient only and does not
  await click('b','email');a.match(feedback.textContent,/Do not paste/);a.equal(writes.length,2);
  a.equal(JSON.stringify([ctx.saved,ctx.draft]),before);
 });
-
+test('EasyParcel appends only a valid recipient email and preserves the original three lines without it',()=>{
+ const {ctx}=load();
+ const base='Amir Test\n7, Jalan Test, 68100 Batu Caves, Selangor, Malaysia\n01123456789';
+ for(const email of [undefined,null,'','   ','\t\n'])a.equal(ctx.courierText({...r,email},'easy'),base);
+ a.equal(ctx.courierText({...r,email:'  Test+label@example.org  '},'easy'),base+'\nTest+label@example.org');
+ for(const email of ['invalid','x@','test@example.org\nb@example.org'])a.throws(()=>ctx.courierText({...r,email},'easy'),/recipient email/);
+});
+test('EasyParcel History to Prepare keeps only the current recipient email and reports three or four lines',async()=>{
+ const {ctx,writes,feedback}=load();
+ ctx.saved={key:'same',reference:'QA',recipient:r};ctx.draft={key:'same',reference:'QA',recipient:{...r,email:''}};
+ const click=()=>ctx.perform('courierCopy','same',{dataset:{copyProfile:'EasyParcel',copyField:'easy'}});
+ vm.runInContext("history=[saved];selected.set('same',draft);mode='history'",ctx);
+ const first=click();vm.runInContext("mode='prepare'",ctx);await Promise.all([first,click()]);
+ a.deepEqual(writes.map(t=>t.split('\n').length),[4,3]);a.equal(writes[0],writes[1]+'\n'+r.email);
+ a.match(feedback.textContent,/no email/);
+ ctx.draft.recipient.email='new@example.org';await click();a.equal(writes[2],writes[1]+'\nnew@example.org');a.match(feedback.textContent,/with email/);
+ ctx.draft.recipient.email='bad';await click();a.equal(writes.length,3);a.match(feedback.textContent,/Do not paste/);
+});
