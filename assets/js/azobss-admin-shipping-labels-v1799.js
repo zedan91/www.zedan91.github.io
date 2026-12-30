@@ -90,6 +90,7 @@ function changedWaybillDetails(row,record){
 function setBusy(value){
  busy=value;
  for(const el of dialog.querySelectorAll('[data-sl-action], [data-copy-selector], [data-sl-select], [data-sl-history-select], [data-sl-field], [data-sl-parcel-field]'))el.disabled=value;
+ for(const input of dialog.querySelectorAll("[data-lala-pin]"))updatePinButton(input);
  const rows=currentRows();
  const count=rows.length;
  const packButton=dialog.querySelector('[data-sl-action="pack"]');
@@ -274,7 +275,7 @@ function lalaTools(key,r,link){
  try{address=courierText(r,'destination')}catch{}
  const maps=address?'<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(address)+'">Check address on Maps ↗</a>':'';
  const fields=['name','phone','lalaAddress','coordinates'];
- const buttons=fields.map(field=>`<button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="Lalamove" data-copy-field="${field}">Copy ${fieldLabels[field]}</button>`).join('');
+ const buttons=fields.map(field=>`<button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="Lalamove" data-copy-field="${field}"${field==="coordinates"&&!pin?' disabled title="Enter verified recipient coordinates first."':""}>Copy ${fieldLabels[field]}</button>`).join('');
  return `<section class="sl-lala" aria-label="Lalamove recipient">
  <div class="sl-lala-title"><strong>Lalamove</strong>${link}</div>
  <p>Paste coordinates or the address in Drop-off location. Check the unit and pin, then paste the name and phone separately in Delivery Info.</p>
@@ -282,7 +283,42 @@ function lalaTools(key,r,link){
  <div class="sl-lala-location">${pin?'<span>AZOBSS entrance · '+esc(pin)+'</span>':'<label>Enter verified recipient coordinates · not saved<input data-lala-pin type="text" maxlength="60" autocomplete="off" placeholder="Latitude, longitude" aria-label="Recipient coordinates"></label>'}${maps}</div>
  </section>`;
 }
+function updatePinButton(input){
+ const button=input.closest('.sl-lala').querySelector('[data-copy-field="coordinates"]');
+ const valid=!!lalaPair(input.value);
+ button.disabled=busy||!valid;
+ button.title=valid?'Copy verified coordinates':'Enter verified recipient coordinates first.';
+ input.setAttribute('aria-invalid',String(!!input.value.trim()&&!valid));
+}
+// Track only a pin copied by this dialog. A new copy always takes priority over cleanup.
+let copiedPin=null;
+async function clearShippingPin(nextKey){
+ const pin=copiedPin;
+ if(!pin||pin.key===nextKey||pin.clearing)return;
+ pin.clearing=true;
+ if(copyNotice)notify('');
+ try{
+  if(pendingWrite)await pendingWrite;
+  if(copiedPin!==pin)return;
+  const matches=(await navigator.clipboard.readText())===pin.text;
+  if(copiedPin!==pin||!matches)return;
+  const task=navigator.clipboard.writeText('');
+  pendingWrite=task;
+  try{await task;}finally{if(pendingWrite===task)pendingWrite=null;}
+ }catch{
+  if(copiedPin===pin)notify('Clipboard unavailable. The previous pin may remain. Copy the new address before pasting.',true);
+ }finally{
+  if(copiedPin===pin)copiedPin=null;
+ }
+}
+function checkRecipient(event){
+ const card=event.target.closest('.sl-edit-card');
+ if(card&&copiedPin)void clearShippingPin(card.querySelector('[data-sl-action="showLalamove"]')?.dataset.key);
+}
+
+
 function refreshLala(card,key){
+ if(copiedPin?.key===key)void clearShippingPin();
  const tools=card?.querySelector('[data-copy-tools]');
  if(tools?.querySelector('.sl-lala'))tools.innerHTML=courierButtons(key,'Lalamove');
 }
@@ -368,6 +404,7 @@ function dispatchControls(record,order){
  return `<div class="sl-dispatch-controls">${shipmentBadge(status)}${record&&status.dispatchedAtMs&&!status.carrierStatus?`<button type="button" data-sl-action="undoDispatch" data-key="${esc(record.key)}">Batal tanda dihantar</button>`:''}</div>`;
 }
 function renderDetails(){
+ void clearShippingPin();
  if(copyNotice)notify('');
  const host=$('azShippingDetails1799');
  if(mode==='history'){
@@ -485,7 +522,7 @@ export function jtSmartInput(recipient){
  return [name,digits,full].join(' ').replace(/\s+/g,' ').trim();
 }
 function allText(record){return ['Order: '+record.reference,'FROM',addressText(record.sender||sender),'TO',addressText(record.recipient),'Address type: '+(record.recipient.addressType||'Home'),...record.parcels.map((p,i)=>['Parcel '+(i+1)+'/'+record.parcels.length,[p.courier,p.trackingNumber,p.fragile?'Fragile':''].filter(Boolean).join(' | '),'Consignment type: '+(p.consignmentType||'Parcel'),'Courier payment type: '+(p.courierPaymentType||'Paid By Me'),p.contents?'Contents: '+p.contents:'',p.quantity?'Quantity: '+p.quantity:'',p.value!=null&&p.value!==''?'Value: RM '+p.value:'',p.trackingNumber&&(p.trackingLink||p.trackingUrl)?'Track: '+(p.trackingLink||p.trackingUrl):'',p.weight?'Packed weight: '+p.weight+' kg':'',p.length&&p.width&&p.height?'Dimensions: '+[p.length,p.width,p.height].join(' × ')+' cm':''].filter(Boolean).join('\n'))].join('\n');}
-// Serialize overlapping writes without delaying the first click or reading the user's clipboard.
+// Serialize overlapping writes without delaying the first click.
 let pendingWrite=null;
 async function writeShippingText(text){
  if(navigator.clipboard?.writeText){
@@ -507,13 +544,15 @@ async function writeShippingText(text){
   if(previous?.isConnected)previous.focus({preventScroll:true});
  }
 }
-async function copy(text){
+async function copy(text,pinKey){
  if(!text)throw new Error('Nothing to copy.');
+ const pin=pinKey?{key:pinKey,text}:null;
+ copiedPin=pin;
  const write=()=>writeShippingText(text);
  const task=pendingWrite?pendingWrite.then(write,write):write();
  pendingWrite=task;
  try{await task;}
- catch{throw new Error('Copy failed. Do not paste the previous clipboard contents.');}
+ catch{if(copiedPin===pin)copiedPin=null;throw new Error('Copy failed. Do not paste the previous clipboard contents.');}
  finally{if(pendingWrite===task)pendingWrite=null;}
 }
 function download(blob,paper,filename){
@@ -743,7 +782,7 @@ async function perform(action,key,button){
    if(!target)throw new Error('Select the recipient again.');
    const field=button?.dataset.copyField,profile=button?.dataset.copyProfile;
    const text=action==='courierCopy'?courierText(record.recipient,field,field==='coordinates'?button.closest?.('.sl-lala')?.querySelector('[data-lala-pin]')?.value:''):action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
-   await copy(text);
+   await copy(text,field==='coordinates'?key:null);
    if(copyNotice===operation){
     const label=(field==='easy'||field==='ninja')?' for '+fieldLabels[field]+' ('+(text.split('\n').length===4?'with email':'no email')+')':action==='courierCopy'?' · '+profile+' · '+fieldLabels[field]:action==='posSmartFill'?' for Pos Malaysia Smart Fill':action==='smartInput'?' for J&T Smart Input':'';
     notify('Copied '+target+label+'. Check the details after pasting.',false,operation);
@@ -795,6 +834,8 @@ if(dialog){
  $('azShippingProfile1800')?.addEventListener('change',e=>{$('azShippingTemplate1800').hidden=e.target.value!=='template';setBusy(busy);});
  $('azShippingFile1800')?.addEventListener('change',()=>{templateFile=null;templateInfo=null;$('azShippingMapping1800').textContent='';$('azShippingSheet1800').innerHTML='<option value="0">First sheet</option>';});
  ['prepare','history'].forEach(value=>$('azShipping'+(value==='prepare'?'Prepare':'History')+'1799').addEventListener('click',()=>{if(!busy){mode=value;queueFilter='';render();}}));
+ dialog.addEventListener('focusin',checkRecipient);
+ dialog.addEventListener('click',checkRecipient);
  dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button){e.preventDefault();perform(button.dataset.slAction,button.dataset.key,button);}});
  dialog.addEventListener('change',e=>{
   const el=e.target;
@@ -811,7 +852,13 @@ if(dialog){
  });
  dialog.addEventListener('input',e=>{
   if(copyNotice)notify('');
-  const el=e.target,row=selected.get(el.dataset.key);if(!row)return;
+  const el=e.target;
+  if(el.hasAttribute('data-lala-pin')){
+   updatePinButton(el);
+   if(copiedPin&&lalaPair(el.value)!==copiedPin.text)void clearShippingPin();
+   return;
+  }
+  const row=selected.get(el.dataset.key);if(!row)return;
   if(el.dataset.slField&&el.dataset.slField!=='count')row.recipient[el.dataset.slField]=el.dataset.slField==='phone'?window.AZPhone.read(el):el.value;
   if(['address','postcode','city','state','country'].includes(el.dataset.slField))refreshLala(el.closest('.sl-edit-card'),el.dataset.key);
   if(el.dataset.slParcelField){const parcel=row.parcels[Number(el.dataset.index)];if(parcel){

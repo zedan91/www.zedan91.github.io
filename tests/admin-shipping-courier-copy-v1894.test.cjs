@@ -175,3 +175,46 @@ test('Lalamove coordinates cannot carry over to a second record or another tab',
  await click('b','3.1,101.1');a.deepEqual(writes,['3.2554988, 101.6941377','3.1, 101.1']);
  a.equal(ctx.rows[1].recipient,r);
 });
+test('Coordinates disabled until an automatic or valid manual pin is present',()=>{
+ const {ctx}=load();ctx.AZStore={current:place};
+ a.match(ctx.lalaTools('b',r,''),/data-copy-field="coordinates" disabled/);
+ a.match(ctx.lalaTools('a',atShop,''),/data-copy-field="coordinates">/);
+ const button={},input={closest:()=>({querySelector:()=>button}),setAttribute(){}};
+ for(const [value,disabled] of [['',true],['101.2, 3',true],['3, 101.2',false],['',true]]){
+  ctx.updatePinButton({...input,value});a.equal(button.disabled,disabled);
+ }
+});
+test('Clear only the previous pin on changing recipient, including deselection',async()=>{
+ const {ctx,writes}=load();ctx.navigator.clipboard.readText=async()=>writes.at(-1);
+ const pin=ctx.lalaCoordinates(atShop,'3, 101.2');
+ await ctx.copy(pin,'a');await ctx.clearShippingPin('a');a.deepEqual(writes,[pin]);
+ ctx.notify('Copied old pin',false,{});await ctx.clearShippingPin('b');a.deepEqual(writes,[pin,'']);a.equal(ctx.document.getElementById('azShippingFeedback1799').textContent,'');
+ await ctx.copy(pin,'b');await ctx.clearShippingPin();a.equal(writes.at(-1),'');
+});
+test('Preserve unrelated clipboard data and never request a read after copying a name',async()=>{
+ const {ctx,writes}=load();let reads=0;
+ ctx.navigator.clipboard.readText=async()=>{reads++;return 'unrelated';};
+ await ctx.copy('3, 101','a');await ctx.clearShippingPin('b');
+ await ctx.copy('User B');await ctx.clearShippingPin();
+ a.equal(reads,1);a.deepEqual(writes,['3, 101','User B']);
+});
+test('Pending pin writes are cleared and late reads never erase a newer copy',async()=>{
+ const {ctx,writes}=load();let release;
+ const cb=ctx.navigator.clipboard,write=cb.writeText;
+ cb.readText=async()=>writes.at(-1);
+ cb.writeText=t=>t?new Promise(resolve=>{release=()=>{writes.push(t);resolve()}}):write(t);
+ const copying=ctx.copy('3, 101','a'),clearing=ctx.clearShippingPin('b');
+ release();await Promise.all([copying,clearing]);a.equal(writes.at(-1),'');
+ cb.writeText=write;
+ await ctx.copy('3, 101','a');
+ cb.readText=()=>new Promise(resolve=>{release=()=>resolve('3, 101')});
+ const late=ctx.clearShippingPin();await ctx.copy('4, 102','b');release();await late;
+ a.equal(writes.at(-1),'4, 102');
+});
+test('Denied clipboard access warns the admin and avoids blind deletion',async()=>{
+ const {ctx,writes,feedback}=load();
+ ctx.navigator.clipboard.readText=async()=>{throw Error('Denied')};
+ await ctx.copy('3, 101','a');await ctx.clearShippingPin('b');
+ a.match(feedback.textContent,/previous pin may remain/);a.deepEqual(writes,['3, 101']);
+});
+
