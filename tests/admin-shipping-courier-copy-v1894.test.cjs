@@ -72,3 +72,26 @@ test('Smart Address keeps the entire locality on the address line and does not c
  a.deepEqual(ctx.courierText(row,'easy').split('\n'),[r.name,'01123456789',address,r.email]);
  a.deepEqual(ctx.courierText({...row,email:''},'easy').split('\n'),[r.name,address,'01123456789']);
 });
+test('Ninja Van Smart Paste follows EasyParcel and keeps local phone before full address',()=>{
+ const {ctx}=load();
+ const html=ctx.quickActions('a"><img>');
+ a.match(html,/Copy EasyParcel Smart Address<\/button><button [^>]*data-copy-profile="Ninja Van" data-copy-field="ninja">Copy Ninja Van Smart Paste<\/button>/);
+ a.ok(!html.includes('<img>'));
+ const base='Amir Test\n01123456789\n7, Jalan Test, 68100 Batu Caves, Selangor, Malaysia';
+ a.equal(ctx.courierText(r,'ninja'),base+'\n'+r.email);
+ for(const email of ['',undefined,'  '])a.equal(ctx.courierText({...r,email},'ninja'),base);
+ for(const bad of [{name:''},{address:''},{postcode:'12345'},{postcode:'',address:'Unit 1'},{country:'SG'},{phone:'+6581111111'},{email:'bad'}])a.throws(()=>ctx.courierText({...r,...bad},'ninja'));
+});
+test('Ninja Van quick copy switches tabs without stale receiver details or changes to labels',async()=>{
+ const {ctx,writes,feedback}=load();
+ ctx.saved={key:'same',reference:'QA',recipient:r};
+ ctx.draft={key:'same',reference:'QA',recipient:{...r,name:'Siti Test',phone:'0123456789',address:'Unit 10',email:''}};
+ const before=JSON.stringify([ctx.saved,ctx.draft]);
+ const click=()=>ctx.perform('courierCopy','same',{dataset:{copyProfile:'Ninja Van',copyField:'ninja'}});
+ vm.runInContext("history=[saved];selected.set('same',draft);mode='history'",ctx);
+ const first=click();vm.runInContext("mode='prepare'",ctx);await Promise.all([first,click()]);
+ a.deepEqual(writes,[ctx.courierText(r,'ninja'),'Siti Test\n0123456789\nUnit 10, 68100 Batu Caves, Selangor, Malaysia']);
+ a.match(feedback.textContent,/Ninja Van Smart Paste \(no email\)/);
+ vm.runInContext("mode='history'",ctx);await click();a.equal(writes[2],writes[0]);a.match(feedback.textContent,/with email/);
+ a.equal(JSON.stringify([ctx.saved,ctx.draft]),before);
+});

@@ -195,7 +195,7 @@ function recipientFields(row){return `<label>Address type<select data-sl-field="
 // Copy tools are per card. Selecting a format never assigns a courier to a parcel.
 const courierProfiles=new Map([
  ['EasyParcel',['Paste into Smart Address and check the receiver details. Email is included when available.','easy full name phone email postcode city state company country']],
- ['Ninja Van',['Paste into the recipient fields. For multiple orders use the Ninja Van Excel or CSV export.','name phone email address postcode city state full company country']],
+ ['Ninja Van',['Use Smart paste customer details in Ninja Dashboard. Check all fields before saving.','ninja name phone email address postcode city state full company country']],
  ['GDEX',['Copy the consignee details separately or use the GDEX Excel export for multiple parcels.','company name phone address postcode city state email full country']],
  ['DHL eCommerce',['Check country and phone code in the DHL form. For bulk orders use your courier template.','name company phone email address postcode city state country full']],
  ['GrabExpress',['Paste the destination into address search and confirm the map pin before entering contact details.','destination name phone address postcode city state']],
@@ -203,7 +203,7 @@ const courierProfiles=new Map([
  ['Other',['Paste each field separately. Check the destination before booking.','name phone email company address postcode city state country full']]
 ]);
 const bulkProfiles=new Map([['EasyParcel','easyparcel-official'],['Ninja Van','ninjavan'],['GDEX','gdex'],['GrabExpress','grabexpress'],['Lalamove','lalamove'],['DHL eCommerce','template'],['Other','template']]);
-const fieldLabels={block:'Recipient details',stop:'Drop-off details',easy:'EasyParcel Smart Address',full:'Full address',destination:'Drop-off address',name:'Name',phone:'Phone',address:'Address',postcode:'Postcode',city:'City',state:'State',country:'Country',email:'Email',company:'Company'};
+const fieldLabels={block:'Recipient details',stop:'Drop-off details',easy:'EasyParcel Smart Address',ninja:'Ninja Van Smart Paste',full:'Full address',destination:'Drop-off address',name:'Name',phone:'Phone',address:'Address',postcode:'Postcode',city:'City',state:'State',country:'Country',email:'Email',company:'Company'};
 const cleanLine=v=>String(v??'').replace(/\s+/g,' ').trim();
 function courierText(r,field){
  const get=k=>cleanLine(r[k]);
@@ -220,25 +220,27 @@ function courierText(r,field){
  const codes=isMY?[...street.matchAll(/\b\d{5}\b/g)].map(m=>m[0]):[];
  const postcode=get('postcode')||(codes.length===1?codes[0]:'');
  const phone=cleanLine(localPhone(r.phone));
- if(field==='easy'||field==='phone'){
+ const smart=field==='easy'||field==='ninja';
+ if(smart||field==='phone'){
   if(!/^\d{8,15}$/.test(phone))throw new Error('Check the recipient phone number.');
   if(field==='phone')return phone;
-  if(!isMY||globalThis.AZPhone?.parts(r.phone).foreign||!/^0[1-9]\d{7,9}$/.test(phone))throw new Error('Use a Malaysian address and phone for domestic Smart Address.');
+  if(!isMY||globalThis.AZPhone?.parts(r.phone).foreign||!/^0[1-9]\d{7,9}$/.test(phone))throw new Error('Use a Malaysian address and phone for domestic smart paste.');
  }
- if(field==='postcode'||['easy','destination','full'].includes(field)){
-  if(isMY&&(codes.some(code=>code!==postcode)||codes.length>1||((postcode||field==='easy')&&!/^\d{5}$/.test(postcode))))throw new Error('Check the five-digit postcode against the delivery address.');
+ if(field==='postcode'||smart||['destination','full'].includes(field)){
+  if(isMY&&(codes.some(code=>code!==postcode)||codes.length>1||((postcode||smart)&&!/^\d{5}$/.test(postcode))))throw new Error('Check the five-digit postcode against the delivery address.');
  }
- if(['easy','destination','full'].includes(field)){
+ if(smart||['destination','full'].includes(field)){
   if(!street)throw new Error('Missing delivery address.');
   let address=street;
   const norm=s=>' '+s.toLowerCase().replace(/[,\s.]+/g,' ').trim()+' ';
-  for(const part of [postcode,get('city'),get('state'),isMY&&(get('country')||field==='easy')?'Malaysia':get('country')]){
+  for(const part of [postcode,get('city'),get('state'),isMY&&(get('country')||smart)?'Malaysia':get('country')]){
    if(part&&!norm(address).includes(norm(part))&&!(isMY&&part==='Malaysia'&&/[\s,]MYS?$/i.test(address)))address+=(part===get('city')&&postcode&&address.endsWith(postcode)?' ':', ')+part;
   }
-  if(field!=='easy')return address;
+  if(!smart)return address;
   if(!get('name'))throw new Error('Missing recipient name.');
   // Putting the phone before a long address preserves line 2 in EasyParcel's four-line preview.
-  const lines=get('email')?[get('name'),phone,address,courierText(r,'email')]:[get('name'),address,phone];
+  const lines=field==='ninja'||get('email')?[get('name'),phone,address]:[get('name'),address,phone];
+  if(get('email'))lines.push(courierText(r,'email'));
   return lines.join('\n');
  }
  if(!['address','postcode','name','company','city','state','country','email'].includes(field))throw new Error('Select a recipient field.');
@@ -267,7 +269,7 @@ function courierPanel(row){
 
 
 
-function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="posSmartFill" data-key="${esc(key)}">Copy Pos Malaysia Smart Fill</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="EasyParcel" data-copy-field="easy">Copy EasyParcel Smart Address</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
+function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="posSmartFill" data-key="${esc(key)}">Copy Pos Malaysia Smart Fill</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="EasyParcel" data-copy-field="easy">Copy EasyParcel Smart Address</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="Ninja Van" data-copy-field="ninja">Copy Ninja Van Smart Paste</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
 function dispatchControls(record,order){
  const status=statusFor(record,order);
  return `<div class="sl-dispatch-controls">${shipmentBadge(status)}${record&&status.dispatchedAtMs&&!status.carrierStatus?`<button type="button" data-sl-action="undoDispatch" data-key="${esc(record.key)}">Batal tanda dihantar</button>`:''}</div>`;
@@ -637,7 +639,7 @@ async function perform(action,key,button){
    const text=action==='courierCopy'?courierText(record.recipient,field):action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
    await copy(text);
    if(copyNotice===operation){
-    const label=field==='easy'?' for EasyParcel Smart Address ('+(text.split('\n').length===4?'with email':'no email')+')':action==='courierCopy'?' · '+profile+' · '+fieldLabels[field]:action==='posSmartFill'?' for Pos Malaysia Smart Fill':action==='smartInput'?' for J&T Smart Input':'';
+    const label=(field==='easy'||field==='ninja')?' for '+fieldLabels[field]+' ('+(text.split('\n').length===4?'with email':'no email')+')':action==='courierCopy'?' · '+profile+' · '+fieldLabels[field]:action==='posSmartFill'?' for Pos Malaysia Smart Fill':action==='smartInput'?' for J&T Smart Input':'';
     notify('Copied '+target+label+'. Check the details after pasting.',false,operation);
    }
   }catch(error){if(copyNotice===operation)notify(error.message+(action==='courierCopy'&&!error.message.includes('Do not paste')?' Do not paste the previous clipboard contents.':''),true,operation);}
