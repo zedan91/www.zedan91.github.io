@@ -89,7 +89,7 @@ function changedWaybillDetails(row,record){
 }
 function setBusy(value){
  busy=value;
- for(const el of dialog.querySelectorAll('[data-sl-action], [data-sl-select], [data-sl-history-select], [data-sl-field], [data-sl-parcel-field]'))el.disabled=value;
+ for(const el of dialog.querySelectorAll('[data-sl-action], [data-copy-selector], [data-sl-select], [data-sl-history-select], [data-sl-field], [data-sl-parcel-field]'))el.disabled=value;
  const rows=currentRows();
  const count=rows.length;
  const packButton=dialog.querySelector('[data-sl-action="pack"]');
@@ -192,7 +192,80 @@ function parcelDetails(key,parcel,index){
  return `<div class="sl-packing"><label>Consignment type<select data-sl-parcel-field="consignmentType" data-key="${esc(key)}" data-index="${index}">${selectChoices(consignmentTypes,parcel.consignmentType)}</select></label><label>Courier payment type<select data-sl-parcel-field="courierPaymentType" data-key="${esc(key)}" data-index="${index}">${selectChoices(courierPaymentTypes,parcel.courierPaymentType)}</select></label><label class="sl-wide">Parcel contents<textarea rows="2" maxlength="500" data-sl-parcel-field="contents" data-key="${esc(key)}" data-index="${index}">${esc(parcel.contents||'')}</textarea></label>${input('quantity','Item quantity','number','1')}${input('value','Declared value (RM)','number','.01')}${input('weight','Packed weight (kg)','number','.001')}${input('length','Length (cm)','number','.1')}${input('width','Width (cm)','number','.1')}${input('height','Height (cm)','number','.1')}${input('hsCode','HS code (international)')}${input('originCountry','Country of origin')}<label>Dangerous goods (Ninja Van)<select data-sl-parcel-field="dangerousGoods" data-key="${esc(key)}" data-index="${index}"><option value="">Select</option><option value="no" ${parcel.dangerousGoods==='no'?'selected':''}>No</option><option value="yes" ${parcel.dangerousGoods==='yes'?'selected':''}>Yes</option></select></label>${hint?`<small class="sl-wide">Checkout estimate: ${esc(hint)} kg${suggestion.itemCount?' · '+esc(suggestion.itemCount)+' item(s)':''}. Confirm actual contents and packing.</small>`:''}</div>`;
 }
 function recipientFields(row){return `<label>Address type<select data-sl-field="addressType" data-key="${esc(row.key)}">${selectChoices(addressTypes,row.recipient.addressType)}</select></label>`+[['postcode','Postcode'],['city','City'],['state','State'],['country','Country'],['email','Email (optional)'],['company','Company (optional)']].map(([field,label])=>`<label>${label}<input data-sl-field="${field}" data-key="${esc(row.key)}" value="${esc(row.recipient[field]||'')}"></label>`).join('');}
-function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="posSmartFill" data-key="${esc(key)}">Copy Pos Malaysia Smart Fill</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
+// Copy tools are per card. Selecting a format never assigns a courier to a parcel.
+const courierProfiles=new Map([
+ ['EasyParcel',['Paste Smart Address in Receiver, then check the fields. Copy email separately.','easy full name phone email postcode city state company country']],
+ ['Ninja Van',['Paste into the recipient fields. For multiple orders use the Ninja Van Excel or CSV export.','name phone email address postcode city state full company country']],
+ ['GDEX',['Copy the consignee details separately or use the GDEX Excel export for multiple parcels.','company name phone address postcode city state email full country']],
+ ['DHL eCommerce',['Check country and phone code in the DHL form. For bulk orders use your courier template.','name company phone email address postcode city state country full']],
+ ['GrabExpress',['Paste the destination into address search and confirm the map pin before entering contact details.','destination name phone address postcode city state']],
+ ['Lalamove',['Paste the drop-off address and confirm the pin. For multiple stops use the Lalamove route CSV.','destination name phone address postcode city state']],
+ ['Other',['Paste each field separately. Check the destination before booking.','name phone email company address postcode city state country full']]
+]);
+const bulkProfiles=new Map([['EasyParcel','easyparcel-official'],['Ninja Van','ninjavan'],['GDEX','gdex'],['GrabExpress','grabexpress'],['Lalamove','lalamove'],['DHL eCommerce','template'],['Other','template']]);
+const fieldLabels={block:'Recipient details',stop:'Drop-off details',easy:'EasyParcel Smart Address',full:'Full address',destination:'Drop-off address',name:'Name',phone:'Phone',address:'Address',postcode:'Postcode',city:'City',state:'State',country:'Country',email:'Email',company:'Company'};
+const cleanLine=v=>String(v??'').replace(/\s+/g,' ').trim();
+function courierText(r,field){
+ const get=k=>cleanLine(r[k]);
+ if(field==='block'||field==='stop'){
+  const fields=['name','phone','full'];
+  if(field==='block'){
+   if(get('company'))fields.splice(1,0,'company');
+   if(get('email'))fields.push('email');
+  }
+  return fields.map(key=>courierText(r,key)).join('\n');
+ }
+ const isMY=/^(?:MY|MYS|Malaysia)?$/i.test(get('country'));
+ const street=cleanLine(String(r.address||'').replace(/\s*[\r\n]+\s*/g,', '));
+ const codes=isMY?[...street.matchAll(/\b\d{5}\b/g)].map(m=>m[0]):[];
+ const postcode=get('postcode')||(codes.length===1?codes[0]:'');
+ const phone=cleanLine(localPhone(r.phone));
+ if(field==='easy'||field==='phone'){
+  if(!/^\d{8,15}$/.test(phone))throw new Error('Check the recipient phone number.');
+  if(field==='phone')return phone;
+  if(!isMY||globalThis.AZPhone?.parts(r.phone).foreign||!/^0[1-9]\d{7,9}$/.test(phone))throw new Error('Use a Malaysian address and phone for domestic Smart Address.');
+ }
+ if(field==='postcode'||['easy','destination','full'].includes(field)){
+  if(isMY&&(codes.some(code=>code!==postcode)||codes.length>1||((postcode||field==='easy')&&!/^\d{5}$/.test(postcode))))throw new Error('Check the five-digit postcode against the delivery address.');
+ }
+ if(['easy','destination','full'].includes(field)){
+  if(!street)throw new Error('Missing delivery address.');
+  let address=street;
+  const norm=s=>' '+s.toLowerCase().replace(/[,\s.]+/g,' ').trim()+' ';
+  for(const part of [postcode,get('city'),get('state'),isMY&&(get('country')||field==='easy')?'Malaysia':get('country')]){
+   if(part&&!norm(address).includes(norm(part))&&!(isMY&&part==='Malaysia'&&/[\s,]MYS?$/i.test(address)))address+=(part===get('city')&&postcode&&address.endsWith(postcode)?' ':', ')+part;
+  }
+  if(field!=='easy')return address;
+  if(!get('name'))throw new Error('Missing recipient name.');
+  return [get('name'),address,phone].join('\n');
+ }
+ if(!['address','postcode','name','company','city','state','country','email'].includes(field))throw new Error('Select a recipient field.');
+ const text=field==='address'?street:field==='postcode'?postcode:get(field);
+ if(!text)throw new Error('No '+fieldLabels[field].toLowerCase()+' on this record.');
+ if(field==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text))throw new Error('Check the recipient email.');
+ return text;
+}
+function courierButtons(key,profile){
+ const [hint,fields]=courierProfiles.get(profile);
+ const portal=Array.from(document.querySelectorAll('.sl-portal-links a')).find(a=>a.textContent.trim()===profile);
+ const link=portal?.href?.startsWith('https://')?`<a href="${esc(portal.href)}" target="_blank" rel="noopener noreferrer" style="color:#89e9f4">Open ${esc(profile)} ↗</a>`:'';
+ const buttons=[fields.startsWith('destination')?'stop':'block',...fields.split(' ')].map(field=>`<button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="${esc(profile)}" data-copy-field="${field}">Copy ${fieldLabels[field]}</button>`);
+ const format=bulkProfiles.get(profile)==='template'?'custom template':esc(profile);
+ buttons.push(`<button type="button" data-sl-action="setBulkFormat" data-copy-profile="${esc(profile)}">Set bulk format · ${format}</button>`);
+ return `<p style="font-size:12px;line-height:1.5;color:#c7dcee;margin:8px 0">${hint} ${link}</p><div class="sl-quick-actions">${buttons.join('')}</div>`;
+}
+function courierPanel(row){
+ const preferred=row.parcels[0]?.courier;
+ const profile=courierProfiles.has(preferred)?preferred:'EasyParcel';
+ return `<details style="margin:8px 0;padding:8px 10px;border:1px solid #355069;border-radius:8px;background:#0c1a29">
+ <summary style="color:#86e5ee;font-size:13px;cursor:pointer;font-weight:700">More couriers · Copy recipient fields</summary>
+ <label style="margin-top:8px">Copy format only<select data-copy-selector data-key="${esc(row.key)}">${selectChoices([...courierProfiles.keys()],profile)}</select></label>
+ <div data-copy-tools>${courierButtons(row.key,profile)}</div></details>`;
+}
+
+
+
+function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="posSmartFill" data-key="${esc(key)}">Copy Pos Malaysia Smart Fill</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="EasyParcel" data-copy-field="easy">Copy EasyParcel Smart Address</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
 function dispatchControls(record,order){
  const status=statusFor(record,order);
  return `<div class="sl-dispatch-controls">${shipmentBadge(status)}${record&&status.dispatchedAtMs&&!status.carrierStatus?`<button type="button" data-sl-action="undoDispatch" data-key="${esc(record.key)}">Batal tanda dihantar</button>`:''}</div>`;
@@ -202,9 +275,9 @@ function renderDetails(){
  const host=$('azShippingDetails1799');
  if(mode==='history'){
   const rows=history.filter(record=>historySelection.has(record.key));
-  host.innerHTML=rows.length?rows.map(record=>`<article class="sl-edit-card"><div class="sl-card-head"><header><h3>${esc(record.reference)}</h3><span>${record.parcels.length} parcel(s)</span></header>${quickActions(record.key)}</div>${dispatchControls(record,orderFor(record.key))}${waybillControls(record,orderFor(record.key))}<div class="sl-address-text"><strong>${esc(record.recipient.name)}</strong><br>${phoneText(record.recipient.phone)}<br>${esc(record.recipient.address)}<br>Address type: ${esc(record.recipient.addressType||'Home')}</div><ul class="sl-record-tracking">${record.parcels.map(p=>`<li>Parcel ${p.number} · ${esc(p.consignmentType||'Parcel')} · ${esc(p.courierPaymentType||'Paid By Me')} · ${esc(p.courier||'No courier')} · ${esc(p.trackingNumber||'No tracking number')}${p.trackingUrl&&/^https:\/\//i.test(p.trackingUrl)?' · <a href="'+esc(p.trackingUrl)+'" target="_blank" rel="noopener noreferrer">Track parcel ↗</a>':''}</li>`).join('')}</ul><details><summary>Shipping history (${record.history?.length||0})</summary><ol>${(record.history||[]).slice().reverse().map(event=>`<li>${esc(date(event.atMs))} · ${esc(event.action)}<br>${esc((event.parcels||[]).map(p=>p.trackingNumber||'Label prepared').join(', '))}</li>`).join('')}</ol></details></article>`).join(''):'<p class="sl-empty">Select a past shipment to see tracking and print labels again.</p>';
+  host.innerHTML=rows.length?rows.map(record=>`<article class="sl-edit-card"><div class="sl-card-head"><header><h3>${esc(record.reference)}</h3><span>${record.parcels.length} parcel(s)</span></header>${quickActions(record.key)}</div>${courierPanel(record)}${dispatchControls(record,orderFor(record.key))}${waybillControls(record,orderFor(record.key))}<div class="sl-address-text"><strong>${esc(record.recipient.name)}</strong><br>${phoneText(record.recipient.phone)}<br>${esc(record.recipient.address)}<br>Address type: ${esc(record.recipient.addressType||'Home')}</div><ul class="sl-record-tracking">${record.parcels.map(p=>`<li>Parcel ${p.number} · ${esc(p.consignmentType||'Parcel')} · ${esc(p.courierPaymentType||'Paid By Me')} · ${esc(p.courier||'No courier')} · ${esc(p.trackingNumber||'No tracking number')}${p.trackingUrl&&/^https:\/\//i.test(p.trackingUrl)?' · <a href="'+esc(p.trackingUrl)+'" target="_blank" rel="noopener noreferrer">Track parcel ↗</a>':''}</li>`).join('')}</ul><details><summary>Shipping history (${record.history?.length||0})</summary><ol>${(record.history||[]).slice().reverse().map(event=>`<li>${esc(date(event.atMs))} · ${esc(event.action)}<br>${esc((event.parcels||[]).map(p=>p.trackingNumber||'Label prepared').join(', '))}</li>`).join('')}</ol></details></article>`).join(''):'<p class="sl-empty">Select a past shipment to see tracking and print labels again.</p>';
  }else{
-  host.innerHTML=selected.size?[...selected.values()].map(row=>`<article class="sl-edit-card"><div class="sl-card-head"><header><h3>${esc(row.reference)}</h3><label>Parcels<select data-sl-field="count" data-key="${esc(row.key)}">${Array.from({length:maxParcels},(_,i)=>`<option value="${i+1}" ${row.parcels.length===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label></header>${quickActions(row.key)}</div>${dispatchControls(recordFor(row.key),orderFor(row.key))}${waybillControls(recordFor(row.key),orderFor(row.key))}<div class="sl-recipient"><label>Recipient name<input data-sl-field="name" data-key="${esc(row.key)}" value="${esc(row.recipient.name)}" maxlength="120"></label><label>Phone<input data-sl-field="phone" data-key="${esc(row.key)}" title="${esc(window.AZPhone.title(row.recipient.phone))}" value="${esc(localPhone(row.recipient.phone))}" maxlength="40"></label><label class="sl-wide">Delivery address<textarea rows="3" data-sl-field="address" data-key="${esc(row.key)}" maxlength="500">${esc(row.recipient.address)}</textarea></label>${recipientFields(row)}</div><div class="sl-parcels">${row.parcels.map((parcel,index)=>parcelFields(row.key,parcel,index)+parcelDetails(row.key,parcel,index)).join('')}</div></article>`).join(''):'<p class="sl-empty">Select one or more orders to prepare shipping labels.</p>';
+  host.innerHTML=selected.size?[...selected.values()].map(row=>`<article class="sl-edit-card"><div class="sl-card-head"><header><h3>${esc(row.reference)}</h3><label>Parcels<select data-sl-field="count" data-key="${esc(row.key)}">${Array.from({length:maxParcels},(_,i)=>`<option value="${i+1}" ${row.parcels.length===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label></header>${quickActions(row.key)}</div>${courierPanel(row)}${dispatchControls(recordFor(row.key),orderFor(row.key))}${waybillControls(recordFor(row.key),orderFor(row.key))}<div class="sl-recipient"><label>Recipient name<input data-sl-field="name" data-key="${esc(row.key)}" value="${esc(row.recipient.name)}" maxlength="120"></label><label>Phone<input data-sl-field="phone" data-key="${esc(row.key)}" title="${esc(window.AZPhone.title(row.recipient.phone))}" value="${esc(localPhone(row.recipient.phone))}" maxlength="40"></label><label class="sl-wide">Delivery address<textarea rows="3" data-sl-field="address" data-key="${esc(row.key)}" maxlength="500">${esc(row.recipient.address)}</textarea></label>${recipientFields(row)}</div><div class="sl-parcels">${row.parcels.map((parcel,index)=>parcelFields(row.key,parcel,index)+parcelDetails(row.key,parcel,index)).join('')}</div></article>`).join(''):'<p class="sl-empty">Select one or more orders to prepare shipping labels.</p>';
  }
  for(const input of host.querySelectorAll('[data-sl-field="phone"]'))window.AZPhone.set(input,selected.get(input.dataset.key).recipient.phone);
  const rows=mode==='history'?history.filter(r=>historySelection.has(r.key)):[...selected.values()];
@@ -397,9 +470,18 @@ async function prepareExport(profile,format,parcelFilter='all',expectedKeys=null
  const blob=await request('/export','POST',{...body,keys:records.map(r=>r.key)});
  return {blob,filename:profile==='counter-csv'?'AZOBSS-counter-shipments.'+format:'AZOBSS-shipments-'+profile+'.'+format,records};
 }
-async function perform(action,key){
+async function perform(action,key,button){
  if(busy)return;
  const paper=$('azShippingPaper1799').value;
+ if(action==='setBulkFormat'){
+  const select=$('azShippingProfile1800');
+  select.value=bulkProfiles.get(button.dataset.copyProfile);
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  $('azShippingExport1800').open=true;
+  select.focus();
+  notify('Bulk format selected for all selected orders. Check selection and parcel filter before export.');
+  return;
+ }
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
    const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1827');
@@ -543,19 +625,20 @@ async function perform(action,key){
   return;
  }
  const record=mode==='history'?history.find(r=>r.key===key):selected.get(key);
- if(['copySender','copyRecipient','copyAll','copyBatch','smartInput','posSmartFill'].includes(action)){
+ if(['copySender','copyRecipient','copyAll','copyBatch','smartInput','posSmartFill','courierCopy'].includes(action)){
   const operation={};
   const target=action==='copySender'?'sender':action==='copyBatch'?'selected orders':record?.reference;
   notify('Copying '+(target||'selection')+'…',false,operation);
   try{
    if(!target)throw new Error('Select the recipient again.');
-   const text=action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
+   const field=button?.dataset.copyField,profile=button?.dataset.copyProfile;
+   const text=action==='courierCopy'?courierText(record.recipient,field):action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
    await copy(text);
    if(copyNotice===operation){
-    const label=action==='posSmartFill'?' for Pos Malaysia Smart Fill':action==='smartInput'?' for J&T Smart Input':'';
+    const label=action==='courierCopy'?' · '+profile+' · '+fieldLabels[field]:action==='posSmartFill'?' for Pos Malaysia Smart Fill':action==='smartInput'?' for J&T Smart Input':'';
     notify('Copied '+target+label+'. Check the details after pasting.',false,operation);
    }
-  }catch(error){if(copyNotice===operation)notify(error.message,true,operation);}
+  }catch(error){if(copyNotice===operation)notify(error.message+(action==='courierCopy'&&!error.message.includes('Do not paste')?' Do not paste the previous clipboard contents.':''),true,operation);}
   return;
  }
  if(!['save','pdf','print','xlsx','csv'].includes(action))return;
@@ -596,9 +679,14 @@ if(dialog){
  $('azShippingProfile1800')?.addEventListener('change',e=>{$('azShippingTemplate1800').hidden=e.target.value!=='template';setBusy(busy);});
  $('azShippingFile1800')?.addEventListener('change',()=>{templateFile=null;templateInfo=null;$('azShippingMapping1800').textContent='';$('azShippingSheet1800').innerHTML='<option value="0">First sheet</option>';});
  ['prepare','history'].forEach(value=>$('azShipping'+(value==='prepare'?'Prepare':'History')+'1799').addEventListener('click',()=>{if(!busy){mode=value;queueFilter='';render();}}));
- dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button){e.preventDefault();perform(button.dataset.slAction,button.dataset.key);}});
+ dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button){e.preventDefault();perform(button.dataset.slAction,button.dataset.key,button);}});
  dialog.addEventListener('change',e=>{
   const el=e.target;
+  if(el.hasAttribute('data-copy-selector')){
+   if(copyNotice)notify('');
+   el.closest('details').querySelector('[data-copy-tools]').innerHTML=courierButtons(el.dataset.key,el.value);
+   return;
+  }
   if(el.dataset.slSelect){selectOrder(el.dataset.slSelect,el.checked);render();return;}
   if(el.dataset.slHistorySelect){if(el.checked&&historySelection.size<maxBatch)historySelection.add(el.dataset.slHistorySelect);else historySelection.delete(el.dataset.slHistorySelect);render();return;}
   if(el.dataset.slParcelField==='dangerousGoods'){const parcel=selected.get(el.dataset.key)?.parcels[Number(el.dataset.index)];if(parcel)parcel.dangerousGoods=el.value;return;}

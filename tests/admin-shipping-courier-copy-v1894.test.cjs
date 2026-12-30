@@ -1,0 +1,50 @@
+const test=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+function load(){
+ const writes=[],feedback={classList:{toggle(){}}};
+ const ctx=vm.createContext({document:{addEventListener(){},getElementById:id=>id==='azShippingDialog1799'?null:feedback,querySelectorAll:()=>[]},navigator:{clipboard:{writeText:async t=>writes.push(t)}}});
+ ctx.window=ctx;
+ for(const name of ['azobss-phone','azobss-admin-shipping-labels-v1799']){
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/js',name+'.js'),'utf8').replace(/^export /gm,''),ctx);
+ }
+ return {ctx,writes,feedback};
+}
+const r={name:'Amir Test',company:'Test Co',phone:'+6011-2345 6789',email:'test@example.org',address:'7, Jalan Test\n68100 Batu Caves, Selangor',postcode:'68100',state:'Selangor',city:'Batu Caves',country:'Malaysia'};
+test('EasyParcel domestic receiver uses separate lines and a single postcode',()=>{
+ const {ctx}=load();
+ a.equal(ctx.courierText(r,'easy'),'Amir Test\n7, Jalan Test, 68100 Batu Caves, Selangor, Malaysia\n01123456789');
+ a.equal(ctx.courierText({...r,phone:'+011-2345 6789',address:'7, Jalan Test'},'easy'),ctx.courierText(r,'easy'));
+ for(const bad of [{name:''},{phone:'+6581111111'},{postcode:'12345'},{country:'SG'},{address:''},{address:'Unit 1',postcode:''}])a.throws(()=>ctx.courierText({...r,...bad},'easy'));
+});
+test('Recipient and drop-off fields stay separate. No stale email fallback',()=>{
+ const {ctx}=load();
+ a.ok(ctx.courierText(r,'block').endsWith(r.email));
+ a.equal(ctx.courierText(r,'stop'),'Amir Test\n01123456789\n7, Jalan Test, 68100 Batu Caves, Selangor, Malaysia');
+ a.ok(!ctx.courierText({...r,email:''},'block').includes('@'));
+ a.throws(()=>ctx.courierText({...r,email:''},'email'));
+ a.equal(ctx.courierText({phone:r.phone},'phone'),'01123456789');
+ for(const k of ['email','name','city','state','postcode','country','company'])a.equal(ctx.courierText(r,k),r[k]);
+ a.equal(ctx.courierText({address:'A B',country:'Singapore',postcode:'123456'},'full'),'A B, 123456, Singapore');
+});
+test('All courier panels use escaped keys and show supported copy fields only',()=>{
+ const {ctx}=load();
+ for(const carrier of ['EasyParcel','Ninja Van','GDEX','DHL eCommerce','Lalamove','GrabExpress','Other']){
+  const html=ctx.courierPanel({key:'a"><img>',parcels:[{courier:carrier}]});
+  a.ok(!html.includes('<img>'));a.ok(html.includes('data-copy-profile="'+carrier+'"'));
+  a.ok(html.includes('Copy Name')&&html.includes('Copy Phone'));
+  a.ok(html.includes('Copy Drop-off details')===['GrabExpress','Lalamove'].includes(carrier));
+ }
+});
+test('Quick copy across history and draft keeps last recipient only and does not change records',async()=>{
+ const {ctx,writes,feedback}=load();
+ const draft={...r,name:'Siti Test',email:'',phone:'0123456789',company:'',address:'1, Jalan Ujian'};
+ ctx.saved={key:'a',reference:'A',recipient:r};ctx.draft={key:'b',reference:'B',recipient:draft};
+ const before=JSON.stringify([ctx.saved,ctx.draft]);
+ vm.runInContext("history=[saved];selected.set('b',draft);mode='history'",ctx);
+ const click=(key,field)=>ctx.perform('courierCopy',key,{dataset:{copyProfile:'Ninja Van',copyField:field}});
+ const first=click('a','block');vm.runInContext("mode='prepare'",ctx);const last=click('b','block');
+ await Promise.all([first,last]);
+ a.deepEqual(writes,[ctx.courierText(r,'block'),'Siti Test\n0123456789\n1, Jalan Ujian, 68100 Batu Caves, Selangor, Malaysia']);
+ await click('b','email');a.match(feedback.textContent,/Do not paste/);a.equal(writes.length,2);
+ a.equal(JSON.stringify([ctx.saved,ctx.draft]),before);
+});
+
