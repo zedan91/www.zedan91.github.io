@@ -25,7 +25,9 @@ const request=async(action='',method='GET',data,timeout=65000)=>{
  if(!response.ok||result.ok!==true)throw new Error(result.error||'Shipping labels could not be loaded.');
  return result;
 };
-function notify(message,error=false){
+let copyNotice=null;
+function notify(message,error=false,operation=null){
+ copyNotice=operation;
  const el=$('azShippingFeedback1799');el.textContent=message;el.classList.toggle('error',error);
 }
 const queueLabels={packing:'Perlu Dibungkus','awaiting-waybill':'Menunggu Waybill',ready:'Sedia Dicetak',printed:'Sudah Dicetak'};
@@ -196,6 +198,7 @@ function dispatchControls(record,order){
  return `<div class="sl-dispatch-controls">${shipmentBadge(status)}${record&&status.dispatchedAtMs&&!status.carrierStatus?`<button type="button" data-sl-action="undoDispatch" data-key="${esc(record.key)}">Batal tanda dihantar</button>`:''}</div>`;
 }
 function renderDetails(){
+ if(copyNotice)notify('');
  const host=$('azShippingDetails1799');
  if(mode==='history'){
   const rows=history.filter(record=>historySelection.has(record.key));
@@ -312,10 +315,36 @@ export function jtSmartInput(recipient){
  return [name,digits,full].join(' ').replace(/\s+/g,' ').trim();
 }
 function allText(record){return ['Order: '+record.reference,'FROM',addressText(record.sender||sender),'TO',addressText(record.recipient),'Address type: '+(record.recipient.addressType||'Home'),...record.parcels.map((p,i)=>['Parcel '+(i+1)+'/'+record.parcels.length,[p.courier,p.trackingNumber,p.fragile?'Fragile':''].filter(Boolean).join(' | '),'Consignment type: '+(p.consignmentType||'Parcel'),'Courier payment type: '+(p.courierPaymentType||'Paid By Me'),p.contents?'Contents: '+p.contents:'',p.quantity?'Quantity: '+p.quantity:'',p.value!=null&&p.value!==''?'Value: RM '+p.value:'',p.trackingNumber&&(p.trackingLink||p.trackingUrl)?'Track: '+(p.trackingLink||p.trackingUrl):'',p.weight?'Packed weight: '+p.weight+' kg':'',p.length&&p.width&&p.height?'Dimensions: '+[p.length,p.width,p.height].join(' × ')+' cm':''].filter(Boolean).join('\n'))].join('\n');}
+// Serialize overlapping writes without delaying the first click or reading the user's clipboard.
+let pendingWrite=null;
+async function writeShippingText(text){
+ if(navigator.clipboard?.writeText){
+  await navigator.clipboard.writeText(text);
+  return;
+ }
+ const previous=document.activeElement;
+ const field=document.createElement('textarea');
+ field.readOnly=true;
+ field.value=text;
+ field.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
+ dialog.appendChild(field);
+ try{
+  field.focus({preventScroll:true});
+  field.select();
+  if(!document.execCommand('copy'))throw new Error('Clipboard is unavailable.');
+ }finally{
+  field.remove();
+  if(previous?.isConnected)previous.focus({preventScroll:true});
+ }
+}
 async function copy(text){
  if(!text)throw new Error('Nothing to copy.');
- if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return;}
- const el=document.createElement('textarea');el.value=text;dialog.appendChild(el);el.select();const ok=document.execCommand('copy');el.remove();if(!ok)throw new Error('Clipboard is unavailable.');
+ const write=()=>writeShippingText(text);
+ const task=pendingWrite?pendingWrite.then(write,write):write();
+ pendingWrite=task;
+ try{await task;}
+ catch{throw new Error('Copy failed. Do not paste the previous clipboard contents.');}
+ finally{if(pendingWrite===task)pendingWrite=null;}
 }
 function download(blob,paper,filename){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename||'AZOBSS-shipping-labels-'+paper+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -515,10 +544,19 @@ async function perform(action,key){
  }
  const record=mode==='history'?history.find(r=>r.key===key):selected.get(key);
  if(['copySender','copyRecipient','copyAll','copyBatch','smartInput','posSmartFill'].includes(action)){
+  const operation={};
+  const target=action==='copySender'?'sender':action==='copyBatch'?'selected orders':record?.reference;
+  notify('Copying '+(target||'selection')+'…',false,operation);
   try{
+   if(!target)throw new Error('Select the recipient again.');
    const text=action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
-   await copy(text);notify(action==='posSmartFill'?'Copied for Pos Malaysia Smart Fill. Check the recipient and postcode after pasting.':'Copied to clipboard.');
-  }catch(error){notify(error.message,true);}return;
+   await copy(text);
+   if(copyNotice===operation){
+    const label=action==='posSmartFill'?' for Pos Malaysia Smart Fill':action==='smartInput'?' for J&T Smart Input':'';
+    notify('Copied '+target+label+'. Check the details after pasting.',false,operation);
+   }
+  }catch(error){if(copyNotice===operation)notify(error.message,true,operation);}
+  return;
  }
  if(!['save','pdf','print','xlsx','csv'].includes(action))return;
  try{
@@ -539,7 +577,7 @@ if(dialog){
  $('azWaybillPdf1815').addEventListener('click',()=>{
   if(printJob){printJob.opened=true;setBusy(busy);}
  });
- dialog.addEventListener('close',()=>{closeWaybillPreview();closeWaybillUpload();});
+ dialog.addEventListener('close',()=>{if(copyNotice)notify('');closeWaybillPreview();closeWaybillUpload();});
  $('azWaybillFile1815').addEventListener('change',event=>{
   const file=event.target.files[0],record=recordFor(waybillUploadKey);
   event.target.value='';waybillUploadKey='';
@@ -568,6 +606,7 @@ if(dialog){
   if(row&&el.dataset.slField==='count'){const count=Number(el.value);if(count<row.parcels.length&&row.parcels.slice(count).some(p=>p.trackingNumber)){notify('Remove existing tracking details before reducing parcel count.',true);renderDetails();return;}row.parcels=Array.from({length:count},(_,i)=>row.parcels[i]||{number:i+1,courier:row.parcels[0]?.courier||'',trackingNumber:'',fragile:false,consignmentType:'Parcel',courierPaymentType:'Paid By Me'});renderDetails();}
  });
  dialog.addEventListener('input',e=>{
+  if(copyNotice)notify('');
   const el=e.target,row=selected.get(el.dataset.key);if(!row)return;
   if(el.dataset.slField&&el.dataset.slField!=='count')row.recipient[el.dataset.slField]=el.dataset.slField==='phone'?window.AZPhone.read(el):el.value;
   if(el.dataset.slParcelField){const parcel=row.parcels[Number(el.dataset.index)];if(parcel){
