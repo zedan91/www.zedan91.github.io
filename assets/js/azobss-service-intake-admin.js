@@ -1,4 +1,4 @@
-import {observeCounterAdmin,firefoxWhatsAppBridgeReady,waitForFirefoxBridgeReady,prepareFirefoxPdfAttachment,openServiceNoteDocument,actionIcon} from './azobss-admin-sales-receipts.js?v=1647';
+import {observeCounterAdmin,firefoxWhatsAppBridgeReady,waitForFirefoxBridgeReady,prepareFirefoxPdfAttachment,openServiceNoteDocument,actionIcon} from './azobss-admin-sales-receipts.js?v=1891';
 
 import {setupServiceSignature} from './azobss-service-signature.js?v=1631';
 import {setupIntakeEquipment} from './azobss-service-intake-fields.js?v=1638';
@@ -228,7 +228,8 @@ function renderRecords(search,perPage){
     number.className='intake-number';
     number.textContent=(start+index+1)+'.';
     reference.textContent=row.reference;
-    customer.textContent=[row.name,row.phone?'+'+row.phone:''].filter(Boolean).join(' · ');
+    customer.title=window.AZPhone.title('+'+row.phone);
+    customer.textContent=[row.name,row.phone?window.AZPhone.display('+'+row.phone):''].filter(Boolean).join(' · ');
     meta.className='intake-meta';
     meta.textContent=formatDate.format(row.receivedAtMs)+' · '+statusLabels[row.status];
     control.append(number,reference,customer,meta);
@@ -314,7 +315,7 @@ async function submitManual(event){
   manualMessage('Menyimpan serahan…');
   try{
     const result=await post({action:'manual',...(operation.id?{id:operation.id}:{})},{
-      requestId:operation.requestId,name:fields.get('name'),phone:fields.get('phone'),email:fields.get('email'),signature:manualSignature.value()
+      requestId:operation.requestId,name:fields.get('name'),phone:window.AZPhone.read(manualForm.elements.namedItem('phone')),email:fields.get('email'),signature:manualSignature.value()
     });
     if(user!==account)return;
     manualAttempt=null;
@@ -430,7 +431,7 @@ function showPdfActions(state){
 async function openShare(record){
   if(!record.details)throw new Error('Simpan Service Note dahulu untuk menyediakan PDF.');
   shareRecord=record;
-  el('intakePdfRecipient').textContent=[record.reference,record.name,'+'+record.phone].join(' · ');
+  el('intakePdfRecipient').textContent=[record.reference,record.name,window.AZPhone.display('+'+record.phone)].join(' · ');
   for(const id of ['intakePdfBridge','intakePdfShare','intakePdfRetry','intakeWhatsApp','intakeCopyCaption','intakePdfBridgeGuide'])el(id).hidden=true;
   el('intakePdfDownload').disabled=el('intakePdfPrint').disabled=true;
   if(!shareDialog.open)shareDialog.showModal();
@@ -614,7 +615,7 @@ function updateContactActions(){
 }
 function fillContact(row){
   el('noteCustomer').value=row.name;
-  el('notePhone').value='+'+row.phone;
+  window.AZPhone.set(el('notePhone'),'+'+row.phone);
   el('noteEmail').value=row.email||'';
   contactDirty=false;
   updateContactActions();
@@ -623,7 +624,7 @@ async function saveContact(event){
   event.preventDefault();
   if(!active||!contactDirty||savingContact||saving)return;
   const record=active;
-  const data={...Object.fromEntries(new FormData(contactForm)),revision:record.revision};
+  const data={...Object.fromEntries(new FormData(contactForm)),phone:window.AZPhone.read(el('notePhone')),revision:record.revision};
   savingContact=true;
   for(const field of contactForm.elements)field.disabled=true;
   try{
@@ -890,7 +891,7 @@ searchForm.addEventListener('reset',()=>setTimeout(()=>{if(user)refreshRecords()
 contactForm.addEventListener('input',()=>{
   if(!active)return;
   contactDirty=el('noteCustomer').value.trim()!==active.name||
-    el('notePhone').value.trim()!=='+'+active.phone||el('noteEmail').value.trim()!==(active.email||'');
+    el('notePhone').value.trim()!==window.AZPhone.display('+'+active.phone)||el('noteEmail').value.trim()!==(active.email||'');
   updateContactActions();
   showShare(active);
   contactMessage(contactDirty?'Simpan perubahan sebelum membuka dokumen atau menyediakan PDF.':'');

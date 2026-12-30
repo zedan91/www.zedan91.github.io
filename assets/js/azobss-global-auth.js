@@ -1,3 +1,4 @@
+import './azobss-phone.js?v=1891';
 // Shared customer cart and personal quote bell on pages using only global auth.
 if(!window.AZOBSSCustomerSession1546&&!document.querySelector('script[src*="azobss-customer-session-v1546.js"]')){const session=document.createElement('script');session.src='/assets/js/azobss-customer-session-v1546.js?v=1546';session.async=false;document.head.append(session);}
 if(!window.AZOBSSCustomerHub1538){
@@ -59,149 +60,6 @@ function injectAzobssRecaptchaWarningHideStyle(){
 }
 injectAzobssRecaptchaWarningHideStyle();
 
-
-function getAzobssPhoneDialForInput(input){
-  try {
-    const row = input && input.closest ? input.closest('[data-country-phone]') : null;
-    const hidden = row ? row.querySelector('input[type="hidden"][id$="Dial"]') : null;
-    const dial = String(hidden && hidden.value ? hidden.value : '60').replace(/\D/g, '') || '60';
-    return dial;
-  } catch (e) {
-    return '60';
-  }
-}
-
-function getAzobssMaxLocalDigits(input){
-  // ITU E.164: maximum international phone number length is 15 digits including country code.
-  const dial = getAzobssPhoneDialForInput(input);
-  return Math.max(1, 15 - dial.length);
-}
-
-function getPhoneGuideDigits(value, input){
-  const max = getAzobssMaxLocalDigits(input);
-  let digits = String(value || '').replace(/\D/g, '');
-  const dial = getAzobssPhoneDialForInput(input);
-  // If user pastes a full international number into local box, remove the country code.
-  if (digits.startsWith(dial) && digits.length > dial.length + 3) digits = digits.slice(dial.length);
-  // If user pastes a local Malaysia-style 0 prefix after choosing MY +60, remove only that local trunk 0.
-  if (dial === '60' && digits.startsWith('0') && digits.length > 1) digits = digits.slice(1);
-  return digits.slice(0, max);
-}
-
-function formatPhoneGuide(value, input){
-  const digits = getPhoneGuideDigits(value, input);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 6) return digits.slice(0, 2) + '-' + digits.slice(2);
-  return digits.slice(0, 2) + '-' + digits.slice(2, 6) + ' ' + digits.slice(6);
-}
-
-function countPhoneDigitsBefore(value, pos){
-  return String(value || '').slice(0, Math.max(0, pos || 0)).replace(/\D/g, '').length;
-}
-
-function caretFromPhoneDigitIndex(formatted, digitIndex){
-  if (digitIndex <= 0) return 0;
-  let seen = 0;
-  for (let i = 0; i < formatted.length; i++) {
-    if (/\d/.test(formatted[i])) {
-      seen++;
-      if (seen >= digitIndex) return i + 1;
-    }
-  }
-  return formatted.length;
-}
-
-function setPhoneValueAndCaret(input, digits, caretDigitIndex){
-  const formatted = formatPhoneGuide(digits, input);
-  input.value = formatted;
-  const caret = caretFromPhoneDigitIndex(formatted, Math.max(0, caretDigitIndex));
-  requestAnimationFrame(() => {
-    try { input.setSelectionRange(caret, caret); } catch (e) {}
-  });
-}
-
-function bindAzobssPhoneDisplayFormatter(root){
-  const scope = root || document;
-  const ids = ['siteSignupPhone', 'adminUserEditPhone', 'profileEditPhone'];
-  ids.forEach((id) => {
-    const input = scope.getElementById ? scope.getElementById(id) : null;
-    if (!input || input.dataset.azobssPhoneFormatter === '1') return;
-    input.dataset.azobssPhoneFormatter = '1';
-    input.placeholder = '10-3560 0723';
-    input.setAttribute('maxlength', String(15));
-
-    input.addEventListener('beforeinput', (event) => {
-      const type = event.inputType;
-      if (type !== 'deleteContentBackward' && type !== 'deleteContentForward') return;
-      const value = input.value || '';
-      const start = input.selectionStart ?? value.length;
-      const end = input.selectionEnd ?? start;
-      const digits = getPhoneGuideDigits(value, input);
-      let startDigit = countPhoneDigitsBefore(value, start);
-      let endDigit = countPhoneDigitsBefore(value, end);
-
-      event.preventDefault();
-
-      if (start !== end) {
-        const nextDigits = digits.slice(0, startDigit) + digits.slice(endDigit);
-        setPhoneValueAndCaret(input, nextDigits, startDigit);
-      } else if (type === 'deleteContentBackward') {
-        if (startDigit <= 0) {
-          setPhoneValueAndCaret(input, digits, 0);
-        } else {
-          const removeIndex = startDigit - 1;
-          const nextDigits = digits.slice(0, removeIndex) + digits.slice(removeIndex + 1);
-          setPhoneValueAndCaret(input, nextDigits, removeIndex);
-        }
-      } else {
-        if (startDigit >= digits.length) {
-          setPhoneValueAndCaret(input, digits, digits.length);
-        } else {
-          const nextDigits = digits.slice(0, startDigit) + digits.slice(startDigit + 1);
-          setPhoneValueAndCaret(input, nextDigits, startDigit);
-        }
-      }
-
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-
-    input.addEventListener('input', () => {
-      const oldValue = input.value || '';
-      const oldCaret = input.selectionStart ?? oldValue.length;
-      const digitIndex = countPhoneDigitsBefore(oldValue, oldCaret);
-      const digits = getPhoneGuideDigits(oldValue, input);
-      setPhoneValueAndCaret(input, digits, digitIndex);
-    });
-
-    input.addEventListener('paste', () => {
-      setTimeout(() => {
-        const digits = getPhoneGuideDigits(input.value, input);
-        setPhoneValueAndCaret(input, digits, digits.length);
-      }, 0);
-    });
-
-    input.addEventListener('blur', () => {
-      input.value = formatPhoneGuide(input.value, input);
-    });
-  });
-}
-
-(function installAzobssPhoneDisplayFormatter(){
-  if (window.__azobssPhoneDisplayFormatterInstalled) return;
-  window.__azobssPhoneDisplayFormatterInstalled = true;
-  document.addEventListener('DOMContentLoaded', () => bindAzobssPhoneDisplayFormatter(document));
-  setTimeout(() => bindAzobssPhoneDisplayFormatter(document), 300);
-  setTimeout(() => bindAzobssPhoneDisplayFormatter(document), 1200);
-  document.addEventListener('click', () => setTimeout(() => bindAzobssPhoneDisplayFormatter(document), 50), true);
-})();
-
-function normalizePhoneNumber(phone, countryCode="+60"){
-  phone=(phone||"").replace(/\s+/g,"").replace(/-/g,"");
-  if(phone.startsWith("+")) return phone;
-  if(phone.startsWith("0")) return countryCode + phone.substring(1);
-  if(phone.startsWith(countryCode.replace("+",""))) return "+"+phone;
-  return countryCode + phone;
-}
 
 // Clean production URLs: /folder/index.html -> /folder/
 (function cleanAzobssIndexHtmlUrl(){
@@ -506,7 +364,7 @@ function injectModal() {
               <div class="country-menu-options" data-country-options></div>
             </div>
           </div>
-          <div class="phone-number-wrap"><span class="phone-prefix" data-phone-prefix>+60</span><input id="siteSignupPhone" inputmode="tel" placeholder="10-3560 0723" required type="tel"><input id="siteSignupDial" type="hidden" value="60"></div>
+          <div class="phone-number-wrap"><span class="phone-prefix" data-phone-prefix>+60</span><input id="siteSignupPhone" inputmode="tel" placeholder="01035600723" required type="tel"><input id="siteSignupDial" type="hidden" value="60"></div>
         </div>
       </label>
       <div class="auth-captcha-row auth-signup-captcha"><div class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div></div>
@@ -609,7 +467,7 @@ function injectGoogleProfileModal(){
               <div class="country-menu-options" data-country-options></div>
             </div>
           </div>
-          <div class="phone-number-wrap"><span class="phone-prefix" data-phone-prefix>+60</span><input id="siteGooglePhone" inputmode="tel" placeholder="10-3560 0723" required type="tel"><input id="siteGoogleDial" type="hidden" value="60"></div>
+          <div class="phone-number-wrap"><span class="phone-prefix" data-phone-prefix>+60</span><input id="siteGooglePhone" inputmode="tel" placeholder="01035600723" required type="tel"><input id="siteGoogleDial" type="hidden" value="60"></div>
         </div>
       </label>
       <p class="request-error" id="siteGoogleProfileError"></p>
@@ -649,7 +507,7 @@ function injectAdminUserEditModal() {
               <div class="country-menu-options" data-country-options></div>
             </div>
           </div>
-          <div class="phone-number-wrap"><span class="phone-prefix" data-phone-prefix>+60</span><input id="adminUserEditPhone" inputmode="tel" placeholder="10-3560 0723" type="tel"><input id="adminUserEditDial" type="hidden" value="60"></div>
+          <div class="phone-number-wrap"><span class="phone-prefix" data-phone-prefix>+60</span><input id="adminUserEditPhone" inputmode="tel" placeholder="01035600723" type="tel"><input id="adminUserEditDial" type="hidden" value="60"></div>
         </div>
       </label>
       <label for="adminUserEditEmail">Contact Email
@@ -880,246 +738,12 @@ async function migrateUsernameAuthLookupForAdmin(){
 }
 
 function cleanPhone(value){return String(value||'').replace(/[^0-9]/g,'').replace(/^60/,'').replace(/^0+/,'');}
-const AZOBSS_COUNTRY_DIAL_CODES = [
-  ["🇲🇾", "Malaysia", "60"],
-  ["🇸🇬", "Singapore", "65"],
-  ["🇮🇩", "Indonesia", "62"],
-  ["🇧🇳", "Brunei", "673"],
-  ["🇹🇭", "Thailand", "66"],
-  ["🇵🇭", "Philippines", "63"],
-  ["🇻🇳", "Vietnam", "84"],
-  ["🇨🇳", "China", "86"],
-  ["🇭🇰", "Hong Kong", "852"],
-  ["🇹🇼", "Taiwan", "886"],
-  ["🇯🇵", "Japan", "81"],
-  ["🇰🇷", "South Korea", "82"],
-  ["🇮🇳", "India", "91"],
-  ["🇵🇰", "Pakistan", "92"],
-  ["🇧🇩", "Bangladesh", "880"],
-  ["🇦🇺", "Australia", "61"],
-  ["🇳🇿", "New Zealand", "64"],
-  ["🇬🇧", "United Kingdom", "44"],
-  ["🇺🇸", "United States", "1"],
-  ["🇨🇦", "Canada", "1"],
-  ["🇸🇦", "Saudi Arabia", "966"],
-  ["🇦🇪", "United Arab Emirates", "971"],
-  ["🇦🇫", "Afghanistan", "93"],
-  ["🇦🇱", "Albania", "355"],
-  ["🇩🇿", "Algeria", "213"],
-  ["🇦🇸", "American Samoa", "1684"],
-  ["🇦🇴", "Angola", "244"],
-  ["🇦🇮", "Anguilla", "1264"],
-  ["🇦🇬", "Antigua and Barbuda", "1268"],
-  ["🇦🇷", "Argentina", "54"],
-  ["🇦🇲", "Armenia", "374"],
-  ["🇦🇼", "Aruba", "297"],
-  ["🇦🇹", "Austria", "43"],
-  ["🇦🇿", "Azerbaijan", "994"],
-  ["🇧🇭", "Bahrain", "973"],
-  ["🇧🇧", "Barbados", "1246"],
-  ["🇧🇾", "Belarus", "375"],
-  ["🇧🇪", "Belgium", "32"],
-  ["🇧🇿", "Belize", "501"],
-  ["🇧🇯", "Benin", "229"],
-  ["🇧🇲", "Bermuda", "1441"],
-  ["🇧🇹", "Bhutan", "975"],
-  ["🇧🇴", "Bolivia", "591"],
-  ["🇧🇦", "Bosnia and Herzegovina", "387"],
-  ["🇧🇼", "Botswana", "267"],
-  ["🇧🇷", "Brazil", "55"],
-  ["🇮🇴", "British Indian Ocean Territory", "246"],
-  ["🇧🇬", "Bulgaria", "359"],
-  ["🇧🇫", "Burkina Faso", "226"],
-  ["🇧🇮", "Burundi", "257"],
-  ["🇰🇭", "Cambodia", "855"],
-  ["🇨🇲", "Cameroon", "237"],
-  ["🇨🇻", "Cape Verde", "238"],
-  ["🇰🇾", "Cayman Islands", "1345"],
-  ["🇨🇫", "Central African Republic", "236"],
-  ["🇹🇩", "Chad", "235"],
-  ["🇨🇱", "Chile", "56"],
-  ["🇨🇽", "Christmas Island", "61"],
-  ["🇨🇨", "Cocos (Keeling) Islands", "61"],
-  ["🇨🇴", "Colombia", "57"],
-  ["🇰🇲", "Comoros", "269"],
-  ["🇨🇰", "Cook Islands", "682"],
-  ["🇨🇷", "Costa Rica", "506"],
-  ["🇭🇷", "Croatia", "385"],
-  ["🇨🇺", "Cuba", "53"],
-  ["🇨🇾", "Cyprus", "357"],
-  ["🇨🇿", "Czech Republic", "420"],
-  ["🇨🇩", "Democratic Republic of the Congo", "243"],
-  ["🇩🇰", "Denmark", "45"],
-  ["🇩🇯", "Djibouti", "253"],
-  ["🇩🇲", "Dominica", "1767"],
-  ["🇩🇴", "Dominican Republic", "1809"],
-  ["🇩🇴", "Dominican Republic", "1829"],
-  ["🇩🇴", "Dominican Republic", "1849"],
-  ["🇹🇱", "East Timor", "670"],
-  ["🇪🇨", "Ecuador", "593"],
-  ["🇪🇬", "Egypt", "20"],
-  ["🇸🇻", "El Salvador", "503"],
-  ["🇬🇶", "Equatorial Guinea", "240"],
-  ["🇪🇷", "Eritrea", "291"],
-  ["🇪🇪", "Estonia", "372"],
-  ["🇪🇹", "Ethiopia", "251"],
-  ["🇫🇰", "Falkland Islands", "500"],
-  ["🇫🇴", "Faroe Islands", "298"],
-  ["🇫🇲", "Federated States of Micronesia", "691"],
-  ["🇫🇯", "Fiji", "679"],
-  ["🇫🇮", "Finland", "358"],
-  ["🇫🇷", "France", "33"],
-  ["🇬🇫", "French Guiana", "594"],
-  ["🇵🇫", "French Polynesia", "689"],
-  ["🇬🇦", "Gabon", "241"],
-  ["🇬🇪", "Georgia", "995"],
-  ["🇩🇪", "Germany", "49"],
-  ["🇬🇭", "Ghana", "233"],
-  ["🇬🇮", "Gibraltar", "350"],
-  ["🇬🇷", "Greece", "30"],
-  ["🇬🇱", "Greenland", "299"],
-  ["🇬🇩", "Grenada", "1473"],
-  ["🇬🇵", "Guadeloupe", "590"],
-  ["🇬🇺", "Guam", "1671"],
-  ["🇬🇹", "Guatemala", "502"],
-  ["🇬🇬", "Guernsey", "44"],
-  ["🇬🇳", "Guinea", "224"],
-  ["🇬🇼", "Guinea-Bissau", "245"],
-  ["🇬🇾", "Guyana", "592"],
-  ["🇭🇹", "Haiti", "509"],
-  ["🇭🇳", "Honduras", "504"],
-  ["🇭🇺", "Hungary", "36"],
-  ["🇮🇸", "Iceland", "354"],
-  ["🇮🇷", "Iran", "98"],
-  ["🇮🇶", "Iraq", "964"],
-  ["🇮🇪", "Ireland", "353"],
-  ["🇮🇲", "Isle of Man", "44"],
-  ["🇮🇱", "Israel", "972"],
-  ["🇮🇹", "Italy", "39"],
-  ["🇨🇮", "Ivory Coast", "225"],
-  ["🇯🇲", "Jamaica", "1876"],
-  ["🇯🇪", "Jersey", "44"],
-  ["🇯🇴", "Jordan", "962"],
-  ["🇰🇿", "Kazakhstan", "76"],
-  ["🇰🇿", "Kazakhstan", "77"],
-  ["🇰🇪", "Kenya", "254"],
-  ["🇰🇮", "Kiribati", "686"],
-  ["🇰🇼", "Kuwait", "965"],
-  ["🇰🇬", "Kyrgyzstan", "996"],
-  ["🇱🇦", "Laos", "856"],
-  ["🇱🇻", "Latvia", "371"],
-  ["🇱🇧", "Lebanon", "961"],
-  ["🇱🇸", "Lesotho", "266"],
-  ["🇱🇷", "Liberia", "231"],
-  ["🇱🇾", "Libya", "218"],
-  ["🇱🇮", "Liechtenstein", "423"],
-  ["🇱🇹", "Lithuania", "370"],
-  ["🇱🇺", "Luxembourg", "352"],
-  ["🇲🇴", "Macau", "853"],
-  ["🇲🇬", "Madagascar", "261"],
-  ["🇲🇼", "Malawi", "265"],
-  ["🇲🇻", "Maldives", "960"],
-  ["🇲🇱", "Mali", "223"],
-  ["🇲🇹", "Malta", "356"],
-  ["🇲🇭", "Marshall Islands", "692"],
-  ["🇲🇶", "Martinique", "596"],
-  ["🇲🇷", "Mauritania", "222"],
-  ["🇲🇺", "Mauritius", "230"],
-  ["🇾🇹", "Mayotte", "262"],
-  ["🇲🇽", "Mexico", "52"],
-  ["🇲🇩", "Moldova", "373"],
-  ["🇲🇨", "Monaco", "377"],
-  ["🇲🇳", "Mongolia", "976"],
-  ["🇲🇸", "Montserrat", "1664"],
-  ["🇲🇦", "Morocco", "212"],
-  ["🇲🇿", "Mozambique", "258"],
-  ["🇳🇦", "Namibia", "264"],
-  ["🇳🇷", "Nauru", "674"],
-  ["🇳🇵", "Nepal", "977"],
-  ["🇳🇱", "Netherlands", "31"],
-  ["🇳🇨", "New Caledonia", "687"],
-  ["🇳🇮", "Nicaragua", "505"],
-  ["🇳🇪", "Niger", "227"],
-  ["🇳🇬", "Nigeria", "234"],
-  ["🇳🇺", "Niue", "683"],
-  ["🇳🇫", "Norfolk Island", "672"],
-  ["🇰🇵", "North Korea", "850"],
-  ["🇲🇵", "Northern Mariana Islands", "1670"],
-  ["🇳🇴", "Norway", "47"],
-  ["🇴🇲", "Oman", "968"],
-  ["🇵🇼", "Palau", "680"],
-  ["🇵🇦", "Panama", "507"],
-  ["🇵🇬", "Papua New Guinea", "675"],
-  ["🇵🇾", "Paraguay", "595"],
-  ["🇵🇪", "Peru", "51"],
-  ["🇵🇳", "Pitcairn Islands", "64"],
-  ["🇵🇱", "Poland", "48"],
-  ["🇵🇹", "Portugal", "351"],
-  ["🇵🇷", "Puerto Rico", "1787"],
-  ["🇵🇷", "Puerto Rico", "1939"],
-  ["🇶🇦", "Qatar", "974"],
-  ["🇲🇰", "Republic of Macedonia", "389"],
-  ["🇨🇬", "Republic of the Congo", "242"],
-  ["🇷🇴", "Romania", "40"],
-  ["🇷🇺", "Russia", "7"],
-  ["🇷🇼", "Rwanda", "250"],
-  ["🇷🇪", "Réunion", "262"],
-  ["🇸🇭", "Saint Helena", "290"],
-  ["🇰🇳", "Saint Kitts and Nevis", "1869"],
-  ["🇱🇨", "Saint Lucia", "1758"],
-  ["🇵🇲", "Saint Pierre and Miquelon", "508"],
-  ["🇻🇨", "Saint Vincent and the Grenadines", "1784"],
-  ["🇼🇸", "Samoa", "685"],
-  ["🇸🇲", "San Marino", "378"],
-  ["🇸🇳", "Senegal", "221"],
-  ["🇷🇸", "Serbia", "381"],
-  ["🇸🇨", "Seychelles", "248"],
-  ["🇸🇱", "Sierra Leone", "232"],
-  ["🇸🇰", "Slovakia", "421"],
-  ["🇸🇮", "Slovenia", "386"],
-  ["🇸🇧", "Solomon Islands", "677"],
-  ["🇸🇴", "Somalia", "252"],
-  ["🇿🇦", "South Africa", "27"],
-  ["🇬🇸", "South Georgia", "500"],
-  ["🇸🇸", "South Sudan", "211"],
-  ["🇪🇸", "Spain", "34"],
-  ["🇱🇰", "Sri Lanka", "94"],
-  ["🇸🇩", "Sudan", "249"],
-  ["🇸🇷", "Suriname", "597"],
-  ["🇸🇯", "Svalbard and Jan Mayen", "4779"],
-  ["🇸🇿", "Swaziland", "268"],
-  ["🇸🇪", "Sweden", "46"],
-  ["🇨🇭", "Switzerland", "41"],
-  ["🇸🇾", "Syria", "963"],
-  ["🇸🇹", "São Tomé and Príncipe", "239"],
-  ["🇹🇯", "Tajikistan", "992"],
-  ["🇹🇿", "Tanzania", "255"],
-  ["🇧🇸", "The Bahamas", "1242"],
-  ["🇬🇲", "The Gambia", "220"],
-  ["🇹🇬", "Togo", "228"],
-  ["🇹🇰", "Tokelau", "690"],
-  ["🇹🇴", "Tonga", "676"],
-  ["🇹🇹", "Trinidad and Tobago", "1868"],
-  ["🇹🇳", "Tunisia", "216"],
-  ["🇹🇷", "Turkey", "90"],
-  ["🇹🇲", "Turkmenistan", "993"],
-  ["🇹🇻", "Tuvalu", "688"],
-  ["🇺🇬", "Uganda", "256"],
-  ["🇺🇦", "Ukraine", "380"],
-  ["🇺🇾", "Uruguay", "598"],
-  ["🇺🇿", "Uzbekistan", "998"],
-  ["🇻🇺", "Vanuatu", "678"],
-  ["🇻🇪", "Venezuela", "58"],
-  ["🇼🇫", "Wallis and Futuna", "681"],
-  ["🇪🇭", "Western Sahara", "212"],
-  ["🇾🇪", "Yemen", "967"],
-  ["🇿🇲", "Zambia", "260"],
-  ["🇿🇼", "Zimbabwe", "263"]
-];
+const AZOBSS_COUNTRY_DIAL_CODES = window.AZPhone.countries;
 function getCountryByDial(dial){return AZOBSS_COUNTRY_DIAL_CODES.find(c=>c[2]===String(dial||'').replace(/[^0-9]/g,'')) || AZOBSS_COUNTRY_DIAL_CODES[0];}
 function setPhoneDial(prefix, dial){
   const row=document.querySelector(`[data-country-phone="${prefix}"]`); if(!row) return;
   const country=getCountryByDial(dial);
+  const input=$(prefix+'Phone'); if(input)input.title=window.AZPhone.country(country[2]);
   const hidden=$(prefix+'Dial'); if(hidden) hidden.value=country[2];
   const btn=row.querySelector('[data-country-button]'); if(btn) btn.textContent=`${country[0]} +${country[2]}`;
   const pre=row.querySelector('[data-phone-prefix]'); if(pre) pre.textContent=`+${country[2]}`;
@@ -1131,6 +755,10 @@ function normalizeAzobssPhone(value, fallbackDial='60'){
   const hadPlus=/^\s*\+/.test(raw);
   let digits=raw.replace(/[^0-9]/g,'');
   if(!digits) return '';
+  if(dial==='60' || hadPlus || digits.startsWith('00')){
+    const parsed=window.AZPhone.parts(raw);
+    if(parsed.dial==='60')return parsed.stored;
+  }
   if(hadPlus) return '+' + digits;
   if(digits.startsWith('00')) return '+' + digits.slice(2);
   if(digits.startsWith(dial)) return '+' + digits;
@@ -1170,6 +798,8 @@ function mergePhonePreserve(currentPhone, newPhone){
 }
 function splitPhoneToDialLocal(value){
   const digits=String(value||'').replace(/[^0-9]/g,'');
+  const parsed=window.AZPhone.parts(value);
+  if(parsed.dial==='60')return {dial:'60',local:parsed.display};
   const sorted=[...AZOBSS_COUNTRY_DIAL_CODES].sort((a,b)=>b[2].length-a[2].length);
   const found=sorted.find(c=>digits.startsWith(c[2]) && digits.length>c[2].length+3);
   if(found) return {dial:found[2], local:digits.slice(found[2].length).replace(/^0+/,'')};
@@ -1492,7 +1122,7 @@ function injectProfileSettingsModal() {
               <div class="country-menu-options" data-country-options></div>
             </div>
           </div>
-          <div class="phone-number-wrap"><span class="phone-prefix" data-phone-prefix>+60</span><input id="profileEditPhone" inputmode="tel" placeholder="10-3560 0723" type="tel"><input id="profileEditDial" type="hidden" value="60"></div>
+          <div class="phone-number-wrap"><span class="phone-prefix" data-phone-prefix>+60</span><input id="profileEditPhone" inputmode="tel" placeholder="01035600723" type="tel"><input id="profileEditDial" type="hidden" value="60"></div>
         </div>
       </label>
       <label for="profileEditEmail">Contact Email<input id="profileEditEmail" inputmode="email" placeholder="Example: name@email.com" type="email"></label>
@@ -1997,7 +1627,7 @@ function openProfileSettings(){
   if($('profileEditName')) $('profileEditName').value=user.usernameKey || user.name || '';
   const parsedPhone=splitPhoneToDialLocal(user.phone || user.phoneNumber || '');
   setPhoneDial('profileEdit', parsedPhone.dial);
-  if($('profileEditPhone')) $('profileEditPhone').value=formatPhoneGuide(parsedPhone.local || '');
+  if($('profileEditPhone')) $('profileEditPhone').value=parsedPhone.local || '';
   if($('profileEditEmail')) $('profileEditEmail').value=user.email || '';
   const err=$('profileSettingsError'); if(err) err.textContent='';
   if($('profileReferralRedeemCode')) $('profileReferralRedeemCode').value='';
@@ -2908,7 +2538,7 @@ function openGoogleProfileModal(firebaseUser,profile,offerLink=true){
   const existingPhone=azobssGoogleCompletionPhone(profile||{},identity);
   const parsed=splitPhoneToDialLocal(existingPhone);
   setPhoneDial('siteGoogle',parsed.dial||'60');
-  if($('siteGooglePhone')) $('siteGooglePhone').value=formatPhoneGuide(parsed.local||'');
+  if($('siteGooglePhone')) $('siteGooglePhone').value=parsed.local || '';
   const err=$('siteGoogleProfileError');if(err){err.textContent='';err.style.color=''}
   closeSiteAuth();
   if(modal){modal.classList.add('is-open');modal.setAttribute('aria-hidden','false')}
@@ -3304,7 +2934,7 @@ function openAdminUserEdit(userId){
   $('adminUserEditUsername').value = user.usernameKey || user.name || '';
   const adminPhoneParts = splitPhoneToDialLocal(user.phone || user.phoneNumber || '');
   setPhoneDial('adminUserEdit', adminPhoneParts.dial);
-  $('adminUserEditPhone').value = formatPhoneGuide(adminPhoneParts.local || '');
+  $('adminUserEditPhone').value = adminPhoneParts.local || '';
   $('adminUserEditEmail').value = user.email || '';
   { const rr=String(user.role||'user').trim().toLowerCase().replace(/[\s_-]+/g,''); $('adminUserEditRole').value=rr==='admin'?'admin':rr==='semiadmin'?'semiAdmin':rr==='staff'?'staff':'user'; }
   $('adminUserEditPaAccess').value = registeredUserHasPaAccess(user) ? 'yes' : 'no';
@@ -3456,7 +3086,7 @@ function liveUserHtml(user){
     <div class="az-admin-inline-row">
       <strong>${recordDisplayName(user)}</strong>
       <span>Email: ${escHtml(user.email || '-')}</span>
-      <span>Phone: ${escHtml(normalizeAzobssPhone(user.phone || user.phoneNumber || '') || '-')}</span>
+      <span title="${escHtml(window.AZPhone.title(user.phone || user.phoneNumber || ''))}">Phone: ${escHtml(window.AZPhone.display(user.phone || user.phoneNumber || '') || '-')}</span>
       <span>Status: <b class="az-status-online">online</b></span>
       <span>Seen: ${azobssInlineTime(ms)}</span>
     </div>
@@ -3469,7 +3099,7 @@ function loginHistoryHtml(row){
       <strong>${recordDisplayName(row)}</strong>
       <span>${row.action === 'signup' ? 'Sign up' : 'Login'}</span>
       <span>Email: ${escHtml(row.email || '-')}</span>
-      <span>Phone: ${escHtml(normalizeAzobssPhone(row.phone || row.phoneNumber || '') || '-')}</span>
+      <span title="${escHtml(window.AZPhone.title(row.phone || row.phoneNumber || ''))}">Phone: ${escHtml(window.AZPhone.display(row.phone || row.phoneNumber || '') || '-')}</span>
       <span>Time: ${azobssInlineTime(ms)}</span>
     </div>
   </div>`;
@@ -9315,12 +8945,7 @@ setTimeout(()=>{azobssCleanupCollection("loginHistory");azobssCleanupCollection(
 
 
 
-/* AZOBSS phone local display helper disabled here.
-   The single active formatter is bindAzobssPhoneDisplayFormatter() near the top of this file.
-   This prevents Backspace from getting stuck on dash/space separators. */
-window.azobssFormatLocalPhoneForDisplay = function(value){
-  return formatPhoneGuide(value);
-};
+window.azobssFormatLocalPhoneForDisplay=window.AZPhone.display;
 
 /* AZOBSS ULTRA-STABLE USER MENU CLICK FIX
    Fixes Hello, username dropdown toggle + dropdown actions after signup/auth patches. */
@@ -10134,7 +9759,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1890';
+  var VERSION_TEXT = 'v1891';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

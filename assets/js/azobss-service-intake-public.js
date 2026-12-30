@@ -17,7 +17,7 @@ form.addEventListener('submit',async event=>{
   if(!signed){message('Lukis tandatangan sebelum menghantar.',true);return;}
   const operation=++submission;
   const fields=new FormData(form);
-  const payload={token,name:fields.get('name'),phone:fields.get('phone'),consent:fields.get('consent')==='on',
+  const payload={token,name:fields.get('name'),phone:window.AZPhone.read(form.elements.namedItem('phone')),consent:fields.get('consent')==='on',
     signature:signed};
   submit.disabled=true;
   message('Menghantar bukti serahan…');

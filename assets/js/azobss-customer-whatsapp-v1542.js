@@ -2,7 +2,7 @@
 'use strict';
 function phone(value){
  const raw=String(value??'').trim();if(!raw||!/^[+\d\s().-]+$/.test(raw)||/\+/.test(raw.slice(1)))return '';
- let digits=raw.replace(/\D/g,'');const international=raw.startsWith('+')||digits.startsWith('00');
+ let digits=raw.replace(/\D/g,'');const international=(raw.startsWith('+')&&!/^0[1-9]\d{7,9}$/.test(digits))||digits.startsWith('00');
  if(digits.startsWith('00'))digits=digits.slice(2);
  if(!international&&digits.startsWith('0'))digits='60'+digits.slice(1);
  else if(!international&&/^1\d{8,9}$/.test(digits))digits='60'+digits;

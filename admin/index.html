@@ -117,6 +117,7 @@ html:not([data-azobss-nav-synced="1"])[data-azobss-pre-publicpa="0"] body .marke
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <script src="/assets/js/azobss-mobile-view-switcher.js?v=1470"></script>
 <title>AZOBSS Admin Dashboard</title>
+<script type="module" src="/assets/js/azobss-phone.js?v=1891"></script>
 <link rel="canonical" href="https://www.azobss.com/admin/">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="googlebot" content="noindex,nofollow,noarchive,nosnippet">
@@ -4431,7 +4432,7 @@ body[data-dashboard-page="admin"] .topbar{
                   <div id="salesReceiptCustomerSuggestions" class="az-sr-customer-suggestions" hidden></div>
                 </div>
               </label>
-              <label>Phone<input id="salesReceiptCustomerPhone" placeholder="01X-XXXX XXXX"></label>
+              <label>Phone<input id="salesReceiptCustomerPhone" placeholder="01XXXXXXXXX"></label>
               <label id="salesReceiptCustomerEmailLabel"><span id="salesReceiptCustomerEmailLabelText">Email (Optional)</span><input id="salesReceiptCustomerEmail" type="email" placeholder="customer@email.com" autocomplete="email"></label>
               <label class="az-sr-span-4">Address (Optional)<textarea id="salesReceiptCustomerAddress" rows="2" maxlength="400" placeholder="Customer / company billing address" autocomplete="street-address"></textarea></label>
             </div>
@@ -8327,7 +8328,7 @@ function azRegLoginBadgeHtml(x){
 function azRegSearchText(x){
   return [
     x.docId,x.usernameKey,x.username,x.name,x.displayName,x.email,x.authEmail,x.realEmail,
-    x.phone,x.phoneNumber,x.uid,x.authUid,x.userUid,x.firebaseUid,x.role,x.accountRole,
+    x.phone,x.phoneNumber,window.AZPhone.display(x.phone||x.phoneNumber),x.uid,x.authUid,x.userUid,x.firebaseUid,x.role,x.accountRole,
     x.memberCode,x.inviteCode,x.accessCode,x.signupCode,x.authProvider,azRegLoginMethod(x),
     azRegFoodOrdersAllowed(x)?'food orders access allowed tempahan on':'food orders access off tempahan off'
   ].map(v=>String(v||'').toLowerCase()).join(' ');
@@ -8463,7 +8464,8 @@ function azRegChangedStatusHtml(x){
 function azRegIdentityRowHtml(x,sharedEmail){
   const id=esc(x.docId||azRegUser(x));
   const foodAccess=azRegFoodOrdersAllowed(x),userUid=azRegUid(x),roleClass=azRegRoleClass(x);
-  const phone=String(x.phone||x.phoneNumber||'').trim();
+  const originalPhone=String(x.phone||x.phoneNumber||'').trim();
+  const phone=window.AZPhone.display(originalPhone);
   const email=azRegEmail(x);
   const contact=sharedEmail?(phone||'Tiada telefon direkod'):[email,phone].filter(Boolean).join(' • ');
   const uidList=Array.isArray(x.__uids)&&x.__uids.length?x.__uids:(userUid?[userUid]:[]);
@@ -8472,7 +8474,7 @@ function azRegIdentityRowHtml(x,sharedEmail){
     ${azRegRankBadgeHtml(x)}
     <div class="az1361-user-identity">
       <div class="az-admin-reg-title">${esc(azRegUser(x))}${azRegLoginBadgeHtml(x)}${x.__sourceCount>1?`<span class="az1363-source-count">${x.__sourceCount} rekod digabung</span>`:''}</div>
-      <span class="az1363-user-contact">${esc(contact||'Tiada email / telefon direkod')}</span>
+      <span class="az1363-user-contact" title="${esc(window.AZPhone.title(originalPhone))}">${esc(contact||'Tiada email / telefon direkod')}</span>
       ${uidText?`<div class="az1361-user-uid" title="Firebase UID${uidList.length>1?'s':''}">UID: ${esc(uidText)}</div>`:''}
     </div>
     <div class="az1361-user-status"><div class="az-admin-reg-meta-line">${azRegChangedStatusHtml(x)}</div></div>
@@ -8637,7 +8639,7 @@ function openRegisteredEdit(id){
   const identityInfo=$('#azRegEditIdentityInfo');
   if(identityInfo){const m=azRegLoginMethod(x);identityInfo.textContent=`Login: ${m==='google'?'Google':m==='hybrid'?'Google + Biasa':'Biasa'} • Firebase UID: ${azRegUid(x)||'Tiada'}`;}
   $('#azRegEditEmail').value=x.email||x.authEmail||'';
-  $('#azRegEditPhone').value=x.phone||x.phoneNumber||'';
+  if(globalThis.AZPhone)globalThis.AZPhone.set($('#azRegEditPhone'),x.phone||x.phoneNumber||'');else $('#azRegEditPhone').value=x.phone||x.phoneNumber||'';
   $('#azRegEditRole').value=azRegRole(x);
   $('#azRegEditPa').value=azRegPaAllowed(x)?'true':'false';
   $('#azRegEditFood').value=azRegFoodOrdersAllowed(x)?'true':'false';
@@ -8706,8 +8708,8 @@ async function saveRegisteredEdit(){
     name:id,
     displayName:id,
     email:$('#azRegEditEmail')?.value.trim()||'',
-    phoneNumber:$('#azRegEditPhone')?.value.trim()||'',
-    phone:$('#azRegEditPhone')?.value.trim()||'',
+    phoneNumber:globalThis.AZPhone?.read($('#azRegEditPhone'))??$('#azRegEditPhone').value.trim(),
+    phone:globalThis.AZPhone?.read($('#azRegEditPhone'))??$('#azRegEditPhone').value.trim(),
     role:$('#azRegEditRole')?.value||'user',
 
     // Per-user price adjustment kept separately for every paid section.
@@ -9754,7 +9756,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1890&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1891&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -11313,7 +11315,7 @@ document.addEventListener('click', async function(e){
 
 <script src="/assets/js/azobss-admin-sales-receipt-pdf.js?v=1874"></script>
 <!-- AZOBSS PATCH 760: Sales & Receipts default; Overview manual-load only -->
-<script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1648"></script>
+<script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1891"></script>
 <script defer src="/assets/js/azobss-admin-business-checkout.js?v=1738"></script>
 <script defer src="/assets/js/azobss-admin-finance.js?v=1766"></script>
 <script defer src="/assets/js/azobss-finance-operations.js?v=1793"></script>
@@ -11428,12 +11430,12 @@ document.addEventListener('click', async function(e){
     <div class="sl-wa-footer"><button type="button" id="azShippingWhatsAppCopy1805">Copy Message</button><a class="sl-wa-open" id="azShippingWhatsAppOpen1805" target="_blank" rel="noopener noreferrer" aria-disabled="true">Open WhatsApp ↗</a></div>
   </dialog>
 </dialog>
-<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1868" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
+<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1891" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1874"></script>
 <script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1874"></script>
-<script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1741"></script>
-<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1647"></script>
+<script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1891"></script>
+<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1891"></script>
 
 <style id="az900-admin-software-key-force-dark-style">
 /*

@@ -1,7 +1,7 @@
 import {
   observeCounterAdmin,saveCounterDocument,calculateCounterSale,createDocumentFile,
   createDocumentTemporary,documentShareText,normalizeWhatsAppPhone
-} from './azobss-admin-sales-receipts.js?v=1627';
+} from './azobss-admin-sales-receipts.js?v=1891';
 
 const byId=id=>document.getElementById(id);
 const form=byId('counterForm');
@@ -47,7 +47,7 @@ function readDraft(){
     return {name:read('itemName'),category:read('itemCategory'),qty:Number(read('qty')),unitPrice:Number(read('unitPrice'))};
   });
   return {kind:text('kind'),dueDate:text('dueDate'),paymentMethod:text('paymentMethod'),customerName:text('customerName'),
-    customerPhone:text('customerPhone'),customerEmail:text('customerEmail'),customerAddress:text('customerAddress'),
+    customerPhone:window.AZPhone.read(form.elements.namedItem('customerPhone')),customerEmail:text('customerEmail'),customerAddress:text('customerAddress'),
     notes:text('notes'),discount:Number(text('discount')),shippingCharge:Number(text('shippingCharge')),items};
 }
 
