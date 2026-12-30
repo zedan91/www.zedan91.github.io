@@ -105,3 +105,8 @@
 #azWaybillUploadReview1816 dt{color:#b6cbda}
 #azWaybillUploadReview1816 dd{margin:0;overflow-wrap:anywhere}
 #azWaybillUploadFeedback1816:empty{display:none}
+/* Allow the copy controls to scroll clear of the card header. */
+.sl-edit-card:has(> details[open]) > .sl-card-head{position:static}
+@media(max-height:800px),(max-width:760px){
+ .sl-edit-card > .sl-card-head{position:static}
+}

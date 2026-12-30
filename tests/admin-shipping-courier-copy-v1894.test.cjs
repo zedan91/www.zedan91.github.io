@@ -95,3 +95,48 @@ test('Ninja Van quick copy switches tabs without stale receiver details or chang
  vm.runInContext("mode='history'",ctx);await click();a.equal(writes[2],writes[0]);a.match(feedback.textContent,/with email/);
  a.equal(JSON.stringify([ctx.saved,ctx.draft]),before);
 });
+test('GDEX copies a domestic subscriber number for the fixed +60 prefix only',()=>{
+ const {ctx}=load();
+ for(const phone of ['+6011-2345 6789','+011-2345 6789','01123456789','601123456789']){
+  a.equal(ctx.courierText({...r,phone},'gdexPhone'),'1123456789');
+ }
+ a.equal(ctx.courierText({...r,phone:'0123456789'},'gdexPhone'),'123456789');
+ a.equal(ctx.courierText(r,'phone'),'01123456789');
+ for(const bad of [{country:'SG'},{phone:'+6581234567'},{phone:'01234'},{phone:''}])a.throws(()=>ctx.courierText({...r,...bad},'gdexPhone'));
+});
+test('GDEX removes only terminal locality data and keeps matching words within a street',()=>{
+ const {ctx}=load();
+ const street='1A Jalan Ujian 2/2 Pinggiran Batu Caves';
+ for(const address of [street,street+', 68100 Batu Caves, Selangor, Malaysia',street+'\n68100 BATU CAVES SELANGOR',street+' 68100']){
+  const item={...r,address};
+  a.equal(ctx.courierText(item,'gdex1'),street);
+  a.throws(()=>ctx.courierText(item,'gdex2'),/Leave it blank/);
+  a.equal(ctx.courierText(item,'postcode'),'68100');
+ }
+ a.equal(ctx.courierText(r,'address'),'7, Jalan Test, 68100 Batu Caves, Selangor');
+ for(const bad of [{postcode:'43210'},{country:'Singapore'},{address:''},{address:'68100'}])a.throws(()=>ctx.courierText({...r,...bad},'gdex1'));
+});
+test('GDEX splits the street at a word boundary with no lost data, or rejects overflow',()=>{
+ const {ctx}=load();
+ for(const street of ['A'.repeat(60)+' '+'B'.repeat(60),'Unit 4 Block 16, Pangsapuri Ujian Indah, Jalan Contoh Bandar Utama, Taman Indah Jaya']){
+  const item={...r,address:street+', 68100 Batu Caves, Selangor, Malaysia'};
+  const lines=['gdex1','gdex2'].map(k=>ctx.courierText(item,k));
+  a.ok(lines.every(x=>x.length>0&&x.length<=60));a.equal(lines.join(' '),street);
+ }
+ a.equal(ctx.courierText({...r,address:'A'.repeat(60)},'gdex1').length,60);
+ for(const k of ['gdex1','gdex2'])a.throws(()=>ctx.courierText({...r,address:'Jalan Ujian '.repeat(12)},k),/60 characters/);
+});
+test('GDEX copy buttons use current record in both tabs and leave original and bulk details untouched',async()=>{
+ const {ctx,writes,feedback}=load();
+ const panel=ctx.courierButtons('one','GDEX');
+ for(const button of ['Phone','Address 1','Address 2','Postcode','Email'])a.ok(panel.includes('Copy '+button+'<'));
+ ctx.saved={key:'one',reference:'QA1',recipient:r};ctx.draft={key:'one',reference:'QA2',recipient:{...r,address:'Unit 4 Block 16, Pangsapuri Ujian Indah, Jalan Contoh Bandar Utama, Taman Indah Jaya'}};
+ const before=JSON.stringify([ctx.saved,ctx.draft]);
+ const click=copyField=>ctx.perform('courierCopy','one',{dataset:{copyProfile:'GDEX',copyField}});
+ vm.runInContext("selected.set('one',draft);history=[saved];mode='prepare'",ctx);
+ await click('gdex1');await click('gdex2');a.equal(writes.join(' '),ctx.draft.recipient.address);
+ vm.runInContext("mode='history'",ctx);
+ await click('gdex2');a.equal(writes.length,2);a.match(feedback.textContent,/Do not paste/);
+ await click('gdexPhone');await click('gdex1');a.deepEqual(writes.slice(2),['1123456789','7, Jalan Test']);
+ a.equal(JSON.stringify([ctx.saved,ctx.draft]),before);
+});
