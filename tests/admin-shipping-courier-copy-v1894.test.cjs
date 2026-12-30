@@ -140,3 +140,38 @@ test('GDEX copy buttons use current record in both tabs and leave original and b
  await click('gdexPhone');await click('gdex1');a.deepEqual(writes.slice(2),['1123456789','7, Jalan Test']);
  a.equal(JSON.stringify([ctx.saved,ctx.draft]),before);
 });
+const place={latitude:3.2554988,longitude:101.6941377,address:'Tingkat 1, 30-1B, Jalan Pinggiran 2/2, Taman Pinggiran, 68100 Batu Caves, Selangor'};
+const atShop={...r,address:'30-1B JALAN PINGGIRAN 2/2 PINGGIRAN BATU CAVES, 68100 BATU CAVES, Selangor, Malaysia'};
+test('Lalamove store pin requires full recipient match and current Admin location',()=>{
+ const {ctx}=load();
+ a.equal(ctx.lalaStorePin(atShop),'');
+ ctx.AZStore={current:place};
+ a.equal(ctx.lalaCoordinates(atShop),'3.2554988, 101.6941377');
+ a.equal(ctx.lalaCoordinates({...r,address:place.address}),'3.2554988, 101.6941377');
+ for(const patch of [{address:r.address},{address:atShop.address.replace('30-1B','32')},{address:atShop.address.replace('2/2','2/1')},{country:'SG'},{city:'Kajang'},{postcode:'18300'},{state:'Johor'},{address:''}])a.throws(()=>ctx.lalaCoordinates({...atShop,...patch}));
+ ctx.AZStore.current={...place,address:r.address};
+ a.throws(()=>ctx.lalaCoordinates(atShop));
+});
+test('Lalamove manual pins reject empty, reversed, multiple or malformed pairs',()=>{
+ const {ctx}=load();
+ a.equal(ctx.lalaCoordinates(r,' 3.123456,101.765432 '),'3.123456, 101.765432');
+ for(const bad of ['', '101.2, 3.2','0,0','3.2, 101.2, 3.3, 101.3','3.1, null','3.1, 181','NaN, 101.3','3.14,101.12 extra'])a.throws(()=>ctx.lalaCoordinates(r,bad));
+});
+test('Copy Lalamove opens four separate actions for each label',()=>{
+ const {ctx}=load();
+ a.match(ctx.quickActions('qa'),/Copy Lalamove/);
+ const panel=ctx.courierButtons('qa','Lalamove').split('</section>')[0];
+ a.deepEqual([...panel.matchAll(/data-copy-field="(\w+)"/g)].map(m=>m[1]),['name','phone','lalaAddress','coordinates']);
+ a.match(panel,/data-lala-pin/);
+ a.equal(ctx.courierText(r,'lalaAddress'),ctx.courierText(r,'destination'));
+ a.ok(!ctx.courierText(r,'lalaAddress').includes(r.name));
+});
+test('Lalamove coordinates cannot carry over to a second record or another tab',async()=>{
+ const {ctx,writes,feedback}=load();
+ ctx.AZStore={current:place};ctx.rows=[{key:'a',reference:'A',recipient:atShop},{key:'b',reference:'B',recipient:r}];
+ vm.runInContext("history=rows;selected.set('a',rows[0]);selected.set('b',rows[1])",ctx);
+ const click=(key,pin)=>ctx.perform('courierCopy',key,{dataset:{copyProfile:'Lalamove',copyField:'coordinates'},closest:()=>({querySelector:()=>({value:pin})})});
+ await click('a');vm.runInContext("mode='history'",ctx);await click('b');a.match(feedback.textContent,/Do not paste/);
+ await click('b','3.1,101.1');a.deepEqual(writes,['3.2554988, 101.6941377','3.1, 101.1']);
+ a.equal(ctx.rows[1].recipient,r);
+});

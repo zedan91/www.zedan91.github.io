@@ -1,4 +1,4 @@
-import {observeCounterAdmin,firefoxWhatsAppBridgeReady,waitForFirefoxBridgeReady,prepareFirefoxPdfAttachment,openServiceNoteDocument,actionIcon} from './azobss-admin-sales-receipts.js?v=1898';
+import {observeCounterAdmin,firefoxWhatsAppBridgeReady,waitForFirefoxBridgeReady,prepareFirefoxPdfAttachment,openServiceNoteDocument,actionIcon} from './azobss-admin-sales-receipts.js?v=1899';
 
 import {setupServiceSignature} from './azobss-service-signature.js?v=1631';
 import {setupIntakeEquipment} from './azobss-service-intake-fields.js?v=1638';
