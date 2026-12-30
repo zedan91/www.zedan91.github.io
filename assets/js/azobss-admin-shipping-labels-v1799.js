@@ -190,7 +190,7 @@ function parcelDetails(key,parcel,index){
  return `<div class="sl-packing"><label>Consignment type<select data-sl-parcel-field="consignmentType" data-key="${esc(key)}" data-index="${index}">${selectChoices(consignmentTypes,parcel.consignmentType)}</select></label><label>Courier payment type<select data-sl-parcel-field="courierPaymentType" data-key="${esc(key)}" data-index="${index}">${selectChoices(courierPaymentTypes,parcel.courierPaymentType)}</select></label><label class="sl-wide">Parcel contents<textarea rows="2" maxlength="500" data-sl-parcel-field="contents" data-key="${esc(key)}" data-index="${index}">${esc(parcel.contents||'')}</textarea></label>${input('quantity','Item quantity','number','1')}${input('value','Declared value (RM)','number','.01')}${input('weight','Packed weight (kg)','number','.001')}${input('length','Length (cm)','number','.1')}${input('width','Width (cm)','number','.1')}${input('height','Height (cm)','number','.1')}${input('hsCode','HS code (international)')}${input('originCountry','Country of origin')}<label>Dangerous goods (Ninja Van)<select data-sl-parcel-field="dangerousGoods" data-key="${esc(key)}" data-index="${index}"><option value="">Select</option><option value="no" ${parcel.dangerousGoods==='no'?'selected':''}>No</option><option value="yes" ${parcel.dangerousGoods==='yes'?'selected':''}>Yes</option></select></label>${hint?`<small class="sl-wide">Checkout estimate: ${esc(hint)} kg${suggestion.itemCount?' · '+esc(suggestion.itemCount)+' item(s)':''}. Confirm actual contents and packing.</small>`:''}</div>`;
 }
 function recipientFields(row){return `<label>Address type<select data-sl-field="addressType" data-key="${esc(row.key)}">${selectChoices(addressTypes,row.recipient.addressType)}</select></label>`+[['postcode','Postcode'],['city','City'],['state','State'],['country','Country'],['email','Email (optional)'],['company','Company (optional)']].map(([field,label])=>`<label>${label}<input data-sl-field="${field}" data-key="${esc(row.key)}" value="${esc(row.recipient[field]||'')}"></label>`).join('');}
-function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
+function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="posSmartFill" data-key="${esc(key)}">Copy Pos Malaysia Smart Fill</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
 function dispatchControls(record,order){
  const status=statusFor(record,order);
  return `<div class="sl-dispatch-controls">${shipmentBadge(status)}${record&&status.dispatchedAtMs&&!status.carrierStatus?`<button type="button" data-sl-action="undoDispatch" data-key="${esc(record.key)}">Batal tanda dihantar</button>`:''}</div>`;
@@ -261,6 +261,39 @@ async function save(){
  return records;
 }
 const addressText=value=>[value.name,localPhone(value.phone),value.address].filter(Boolean).join('\n');
+// SendParcel Pro treats each line as a field. The postcode supplies the state and city.
+export function posSmartFill(recipient={}){
+ const line=value=>String(value??'').replace(/\s+/g,' ').trim();
+ const name=line(recipient.name),phone=line(localPhone(recipient.phone)),email=line(recipient.email);
+ const address=String(recipient.address||'').trim().replace(/\s*[\r\n]+\s*/g,', ').replace(/\s+/g,' ');
+ if(!name||!address)throw new Error('Complete the recipient name and address before copying.');
+ if(!/^(?:MY|MYS|Malaysia)?$/i.test(line(recipient.country))||globalThis.AZPhone?.parts(recipient.phone).foreign)
+  throw new Error('Pos Malaysia Smart Fill requires a Malaysian address and phone number.');
+ if(!/^0[1-9]\d{7,9}$/.test(phone))throw new Error('Check the Malaysian recipient phone number.');
+ if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Check the recipient email or leave it blank.');
+ const found=[...address.matchAll(/\b\d{5}\b/g)];
+ const postcode=line(recipient.postcode)||found[0]?.[0];
+ if(!postcode||!/^\d{5}$/.test(postcode)||found.length>1||(found.length&&found[0][0]!==postcode))
+  throw new Error('Check the delivery address and use one matching five-digit postcode.');
+ let street=address;
+ if(found.length){
+  const i=found[0].index, before=address.slice(0,i),after=address.slice(i+5);
+  // Only omit a recognised locality suffix. Keep extra delivery instructions and unit details.
+  const norm=s=>line(s).replace(/[,\s]+/g,' ').trim().toLowerCase();
+  const suffix=norm(after);
+  const expected=[recipient.city,recipient.state,'Malaysia'].map(norm).filter(Boolean);
+  let remaining=suffix;
+  for(const part of expected){
+   if(remaining===part||remaining.startsWith(part+' '))remaining=remaining.slice(part.length).trim();
+  }
+  street=remaining?before+' '+after:before;
+ }
+ street=line(street).replace(/^[,\s]+|[,\s]+$/g,'').replace(/\s*,\s*(?:,\s*)*/g,', ');
+ if(!street||street.length>200)throw new Error('Check the street address (1–200 characters).');
+ const text=[name,phone,street+' '+postcode,email].filter(Boolean).join('\n');
+ if(text.length>500)throw new Error('Pos Malaysia Smart Fill accepts up to 500 characters.');
+ return text;
+}
 export function jtSmartInput(recipient){
  const name=String(recipient?.name||'').trim(),address=String(recipient?.address||'').trim();
  if(!name||!address)throw new Error('Complete recipient name and address before copying.');
@@ -481,10 +514,10 @@ async function perform(action,key){
   return;
  }
  const record=mode==='history'?history.find(r=>r.key===key):selected.get(key);
- if(['copySender','copyRecipient','copyAll','copyBatch','smartInput'].includes(action)){
+ if(['copySender','copyRecipient','copyAll','copyBatch','smartInput','posSmartFill'].includes(action)){
   try{
-   const text=action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
-   await copy(text);notify('Copied to clipboard.');
+   const text=action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
+   await copy(text);notify(action==='posSmartFill'?'Copied for Pos Malaysia Smart Fill. Check the recipient and postcode after pasting.':'Copied to clipboard.');
   }catch(error){notify(error.message,true);}return;
  }
  if(!['save','pdf','print','xlsx','csv'].includes(action))return;
