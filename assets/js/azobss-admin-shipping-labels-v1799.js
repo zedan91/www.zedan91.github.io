@@ -237,8 +237,8 @@ function courierText(r,field){
   }
   if(field!=='easy')return address;
   if(!get('name'))throw new Error('Missing recipient name.');
-  const lines=[get('name'),address,phone];
-  if(get('email'))lines.push(courierText(r,'email'));
+  // Putting the phone before a long address preserves line 2 in EasyParcel's four-line preview.
+  const lines=get('email')?[get('name'),phone,address,courierText(r,'email')]:[get('name'),address,phone];
   return lines.join('\n');
  }
  if(!['address','postcode','name','company','city','state','country','email'].includes(field))throw new Error('Select a recipient field.');
