@@ -130,3 +130,18 @@
  .sl-lala-location{margin-top:0}
 }
 .sl-lala-location input[aria-invalid="true"]{border-color:#ff997f}
+#azClipboardWarning1901:not([hidden]){flex:none;margin:4px 12px;padding:7px 10px;background:#711b27;color:#fff1f2;border:1px solid #ff6e79;border-left:5px solid #ff4757;border-radius:7px;font-size:13px;font-weight:600;line-height:1.4}
+#azShippingDialog1799.sl-copy-blocked .sl-feedback:empty{display:none}
+.sl-manual{display:none}
+.sl-copy-blocked .sl-manual{display:block;margin-top:10px;padding:10px;border:1px solid #62849e;background:#0c1c2d;border-radius:8px}
+.sl-manual-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sl-manual-actions strong{color:#ffced0}
+#azShippingDialog1799 .sl-manual select{flex:1 1 110px;width:auto}
+.sl-manual [data-manual-preview]:not([hidden]){display:grid;gap:5px;margin-top:8px}
+.sl-manual [data-manual-result]{color:#ffb3b3;font-weight:700}
+.sl-manual textarea{resize:vertical}
+
+@media(max-width:760px),(max-height:720px){
+ #azShippingDialog1799.sl-copy-blocked .sl-workspace{min-height:240px}
+ #azClipboardWarning1901:not([hidden]){position:sticky;top:0;z-index:3;font-size:12px}
+}

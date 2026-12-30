@@ -179,9 +179,9 @@ test('Coordinates disabled until an automatic or valid manual pin is present',()
  const {ctx}=load();ctx.AZStore={current:place};
  a.match(ctx.lalaTools('b',r,''),/data-copy-field="coordinates" disabled/);
  a.match(ctx.lalaTools('a',atShop,''),/data-copy-field="coordinates">/);
- const button={},input={closest:()=>({querySelector:()=>button}),setAttribute(){}};
+ const button={},option={},picker={querySelector:()=>option},input={closest:()=>({querySelector:q=>q==='[data-manual-field]'?picker:button}),setAttribute(){}};
  for(const [value,disabled] of [['',true],['101.2, 3',true],['3, 101.2',false],['',true]]){
-  ctx.updatePinButton({...input,value});a.equal(button.disabled,disabled);
+  ctx.updatePinButton({...input,value});a.equal(button.disabled,disabled);a.equal(option.disabled,disabled);
  }
 });
 test('Clear only the previous pin on changing recipient, including deselection',async()=>{
@@ -217,4 +217,55 @@ test('Denied clipboard access warns the admin and avoids blind deletion',async()
  await ctx.copy('3, 101','a');await ctx.clearShippingPin('b');
  a.match(feedback.textContent,/previous pin may remain/);a.deepEqual(writes,['3, 101']);
 });
-
+function blockedFixture(){
+ const state=new Map(),env=load(),{ctx}=env;
+ ctx.sessionStorage={setItem:(k,v)=>state.set(k,v),removeItem:k=>state.delete(k)};
+ ctx.rows=[{key:'a',reference:'A',recipient:atShop},{key:'b',reference:'B',recipient:r}];
+ ctx.AZStore={current:place};
+ vm.runInContext("history=rows;selected.set('a',rows[0]);selected.set('b',rows[1])",ctx);
+ const click=(key,field)=>ctx.perform('courierCopy',key,{dataset:{copyProfile:'Lalamove',copyField:field}});
+ return {...env,state,click};
+}
+test('Clipboard denial survives record feedback and validation errors, until a successful copy',async()=>{
+ const {ctx,state,click}=blockedFixture();
+ await click('a','coordinates');await ctx.clearShippingPin('b');a.equal(state.size,1);
+ ctx.notify('');vm.runInContext("mode='history'",ctx);await click('b','coordinates');a.equal(state.size,1);
+ await click('b','phone');a.equal(state.size,0);
+});
+test('Blocked Lalamove write exposes only the manual field options and no missing pin',async()=>{
+ const {ctx,state,click}=blockedFixture();
+ ctx.navigator.clipboard.writeText=async()=>{throw Error('denied')};
+ await click('b','name');a.equal(state.size,1);
+ const panel=ctx.courierButtons('b','Lalamove');
+ a.match(panel,/data-manual-field/);a.match(panel,/value="coordinates" disabled/);
+ a.match(panel,/readonly data-manual-text/);a.ok(!panel.includes(r.name));
+});
+function fakeManual(env,field='name'){
+ const {ctx}=env;
+ const preview={value:ctx.courierText(r,field)},result={},area={};
+ const panel={dataset:{key:'b'},closest:()=>({querySelector:()=>null}),querySelector:s=>s==='[data-manual-text]'?preview:s==='[data-manual-result]'?result:area};
+ ctx.panel=panel;ctx.field=field;ctx.clipboardWarning(true);vm.runInContext('manualCopy={panel,field}',ctx);
+ const target={hasAttribute:()=>true,closest:()=>panel};
+ return {preview,result,paste:(v,focused=true)=>{
+  ctx.document.activeElement=focused?target:null;
+  ctx.verifyManual({target,preventDefault(){},clipboardData:{getData:()=>v}});
+ }};
+}
+test('Manual paste rejects stale or unfocused input and verifies exact matches only',()=>{
+ const env=blockedFixture(),{preview,result,paste}=fakeManual(env);
+ paste('3.2554988, 101.6941377');a.match(result.textContent,/Does not match/);a.equal(env.state.size,1);
+ paste(r.name,false);a.equal(env.state.size,1);paste(r.name);a.equal(env.state.size,0);a.equal(preview.value,'');
+});
+test('Manual confirmation rechecks live recipient data and forgets selection on reset',()=>{
+ const env=blockedFixture(),{preview,paste}=fakeManual(env);
+ env.ctx.rows[1].recipient={...r,name:'Another recipient'};paste(r.name);a.equal(env.state.size,1);
+ env.ctx.resetManual();a.equal(preview.value,'');a.equal(env.state.size,1);
+});
+test('Successful manual pin verification tracks the pin for the next switch',async()=>{
+ const env=blockedFixture();env.ctx.rows[1].recipient=atShop;
+ const pin=env.ctx.lalaStorePin(atShop),{preview,paste}=fakeManual(env,'phone');
+ preview.value=pin;vm.runInContext("manualCopy.field='coordinates'",env.ctx);
+ paste(pin);a.equal(env.state.size,0);
+ env.ctx.navigator.clipboard.readText=async()=>pin;
+ await env.ctx.clearShippingPin('a');a.deepEqual(env.writes,['']);
+});
