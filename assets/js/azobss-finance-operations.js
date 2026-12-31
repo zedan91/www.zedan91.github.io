@@ -300,6 +300,7 @@
         if (page!==generation) return;
         output.replaceChildren();
         const metrics=[
+          ['Duplicate postings excluded',report.audit?.duplicates??'–'],['Conflicts held for review',report.audit?.conflicts??'–'],['Unapproved or unconfirmed postings excluded',report.audit?.excluded??'–'],
           ['Registered sales ('+report.salesCount+')',format(report.revenueSen)],
           ['Cost of goods sold',format(report.cogsSen)],['Gross profit',format(report.grossSen)],
           ['Direct sale costs',format(report.directSen)],

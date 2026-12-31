@@ -1,5 +1,5 @@
 import { canCreatePO } from '/assets/js/azobss-po-v1741.mjs';
-import { refForLedger, readShipmentStatuses, shipmentLabels, shipmentRefKey, isPickupSale } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1905';
+import { refForLedger, readShipmentStatuses, shipmentLabels, shipmentRefKey, isPickupSale } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1906';
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
@@ -403,7 +403,7 @@ function normalizeStatus(v,paidFlag=false){
     s==='50%-deposit-paid'||s==='50% deposit paid'||
     (s.includes('deposit')&&s.includes('paid'))
   )return 'deposit-paid';
-  if(paidFlag||['paid','verified','success','successful','completed','complete','approved','confirmed','settled'].includes(s))return 'paid';
+  if((paidFlag&&!s)||['paid','verified','success','successful','completed','complete','approved','confirmed','settled'].includes(s))return 'paid';
   if(s.includes('refund'))return 'refunded';
   if(s.includes('cancel')||['void','aborted'].includes(s))return 'cancelled';
   if(s.includes('fail')||s.includes('reject')||s.includes('declin')||s.includes('error')||s.includes('expired'))return 'failed';
@@ -655,7 +655,7 @@ function isAdminTestRecord(x={}){
   const hay=fields.map(v=>String(v||'').trim().toLowerCase()).join(' ');
   return /(^|[^a-z0-9])admin[-_ ]?test([^a-z0-9]|$)/.test(hay)||/(^|[^a-z0-9])pabmtest[-_a-z0-9]*/.test(hay)||hay.includes('jupem document test purchase');
 }
-function isManualInvoicePaymentOrder(x={}){return x?.isManualSalesInvoice===true||String(x?.source||'').toLowerCase()==='admin-manual-invoice'||String(x?.productId||'').toLowerCase()==='manual-sales-invoice'}
+function isManualInvoicePaymentOrder(x={}){return Boolean(x?.manualReceiptDocId)||x?.isManualSalesInvoice===true||String(x?.source||'').toLowerCase()==='admin-manual-invoice'||String(x?.productId||'').toLowerCase()==='manual-sales-invoice'}
 
 function productName(x={}){const exact=detailedJupemProductName(x);if(exact)return exact;const p=x.product||{};return String(x.productName||x.productTitle||x.itemName||x.title||x.name||x.filename||x.itemCode||p.name||p.title||x.productId||'Website Purchase')}
 function customerName(x={}){const u=x.user||{};return String(x.customerName||x.buyerName||x.displayName||x.username||x.usernameKey||u.displayName||u.username||x.email||x.buyerEmail||u.email||'Customer')}
@@ -710,7 +710,7 @@ function normalizeManual(id,x={}){
   const quotationNo=String(x.quotationNo||(isQuotationStatus(status)?deriveQuotationNo(legacyNo||('AZQ-'+id.slice(0,8).toUpperCase())):''));
   const invoiceNo=String(x.invoiceNo||(!isQuotationStatus(status)?deriveInvoiceNo(legacyNo||('AZR-'+id.slice(0,8).toUpperCase())):''));
   const receiptNo=String(x.receiptNo||((status==='paid'||status==='refunded')?deriveReceiptNo(legacyNo||invoiceNo):''));
-  const row={...x,...c,id,docId:id,source:'manual',editable:true,quotationNo,invoiceNo,receiptNo,documentType:documentKindForStatus(status),paymentRecognized:isRecognizedPayment(status),customerName:String(x.customerName||'Customer'),customerPhone:String(x.customerPhone||''),customerEmail:String(x.customerEmail||''),customerAddress:String(x.customerAddress||x.billingAddress||x.fullAddress||x.address||''),status,paymentMethod:String(x.paymentMethod||'Bank Transfer'),saleDateMs:actualManualDateMs(rowDateMs(x),x)||Date.now(),categories,category:categories.length===1?categories[0]:'mixed'};
+  const row={...x,...c,ledgerAliases:[],id,docId:id,source:'manual',editable:true,quotationNo,invoiceNo,receiptNo,documentType:documentKindForStatus(status),paymentRecognized:isRecognizedPayment(status),customerName:String(x.customerName||'Customer'),customerPhone:String(x.customerPhone||''),customerEmail:String(x.customerEmail||''),customerAddress:String(x.customerAddress||x.billingAddress||x.fullAddress||x.address||''),status,paymentMethod:String(x.paymentMethod||'Bank Transfer'),saleDateMs:actualManualDateMs(rowDateMs(x),x)||Date.now(),categories,category:categories.length===1?categories[0]:'mixed'};
   row.documentNo=currentDocumentNo(row);row.depositPercent=depositPercent(row);row.depositAmount=depositAmount(row);row.paidGross=receivedAmount(row);row.recognizedTotalCost=recognizedCosts(row);row.recognizedProfit=recognizedProfit(row);row.amountDue=outstandingAmount(row);return row;
 }
 function isInternalAutoCheckoutAttempt(x={}){
@@ -742,7 +742,7 @@ function normalizeWebsite(id,x={},sourceName='purchaseLogs'){
   const subtotal=items.reduce((sum,item)=>sum+num(item.qty)*num(item.unitPrice),0)||gross;
   const baseNo=automaticReceiptNo(x,id);
   const row={
-    ...x,id:`${sourceName}:${id}`,docId:id,source:'website',sourceName,editable:true,autoEditable:true,
+    ...x,id:`${sourceName}:${id}`,docId:id,ledgerAliases:[],source:'website',sourceName,editable:true,autoEditable:true,
     deleteRefs:[websiteDeleteRef(x,id,sourceName)],
     invoiceNo:String(x.invoiceNo||deriveInvoiceNo(baseNo)),receiptNo:String(x.receiptNo||deriveReceiptNo(baseNo)),
     documentType:documentKindForStatus(status),paymentRecognized:isRecognizedPayment(status),
@@ -810,16 +810,17 @@ async function loadData(options={}){
     receiptDocs.forEach(entry=>{const x=entry.data;if(String(x.source||'')===RECEIPT_DELIVERY_STATE_SOURCE&&String(x.targetKey||''))receiptDeliveryStateByKey.set(String(x.targetKey),{...x,_docId:entry.id});if(String(x.source||'')===AUTO_INVOICE_EDIT_SOURCE&&String(x.targetKey||''))autoInvoiceEditByKey.set(String(x.targetKey).toLowerCase(),{...x,_docId:entry.id})});
     const nextManual=[];receiptDocs.forEach(entry=>{const x=entry.data;if(String(x.source||'')===MANUAL_SOURCE)nextManual.push(applyReceiptDeliveryState(normalizeManual(entry.id,x)))});
     manualRows=nextManual;
-    let repairedCount=0;
-    try{repairedCount=await repairDuplicateManualNumbers()}catch(repairError){console.warn('Duplicate document number repair skipped:',repairError)}
-    if(repairedCount)manualRows=await freshManualRows();
     const map=new Map();
+    const purchaseKeys=new Map();
     const addWebsitePurchase = d => {
       const x = d.data() || {};
-      if (x.historyOnly) return; // The paid order already contributes the full sale.
+      if (x.historyOnly || isManualInvoicePaymentOrder(x)) return; // The paid order already contributes the full sale.
       if (isAdminTestRecord(x) || isInternalAutoCheckoutAttempt(x)) return;
       const row = normalizeWebsite(d.id,x,'purchaseLogs');
-      map.set(websiteDedupKey(row),row);
+      if(map.has(row.id))return;
+      map.set(row.id,row);
+      const key=saleIdentities(row)[0];
+      if(key && (!purchaseKeys.has(key)||row.status==='paid'))purchaseKeys.set(key,row);
     };
     purchaseSnap.forEach(addWebsitePurchase);
     if (purchaseSnap.size === FIRESTORE_LIST_LIMIT) {
@@ -830,9 +831,11 @@ async function loadData(options={}){
       pcPurchases.forEach(addWebsitePurchase);
     }
     premium.forEach((x,i)=>{
-      if(isAdminTestRecord(x)||isManualInvoicePaymentOrder(x)||isInternalAutoCheckoutAttempt(x))return;
-      const id=String(x.orderId||x.docId||x.id||x.billCode||('premium-'+i));const row=normalizeWebsite(id,x,'premiumOrders');const k=websiteDedupKey(row);const existing=map.get(k);
-      if(!existing){map.set(k,row);return}
+      if(x.historyOnly||isAdminTestRecord(x)||isManualInvoicePaymentOrder(x)||isInternalAutoCheckoutAttempt(x))return;
+      const id=String(x.orderId||x.docId||x.id||x.billCode||('premium-'+i));const row=normalizeWebsite(id,x,'premiumOrders');const k=row.id;const existing=purchaseKeys.get(saleIdentities(row)[0]);
+      if(existing && row.status==='refunded')existing.status='refunded';
+      if(!existing || (existing.status==='paid' && (row.status!=='paid'||Math.round(existing.gross*100)!==Math.round(row.gross*100)))){map.set(k,row);return}
+      existing.ledgerAliases=[...new Set([...saleIdentities(existing),...saleIdentities(row)])];
       existing.deleteRefs=mergeDeleteRefs(existing.deleteRefs,row.deleteRefs);
       if(!existing.recordedPaymentMethod&&row.recordedPaymentMethod){existing.recordedPaymentMethod=row.recordedPaymentMethod;existing.paymentMethod=row.recordedPaymentMethod;}
       for(const field of ['bankAccountNumber','bankAccountName','bankAccount']){
@@ -875,6 +878,52 @@ async function loadData(options={}){
 }
 function categoriesForRow(row){return Array.isArray(row.categories)&&row.categories.length?row.categories:[row.category||'other']}
 function rowMatchesCategory(row,filter){if(filter==='all')return true;if(filter==='digital')return categoriesForRow(row).some(c=>['software','cad','pabm'].includes(c));return categoriesForRow(row).includes(filter)}
+// Compare payment identities before date/source filters. Never write to receipts.
+function saleIdentities(row){
+  const keys=[];
+  for(const [type,value] of [['order',row.orderId],['order',row.paymentOrderId],['bill',row.billCode]]){
+    const v=String(value??'').trim().toLowerCase();
+    if(v && !/^(?:0+|n\/?a|none|null|undefined|manual|cash|pending|unknown|-+)$/.test(v))keys.push(type+':'+v);
+  }
+  return [...new Set([...keys,...(row.ledgerAliases||[])])];
+}
+function auditSalesRows(input){
+  const seen=new Map(),numbers=new Set(),held=new Map();
+  // Resolve chains such as order -> payment order -> gateway bill even if the bridge is loaded last.
+  const parents=new Map();
+  function root(key){
+    let v=key;
+    while(parents.has(v))v=parents.get(v);
+    if(v!==key)parents.set(key,v);
+    return v;
+  }
+  for(const r of input){
+    if(r.status!=='paid')continue;
+    const [first,...rest]=saleIdentities(r);
+    for(const alias of rest){const a=root(alias),b=root(first);if(a!==b)parents.set(a,b)}
+  }
+  let conflicts=0,numberWarnings=0;
+  const rank=r=>r.source==='manual'?0:r.sourceName==='premiumOrders'?1:2;
+  for(const row of input.slice().sort((a,b)=>rank(a)-rank(b)||String(a.id).localeCompare(String(b.id)))){
+    if(row.source==='manual' && row.documentNo){
+      const number=String(row.documentNo).trim().toUpperCase();
+      if(numbers.has(number))numberWarnings++;
+      numbers.add(number);
+    }
+    if(row.status!=='paid')continue;
+    const key=root(saleIdentities(row)[0]);
+    if(!key)continue;
+    const first=seen.get(key);
+    if(!first){seen.set(key,row);continue;}
+    const conflict=Math.round(first.gross*100)!==Math.round(row.gross*100) ||
+      Math.round((first.totalCost||0)*100)!==Math.round((row.totalCost||0)*100);
+    if(conflict)conflicts++;
+    held.set(row,conflict?'Payment conflict · review':'Repeated payment');
+  }
+  return {held,conflicts,numberWarnings,rows:input.filter(r=>!held.has(r))};
+}
+let heldSales=new Map();
+
 function paidRows(rows){return rows.filter(r=>r.status==='paid')}
 function categoryGross(row,categorySet){
   const subtotal=num(row.subtotal)||num(row.gross);if(subtotal<=0)return 0;
@@ -915,6 +964,12 @@ function paymentFilterGroup(row){
 function getFilters(){return {q:String(el('salesReceiptSearch')?.value||'').trim().toLowerCase(),category:el('salesReceiptCategory')?.value||'all',status:el('salesReceiptStatus')?.value||'all',source:el('salesReceiptSource')?.value||'all',payment:el('salesReceiptPaymentFilter')?.value||'all',shipment:el('salesReceiptShipmentFilter1813')?.value||'all',sort:el('salesReceiptSort')?.value||'newest',from:el('salesReceiptFrom')?.value||'',to:el('salesReceiptTo')?.value||''}}
 function applyFilters(){
   const f=getFilters();let rows=[...manualRows,...websiteRows];
+  const audit=auditSalesRows(rows);heldSales=audit.held;
+  const notice=el('srAccountingAudit');
+  if(notice){
+    notice.hidden=!(heldSales.size||audit.numberWarnings);
+    notice.textContent='All loaded records · '+heldSales.size+' repeated payments excluded from totals, Analytics and CSV ('+audit.conflicts+' conflicts to review). '+audit.numberWarnings+' repeated manual document numbers for review. Original records retained.';
+  }
   const unshipped=el('salesReceiptUnshipped');
   unshipped?.setAttribute('aria-pressed',String(f.shipment==='not-shipped'));
   const from=f.from?new Date(f.from+'T00:00:00').getTime():0;const to=f.to?new Date(f.to+'T23:59:59.999').getTime():0;
@@ -938,7 +993,7 @@ function applyFilters(){
   visibleRows=rows;
   const visibleIds=new Set(rows.map(r=>r.id));for(const id of [...selectedRowIds])if(!visibleIds.has(id))selectedRowIds.delete(id);
   const pages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE));if(currentPage>pages)currentPage=pages;
-  updateKpis(rows);renderTable();
+  updateKpis(rows.filter(r=>!heldSales.has(r)));renderTable();
 }
 function statusText(status){
   const normalized=normalizeStatus(status);
@@ -1062,7 +1117,7 @@ function renderTable(){
     const profitValue=paid?num(r.profit):0;
     const profitCell=paid?money(profitValue):`<span class="az-sr-unrecognized">${money(0)}</span><div class="az-sr-subtext">Not recognized</div>`;
     const serviceRef=isServiceNoteSale(r)?`<div class="az-sr-subtext">${esc(r.sourceServiceIntakeReference)}</div>`:'';
-    return `<tr class="${selected?'az-sr-row-selected':''}" data-sr-table-row="${rowId}"><td class="az-sr-select-cell"><input class="az-sr-row-select" type="checkbox" data-sr-select="${rowId}" aria-label="Select ${esc(label)} ${esc(docNo)}"${selected?' checked':''}></td><td><div class="az-sr-doc-kind ${docType}">${docLabel}</div><div class="az-sr-receipt-no">${esc(docNo)}</div><div class="az-sr-subtext">${formatDate(currentDocumentDateMs(r))}</div></td><td><div class="az-sr-customer">${esc(r.customerName)}</div><div class="az-sr-subtext" title="${esc(window.AZPhone.title(r.customerPhone))}">${esc(window.AZPhone.display(r.customerPhone)||r.customerEmail||'-')}</div></td><td>${sourcePill(r)}${serviceRef}<div class="az-sr-subtext">${esc(categoryLabel(r.category))}</div></td><td class="az-sr-items-payment">${itemHtml}<div class="az-sr-subtext">${esc(paymentMethodDisplay(r))}</div></td><td class="az-sr-qty-cell">${esc(qtyText)}</td><td>${statusPill(r.status,r)}${receiptDeliveryBadge(r)}${parcelStatusBadge(r)}</td><td class="az-sr-money">${grossCell}</td><td class="az-sr-money">${costCell}</td><td class="az-sr-money ${profitValue>=0?'az-sr-profit':'az-sr-loss'}">${profitCell}</td><td><div class="az-sr-actions">${actions.join('')}</div></td></tr>`;
+    return `<tr class="${selected?'az-sr-row-selected':''}" data-sr-table-row="${rowId}"><td class="az-sr-select-cell"><input class="az-sr-row-select" type="checkbox" data-sr-select="${rowId}" aria-label="Select ${esc(label)} ${esc(docNo)}"${selected?' checked':''}></td><td><div class="az-sr-doc-kind ${docType}">${docLabel}</div><div class="az-sr-receipt-no">${esc(docNo)}</div><div class="az-sr-subtext">${formatDate(currentDocumentDateMs(r))}</div></td><td><div class="az-sr-customer">${esc(r.customerName)}</div><div class="az-sr-subtext" title="${esc(window.AZPhone.title(r.customerPhone))}">${esc(window.AZPhone.display(r.customerPhone)||r.customerEmail||'-')}</div></td><td>${sourcePill(r)}${serviceRef}<div class="az-sr-subtext">${esc(categoryLabel(r.category))}</div></td><td class="az-sr-items-payment">${itemHtml}<div class="az-sr-subtext">${esc(paymentMethodDisplay(r))}</div></td><td class="az-sr-qty-cell">${esc(qtyText)}</td><td>${statusPill(r.status,r)}${receiptDeliveryBadge(r)}${parcelStatusBadge(r)}${heldSales.has(r)?'<div class="az-sr-subtext">'+esc(heldSales.get(r))+' · excluded</div>':''}</td><td class="az-sr-money">${grossCell}</td><td class="az-sr-money">${costCell}</td><td class="az-sr-money ${profitValue>=0?'az-sr-profit':'az-sr-loss'}">${profitCell}</td><td><div class="az-sr-actions">${actions.join('')}</div></td></tr>`;
   }).join('')||`<tr><td colspan="11"><div class="az-sr-empty" role="status">${esc(emptySalesMessage())}</div></td></tr>`;
   if(el('salesReceiptPageInfo'))el('salesReceiptPageInfo').textContent=`Page ${currentPage} / ${pages} • ${visibleRows.length} record(s)`;
   if(el('salesReceiptPrev'))el('salesReceiptPrev').disabled=currentPage<=1;if(el('salesReceiptNext'))el('salesReceiptNext').disabled=currentPage>=pages;
@@ -1138,23 +1193,6 @@ async function ensureUniqueManualNumbers(kind,dateMs,excludeId=''){
   editingInvoiceNo=`AZI-${suffix}`;
   if(kind==='receipt')editingReceiptNo=`AZR-${suffix}`;
   return kind==='invoice'?editingInvoiceNo:editingReceiptNo;
-}
-async function repairDuplicateManualNumbers(){
-  const rows=[...manualRows].sort((a,b)=>(parseMs(a.createdAtMs||a.createdAt)||a.saleDateMs||0)-(parseMs(b.createdAtMs||b.createdAt)||b.saleDateMs||0));
-  const seen=new Set();let maxGlobal=0;
-  rows.forEach(row=>{const parsed=parseManualDocumentSequence(currentDocumentNo(row));if(parsed)maxGlobal=Math.max(maxGlobal,parsed.sequence)});
-  const updates=[];
-  for(const row of rows){
-    const parsed=parseManualDocumentSequence(currentDocumentNo(row));if(!parsed)continue;const key=`${parsed.dateKey}-${parsed.sequence}`;
-    if(!seen.has(key)){seen.add(key);continue}
-    const next=++maxGlobal;const suffix=`${parsed.dateKey}-${String(next).padStart(6,'0')}`;const kind=documentKindForStatus(row.status);const payload={documentNo:kind==='quotation'?`AZQ-${suffix}`:(kind==='invoice'?`AZI-${suffix}`:`AZR-${suffix}`),updatedAt:serverTimestamp(),updatedAtMs:Date.now()};
-    if(row.quotationNo||kind==='quotation')payload.quotationNo=`AZQ-${suffix}`;
-    if(row.invoiceNo||kind==='invoice')payload.invoiceNo=`AZI-${suffix}`;
-    if(row.receiptNo||kind==='receipt')payload.receiptNo=`AZR-${suffix}`;
-    updates.push(updateDoc(doc(db,'receipts',row.docId),payload));seen.add(`${parsed.dateKey}-${next}`);
-  }
-  if(updates.length){await Promise.all(updates);notify(`${updates.length} duplicate document number(s) corrected automatically.`);return updates.length}
-  return 0;
 }
 function categoryOptions(selected='other'){return ['physical','computer-it','software','service','cad','pabm','other'].map(v=>`<option value="${v}"${v===selected?' selected':''}>${categoryLabel(v)}</option>`).join('')}
 function addItemRow(item={}){
@@ -2201,7 +2239,7 @@ async function bulkDeleteSelected(button=null){
 function csvCell(v){const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s}
 function exportCsv(){
   const headers=['Document Type','Document No','Invoice No','Receipt No','Date','Source','Status','Customer','Phone','Email','Address','Categories','Items','Payment Method','Invoice Amount / Total','Paid Gross','Product Cost','Shipping Charged','Shipping Cost','Payment Fee','Commission','Other Cost','Recognized Costs','Net Profit'];
-  const rows=visibleRows.map(r=>[documentKindForStatus(r.status),currentDocumentNo(r),r.invoiceNo||'',r.receiptNo||'',new Date(r.saleDateMs||0).toISOString(),r.source,r.status,r.customerName,r.customerPhone,r.customerEmail,r.customerAddress||'',categoriesForRow(r).map(categoryLabel).join(' | '),(r.items||[]).map(i=>`${i.name} x${i.qty}`).join(' | '),r.paymentMethod,num(r.gross).toFixed(2),receivedAmount(r).toFixed(2),num(r.productCost).toFixed(2),num(r.shippingCharge).toFixed(2),num(r.shippingCost).toFixed(2),num(r.paymentFee).toFixed(2),num(r.commission).toFixed(2),num(r.otherCost).toFixed(2),recognizedCosts(r).toFixed(2),recognizedProfit(r).toFixed(2)]);
+  const rows=visibleRows.filter(r=>!heldSales.has(r)).map(r=>[documentKindForStatus(r.status),currentDocumentNo(r),r.invoiceNo||'',r.receiptNo||'',new Date(r.saleDateMs||0).toISOString(),r.source,r.status,r.customerName,r.customerPhone,r.customerEmail,r.customerAddress||'',categoriesForRow(r).map(categoryLabel).join(' | '),(r.items||[]).map(i=>`${i.name} x${i.qty}`).join(' | '),r.paymentMethod,num(r.gross).toFixed(2),receivedAmount(r).toFixed(2),num(r.productCost).toFixed(2),num(r.shippingCharge).toFixed(2),num(r.shippingCost).toFixed(2),num(r.paymentFee).toFixed(2),num(r.commission).toFixed(2),num(r.otherCost).toFixed(2),recognizedCosts(r).toFixed(2),recognizedProfit(r).toFixed(2)]);
   const csv='\ufeff'+[headers,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='AZOBSS-Sales-Invoices-Receipts-'+localDateInput()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);notify('CSV exported.')
 }
 function selectSalesReceiptView(view){
@@ -2394,7 +2432,7 @@ window.azSalesReceiptsLoad=async function(){bind();return loadData()};
    Analytics must use the exact same normalized/manual+website rows as Sales & Receipts,
    including admin status overrides, payment fees, commissions and all internal costs. */
 function analyticsLedgerSnapshotRows(){
-  return [...manualRows,...websiteRows].map(row=>({
+  return auditSalesRows([...manualRows,...websiteRows]).rows.map(row=>({
     ...row,
     items:Array.isArray(row.items)?row.items.map(item=>({...item})):[],
     categories:Array.isArray(row.categories)?[...row.categories]:[]

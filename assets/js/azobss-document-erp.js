@@ -266,6 +266,7 @@
         const {analytics}=await call('analytics',values(form));
         if(page!==generation)return;
         result.replaceChildren();
+        if(analytics.audit)table(result,'Accounting checks',['Duplicates excluded','Conflicts held for review','Unapproved or unconfirmed'],[[analytics.audit.duplicates,analytics.audit.conflicts,analytics.audit.excluded]]);
         table(result,'Supplier spend and outstanding',['Supplier','Total','Outstanding','Overdue'],analytics.suppliers.map(row=>[row.supplier,money(row.totalSen),money(row.outstandingSen),money(row.overdueSen)]));
         table(result,'SKU purchasing costs',['Item','Quantity','Average','Latest'],analytics.products.map(row=>[row.sku,row.quantity,money(row.averageUnitSen),money(row.lastUnitSen)]));
         table(result,'Monthly operating profit',['Month','Net revenue','Gross','Refunds','Depreciation','Net','Tax recorded','After tax'],analytics.months.map(row=>[row.month,money(row.salesSen),money(row.grossSen),money(row.refundSen),money(row.depreciationSen),money(row.netSen),money(row.taxSen),money(row.afterTaxSen??row.netSen)]));

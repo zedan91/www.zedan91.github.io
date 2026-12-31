@@ -1953,7 +1953,7 @@ body[data-dashboard-page="admin"] .topbar{
 <link rel="stylesheet" href="/assets/css/azobss-global-compact-font-more-nav.css?v=1496">
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
 <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1822">
-<link rel="stylesheet" href="/assets/css/azobss-admin-shipping-labels-v1799.css?v=1905">
+<link rel="stylesheet" href="/assets/css/azobss-admin-shipping-labels-v1799.css?v=1906">
 <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1644">
 <link rel="stylesheet" href="/assets/css/azobss-admin-service-workspace.css?v=1641">
 <link rel="stylesheet" href="/assets/css/azobss-admin-finance.css?v=1616">
@@ -4304,6 +4304,7 @@ body[data-dashboard-page="admin"] .topbar{
             <h3>Search &amp; Filter</h3>
             <button type="button" class="btn gray az-sr-unshipped" id="salesReceiptUnshipped" aria-pressed="false" aria-controls="salesReceiptShipmentFilter1813">Belum dihantar</button>
           </div>
+          <div id="srAccountingAudit" class="az-sr-result-note" role="status" hidden></div>
           <div id="salesReceiptResultInfo" class="az-sr-result-note">Open this section to load records.</div>
         </div>
         <div class="az-sr-filter-grid">
@@ -9756,7 +9757,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1905&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1906&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -11317,8 +11318,8 @@ document.addEventListener('click', async function(e){
 <!-- AZOBSS PATCH 760: Sales & Receipts default; Overview manual-load only -->
 <script src="/assets/js/azobss-customer-whatsapp-v1542.js?v=1891"></script>
 <script defer src="/assets/js/azobss-admin-business-checkout.js?v=1738"></script>
-<script defer src="/assets/js/azobss-admin-finance.js?v=1766"></script>
-<script defer src="/assets/js/azobss-finance-operations.js?v=1793"></script>
+<script defer src="/assets/js/azobss-admin-finance.js?v=1906"></script>
+<script defer src="/assets/js/azobss-finance-operations.js?v=1906"></script>
 <dialog id="azShippingDialog1799" aria-labelledby="azShippingTitle1799">
   <div class="sl-shell">
     <header class="sl-header"><h2 id="azShippingTitle1799">Shipping Labels</h2><button type="button" class="sl-close" data-sl-action="close" aria-label="Close shipping labels">×</button></header>
@@ -11431,12 +11432,12 @@ document.addEventListener('click', async function(e){
     <div class="sl-wa-footer"><button type="button" id="azShippingWhatsAppCopy1805">Copy Message</button><a class="sl-wa-open" id="azShippingWhatsAppOpen1805" target="_blank" rel="noopener noreferrer" aria-disabled="true">Open WhatsApp ↗</a></div>
   </dialog>
 </dialog>
-<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1905" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
+<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1906" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1874"></script>
 <script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1874"></script>
 <script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1891"></script>
-<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1905"></script>
+<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1906"></script>
 
 <style id="az900-admin-software-key-force-dark-style">
 /*
@@ -11814,7 +11815,7 @@ document.addEventListener('click', async function(e){
 <script defer src="/assets/js/azobss-admin-pc-diagnostics.js?v=1597"></script>
 <script defer src="/assets/js/azobss-document-manager.js?v=1793"></script>
 <script defer src="/assets/js/azobss-document-backup.js?v=1769"></script>
-<script defer src="/assets/js/azobss-document-erp.js?v=1793"></script>
+<script defer src="/assets/js/azobss-document-erp.js?v=1906"></script>
       <dialog id="salesReceiptChipLinkDialog" aria-labelledby="salesReceiptChipLinkTitle" class="card" style="width:min(92vw,460px);color:#f8fafc;background:#0f172a">
         <h2 id="salesReceiptChipLinkTitle">Create a CHIP Payment Link</h2>
         <p>Invoice <strong data-chip-invoice-number></strong></p>

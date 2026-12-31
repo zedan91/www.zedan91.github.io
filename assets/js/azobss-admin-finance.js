@@ -303,7 +303,7 @@
       'Bank reconciliation':[
         ['Opening book bank balance',money(r.openingBankSen)],['Closing book bank balance',money(r.closingBookSen)],
         ['Statement ending balance',money(r.bankClosingSen)],['Difference',money(r.differenceSen)],
-        ['Matched sales',r.matched],['Reconciled',r.reconciled],['Needs review',r.needsReview]
+        ['Matched sales',r.matched],['Reconciled',r.reconciled],['Needs review',r.needsReview],['Repeated sales held in suspense',r.repeatedSales??'–'],['Repeated bank rows excluded',r.duplicateEntries??'–']
       ],
       'Cash flow':[
         ['Money in',money(result.cashIn)],['Money out',money(result.cashOut)],['Net bank movement',money(result.cashIn-result.cashOut)],

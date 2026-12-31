@@ -25944,6 +25944,7 @@ async function handler(req, res) {
     // =========================
 
     if (pathname === "/health") {
+      res.setHeader("X-AZOBSS-Accounting", "1906");
 
       return send(
         res,

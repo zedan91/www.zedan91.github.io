@@ -1,7 +1,7 @@
 import {
   observeCounterAdmin,saveCounterDocument,calculateCounterSale,createDocumentFile,
   createDocumentTemporary,documentShareText,normalizeWhatsAppPhone
-} from './azobss-admin-sales-receipts.js?v=1905';
+} from './azobss-admin-sales-receipts.js?v=1906';
 
 const byId=id=>document.getElementById(id);
 const form=byId('counterForm');
