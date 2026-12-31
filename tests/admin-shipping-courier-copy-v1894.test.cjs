@@ -385,4 +385,38 @@ test('Slow cleanup after an email copy cannot erase a newer customer phone',asyn
  const stale=ctx.clearShippingCopy('a');await click('a','phone');finish(r.email);await stale;
  a.equal(writes.at(-1),ctx.courierText(atShop,'phone'));
 });
-
+function manualEmailFixture(){
+ const env=blockedFixture(),{ctx}=env;
+ const picker={value:'',get selectedOptions(){return [{disabled:!this.value||this.value==='company'}]}};
+ const text={value:'',select(){},focus(){}},control={},preview={hidden:true},misc={};
+ const panel={dataset:{key:'b'},isConnected:true,closest:()=>({querySelector:()=>({textContent:'B'})}),scrollIntoView(){},
+  querySelector:q=>({'[data-manual-field]':picker,'[data-manual-text]':text,'[data-manual-preview]':preview,'[data-sl-action="manualSelect"]':control}[q]||misc)};
+ const click=field=>ctx.perform('courierCopy','b',{dataset:{copyProfile:'DHL eCommerce',copyField:field},closest:()=>({querySelector:()=>panel})});
+ ctx.navigator.clipboard.writeText=async()=>{throw Error('Denied')};
+ return {...env,panel,picker,text,control,preview,click};
+}
+test('DHL manual fallback requires explicit recipient details, never a default block',()=>{
+ const {ctx,panel,control,text}=manualEmailFixture();
+ a.match(ctx.courierButtons('b','DHL eCommerce'),/option value="" selected disabled/);
+ a.throws(()=>ctx.selectManual(panel),/available field/);a.equal(control.disabled,true);a.equal(text.value,'');
+ ctx.selectManual(panel,'block');a.ok(text.value.includes(r.name));
+});
+test('Copy Email selects only the email immediately and after denial in both views',async()=>{
+ const {ctx,picker,text,click}=manualEmailFixture();
+ for(const m of ['prepare','history']){
+  vm.runInContext("mode='"+m+"'",ctx);
+  const work=click('email');a.equal(picker.value,'email');await work;a.equal(text.value,r.email);
+ }
+});
+test('Slow denial of recipient block cannot overwrite a newer email request',async()=>{
+ const {ctx,picker,text,click}=manualEmailFixture();let fail;
+ ctx.navigator.clipboard.writeText=()=>new Promise((_,reject)=>{fail=reject});
+ const first=click('block'),last=click('email');a.equal(picker.value,'email');
+ fail(Error('denied'));await first;a.equal(text.value,'');fail(Error('denied'));await last;a.equal(text.value,r.email);
+});
+test('Detached DHL panel and disabled field cannot reveal recipient details',async()=>{
+ const {ctx,panel,text,click,preview}=manualEmailFixture();
+ const pending=click('email');panel.isConnected=false;await pending;
+ a.equal(preview.hidden,true);a.equal(text.value,'');
+ a.throws(()=>ctx.selectManual(panel,'company'),/available field/);a.equal(text.value,'');
+});

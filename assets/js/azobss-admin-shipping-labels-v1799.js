@@ -299,7 +299,8 @@ function clipboardWarning(active){
  }catch{}
 }
 function manualPanel(key,fields,pin){
- const options=fields.map(f=>'<option value="'+f+'"'+(f==='lalaAddress'?' selected':'')+(f==='coordinates'&&!pin?' disabled':'')+'>'+esc(fieldLabels[f])+'</option>').join('');
+ const prompt=fields.includes('block')?'<option value="" selected disabled>Choose field</option>':'';
+ const options=prompt+fields.map(f=>'<option value="'+f+'"'+(f==='lalaAddress'?' selected':'')+(f==='coordinates'&&!pin?' disabled':'')+'>'+esc(fieldLabels[f])+'</option>').join('');
  return `<div class="sl-manual" data-key="${esc(key)}">
   <div class="sl-manual-actions"><strong>Manual copy</strong>
    <select aria-label="Manual copy field" data-manual-field>${options}</select>
@@ -319,11 +320,20 @@ function manualValue(panel,field){
  const pin=panel.closest('.sl-lala')?.querySelector('[data-lala-pin]')?.value;
  return courierText(r,field,pin);
 }
+function chooseManualField(panel,field){
+ const picker=panel.querySelector('[data-manual-field]');
+ if(field!==undefined)picker.value=field;
+ const selected=picker.selectedOptions[0];
+ const valid=!!selected&&!selected.disabled&&!!picker.value;
+ panel.querySelector('[data-sl-action="manualSelect"]').disabled=busy||!valid;
+ return valid?picker.value:'';
+}
 function selectManual(panel,field){
  resetManual();
  const picker=panel.querySelector('[data-manual-field]');
- if(field)picker.value=field;
- const value=manualValue(panel,picker.value);
+ const chosen=chooseManualField(panel,field);
+ if(!chosen)throw new Error('Select an available field first.');
+ const value=manualValue(panel,chosen);
  if(!value)throw new Error('Nothing to copy.');
  const output=panel.querySelector('[data-manual-text]');
  panel.querySelector('[data-manual-label]').textContent=fieldLabels[picker.value]+' · '+panel.closest('.sl-edit-card').querySelector('h3').textContent;
@@ -504,12 +514,13 @@ function refreshCopyControls(card){
   button.title=why;
  }
  for(const picker of card.querySelectorAll('[data-manual-field]')){
-  for(const option of picker.options)option.disabled=!!reason(option.value);
+  for(const option of picker.options)option.disabled=!option.value||!!reason(option.value);
   if(!picker.selectedOptions.length||picker.selectedOptions[0].disabled){
-   picker.value=Array.from(picker.options).find(o=>!o.disabled)?.value||'';
+   const prompt=picker.querySelector('option[value=""]');
+   picker.value=prompt?'':Array.from(picker.options).find(o=>!o.disabled)?.value||'';
   }
-  picker.disabled=busy||!picker.value;
-  picker.closest('.sl-manual').querySelector('[data-sl-action="manualSelect"]').disabled=picker.disabled;
+  picker.disabled=busy||!Array.from(picker.options).some(o=>!o.disabled);
+  chooseManualField(picker.closest('.sl-manual'));
  }
 }
 
@@ -958,14 +969,16 @@ async function perform(action,key,button){
   try{
    if(!target)throw new Error('Select the recipient again.');
    const field=button?.dataset.copyField,profile=button?.dataset.copyProfile;
+   // Bind the exact field before clipboard I/O, even when an older write is pending.
+   const panel=action==='courierCopy'&&(profile==='Lalamove'||profile==='DHL eCommerce')
+    ?button.closest?.('[data-copy-tools]')?.querySelector('.sl-manual'):null;
+   if(panel?.dataset?.key===key&&panel)chooseManualField(panel,field);
    const text=action==='courierCopy'?courierText(record.recipient,field,field==='coordinates'?button.closest?.('.sl-lala')?.querySelector('[data-lala-pin]')?.value:''):action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
    try{await copy(text,action==='copySender'?null:action==='copyBatch'?'*':key,field||action);}
    catch(err){
     if(copyNotice===operation)clipboardWarning(true);
-    if(profile==='Lalamove'||profile==='DHL eCommerce'){
-     const panel=button.closest?.('[data-copy-tools]')?.querySelector('.sl-manual');
-     if(copyNotice===operation&&panel?.isConnected)selectManual(panel,field);
-    }
+    if(copyNotice===operation&&panel?.isConnected&&panel.dataset.key===key&&
+       panel.querySelector('[data-manual-field]').value===field)selectManual(panel,field);
     throw err;
    }
    if(copyNotice===operation){
@@ -1028,7 +1041,10 @@ if(dialog){
  $('azShippingFile1800')?.addEventListener('change',()=>{templateFile=null;templateInfo=null;$('azShippingMapping1800').textContent='';$('azShippingSheet1800').innerHTML='<option value="0">First sheet</option>';});
  ['prepare','history'].forEach(value=>$('azShipping'+(value==='prepare'?'Prepare':'History')+'1799').addEventListener('click',()=>{if(!busy){mode=value;queueFilter='';render();}}));
  dialog.addEventListener('pointerdown',e=>{
-  // Disabled fields do not fire click. Handle the card transition as well.
+  // A denied clipboard read inserts the warning and shifts the buttons.
+  // For enabled actions let checkRecipient do cleanup on click, after pointerup.
+  // Disabled buttons receive no click and still require pointerdown cleanup.
+  if(e.target.closest('button[data-sl-action]:enabled'))return;
   const card=e.target.closest('.sl-edit-card');
   if(card&&shippingCopy)void clearShippingCopy(card.querySelector('[data-copy-selector]')?.dataset.key);
  },true);
@@ -1037,6 +1053,7 @@ if(dialog){
  dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button&&!button.disabled){e.preventDefault();perform(button.dataset.slAction,button.dataset.key,button);}});
  dialog.addEventListener('change',e=>{
   const el=e.target;
+  if(el.hasAttribute('data-manual-field')){chooseManualField(el.closest('.sl-manual'));return;}
   if(el.hasAttribute('data-copy-selector')){updateCopyPanel(el.closest('.sl-edit-card'),el.value);return;}
   if(el.dataset.slSelect){selectOrder(el.dataset.slSelect,el.checked);render();return;}
   if(el.dataset.slHistorySelect){if(el.checked&&historySelection.size<maxBatch)historySelection.add(el.dataset.slHistorySelect);else historySelection.delete(el.dataset.slHistorySelect);render();return;}
