@@ -117,7 +117,7 @@ async function readQrImage(file){
  return img;
 }
 export function courierFileFormats(profile,mappedFormat=''){
- if(['easyparcel-official','gdex','grabexpress'].includes(profile))return ['xlsx'];
+ if(['easyparcel-official','gdex','grabexpress','poslaju'].includes(profile))return ['xlsx'];
  if(profile==='lalamove')return ['csv'];
  if(['counter-csv','manifest'].includes(profile))return ['xlsx','csv'];
  if(profile==='template')return ['csv','xlsx'].includes(mappedFormat)?[mappedFormat]:[];

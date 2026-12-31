@@ -5,7 +5,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const localPhone=value=>globalThis.AZPhone?.display(value)??value;
 const phoneText=value=>`<span title="${esc(window.AZPhone.title(value))}">${esc(localPhone(value))}</span>`;
 const carriers=['J&T Express','Pos Laju','Ninja Van','GDEX','EasyParcel','DHL eCommerce','GrabExpress','Lalamove','Other'];
-const excelOnlyProfiles=new Set(['easyparcel-official','gdex','grabexpress']);
+const excelOnlyProfiles=new Set(['easyparcel-official','gdex','grabexpress','poslaju']);
 const csvOnlyProfiles=new Set(['lalamove']);
 const date=value=>value?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(value):'';
 let orders=[],history=[],sender={},selected=new Map(),historySelection=new Set(),mode='prepare',busy=false,query='',nextHistory='';
@@ -204,7 +204,7 @@ const courierProfiles=new Map([
  ['Lalamove',['Copy drop-off details for reference only. Lalamove does not split a combined paste.','destination postcode city state']],
  ['Other',['Paste each field separately. Check the destination before booking.','name phone email company address postcode city state country full']]
 ]);
-const bulkProfiles=new Map([['EasyParcel','easyparcel-official'],['Ninja Van','ninjavan'],['GDEX','gdex'],['GrabExpress','grabexpress'],['Lalamove','lalamove'],['DHL eCommerce','template'],['Other','template']]);
+const bulkProfiles=new Map([['Pos Laju','poslaju'],['EasyParcel','easyparcel-official'],['Ninja Van','ninjavan'],['GDEX','gdex'],['GrabExpress','grabexpress'],['Lalamove','lalamove'],['DHL eCommerce','template'],['Other','template']]);
 const fieldLabels={dhlSubscriber:'Phone after +60',dhlStreet:'Street address',coordinates:'Coordinates',lalaAddress:'Address',gdexPhone:'Phone',gdex1:'Address 1',gdex2:'Address 2',block:'Recipient details',stop:'Drop-off details',easy:'EasyParcel Smart Address',ninja:'Ninja Van Smart Paste',full:'Full address',destination:'Drop-off address',name:'Name',phone:'Phone',address:'Address',postcode:'Postcode',city:'City',state:'State',country:'Country',email:'Email',company:'Company'};
 const cleanLine=v=>String(v??'').replace(/\s+/g,' ').trim();
 // myGDEX domestic Receiver Details supplies +60 and separate locality fields.
@@ -560,6 +560,7 @@ function quickActions(key,profile){
  }[profile];
  const attrs=`data-key="${esc(key)}" data-copy-profile="${esc(profile)}"`;
  const primary=smart?`<button type="button" data-sl-action="${smart[0]}" ${attrs}${smart[2]?` data-copy-field="${smart[2]}"`:''}>Copy ${esc(smart[1])}</button>`:'';
+ if(profile==='Pos Laju')return primary+'<button type="button" data-sl-action="setBulkFormat" data-copy-profile="Pos Laju">Set bulk format · Pos Laju</button>';
  if(!courierProfiles.has(profile))return primary;
  return primary+`<button type="button" data-sl-action="toggleCopyTools" ${attrs} aria-expanded="false">${smart?'Fields':'Copy '+esc(profile)}</button>`;
 }
@@ -820,7 +821,7 @@ async function perform(action,key,button){
  }
  if(action==='whatsappCourier'||action==='scanCourierQr'){
   try{
-   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1827');
+   const {createShippingWhatsApp}=await import('./azobss-shipping-whatsapp-v1805.js?v=1907');
    if(!whatsappComposer)whatsappComposer=createShippingWhatsApp(dialog,copy,{
     prepare:async(profile,format,keys)=>{
      setBusy(true);
@@ -831,7 +832,7 @@ async function perform(action,key,button){
     preferredProfile:rows=>{
      const courier=$('azShippingCourier1800').value;
      const parcels=[...new Set(rows.flatMap(row=>row.parcels.map(p=>p.courier)).filter(Boolean))];
-     const carrierProfile={'EasyParcel':'easyparcel-official','Ninja Van':'ninjavan','GDEX':'gdex','GrabExpress':'grabexpress','Lalamove':'lalamove'}[courier||(parcels.length===1?parcels[0]:'')];
+     const carrierProfile={'Pos Laju':'poslaju','EasyParcel':'easyparcel-official','Ninja Van':'ninjavan','GDEX':'gdex','GrabExpress':'grabexpress','Lalamove':'lalamove'}[courier||(parcels.length===1?parcels[0]:'')];
      const chosen=$('azShippingProfile1800').value;
      return chosen!=='manifest'?chosen:carrierProfile||'manifest';
     }
