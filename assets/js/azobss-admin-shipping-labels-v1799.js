@@ -198,19 +198,19 @@ const courierProfiles=new Map([
  ['EasyParcel',['Paste into Smart Address and check the receiver details. Email is included when available.','easy full name phone email postcode city state company country']],
  ['Ninja Van',['Use Smart paste customer details in Ninja Dashboard. Check all fields before saving.','ninja name phone email address postcode city state full company country']],
  ['GDEX',['Domestic myGDEX supplies +60. Paste each field separately. Use Address 2 only if the street exceeds 60 characters. Select Location after pasting the postcode.','name gdexPhone email gdex1 gdex2 postcode city state company full country']],
- ['DHL eCommerce',['Check country and phone code in the DHL form. For bulk orders use your courier template.','name company phone email address postcode city state country full']],
+ ['DHL eCommerce',['Paste each field separately. Use Phone after +60 only if the form already shows +60. Leave missing email and company fields blank.','name phone dhlSubscriber email dhlStreet postcode city state country company full address']],
  ['GrabExpress',['Paste the destination into address search and confirm the map pin before entering contact details.','destination name phone address postcode city state']],
  ['Lalamove',['Copy drop-off details for reference only. Lalamove does not split a combined paste.','destination postcode city state']],
  ['Other',['Paste each field separately. Check the destination before booking.','name phone email company address postcode city state country full']]
 ]);
 const bulkProfiles=new Map([['EasyParcel','easyparcel-official'],['Ninja Van','ninjavan'],['GDEX','gdex'],['GrabExpress','grabexpress'],['Lalamove','lalamove'],['DHL eCommerce','template'],['Other','template']]);
-const fieldLabels={coordinates:'Coordinates',lalaAddress:'Address',gdexPhone:'Phone',gdex1:'Address 1',gdex2:'Address 2',block:'Recipient details',stop:'Drop-off details',easy:'EasyParcel Smart Address',ninja:'Ninja Van Smart Paste',full:'Full address',destination:'Drop-off address',name:'Name',phone:'Phone',address:'Address',postcode:'Postcode',city:'City',state:'State',country:'Country',email:'Email',company:'Company'};
+const fieldLabels={dhlSubscriber:'Phone after +60',dhlStreet:'Street address',coordinates:'Coordinates',lalaAddress:'Address',gdexPhone:'Phone',gdex1:'Address 1',gdex2:'Address 2',block:'Recipient details',stop:'Drop-off details',easy:'EasyParcel Smart Address',ninja:'Ninja Van Smart Paste',full:'Full address',destination:'Drop-off address',name:'Name',phone:'Phone',address:'Address',postcode:'Postcode',city:'City',state:'State',country:'Country',email:'Email',company:'Company'};
 const cleanLine=v=>String(v??'').replace(/\s+/g,' ').trim();
 // myGDEX domestic Receiver Details supplies +60 and separate locality fields.
-function gdexAddress(r){
+function domesticStreet(r,carrier){
  const get=k=>cleanLine(r[k]);
  const post=courierText(r,'postcode');
- if(!/^\d{5}$/.test(post))throw new Error('Check the five-digit GDEX postcode.');
+ if(!/^\d{5}$/.test(post))throw new Error('Check the five-digit '+carrier+' postcode.');
  let street=courierText(r,'address').replace(/[,\s]+$/,'');
  // Only peel matching trailing fields. Never remove a locality embedded in a street name.
  for(const tail of ['Malaysia','MY','MYS',get('state'),get('city'),post]){
@@ -220,7 +220,11 @@ function gdexAddress(r){
   if(tail===post||/,\s*$/.test(before)||before.trim().split(/[\s,]+/).includes(post))
    street=before.replace(/[,\s]+$/,'');
  }
- if(!street||street.split(/[\s,]+/).includes(post))throw new Error('Check the GDEX street and postcode before copying.');
+ if(!street||street.split(/[\s,]+/).includes(post))throw new Error('Check the '+carrier+' street and postcode before copying.');
+ return street;
+}
+function gdexAddress(r){
+ const street=domesticStreet(r,'GDEX');
  if(street.length<=60)return [street,''];
  // Prefer a word boundary, leaving room for all remaining characters in line 2.
  for(let i=60;i>=street.length-61&&i>0;i--){
@@ -230,14 +234,15 @@ function gdexAddress(r){
  }
  throw new Error('GDEX needs two address lines of up to 60 characters each. Shorten or split the street address.');
 }
+function domesticSubscriber(r,carrier){
+ const phone=courierText(r,'phone');
+ if(globalThis.AZPhone?.parts(r.phone).foreign||!/^0[1-9]\d{7,9}$/.test(phone))throw new Error('Check the Malaysian '+carrier+' phone number.');
+ return phone.slice(1);
+}
 function gdexText(r,field){
  const country=cleanLine(r.country);
  if(!/^(?:MY|MYS|Malaysia)?$/i.test(country))throw new Error('Use a Malaysian address for domestic GDEX.');
- if(field==='gdexPhone'){
-  const phone=courierText(r,'phone');
-  if(globalThis.AZPhone?.parts(r.phone).foreign||!/^0[1-9]\d{7,9}$/.test(phone))throw new Error('Check the Malaysian GDEX phone number.');
-  return phone.slice(1);
- }
+ if(field==='gdexPhone')return domesticSubscriber(r,'GDEX');
  const lines=gdexAddress(r);
  if(field==='gdex2'&&!lines[1])throw new Error('Address 2 is not needed. Leave it blank.');
  return lines[field==='gdex1'?0:1];
@@ -266,7 +271,7 @@ function lalaCoordinates(r,manual=''){
  if(!pin)throw new Error('Enter a checked Malaysian pin as latitude, longitude.');
  return pin;
 }
-function lalaRecipient(key){
+function copyRecipientForKey(key){
  return (mode==='history'?history.find(row=>row.key===key):selected.get(key))?.recipient;
 }
 // Keep this warning separate from transient search, selection and copy feedback.
@@ -301,16 +306,16 @@ function manualPanel(key,fields,pin){
   </div>
   <div data-manual-preview hidden>
    <label><span data-manual-label></span><textarea rows="2" readonly data-manual-text spellcheck="false" autocomplete="off" aria-label="Text to copy"></textarea></label>
-   <p>Press Ctrl+C or use Copy. Paste below to verify before using Lalamove.</p>
+   <p>Press Ctrl+C or use Copy. Paste below to verify before using the courier form.</p>
    <input type="text" data-manual-check aria-label="Paste to verify" placeholder="Paste to verify" autocomplete="off" spellcheck="false">
    <span role="status" data-manual-result></span>
   </div>
  </div>`;
 }
 function manualValue(panel,field){
- const r=lalaRecipient(panel.dataset.key);
+ const r=copyRecipientForKey(panel.dataset.key);
  if(!r)throw new Error('Select the recipient again.');
- const pin=panel.closest('.sl-lala').querySelector('[data-lala-pin]')?.value;
+ const pin=panel.closest('.sl-lala')?.querySelector('[data-lala-pin]')?.value;
  return courierText(r,field,pin);
 }
 function selectManual(panel,field){
@@ -432,6 +437,10 @@ function courierText(r,field,manualPin=''){
  }
  const isMY=/^(?:MY|MYS|Malaysia)?$/i.test(get('country'));
  const street=cleanLine(String(r.address||'').replace(/\s*[\r\n]+\s*/g,', '));
+ if(field==='dhlSubscriber'||field==='dhlStreet'){
+  if(!isMY)throw new Error('For international addresses, use Phone and Full address and check the country code.');
+  return field==='dhlSubscriber'?domesticSubscriber(r,'DHL'):domesticStreet(r,'DHL');
+ }
  const codes=isMY?[...street.matchAll(/\b\d{5}\b/g)].map(m=>m[0]):[];
  const postcode=get('postcode')||(codes.length===1?codes[0]:'');
  const phone=cleanLine(localPhone(r.phone));
@@ -469,10 +478,14 @@ function courierButtons(key,profile){
  const portal=Array.from(document.querySelectorAll('.sl-portal-links a')).find(a=>a.textContent.trim()===profile);
  const link=portal?.href?.startsWith('https://')?`<a href="${esc(portal.href)}" target="_blank" rel="noopener noreferrer" style="color:#89e9f4">Open ${esc(profile)} ↗</a>`:'';
  if(profile==='Lalamove'){
-  const primary=lalaTools(key,lalaRecipient(key)||{},link);
+  const primary=lalaTools(key,copyRecipientForKey(key)||{},link);
   return primary+'<details><summary>Additional fields and bulk export</summary>'+courierExtras(key,profile,fields,hint,'')+'</details>';
  }
- return courierExtras(key,profile,fields,hint,link);
+ const extras=courierExtras(key,profile,fields,hint,link);
+ if(profile==='DHL eCommerce'){
+  return '<section class="sl-dhl" aria-label="DHL eCommerce recipient"><strong>DHL eCommerce</strong>'+extras+manualPanel(key,['block',...fields.split(' ')])+'</section>';
+ }
+ return extras;
 }
 function courierExtras(key,profile,fields,hint,link){
  const buttons=[fields.startsWith('destination')?'stop':'block',...fields.split(' ')].map(field=>`<button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="${esc(profile)}" data-copy-field="${field}">Copy ${fieldLabels[field]}</button>`);
@@ -491,7 +504,7 @@ function courierPanel(row){
 
 
 
-function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="posSmartFill" data-key="${esc(key)}">Copy Pos Malaysia Smart Fill</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="EasyParcel" data-copy-field="easy">Copy EasyParcel Smart Address</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="Ninja Van" data-copy-field="ninja">Copy Ninja Van Smart Paste</button><button type="button" data-sl-action="showLalamove" data-key="${esc(key)}">Copy Lalamove</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
+function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="posSmartFill" data-key="${esc(key)}">Copy Pos Malaysia Smart Fill</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="EasyParcel" data-copy-field="easy">Copy EasyParcel Smart Address</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="Ninja Van" data-copy-field="ninja">Copy Ninja Van Smart Paste</button><button type="button" data-sl-action="showLalamove" data-key="${esc(key)}">Copy Lalamove</button><button type="button" data-sl-action="showDhl" data-key="${esc(key)}">Copy DHL eCommerce</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
 function dispatchControls(record,order){
  const status=statusFor(record,order);
  return `<div class="sl-dispatch-controls">${shipmentBadge(status)}${record&&status.dispatchedAtMs&&!status.carrierStatus?`<button type="button" data-sl-action="undoDispatch" data-key="${esc(record.key)}">Batal tanda dihantar</button>`:''}</div>`;
@@ -707,15 +720,17 @@ async function perform(action,key,button){
   try{selectManual(button.closest('.sl-manual'));}catch(err){notify(err.message,true);}
   return;
  }
- if(action==='showLalamove'){
+ if(action==='showLalamove'||action==='showDhl'){
+  const profile=action==='showDhl'?'DHL eCommerce':'Lalamove';
+  resetManual();
   const card=button.closest('.sl-edit-card'),selector=card.querySelector('[data-copy-selector]');
-  if(selector.value!=='Lalamove'){
-   selector.value='Lalamove';
+  if(selector.value!==profile){
+   selector.value=profile;
    selector.dispatchEvent(new Event('change',{bubbles:true}));
   }
   const panel=selector.closest('details');
   panel.open=true;
-  const first=panel.querySelector('.sl-lala button');
+  const first=panel.querySelector('[data-copy-tools] [data-copy-field="name"]');
   first.focus({preventScroll:true});
   first.closest('.sl-quick-actions').scrollIntoView({block:'center'});
   return;
@@ -883,9 +898,9 @@ async function perform(action,key,button){
    const text=action==='courierCopy'?courierText(record.recipient,field,field==='coordinates'?button.closest?.('.sl-lala')?.querySelector('[data-lala-pin]')?.value:''):action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
    try{await copy(text,field==='coordinates'?key:null);}
    catch(err){
-    if(profile==='Lalamove'){
+    if(profile==='Lalamove'||profile==='DHL eCommerce'){
      clipboardWarning(true);
-     const panel=button.closest?.('.sl-lala')?.querySelector('.sl-manual');
+     const panel=button.closest?.('[data-copy-tools]')?.querySelector('.sl-manual');
      if(copyNotice===operation&&panel?.isConnected)selectManual(panel,field);
     }
     throw err;

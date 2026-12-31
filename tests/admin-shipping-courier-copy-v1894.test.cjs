@@ -269,3 +269,44 @@ test('Successful manual pin verification tracks the pin for the next switch',asy
  env.ctx.navigator.clipboard.readText=async()=>pin;
  await env.ctx.clearShippingPin('a');a.deepEqual(env.writes,['']);
 });
+test('DHL shortcut exposes separate recipient fields and no pin action',()=>{
+ const {ctx}=load();
+ const key='x"><img>';
+ const quick=ctx.quickActions(key),panel=ctx.courierButtons(key,'DHL eCommerce');
+ a.match(quick,/Copy DHL eCommerce/);a.ok(!quick.includes('<img>'));
+ for(const field of ['name','phone','dhlSubscriber','email','dhlStreet','postcode','city','state','country','company','full','block']){
+  a.ok(panel.includes('data-copy-field="'+field+'"'));a.ok(panel.includes('<option value="'+field+'"'));
+ }
+ a.doesNotMatch(panel,/coordinates|data-lala-pin|<img>/);
+});
+test('DHL keeps local digits and offers a subscriber number when +60 is provided',()=>{
+ const {ctx}=load();
+ a.equal(ctx.courierText(r,'phone'),'01123456789');
+ a.equal(ctx.courierText(r,'dhlSubscriber'),'1123456789');
+ for(const patch of [{phone:'+6581111111'},{country:'SG'},{phone:''}])a.throws(()=>ctx.courierText({...r,...patch},'dhlSubscriber'));
+});
+test('DHL extracts the street without truncating or including the postcode twice',()=>{
+ const {ctx}=load();
+ a.equal(ctx.courierText(r,'dhlStreet'),'7, Jalan Test');
+ const street='Unit 13-2, Block 16, Jalan Batu Caves 1/2, Pangsapuri Contoh, Taman Indah';
+ a.equal(ctx.courierText({...r,address:street+', 68100 BATU CAVES, SELANGOR, MY'},'dhlStreet'),street);
+ a.throws(()=>ctx.courierText({...r,postcode:'18300'},'dhlStreet'));
+ a.throws(()=>ctx.courierText({...r,country:'SG'},'dhlStreet'));
+});
+test('DHL does not reuse an email when switching views or change parcel data',async()=>{
+ const {ctx,writes,feedback}=load();
+ ctx.data=[{key:'p',reference:'P',recipient:r,parcels:[{courier:'GDEX'}]},{key:'h',reference:'H',recipient:{...r,email:'',name:'Other'},parcels:[]}];
+ const saved=JSON.stringify(ctx.data);
+ vm.runInContext("selected.set('p',data[0]);history=[data[1]];mode='prepare'",ctx);
+ const copy=(k,f)=>ctx.perform('courierCopy',k,{dataset:{copyProfile:'DHL eCommerce',copyField:f}});
+ await copy('p','email');vm.runInContext("mode='history'",ctx);await copy('h','email');
+ a.match(feedback.textContent,/Do not paste/);await copy('h','block');
+ a.equal(writes.length,2);a.equal(writes[0],r.email);a.doesNotMatch(writes[1],/@/);a.match(writes[1],/^Other\n/);
+ a.equal(JSON.stringify(ctx.data),saved);
+});
+test('DHL blocked copy warns until verified or a fresh copy succeeds',async()=>{
+ const {ctx,state}=blockedFixture(),old=ctx.navigator.clipboard.writeText;
+ const copy=()=>ctx.perform('courierCopy','b',{dataset:{copyProfile:'DHL eCommerce',copyField:'dhlStreet'}});
+ ctx.navigator.clipboard.writeText=async()=>{throw Error('denied')};await copy();a.equal(state.size,1);
+ ctx.navigator.clipboard.writeText=old;await copy();a.equal(state.size,0);
+});
