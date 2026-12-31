@@ -91,6 +91,7 @@ function setBusy(value){
  busy=value;
  for(const el of dialog.querySelectorAll('[data-sl-action], [data-copy-selector], [data-sl-select], [data-sl-history-select], [data-sl-field], [data-sl-parcel-field]'))el.disabled=value;
  for(const input of dialog.querySelectorAll("[data-lala-pin]"))updatePinButton(input);
+ for(const card of dialog.querySelectorAll('.sl-edit-card'))refreshCopyControls(card);
  const rows=currentRows();
  const count=rows.length;
  const packButton=dialog.querySelector('[data-sl-action="pack"]');
@@ -348,7 +349,7 @@ function verifyManual(event){
   panel.querySelector('[data-manual-result]').textContent='Does not match. Select and copy the current field again.';
   return;
  }
- copiedPin=field==='coordinates'?{key:panel.dataset.key,text:current}:null;
+ shippingCopy={key:panel.dataset.key,text:current,field};
  clipboardWarning(false);
  notify('Manual copy verified · '+fieldLabels[field]+'. Check the details after pasting.',false,{key:panel.dataset.key});
 }
@@ -380,28 +381,29 @@ function updatePinButton(input){
  button.title=valid?'Copy verified coordinates':'Enter verified recipient coordinates first.';
  input.setAttribute('aria-invalid',String(!!input.value.trim()&&!valid));
 }
-// Track only a pin copied by this dialog. A new copy always takes priority over cleanup.
-let copiedPin=null;
-async function clearShippingPin(nextKey){
- const pin=copiedPin;
- if(!pin||pin.key===nextKey||pin.clearing)return;
- pin.clearing=true;
+// Track shipping copies in this tab only. Never clear unrelated clipboard content.
+let shippingCopy=null;
+async function clearShippingCopy(nextKey){
+ const previous=shippingCopy;
+ if(!previous||previous.key===nextKey||previous.clearing)return;
+ previous.clearing=true;
  if(copyNotice)notify('');
  try{
   if(pendingWrite)await pendingWrite;
-  if(copiedPin!==pin)return;
-  const matches=(await navigator.clipboard.readText())===pin.text;
-  if(copiedPin!==pin||!matches)return;
+  if(shippingCopy!==previous)return;
+  const normalize=t=>t.replace(/\r\n?/g,'\n');
+  const matches=normalize(await navigator.clipboard.readText())===normalize(previous.text);
+  if(shippingCopy!==previous||!matches)return;
   const task=navigator.clipboard.writeText('');
   pendingWrite=task;
   try{await task;}finally{if(pendingWrite===task)pendingWrite=null;}
  }catch{
-  if(copiedPin===pin){
+  if(shippingCopy===previous){
    clipboardWarning(true);
-   notify('Clipboard unavailable. The previous pin may remain. Copy the new address before pasting.',true);
+   notify('Clipboard unavailable. The previous recipient details may remain. Copy again before pasting.',true);
   }
  }finally{
-  if(copiedPin===pin)copiedPin=null;
+  if(shippingCopy===previous)shippingCopy=null;
  }
 }
 function checkRecipient(event){
@@ -410,15 +412,18 @@ function checkRecipient(event){
  const card=event.target.closest('.sl-edit-card');
  if(card&&manualCopy&&!card.contains(manualCopy.panel))resetManual();
  if(card&&copyNotice?.key&&card.querySelector('[data-copy-selector]')?.dataset.key!==copyNotice.key)notify('');
- if(card&&copiedPin)void clearShippingPin(card.querySelector('[data-copy-selector]')?.dataset.key);
+ if(card&&shippingCopy)void clearShippingCopy(card.querySelector('[data-copy-selector]')?.dataset.key);
 }
 
 
 function refreshLala(card,key){
  if(manualCopy?.panel.dataset.key===key)resetManual();
- if(copiedPin?.key===key)void clearShippingPin();
+ if(shippingCopy?.key===key)void clearShippingCopy();
  const tools=card?.querySelector('[data-copy-tools]');
- if(tools?.querySelector('.sl-lala'))tools.innerHTML=courierButtons(key,'Lalamove');
+ if(tools?.querySelector('.sl-lala')){
+  tools.innerHTML=courierButtons(key,'Lalamove',true);
+  refreshCopyControls(card);
+ }
 }
 
 
@@ -473,6 +478,41 @@ function courierText(r,field,manualPin=''){
  if(field==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text))throw new Error('Check the recipient email.');
  return text;
 }
+// Use the same validators as the actual copy action, including derived fields.
+function copyUnavailable(recipient,field,pin){
+ try{
+  if(!recipient)return 'Select the recipient again.';
+  const value=field==='posSmartFill'?posSmartFill(recipient):
+   field==='smartInput'?jtSmartInput(recipient):
+   field==='copyRecipient'?addressText(recipient):courierText(recipient,field,pin);
+  return value?.trim()?'':'Nothing to copy.';
+ }catch(error){return error.message||'Check this field.';}
+}
+function refreshCopyControls(card){
+ const key=card.querySelector('[data-copy-selector]')?.dataset.key;
+ if(!key)return;
+ const r=copyRecipientForKey(key);
+ const pin=card.querySelector('[data-lala-pin]')?.value;
+ const reasons=new Map();
+ const reason=field=>{
+  if(!reasons.has(field))reasons.set(field,copyUnavailable(r,field,pin));
+  return reasons.get(field);
+ };
+ for(const button of card.querySelectorAll('[data-copy-field],[data-sl-action="posSmartFill"],[data-sl-action="smartInput"],[data-sl-action="copyRecipient"]')){
+  const why=reason(button.dataset.copyField||button.dataset.slAction);
+  button.disabled=busy||!!why;
+  button.title=why;
+ }
+ for(const picker of card.querySelectorAll('[data-manual-field]')){
+  for(const option of picker.options)option.disabled=!!reason(option.value);
+  if(!picker.selectedOptions.length||picker.selectedOptions[0].disabled){
+   picker.value=Array.from(picker.options).find(o=>!o.disabled)?.value||'';
+  }
+  picker.disabled=busy||!picker.value;
+  picker.closest('.sl-manual').querySelector('[data-sl-action="manualSelect"]').disabled=picker.disabled;
+ }
+}
+
 function courierButtons(key,profile,compact=false){
  const [hint,list]=courierProfiles.get(profile);
  const fields=compact?list.replace(/^(easy|ninja) /,''):list;
@@ -526,13 +566,14 @@ function updateCopyPanel(card,profile){
  const selector=card.querySelector('[data-copy-selector]'),key=selector.dataset.key;
  resetManual();
  if(copyNotice)notify('');
- if(copiedPin?.key===key)void clearShippingPin();
+ if(shippingCopy?.key===key)void clearShippingCopy();
  selector.value=profile;
  card.querySelector('[data-copy-primary]').innerHTML=quickActions(key,profile);
  const tools=card.querySelector('[data-copy-tools]');
  tools.hidden=true;
  tools.innerHTML=courierProfiles.has(profile)?courierButtons(key,profile,true):'';
  card.querySelector('.sl-copy-panel > details').open=false;
+ refreshCopyControls(card);
 }
 
 function dispatchControls(record,order){
@@ -541,7 +582,7 @@ function dispatchControls(record,order){
 }
 function renderDetails(){
  resetManual();
- void clearShippingPin();
+ void clearShippingCopy();
  if(copyNotice)notify('');
  const host=$('azShippingDetails1799');
  if(mode==='history'){
@@ -681,15 +722,15 @@ async function writeShippingText(text){
   if(previous?.isConnected)previous.focus({preventScroll:true});
  }
 }
-async function copy(text,pinKey){
+async function copy(text,recipientKey,field){
  if(!text)throw new Error('Nothing to copy.');
- const pin=pinKey?{key:pinKey,text}:null;
- copiedPin=pin;
+ const entry=recipientKey?{key:recipientKey,text,field}:null;
+ shippingCopy=entry;
  const write=()=>writeShippingText(text);
  const task=pendingWrite?pendingWrite.then(write,write):write();
  pendingWrite=task;
  try{await task;}
- catch{if(copiedPin===pin)copiedPin=null;throw new Error('Copy failed. Do not paste the previous clipboard contents.');}
+ catch{if(shippingCopy===entry)shippingCopy=null;throw new Error('Copy failed. Do not paste the previous clipboard contents.');}
  finally{if(pendingWrite===task)pendingWrite=null;}
 }
 function download(blob,paper,filename){
@@ -911,17 +952,17 @@ async function perform(action,key,button){
  const record=mode==='history'?history.find(r=>r.key===key):selected.get(key);
  if(['copySender','copyRecipient','copyAll','copyBatch','smartInput','posSmartFill','courierCopy'].includes(action)){
   resetManual();
-  const operation={};
+  const operation={key};
   const target=action==='copySender'?'sender':action==='copyBatch'?'selected orders':record?.reference;
   notify('Copying '+(target||'selection')+'…',false,operation);
   try{
    if(!target)throw new Error('Select the recipient again.');
    const field=button?.dataset.copyField,profile=button?.dataset.copyProfile;
    const text=action==='courierCopy'?courierText(record.recipient,field,field==='coordinates'?button.closest?.('.sl-lala')?.querySelector('[data-lala-pin]')?.value:''):action==='copySender'?addressText(sender):action==='copyRecipient'?addressText(record.recipient):action==='posSmartFill'?posSmartFill(record.recipient):action==='smartInput'?jtSmartInput(record.recipient):action==='copyAll'?allText(record):currentRows().map(allText).join('\n\n-----------\n\n');
-   try{await copy(text,field==='coordinates'?key:null);}
+   try{await copy(text,action==='copySender'?null:action==='copyBatch'?'*':key,field||action);}
    catch(err){
+    if(copyNotice===operation)clipboardWarning(true);
     if(profile==='Lalamove'||profile==='DHL eCommerce'){
-     clipboardWarning(true);
      const panel=button.closest?.('[data-copy-tools]')?.querySelector('.sl-manual');
      if(copyNotice===operation&&panel?.isConnected)selectManual(panel,field);
     }
@@ -951,8 +992,8 @@ if(dialog){
  try{if(sessionStorage.getItem(warningKey)==='1')clipboardWarning(true);}catch{}
  dialog.addEventListener('paste',verifyManual);
  dialog.addEventListener('copy',e=>{
-  if(document.activeElement===e.target&&manualCopy?.field==='coordinates'&&e.target.hasAttribute('data-manual-text')){
-   copiedPin={key:manualCopy.panel.dataset.key,text:e.target.value};
+  if(document.activeElement===e.target&&manualCopy&&manualCopy.panel.contains(e.target)&&e.target.hasAttribute('data-manual-text')){
+   shippingCopy={key:manualCopy.panel.dataset.key,text:e.target.value,field:manualCopy.field};
   }
  });
  window.addEventListener('az-store-updated',()=>{
@@ -986,9 +1027,14 @@ if(dialog){
  $('azShippingProfile1800')?.addEventListener('change',e=>{$('azShippingTemplate1800').hidden=e.target.value!=='template';setBusy(busy);});
  $('azShippingFile1800')?.addEventListener('change',()=>{templateFile=null;templateInfo=null;$('azShippingMapping1800').textContent='';$('azShippingSheet1800').innerHTML='<option value="0">First sheet</option>';});
  ['prepare','history'].forEach(value=>$('azShipping'+(value==='prepare'?'Prepare':'History')+'1799').addEventListener('click',()=>{if(!busy){mode=value;queueFilter='';render();}}));
+ dialog.addEventListener('pointerdown',e=>{
+  // Disabled fields do not fire click. Handle the card transition as well.
+  const card=e.target.closest('.sl-edit-card');
+  if(card&&shippingCopy)void clearShippingCopy(card.querySelector('[data-copy-selector]')?.dataset.key);
+ },true);
  dialog.addEventListener('focusin',checkRecipient);
  dialog.addEventListener('click',checkRecipient);
- dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button){e.preventDefault();perform(button.dataset.slAction,button.dataset.key,button);}});
+ dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button&&!button.disabled){e.preventDefault();perform(button.dataset.slAction,button.dataset.key,button);}});
  dialog.addEventListener('change',e=>{
   const el=e.target;
   if(el.hasAttribute('data-copy-selector')){updateCopyPanel(el.closest('.sl-edit-card'),el.value);return;}
@@ -1005,10 +1051,12 @@ if(dialog){
   if(el.hasAttribute('data-manual-field')||el.hasAttribute('data-lala-pin')||el.dataset.slField)resetManual();
   if(el.hasAttribute('data-lala-pin')){
    updatePinButton(el);
-   if(copiedPin&&lalaPair(el.value)!==copiedPin.text)void clearShippingPin();
+   refreshCopyControls(el.closest('.sl-edit-card'));
+   if(shippingCopy?.field==='coordinates'&&lalaPair(el.value)!==shippingCopy.text)void clearShippingCopy();
    return;
   }
   const row=selected.get(el.dataset.key);if(!row)return;
+  if(el.dataset.slField&&shippingCopy?.key===el.dataset.key)void clearShippingCopy();
   if(el.dataset.slField&&el.dataset.slField!=='count')row.recipient[el.dataset.slField]=el.dataset.slField==='phone'?window.AZPhone.read(el):el.value;
   if(['address','postcode','city','state','country'].includes(el.dataset.slField))refreshLala(el.closest('.sl-edit-card'),el.dataset.key);
   if(el.dataset.slParcelField){const parcel=row.parcels[Number(el.dataset.index)];if(parcel){

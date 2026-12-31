@@ -189,15 +189,15 @@ test('Coordinates disabled until an automatic or valid manual pin is present',()
 test('Clear only the previous pin on changing recipient, including deselection',async()=>{
  const {ctx,writes}=load();ctx.navigator.clipboard.readText=async()=>writes.at(-1);
  const pin=ctx.lalaCoordinates(atShop,'3, 101.2');
- await ctx.copy(pin,'a');await ctx.clearShippingPin('a');a.deepEqual(writes,[pin]);
- ctx.notify('Copied old pin',false,{});await ctx.clearShippingPin('b');a.deepEqual(writes,[pin,'']);a.equal(ctx.document.getElementById('azShippingFeedback1799').textContent,'');
- await ctx.copy(pin,'b');await ctx.clearShippingPin();a.equal(writes.at(-1),'');
+ await ctx.copy(pin,'a');await ctx.clearShippingCopy('a');a.deepEqual(writes,[pin]);
+ ctx.notify('Copied old pin',false,{});await ctx.clearShippingCopy('b');a.deepEqual(writes,[pin,'']);a.equal(ctx.document.getElementById('azShippingFeedback1799').textContent,'');
+ await ctx.copy(pin,'b');await ctx.clearShippingCopy();a.equal(writes.at(-1),'');
 });
-test('Preserve unrelated clipboard data and never request a read after copying a name',async()=>{
+test('Preserve unrelated clipboard data and never request a read for an untracked copy',async()=>{
  const {ctx,writes}=load();let reads=0;
  ctx.navigator.clipboard.readText=async()=>{reads++;return 'unrelated';};
- await ctx.copy('3, 101','a');await ctx.clearShippingPin('b');
- await ctx.copy('User B');await ctx.clearShippingPin();
+ await ctx.copy('3, 101','a');await ctx.clearShippingCopy('b');
+ await ctx.copy('User B');await ctx.clearShippingCopy();
  a.equal(reads,1);a.deepEqual(writes,['3, 101','User B']);
 });
 test('Pending pin writes are cleared and late reads never erase a newer copy',async()=>{
@@ -205,19 +205,19 @@ test('Pending pin writes are cleared and late reads never erase a newer copy',as
  const cb=ctx.navigator.clipboard,write=cb.writeText;
  cb.readText=async()=>writes.at(-1);
  cb.writeText=t=>t?new Promise(resolve=>{release=()=>{writes.push(t);resolve()}}):write(t);
- const copying=ctx.copy('3, 101','a'),clearing=ctx.clearShippingPin('b');
+ const copying=ctx.copy('3, 101','a'),clearing=ctx.clearShippingCopy('b');
  release();await Promise.all([copying,clearing]);a.equal(writes.at(-1),'');
  cb.writeText=write;
  await ctx.copy('3, 101','a');
  cb.readText=()=>new Promise(resolve=>{release=()=>resolve('3, 101')});
- const late=ctx.clearShippingPin();await ctx.copy('4, 102','b');release();await late;
+ const late=ctx.clearShippingCopy();await ctx.copy('4, 102','b');release();await late;
  a.equal(writes.at(-1),'4, 102');
 });
 test('Denied clipboard access warns the admin and avoids blind deletion',async()=>{
  const {ctx,writes,feedback}=load();
  ctx.navigator.clipboard.readText=async()=>{throw Error('Denied')};
- await ctx.copy('3, 101','a');await ctx.clearShippingPin('b');
- a.match(feedback.textContent,/previous pin may remain/);a.deepEqual(writes,['3, 101']);
+ await ctx.copy('3, 101','a');await ctx.clearShippingCopy('b');
+ a.match(feedback.textContent,/previous recipient details may remain/);a.deepEqual(writes,['3, 101']);
 });
 function blockedFixture(){
  const state=new Map(),env=load(),{ctx}=env;
@@ -230,7 +230,7 @@ function blockedFixture(){
 }
 test('Clipboard denial survives record feedback and validation errors, until a successful copy',async()=>{
  const {ctx,state,click}=blockedFixture();
- await click('a','coordinates');await ctx.clearShippingPin('b');a.equal(state.size,1);
+ await click('a','coordinates');await ctx.clearShippingCopy('b');a.equal(state.size,1);
  ctx.notify('');vm.runInContext("mode='history'",ctx);await click('b','coordinates');a.equal(state.size,1);
  await click('b','phone');a.equal(state.size,0);
 });
@@ -269,7 +269,7 @@ test('Successful manual pin verification tracks the pin for the next switch',asy
  preview.value=pin;vm.runInContext("manualCopy.field='coordinates'",env.ctx);
  paste(pin);a.equal(env.state.size,0);
  env.ctx.navigator.clipboard.readText=async()=>pin;
- await env.ctx.clearShippingPin('a');a.deepEqual(env.writes,['']);
+ await env.ctx.clearShippingCopy('a');a.deepEqual(env.writes,['']);
 });
 test('DHL shortcut exposes separate recipient fields and no pin action',()=>{
  const {ctx}=load();
@@ -346,3 +346,43 @@ test('Expanded smart address tools do not duplicate the primary action',()=>{
   a.match(html,/data-copy-tools hidden/);
  }
 });
+test('Empty, whitespace and invalid fields are unavailable, but an optional email does not block smart paste',()=>{
+ const {ctx}=load();
+ for(const field of ['company','email','name','phone','address','city','state','country'])a.ok(ctx.copyUnavailable({...r,[field]:'  '},field));
+ a.ok(ctx.copyUnavailable({...r,email:'bad'},'email'));
+ for(const field of ['easy','ninja','posSmartFill','smartInput'])a.equal(ctx.copyUnavailable({...r,email:''},field),'');
+ a.equal(ctx.copyUnavailable(r,'email'),'');
+});
+test('Availability follows the generated second address and checked pin',()=>{
+ const {ctx}=load();
+ a.ok(ctx.copyUnavailable(r,'gdex2'));
+ a.equal(ctx.copyUnavailable({...r,address:'Jalan Satu Taman Pusat Bandar Kedai Dua Tingkat Blok Indah Jalan Tiga Nombor Sembilan'},'gdex2'),'');
+ a.ok(ctx.copyUnavailable(r,'coordinates',''));
+ a.equal(ctx.copyUnavailable(r,'coordinates','3.21,101.32'),'');
+});
+test('Recipient copies are cleared only on a different recipient or tab, for both views',async()=>{
+ const {ctx,writes}=blockedFixture();ctx.navigator.clipboard.readText=async()=>writes.at(-1);
+ for(const row of ctx.rows)row.parcels=[{number:1}];for(const mode of ['prepare','history']){
+  vm.runInContext("mode='"+mode+"'",ctx);
+  for(const action of ['copyRecipient','copyAll','smartInput','posSmartFill','courierCopy']){
+   await ctx.perform(action,'b',{dataset:{copyProfile:'DHL eCommerce',copyField:'email'}});
+   const value=writes.at(-1);a.ok(value,mode+action+ctx.document.getElementById(0).textContent);
+   await ctx.clearShippingCopy('b');a.equal(writes.at(-1),value);
+   await ctx.clearShippingCopy('a');a.equal(writes.at(-1),'');
+  }
+ }
+});
+test('An external copy is preserved and clipboard CRLF from Windows is normalized',async()=>{
+ const {ctx,writes,click}=blockedFixture();
+ ctx.navigator.clipboard.readText=async()=>'unrelated';
+ await click('b','name');await ctx.clearShippingCopy('a');a.deepEqual(writes,[r.name]);
+ await ctx.perform('copyRecipient','b');ctx.navigator.clipboard.readText=async()=>writes.at(-1).replace(/\n/g,'\r\n');
+ await ctx.clearShippingCopy();a.equal(writes.at(-1),'');
+});
+test('Slow cleanup after an email copy cannot erase a newer customer phone',async()=>{
+ const {ctx,writes,click}=blockedFixture();let finish;
+ await click('b','email');ctx.navigator.clipboard.readText=()=>new Promise(res=>{finish=res});
+ const stale=ctx.clearShippingCopy('a');await click('a','phone');finish(r.email);await stale;
+ a.equal(writes.at(-1),ctx.courierText(atShop,'phone'));
+});
+

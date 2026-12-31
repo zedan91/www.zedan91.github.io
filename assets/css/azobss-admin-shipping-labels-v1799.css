@@ -159,3 +159,4 @@
 .sl-copy-panel > details[open] summary{padding-bottom:8px}
 .sl-copy-panel [data-copy-tools]{margin-top:8px}
 .sl-edit-card:has([data-copy-tools]:not([hidden])) > .sl-card-head{position:static}
+.sl-copy-panel button:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
