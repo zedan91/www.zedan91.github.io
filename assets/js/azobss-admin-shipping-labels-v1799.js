@@ -409,8 +409,8 @@ function checkRecipient(event){
  if(event.type==='focusin'&&event.target.matches(':active'))return;
  const card=event.target.closest('.sl-edit-card');
  if(card&&manualCopy&&!card.contains(manualCopy.panel))resetManual();
- if(card&&copyNotice?.key&&card.querySelector('[data-sl-action=showLalamove]')?.dataset.key!==copyNotice.key)notify('');
- if(card&&copiedPin)void clearShippingPin(card.querySelector('[data-sl-action="showLalamove"]')?.dataset.key);
+ if(card&&copyNotice?.key&&card.querySelector('[data-copy-selector]')?.dataset.key!==copyNotice.key)notify('');
+ if(card&&copiedPin)void clearShippingPin(card.querySelector('[data-copy-selector]')?.dataset.key);
 }
 
 
@@ -473,8 +473,9 @@ function courierText(r,field,manualPin=''){
  if(field==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text))throw new Error('Check the recipient email.');
  return text;
 }
-function courierButtons(key,profile){
- const [hint,fields]=courierProfiles.get(profile);
+function courierButtons(key,profile,compact=false){
+ const [hint,list]=courierProfiles.get(profile);
+ const fields=compact?list.replace(/^(easy|ninja) /,''):list;
  const portal=Array.from(document.querySelectorAll('.sl-portal-links a')).find(a=>a.textContent.trim()===profile);
  const link=portal?.href?.startsWith('https://')?`<a href="${esc(portal.href)}" target="_blank" rel="noopener noreferrer" style="color:#89e9f4">Open ${esc(profile)} ↗</a>`:'';
  if(profile==='Lalamove'){
@@ -493,18 +494,47 @@ function courierExtras(key,profile,fields,hint,link){
  buttons.push(`<button type="button" data-sl-action="setBulkFormat" data-copy-profile="${esc(profile)}">Set bulk format · ${format}</button>`);
  return `<p style="font-size:12px;line-height:1.5;color:#c7dcee;margin:8px 0">${hint} ${link}</p><div class="sl-quick-actions">${buttons.join('')}</div>`;
 }
+function preferredCourier(row){
+ const choices=new Set(row.parcels.map(p=>p.courier||''));
+ const [only]=choices;
+ return choices.size===1&&carriers.includes(only)?only:'';
+}
+function quickActions(key,profile){
+ if(!carriers.includes(profile))return '';
+ const smart={
+  'J&T Express':['smartInput','J&T Smart Input'],
+  'Pos Laju':['posSmartFill','Pos Malaysia Smart Fill'],
+  'EasyParcel':['courierCopy','EasyParcel Smart Address','easy'],
+  'Ninja Van':['courierCopy','Ninja Van Smart Paste','ninja']
+ }[profile];
+ const attrs=`data-key="${esc(key)}" data-copy-profile="${esc(profile)}"`;
+ const primary=smart?`<button type="button" data-sl-action="${smart[0]}" ${attrs}${smart[2]?` data-copy-field="${smart[2]}"`:''}>Copy ${esc(smart[1])}</button>`:'';
+ if(!courierProfiles.has(profile))return primary;
+ return primary+`<button type="button" data-sl-action="toggleCopyTools" ${attrs} aria-expanded="false">${smart?'Fields':'Copy '+esc(profile)}</button>`;
+}
 function courierPanel(row){
- const preferred=row.parcels[0]?.courier;
- const profile=courierProfiles.has(preferred)?preferred:'EasyParcel';
- return `<details style="margin:8px 0;padding:8px 10px;border:1px solid #355069;border-radius:8px;background:#0c1a29">
- <summary style="color:#86e5ee;font-size:13px;cursor:pointer;font-weight:700">More couriers · Copy recipient fields</summary>
- <label style="margin-top:8px">Copy format only<select data-copy-selector data-key="${esc(row.key)}">${selectChoices([...courierProfiles.keys()],profile)}</select></label>
- <div data-copy-tools>${courierButtons(row.key,profile)}</div></details>`;
+ const profile=preferredCourier(row),key=esc(row.key);
+ const choices=carriers.map(c=>`<option value="${esc(c)}"${profile===c?' selected':''}>${esc(c)}</option>`).join('');
+ return `<section class="sl-copy-panel">
+ <div class="sl-copy-row"><label>Copy format only<select data-copy-selector data-key="${key}"><option value="">Select courier</option>${choices}</select></label>
+ <div class="sl-quick-actions" data-copy-primary>${quickActions(row.key,profile)}</div></div>
+ <div data-copy-tools hidden>${courierProfiles.has(profile)?courierButtons(row.key,profile,true):''}</div>
+ <details><summary>General copy options</summary><div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${key}">Copy Recipient</button><button type="button" data-sl-action="copyAll" data-key="${key}">Copy All Details</button></div></details>
+ </section>`;
+}
+function updateCopyPanel(card,profile){
+ const selector=card.querySelector('[data-copy-selector]'),key=selector.dataset.key;
+ resetManual();
+ if(copyNotice)notify('');
+ if(copiedPin?.key===key)void clearShippingPin();
+ selector.value=profile;
+ card.querySelector('[data-copy-primary]').innerHTML=quickActions(key,profile);
+ const tools=card.querySelector('[data-copy-tools]');
+ tools.hidden=true;
+ tools.innerHTML=courierProfiles.has(profile)?courierButtons(key,profile,true):'';
+ card.querySelector('.sl-copy-panel > details').open=false;
 }
 
-
-
-function quickActions(key){return `<div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${esc(key)}">Copy Recipient</button><button type="button" data-sl-action="smartInput" data-key="${esc(key)}">Copy J&amp;T Smart Input</button><button type="button" data-sl-action="posSmartFill" data-key="${esc(key)}">Copy Pos Malaysia Smart Fill</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="EasyParcel" data-copy-field="easy">Copy EasyParcel Smart Address</button><button type="button" data-sl-action="courierCopy" data-key="${esc(key)}" data-copy-profile="Ninja Van" data-copy-field="ninja">Copy Ninja Van Smart Paste</button><button type="button" data-sl-action="showLalamove" data-key="${esc(key)}">Copy Lalamove</button><button type="button" data-sl-action="showDhl" data-key="${esc(key)}">Copy DHL eCommerce</button><button type="button" data-sl-action="copyAll" data-key="${esc(key)}">Copy All Details</button></div>`;}
 function dispatchControls(record,order){
  const status=statusFor(record,order);
  return `<div class="sl-dispatch-controls">${shipmentBadge(status)}${record&&status.dispatchedAtMs&&!status.carrierStatus?`<button type="button" data-sl-action="undoDispatch" data-key="${esc(record.key)}">Batal tanda dihantar</button>`:''}</div>`;
@@ -720,19 +750,11 @@ async function perform(action,key,button){
   try{selectManual(button.closest('.sl-manual'));}catch(err){notify(err.message,true);}
   return;
  }
- if(action==='showLalamove'||action==='showDhl'){
-  const profile=action==='showDhl'?'DHL eCommerce':'Lalamove';
-  resetManual();
-  const card=button.closest('.sl-edit-card'),selector=card.querySelector('[data-copy-selector]');
-  if(selector.value!==profile){
-   selector.value=profile;
-   selector.dispatchEvent(new Event('change',{bubbles:true}));
-  }
-  const panel=selector.closest('details');
-  panel.open=true;
-  const first=panel.querySelector('[data-copy-tools] [data-copy-field="name"]');
-  first.focus({preventScroll:true});
-  first.closest('.sl-quick-actions').scrollIntoView({block:'center'});
+ if(action==='toggleCopyTools'){
+  const tools=button.closest('.sl-edit-card').querySelector('[data-copy-tools]');
+  tools.hidden=!tools.hidden;
+  button.setAttribute('aria-expanded',String(!tools.hidden));
+  if(tools.hidden)resetManual();
   return;
  }
  if(action==='setBulkFormat'){
@@ -969,12 +991,7 @@ if(dialog){
  dialog.addEventListener('click',e=>{const button=e.target.closest('[data-sl-action]');if(button){e.preventDefault();perform(button.dataset.slAction,button.dataset.key,button);}});
  dialog.addEventListener('change',e=>{
   const el=e.target;
-  if(el.hasAttribute('data-copy-selector')){
-   resetManual();
-   if(copyNotice)notify('');
-   el.closest('details').querySelector('[data-copy-tools]').innerHTML=courierButtons(el.dataset.key,el.value);
-   return;
-  }
+  if(el.hasAttribute('data-copy-selector')){updateCopyPanel(el.closest('.sl-edit-card'),el.value);return;}
   if(el.dataset.slSelect){selectOrder(el.dataset.slSelect,el.checked);render();return;}
   if(el.dataset.slHistorySelect){if(el.checked&&historySelection.size<maxBatch)historySelection.add(el.dataset.slHistorySelect);else historySelection.delete(el.dataset.slHistorySelect);render();return;}
   if(el.dataset.slParcelField==='dangerousGoods'){const parcel=selected.get(el.dataset.key)?.parcels[Number(el.dataset.index)];if(parcel)parcel.dangerousGoods=el.value;return;}
@@ -996,6 +1013,7 @@ if(dialog){
   if(['address','postcode','city','state','country'].includes(el.dataset.slField))refreshLala(el.closest('.sl-edit-card'),el.dataset.key);
   if(el.dataset.slParcelField){const parcel=row.parcels[Number(el.dataset.index)];if(parcel){
   parcel[el.dataset.slParcelField]=el.type==='checkbox'?el.checked:el.value;
+  if(el.dataset.slParcelField==='courier')updateCopyPanel(el.closest('.sl-edit-card'),preferredCourier(row));
   if(el.dataset.slParcelField==='trackingNumber'&&!el.value.trim()||el.dataset.slParcelField==='courier'){parcel.trackingLink='';const link=dialog.querySelector('[data-sl-parcel-field="trackingLink"][data-key="'+el.dataset.key+'"][data-index="'+el.dataset.index+'"]');if(link)link.value='';}
  }}
   setBusy(busy);

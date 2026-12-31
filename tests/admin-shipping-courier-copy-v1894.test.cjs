@@ -74,8 +74,10 @@ test('Smart Address keeps the entire locality on the address line and does not c
 });
 test('Ninja Van Smart Paste follows EasyParcel and keeps local phone before full address',()=>{
  const {ctx}=load();
- const html=ctx.quickActions('a"><img>');
- a.match(html,/Copy EasyParcel Smart Address<\/button><button [^>]*data-copy-profile="Ninja Van" data-copy-field="ninja">Copy Ninja Van Smart Paste<\/button>/);
+ const html=ctx.quickActions('a"><img>','Ninja Van');
+ a.match(html,/data-copy-profile="Ninja Van" data-copy-field="ninja">Copy Ninja Van Smart Paste/);
+ a.doesNotMatch(html,/EasyParcel/);
+ a.match(ctx.quickActions('qa','EasyParcel'),/Copy EasyParcel Smart Address/);
  a.ok(!html.includes('<img>'));
  const base='Amir Test\n01123456789\n7, Jalan Test, 68100 Batu Caves, Selangor, Malaysia';
  a.equal(ctx.courierText(r,'ninja'),base+'\n'+r.email);
@@ -159,7 +161,7 @@ test('Lalamove manual pins reject empty, reversed, multiple or malformed pairs',
 });
 test('Copy Lalamove opens four separate actions for each label',()=>{
  const {ctx}=load();
- a.match(ctx.quickActions('qa'),/Copy Lalamove/);
+ a.match(ctx.quickActions('qa','Lalamove'),/Copy Lalamove/);
  const panel=ctx.courierButtons('qa','Lalamove').split('</section>')[0];
  a.deepEqual([...panel.matchAll(/data-copy-field="(\w+)"/g)].map(m=>m[1]),['name','phone','lalaAddress','coordinates']);
  a.match(panel,/data-lala-pin/);
@@ -272,7 +274,7 @@ test('Successful manual pin verification tracks the pin for the next switch',asy
 test('DHL shortcut exposes separate recipient fields and no pin action',()=>{
  const {ctx}=load();
  const key='x"><img>';
- const quick=ctx.quickActions(key),panel=ctx.courierButtons(key,'DHL eCommerce');
+ const quick=ctx.quickActions(key,'DHL eCommerce'),panel=ctx.courierButtons(key,'DHL eCommerce');
  a.match(quick,/Copy DHL eCommerce/);a.ok(!quick.includes('<img>'));
  for(const field of ['name','phone','dhlSubscriber','email','dhlStreet','postcode','city','state','country','company','full','block']){
   a.ok(panel.includes('data-copy-field="'+field+'"'));a.ok(panel.includes('<option value="'+field+'"'));
@@ -309,4 +311,38 @@ test('DHL blocked copy warns until verified or a fresh copy succeeds',async()=>{
  const copy=()=>ctx.perform('courierCopy','b',{dataset:{copyProfile:'DHL eCommerce',copyField:'dhlStreet'}});
  ctx.navigator.clipboard.writeText=async()=>{throw Error('denied')};await copy();a.equal(state.size,1);
  ctx.navigator.clipboard.writeText=old;await copy();a.equal(state.size,0);
+});
+test('One courier copy action for each of the nine options',()=>{
+ const {ctx}=load();
+ for(const profile of ['J&T Express','Pos Laju','Ninja Van','GDEX','EasyParcel','DHL eCommerce','GrabExpress','Lalamove','Other']){
+  const quick=ctx.quickActions('qa',profile);
+  a.equal(quick.match(/>Copy /g)?.length,1,profile);
+  const html=ctx.courierPanel({key:'qa',parcels:[{courier:profile}]});
+  a.ok(html.includes(quick));
+  for(const tag of html.matchAll(/data-copy-profile="([^"]+)"/g))a.equal(tag[1],profile.replace('&','&amp;'));
+ }
+});
+test('Unknown, blank or mixed courier never inherits the first profile',()=>{
+ const {ctx}=load();
+ for(const list of [[],[''],['GDEX',''],['GDEX','Pos Laju'],['unknown']]){
+  const row={key:'qa',parcels:list.map(courier=>({courier}))};
+  a.equal(ctx.preferredCourier(row),'');
+  a.doesNotMatch(ctx.courierPanel(row),/data-copy-profile|data-copy-field|<option[^>]+ selected/);
+ }
+});
+test('Multiple parcels with one courier select it without mutating saved data',()=>{
+ const {ctx}=load();
+ const row={key:'qa',parcels:[1,2].map(number=>({number,courier:'Pos Laju',trackingNumber:'QA'+number}))};
+ const before=JSON.stringify(row);
+ a.match(ctx.courierPanel(row),/value="Pos Laju" selected/);
+ ctx.quickActions(row.key,'Lalamove');
+ a.equal(JSON.stringify(row),before);
+});
+test('Expanded smart address tools do not duplicate the primary action',()=>{
+ const {ctx}=load();
+ for(const profile of ['Ninja Van','EasyParcel']){
+  const html=ctx.courierPanel({key:'qa',parcels:[{courier:profile}]});
+  a.equal(html.match(/data-copy-field="(?:easy|ninja)"/g).length,1);
+  a.match(html,/data-copy-tools hidden/);
+ }
 });
