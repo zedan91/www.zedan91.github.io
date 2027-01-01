@@ -13158,6 +13158,17 @@ async function azobssJupemArcGisJson(serviceUrl, params, auth, timeoutMs = 30000
   return payload;
 }
 
+const lotReads1914 = require('./lib/lot-read-1914.cjs');
+let lotReadFallbackUntil1914 = 0;
+async function lotEstimateSession1914(ms) {
+  if (Date.now() < lotReadFallbackUntil1914) return {readRelay:true};
+  try { return await azobssGetJupemMapAuth(false, ms); }
+  catch (error) {
+    if (!azMapHandshakeTransport1748(error)) throw error;
+    lotReadFallbackUntil1914 = Date.now() + 300000;
+    return {readRelay:true};
+  }
+}
 const AZOBSS_JUPEM_LOT_READ_RETRY_MS = [600, 1500];
 
 function azLotFailureDetails1745(error) {
@@ -13227,6 +13238,9 @@ async function azobssMapReadWithSession1747(read, auth, timeoutMs) {
   }
 }
 function azobssQueryLotData(layerUrl, params, auth, step, timeoutMs = 30000) {
+  if (auth?.readRelay) {
+    return azobssReadLotDataWithRetry(ms => lotReads1914.query(layerUrl, params, ms), step, timeoutMs);
+  }
   return azobssReadLotDataWithRetry(
     (remainingMs) => azobssMapReadWithSession1747(
       (session, ms) => azobssJupemArcGisJson(`${layerUrl}/query`, params, session, ms),
@@ -13287,16 +13301,31 @@ async function azobssQueryLotFeatureSet(config, geometry, auth, knownIdResult, o
   const features = [];
   let fields = [];
   let geometryType = "esriGeometryPolygon";
-  for (let offset = 0; offset < objectIds.length; offset += 200) {
+  const readBatch = async (offset) => {
     const batch = await azobssQueryLotData(layerUrl, {
       objectIds: objectIds.slice(offset, offset + 200).join(","),
       outFields: "*",
       returnGeometry: "true",
       outSR: azobssArcGisOutSpatialReference(outputSpatialReference)
     }, auth, "lot geometry", 45000);
-    if (!fields.length && Array.isArray(batch.fields)) fields = batch.fields;
-    if (batch.geometryType) geometryType = batch.geometryType;
-    if (Array.isArray(batch.features)) features.push(...batch.features);
+    const ids = objectIds.slice(offset, offset + 200);
+    const returned = azobssSelectedObjectIdsFromFeatureSet({...batch, objectIdFieldName:idResult.objectIdFieldName});
+    const known = new Set(returned);
+    if (batch.exceededTransferLimit || batch.features?.length !== ids.length || ids.some(id => !known.has(Number(id)))) {
+      throw Object.assign(Error("Data geometri lot tidak lengkap. Sila cuba lagi."), {lotReadStep:"lot geometry",httpStatus:502});
+    }
+    return batch;
+  };
+  // Keep object order stable and bound the number of simultaneous JUPEM reads.
+  const parallel = auth?.readRelay ? 3 : 1;
+  for (let start = 0; start < objectIds.length; start += 200*parallel) {
+    const jobs = [];
+    for (let j=0;j<parallel && start+200*j<objectIds.length;j++) jobs.push(readBatch(start+200*j));
+    for (const batch of await Promise.all(jobs)) {
+      if (!fields.length && Array.isArray(batch.fields)) fields = batch.fields;
+      if (batch.geometryType) geometryType = batch.geometryType;
+      features.push(...batch.features);
+    }
   }
   if (!features.length) throw new Error("Geometri lot JUPEM tidak dapat dibaca.");
   return {
@@ -13319,14 +13348,15 @@ async function azobssDetectLotMapConfig(productCode, requestedStateCode, geometr
       seenLayers.add(config.lotLayer);
       return true;
     });
-  let bestMatch = null;
+  let bestMatch = null, lookupFailure;
   for (let offset = 0; offset < candidates.length; offset += 4) {
     const batch = await Promise.all(candidates.slice(offset, offset + 4).map(async (config) => {
       try {
         const idResult = await azobssQueryLotObjectIds(config, geometry, auth);
         const count = Array.isArray(idResult.objectIds) ? idResult.objectIds.length : 0;
         return count ? { config, idResult, count } : null;
-      } catch (_) {
+      } catch (error) {
+        lookupFailure ||= error;
         return null;
       }
     }));
@@ -13334,6 +13364,7 @@ async function azobssDetectLotMapConfig(productCode, requestedStateCode, geometr
       if (!bestMatch || match.count > bestMatch.count) bestMatch = match;
     });
   }
+  if (!bestMatch && lookupFailure) throw lookupFailure;
   return bestMatch;
 }
 
@@ -13699,7 +13730,7 @@ async function azobssEstimateLotSelection(productCode, stateCode, rawGeometry, o
   const strictSelectionGeometry = selectionMode === "reference"
     ? azobssLotInsetReferenceGeometry(geometry, AZOBSS_REFERENCE_INSET_TOLERANCE_M)
     : geometry;
-  const auth = await azobssReadLotDataWithRetry((remainingMs) => azobssGetJupemMapAuth(false, remainingMs), "map session", 40000);
+  const auth = await azobssReadLotDataWithRetry(lotEstimateSession1914, "map session", 40000);
   let idResult = await azobssQueryLotObjectIds(config, geometry, auth);
   if (!Array.isArray(idResult.objectIds) || !idResult.objectIds.length) {
     const detected = await azobssDetectLotMapConfig(productCode, stateCode, geometry, auth);
@@ -26671,6 +26702,9 @@ async function handler(req, res) {
       }), "application/json", { "Cache-Control": "no-store" });
     }
 
+    if (pathname === "/api/jupem-lot-selection/read-key" && req.method === "GET") {
+      return send(res, 200, JSON.stringify(lotReads1914.publicKey), "application/json", { "Cache-Control": "no-store" });
+    }
     if ((pathname === "/api/jupem-lot-selection/estimate" || pathname === "/api/jupem-lot-selection/prepare") && req.method === "POST") {
       const preparing = pathname.endsWith("/prepare");
       if (azRateLimitOrSend(req, res, preparing ? "jupem-lot-prepare" : "jupem-lot-estimate", preparing ? 8 : 30, 10 * 60 * 1000)) return;
@@ -26697,7 +26731,7 @@ async function handler(req, res) {
         try {
           estimate = await azLotEstimateCached1744(key,
             () => azobssEstimateLotSelection(productCode, requestedStateCode, body.geometry, { selectionMode: mode }),
-            () => azobssReadLotDataWithRetry((ms) => azobssGetJupemMapAuth(false, ms), "map session", 40000));
+            () => azobssReadLotDataWithRetry(lotEstimateSession1914, "map session", 40000));
         } catch (error) {
           error.lotStage = "estimate";
           throw error;
