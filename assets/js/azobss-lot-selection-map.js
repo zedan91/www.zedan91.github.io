@@ -195,9 +195,9 @@
       .az-lot-earth-btn,.az-lot-mylot-link{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 11px;border:1px solid rgba(255,255,255,.72);border-radius:6px;background:rgba(15,23,42,.91);color:#fff;font-size:12px;font-weight:900;line-height:1;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);backdrop-filter:blur(5px)}
       .az-lot-earth-btn:hover,.az-lot-mylot-link:hover{background:#1e3a5f;border-color:#93c5fd}
       .az-lot-earth-btn.is-earth{background:#166534;border-color:#86efac;color:#ecfdf5}
-      .az-lot-earth-legend{position:absolute;z-index:1001;top:53px;right:10px;display:none;min-width:188px;max-width:245px;padding:8px 10px;border:1px solid rgba(255,255,255,.7);border-radius:6px;background:rgba(15,23,42,.9);color:#e2e8f0;font-size:10px;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,.35);backdrop-filter:blur(5px)}
+      .az-lot-earth-legend{position:absolute;z-index:1001;bottom:68px;right:10px;display:none;min-width:188px;max-width:245px;padding:8px 10px;border:1px solid rgba(255,255,255,.7);border-radius:6px;background:rgba(15,23,42,.9);color:#e2e8f0;font-size:10px;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,.35);backdrop-filter:blur(5px)}
       .az-lot-earth-legend.is-visible{display:block}.az-lot-earth-legend strong{display:block;margin-bottom:3px;color:#fff;font-size:11px}
-      .az-lot-coordinate-search{position:absolute;z-index:1000;top:10px;left:52px;width:min(440px,calc(100% - 170px));padding:6px;border:1px solid rgba(51,65,85,.9);border-radius:6px;background:rgba(255,255,255,.97);box-shadow:0 2px 8px rgba(15,23,42,.3);overflow:visible}
+      .az-lot-coordinate-search{position:absolute;z-index:1000;top:10px;left:52px;box-sizing:border-box;width:min(454px,calc(100% - 230px));padding:6px;border:1px solid rgba(51,65,85,.9);border-radius:6px;background:rgba(255,255,255,.97);box-shadow:0 2px 8px rgba(15,23,42,.3);overflow:visible}
       .az-lot-coordinate-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
       .az-lot-coordinate-input{width:100%;min-width:0;height:34px;padding:0 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;font-size:13px;letter-spacing:0;outline:none}
       .az-lot-coordinate-input:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.2)}
@@ -272,7 +272,8 @@
       .az-lot-radius-tooltip:before{border-top-color:#0284c7!important}
       .az-lot-map-modal .leaflet-container{font-family:Arial,sans-serif;background:#d8e1eb}
       .az-lot-map-modal .leaflet-draw-toolbar a{background-color:#fff}
-      .az-lot-map-modal .leaflet-control-layers{border-radius:6px}
+      .az-lot-map-modal .leaflet-control-layers{border-radius:6px;color:#172033;background:#fff;font-size:12px;margin-bottom:24px!important}
+      .az-lot-map-modal .leaflet-control-layers label{cursor:pointer;color:inherit}
       .az-lot-focus-dialog .az-lot-map-body{grid-template-columns:minmax(0,1fr) 300px}
       .az-lot-focus-dialog .az-lot-map-stage{min-height:460px}
       .az-lot-focus-details{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;border:1px solid #30445f;border-radius:6px;overflow:hidden;background:#142238}
@@ -426,6 +427,7 @@
         .az-lot-map-dialog{width:100vw;height:100dvh;border:0;border-radius:0}
         .az-lot-map-body{display:flex;flex-direction:column;overflow:auto}
         .az-lot-map-stage{flex:0 0 56vh;min-height:360px}
+        .az-lot-earth-legend{max-width:calc(100% - 85px)}
         .az-lot-coordinate-search{top:58px;left:52px;width:calc(100% - 64px)}
         .az-lot-map-side{overflow:visible;border-left:0;border-top:1px solid #2d405b}
         .az-lot-map-head h2{font-size:16px}
@@ -1529,9 +1531,11 @@
         coordinateInput.setAttribute('aria-invalid', message && state === 'error' ? 'true' : 'false');
       }
 
+      // Only public map images go to the tile service. All selection and order requests stay on BACKEND_BASE.
+      const tileOrigin = /^(www\.)?azobss\.com$/.test(window.location.hostname) ? 'https://azobss-lot-tiles.zedan9107.workers.dev' : BACKEND_BASE;
       function cadastralTileUrl(product, state, layerMode = '') {
         const adjacent = ['10', '14', '16'].includes(String(state));
-        return `${BACKEND_BASE}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(product)}&negeri=${encodeURIComponent(state)}${adjacent ? '&scope=adjacent' : ''}${layerMode ? '&layerMode=' + encodeURIComponent(layerMode) : ''}&v=1750${cadastralReloadSerial ? '&_azreload=' + cadastralReloadSerial : ''}`;
+        return `${tileOrigin}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(product)}&negeri=${encodeURIComponent(state)}${adjacent ? '&scope=adjacent' : ''}${layerMode ? '&layerMode=' + encodeURIComponent(layerMode) : ''}&v=1913${cadastralReloadSerial ? '&_azreload=' + cadastralReloadSerial : ''}`;
       }
 
       function scheduleCadastralTileStatus() {
@@ -1559,8 +1563,8 @@
 
       function trackPrimaryCadastralTiles(layer) {
         layer.on('tileloadstart', event => { cadastralTileStates.set(event.tile, 'loading'); scheduleCadastralTileStatus(); });
-        layer.on('tileload', event => { cadastralTileStates.set(event.tile, 'loaded'); scheduleCadastralTileStatus(); });
-        layer.on('tileerror', event => { cadastralTileStates.set(event.tile, 'error'); scheduleCadastralTileStatus(); });
+        layer.on('tileload', event => { if (!cadastralTileStates.has(event.tile)) return; cadastralTileStates.set(event.tile, 'loaded'); scheduleCadastralTileStatus(); });
+        layer.on('tileerror', event => { if (!cadastralTileStates.has(event.tile)) return; cadastralTileStates.set(event.tile, jupemTileRetryCounts.has(event.tile) && !event.tile.dataset.retryExhausted ? 'loading' : 'error'); scheduleCadastralTileStatus(); });
         layer.on('tileunload', event => { cadastralTileStates.delete(event.tile); scheduleCadastralTileStatus(); });
       }
 
@@ -1604,9 +1608,9 @@
 
       function retryFailedJupemTile(event) {
         const tile = event && event.tile;
-        if (!tile || !tile.src) return;
+        if (!tile || !tile.src || settled || !tile.isConnected) return;
         const previous = Number(jupemTileRetryCounts.get(tile) || 0);
-        if (previous >= 2) return;
+        if (previous >= 2) { tile.dataset.retryExhausted = '1'; return; }
         const attempt = previous + 1;
         jupemTileRetryCounts.set(tile, attempt);
         const delay = [1500, 3500][attempt - 1] + Math.floor(Math.random() * 450);
@@ -1614,6 +1618,11 @@
           if (settled || !tile || !tile.isConnected || !tile.src) return;
           try {
             const retryUrl = new URL(tile.src, window.location.href);
+            if (attempt === 2 && tileOrigin !== BACKEND_BASE) {
+              const backup = new URL(BACKEND_BASE, window.location.href);
+              retryUrl.protocol = backup.protocol;
+              retryUrl.host = backup.host;
+            }
             retryUrl.searchParams.set('_azretry', String(attempt));
             retryUrl.searchParams.set('_azretryts', String(Date.now()));
             tile.src = retryUrl.toString();
@@ -2344,6 +2353,7 @@
           minZoom: Number(config.minSelectionZoom || 13),
           maxZoom: 20,
           opacity: 1,
+          referrerPolicy: 'origin',
           updateWhenIdle: true,
           updateWhenZooming: false,
           updateInterval: 250,
@@ -2355,7 +2365,7 @@
         jupemLotsLayer.on('tileload', markJupemTileLoaded);
         trackPrimaryCadastralTiles(jupemLotsLayer);
         jupemLayer = window.L.layerGroup([jupemLotsLayer]).addTo(map);
-        window.L.control.layers(null, { 'Lot Kadaster & Garisan Syit': jupemLayer }, { collapsed: false }).addTo(map);
+        window.L.control.layers(null, { 'Lot Kadaster & Garisan Syit': jupemLayer }, { collapsed: false, position: 'bottomleft' }).addTo(map);
 
         // v1108: Lot Kadaster / C3 gets the same Earth experience as BM/SBM.
         // Keep the current cadastral product and add the complementary NDCDB/C3
@@ -2374,7 +2384,7 @@
             if (!map.hasLayer(earthLayer)) earthLayer.addTo(map);
             if (typeof earthLayer.bringToBack === 'function') earthLayer.bringToBack();
             if (!earthSecondaryLayer) {
-              earthSecondaryLayer = window.L.tileLayer(cadastralTileUrl(earthSecondaryProduct, activeStateCode, 'lots'), { minZoom:Number(config.minSelectionZoom || 13), maxZoom:20, opacity:0.7, updateWhenIdle:true, updateWhenZooming:false, updateInterval:250, keepBuffer:1, attribution:'Data Kadaster' });
+              earthSecondaryLayer = window.L.tileLayer(cadastralTileUrl(earthSecondaryProduct, activeStateCode, 'lots'), { referrerPolicy: 'origin', minZoom:Number(config.minSelectionZoom || 13), maxZoom:20, opacity:0.7, updateWhenIdle:true, updateWhenZooming:false, updateInterval:250, keepBuffer:1, attribution:'Data Kadaster' });
               earthSecondaryLayer.on('tileerror', retryFailedJupemTile);
               earthSecondaryLayer.on('tileload', markJupemTileLoaded);
             }

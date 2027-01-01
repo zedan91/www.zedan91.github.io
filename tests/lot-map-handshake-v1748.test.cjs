@@ -54,7 +54,7 @@ test('HTTP access denial is not retried or bypassed',async()=>{
  assert.deepEqual(counts(),[1,1]);assert.equal(c.azobssJupemMapAuthCache.token,'');
 });
 test('tile version updated and handshake phase included in diagnostic',()=>{
- assert.match(front,/&v=1750/);
+ assert.match(front,/&v=1913/);
  assert.match(src,/sessionStep = \["page", "token"\]/);
  assert.match(src,/job\.queuedAt > 60000/);
  assert.match(src,/purpose === "map-handshake"/);
