@@ -1,5 +1,5 @@
 import { canCreatePO } from '/assets/js/azobss-po-v1741.mjs';
-import { refForLedger, readShipmentStatuses, shipmentLabels, shipmentRefKey, isPickupSale } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1907';
+import { shippingDirectory, refForLedger, readShipmentStatuses, shipmentLabels, shipmentRefKey, isPickupSale } from '/assets/js/azobss-admin-shipping-labels-v1799.js?v=1908';
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
@@ -85,8 +85,7 @@ const REGISTERED_CUSTOMER_LOOKUP_LIMIT=500;
 let registeredCustomerCache=[];
 let registeredCustomerLoaded=false;
 let registeredCustomerLoadPromise=null;
-let registeredCustomerMatches=[];
-let registeredCustomerActiveIndex=-1;
+
 
 const el=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -122,7 +121,8 @@ function normalizeRegisteredCustomer(docSnap){
   const role=registeredCustomerText(data.role||data.accountRole||data.userRole||data.type);
   const uid=registeredCustomerText(data.uid);
   return {
-    docId,name,username,phone,email,role,uid,
+    docId,name,username,phone:phone||data.whatsapp||data.whatsappNumber,email,role,uid,
+    address:customerAddress(data)||data.shippingAddress||data.deliveryAddress,company:data.company||data.companyName,parts:data.shippingAddressParts,
     search:[name,username,phone,window.AZPhone.display(phone),email,role,data.displayName,data.fullName,data.realName,data.customerName]
       .map(v=>registeredCustomerText(v).toLowerCase()).filter(Boolean).join(' ')
   };
@@ -130,9 +130,11 @@ function normalizeRegisteredCustomer(docSnap){
 async function loadRegisteredCustomerLookup({force=false}={}){
   if(registeredCustomerLoaded&&!force)return registeredCustomerCache;
   if(registeredCustomerLoadPromise&&!force)return registeredCustomerLoadPromise;
+  const account=auth.currentUser?.uid;if(!account)return [];
   registeredCustomerLoadPromise=(async()=>{
     try{
       const snap=await getDocs(query(collection(db,'users'),limit(REGISTERED_CUSTOMER_LOOKUP_LIMIT)));
+      if(auth.currentUser?.uid!==account)return [];
       registeredCustomerCache=snap.docs
         .map(normalizeRegisteredCustomer)
         .filter(row=>row.name||row.username||row.phone||row.email)
@@ -149,77 +151,7 @@ async function loadRegisteredCustomerLookup({force=false}={}){
   })();
   return registeredCustomerLoadPromise;
 }
-function hideRegisteredCustomerSuggestions(){
-  const box=el('salesReceiptCustomerSuggestions');
-  if(box){box.hidden=true;box.innerHTML=''}
-  registeredCustomerMatches=[];
-  registeredCustomerActiveIndex=-1;
-}
-function registeredCustomerMatchRows(rawQuery){
-  const q=registeredCustomerText(rawQuery).toLowerCase();
-  if(!q)return [];
-  return registeredCustomerCache
-    .filter(row=>row.search.includes(q))
-    .sort((a,b)=>{
-      const an=(a.name||'').toLowerCase(),bn=(b.name||'').toLowerCase();
-      const au=(a.username||'').toLowerCase(),bu=(b.username||'').toLowerCase();
-      const ar=an===q?0:an.startsWith(q)?1:au===q?2:au.startsWith(q)?3:4;
-      const br=bn===q?0:bn.startsWith(q)?1:bu===q?2:bu.startsWith(q)?3:4;
-      return ar-br||an.localeCompare(bn);
-    })
-    .slice(0,8);
-}
-function renderRegisteredCustomerSuggestions(){
-  const input=el('salesReceiptCustomerName');
-  const box=el('salesReceiptCustomerSuggestions');
-  if(!input||!box||editingMode!=='manual'){hideRegisteredCustomerSuggestions();return}
-  const q=registeredCustomerText(input.value);
-  if(!q){hideRegisteredCustomerSuggestions();return}
-  if(!registeredCustomerLoaded){
-    box.innerHTML='<div class="az-sr-customer-suggestion-empty">Loading registered users...</div>';
-    box.hidden=false;
-    return;
-  }
-  registeredCustomerMatches=registeredCustomerMatchRows(q);
-  registeredCustomerActiveIndex=-1;
-  if(!registeredCustomerMatches.length){
-    box.innerHTML='<div class="az-sr-customer-suggestion-empty">No registered user found.</div>';
-    box.hidden=false;
-    return;
-  }
-  box.innerHTML=registeredCustomerMatches.map((row,index)=>{
-    const meta=[window.AZPhone.display(row.phone),row.email].filter(Boolean).join(' • ');
-    const username=row.username&&row.username!==row.name?row.username:'';
-    return `<button type="button" class="az-sr-customer-suggestion" data-sr-customer-index="${index}">
-      <b>${esc(row.name||row.username||'Registered user')}</b>
-      ${username?`<span class="az-sr-customer-user">@${esc(username)}</span>`:'<span></span>'}
-      <small title="${esc(window.AZPhone.title(row.phone))}">${esc(meta||'Registered AZOBSS user')}</small>
-    </button>`;
-  }).join('');
-  box.hidden=false;
-}
-function setRegisteredCustomerActive(index){
-  const box=el('salesReceiptCustomerSuggestions');
-  if(!box||box.hidden||!registeredCustomerMatches.length)return;
-  registeredCustomerActiveIndex=Math.max(0,Math.min(index,registeredCustomerMatches.length-1));
-  box.querySelectorAll('[data-sr-customer-index]').forEach((node,i)=>node.classList.toggle('is-active',i===registeredCustomerActiveIndex));
-  box.querySelector(`[data-sr-customer-index="${registeredCustomerActiveIndex}"]`)?.scrollIntoView({block:'nearest'});
-}
-function selectRegisteredCustomer(index){
-  const row=registeredCustomerMatches[Number(index)];
-  if(!row)return;
-  if(el('salesReceiptCustomerName'))el('salesReceiptCustomerName').value=row.name||row.username||'';
-  if(el('salesReceiptCustomerPhone'))window.AZPhone.set(el('salesReceiptCustomerPhone'),row.phone);
-  if(el('salesReceiptCustomerEmail'))el('salesReceiptCustomerEmail').value=row.email||'';
-  hideRegisteredCustomerSuggestions();
-  el('salesReceiptCustomerPhone')?.focus();
-}
-async function onRegisteredCustomerInput(){
-  if(editingMode!=='manual'){hideRegisteredCustomerSuggestions();return}
-  if(!registeredCustomerLoaded)await loadRegisteredCustomerLookup();
-  renderRegisteredCustomerSuggestions();
-}
-
+function hideRegisteredCustomerSuggestions(){document.dispatchEvent(new Event('azobss:close-directory'))}
 let commissionStaffMatches=[];
 let selectedCommissionStaff=null;
 function commissionEligibleRole(role=''){return ['staff','manager','semiadmin'].includes(String(role||'').toLowerCase().replace(/[\s_-]+/g,''))}
@@ -805,6 +737,7 @@ async function loadData(options={}){
       getDocs(query(collection(db,'purchaseLogs'),limit(FIRESTORE_LIST_LIMIT))),
       loadPremiumOrders(user,force)
     ]);
+    if(auth.currentUser?.uid!==user.uid)return;
     const receiptDocs=[];receiptSnap.forEach(d=>receiptDocs.push({id:d.id,data:d.data()||{}}));
     receiptDeliveryStateByKey.clear();autoInvoiceEditByKey.clear();
     receiptDocs.forEach(entry=>{const x=entry.data;if(String(x.source||'')===RECEIPT_DELIVERY_STATE_SOURCE&&String(x.targetKey||''))receiptDeliveryStateByKey.set(String(x.targetKey),{...x,_docId:entry.id});if(String(x.source||'')===AUTO_INVOICE_EDIT_SOURCE&&String(x.targetKey||''))autoInvoiceEditByKey.set(String(x.targetKey).toLowerCase(),{...x,_docId:entry.id})});
@@ -857,6 +790,7 @@ async function loadData(options={}){
       existing.invoiceNo=existing.invoiceNo||row.invoiceNo;existing.receiptNo=existing.receiptNo||row.receiptNo;
       existing.documentType=documentKindForStatus(existing.status);existing.paymentRecognized=isRecognizedPayment(existing.status);existing.documentNo=currentDocumentNo(existing);existing.depositPercent=depositPercent(existing);existing.depositAmount=depositAmount(existing);existing.paidGross=receivedAmount(existing);existing.recognizedTotalCost=recognizedCosts(existing);existing.recognizedProfit=recognizedProfit(existing);existing.amountDue=outstandingAmount(existing);
     });
+    if(auth.currentUser?.uid!==user.uid)return;
     websiteRows=filterStalePaidDuplicateWebsiteRows([...map.values()].filter(row=>!isAdminTestRecord(row))).map(row=>applyReceiptDeliveryState(applyAutoInvoiceEdit(row)));
     selectedRowIds.clear();
     currentPage=1;lastSuccessfulLoadAt=Date.now();void refreshParcelStatuses();
@@ -887,6 +821,29 @@ function saleIdentities(row){
   }
   return [...new Set([...keys,...(row.ledgerAliases||[])])];
 }
+// Match a single settlement to its PA/BM item logs before user filters.
+function reconciledPaBm(parent,children){
+  if(parent.source!=='website'||parent.sourceName!=='premiumOrders'||parent.category!=='pabm'||
+     !parent.receiptNo||children.length<2)return false;
+  const cents=x=>Math.round(Number(x)*100);
+  const qty=row=>(row.items||[]).reduce((n,i)=>n+Number(i.qty),0);
+  const distinct=new Set(),ids=saleIdentities(parent);
+  if(qty(parent)!==children.length||!ids.length||!(cents(parent.gross)>0))return false;
+  const norm=v=>String(v||'').trim().toLowerCase();
+  for(const child of children){
+    if(child.source!=='website'||child.sourceName!=='purchaseLogs'||child.category!=='pabm'||
+       child.receiptNo!==parent.receiptNo||!child.id||distinct.has(child.id)||qty(child)!==1||
+       !(cents(child.gross)>0)||!saleIdentities(child).some(id=>ids.includes(id)))return false;
+    for(const k of ['uid','userId','customerEmail','billCode','currency','recordedPaymentMethod']){
+      if(norm(parent[k])&&norm(child[k])&&norm(parent[k])!==norm(child[k]))return false;
+    }
+    if(cents(child.paymentFee)>0&&cents(child.paymentFee)!==cents(parent.paymentFee))return false;
+    distinct.add(child.id);
+  }
+  // The gateway fee belongs to the settlement only, not each purchase log.
+  return ['gross','productCost','commission','shippingCost','otherCost'].every(k=>
+    cents(parent[k]??0)===children.reduce((n,c)=>n+cents(c[k]??0),0));
+}
 function auditSalesRows(input){
   const seen=new Map(),numbers=new Set(),held=new Map();
   // Resolve chains such as order -> payment order -> gateway bill even if the bridge is loaded last.
@@ -902,6 +859,22 @@ function auditSalesRows(input){
     const [first,...rest]=saleIdentities(r);
     for(const alias of rest){const a=root(alias),b=root(first);if(a!==b)parents.set(a,b)}
   }
+  const groups=new Map(),details=new Map(),parts=new Set();
+  for(const r of input){
+    if(r.status!=='paid')continue;
+    const id=root(saleIdentities(r)[0]);if(!id)continue;
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(r);
+  }
+  for(const group of groups.values()){
+    const parent=group.find(r=>r.sourceName==='premiumOrders');
+    if(!parent)continue;
+    const children=group.filter(r=>r!==parent);
+    if(reconciledPaBm(parent,children)){
+      details.set(parent,children);
+      for(const child of children)parts.add(child);
+    }
+  }
   let conflicts=0,numberWarnings=0;
   const rank=r=>r.source==='manual'?0:r.sourceName==='premiumOrders'?1:2;
   for(const row of input.slice().sort((a,b)=>rank(a)-rank(b)||String(a.id).localeCompare(String(b.id)))){
@@ -910,7 +883,7 @@ function auditSalesRows(input){
       if(numbers.has(number))numberWarnings++;
       numbers.add(number);
     }
-    if(row.status!=='paid')continue;
+    if(row.status!=='paid'||parts.has(row))continue;
     const key=root(saleIdentities(row)[0]);
     if(!key)continue;
     const first=seen.get(key);
@@ -920,9 +893,9 @@ function auditSalesRows(input){
     if(conflict)conflicts++;
     held.set(row,conflict?'Payment conflict · review':'Repeated payment');
   }
-  return {held,conflicts,numberWarnings,rows:input.filter(r=>!held.has(r))};
+  return {held,conflicts,numberWarnings,details,parts,rows:input.filter(r=>!held.has(r)&&!parts.has(r))};
 }
-let heldSales=new Map();
+let heldSales=new Map(),paBmDetails=new Map();
 
 function paidRows(rows){return rows.filter(r=>r.status==='paid')}
 function categoryGross(row,categorySet){
@@ -964,7 +937,8 @@ function paymentFilterGroup(row){
 function getFilters(){return {q:String(el('salesReceiptSearch')?.value||'').trim().toLowerCase(),category:el('salesReceiptCategory')?.value||'all',status:el('salesReceiptStatus')?.value||'all',source:el('salesReceiptSource')?.value||'all',payment:el('salesReceiptPaymentFilter')?.value||'all',shipment:el('salesReceiptShipmentFilter1813')?.value||'all',sort:el('salesReceiptSort')?.value||'newest',from:el('salesReceiptFrom')?.value||'',to:el('salesReceiptTo')?.value||''}}
 function applyFilters(){
   const f=getFilters();let rows=[...manualRows,...websiteRows];
-  const audit=auditSalesRows(rows);heldSales=audit.held;
+  const audit=auditSalesRows(rows);heldSales=audit.held;paBmDetails=audit.details;
+  rows=rows.filter(row=>!audit.parts.has(row));
   const notice=el('srAccountingAudit');
   if(notice){
     notice.hidden=!(heldSales.size||audit.numberWarnings);
@@ -974,7 +948,7 @@ function applyFilters(){
   unshipped?.setAttribute('aria-pressed',String(f.shipment==='not-shipped'));
   const from=f.from?new Date(f.from+'T00:00:00').getTime():0;const to=f.to?new Date(f.to+'T23:59:59.999').getTime():0;
   rows=rows.filter(r=>{
-    const hay=[r.documentNo,r.invoiceNo,r.receiptNo,r.customerName,r.customerEmail,r.customerPhone,window.AZPhone.display(r.customerPhone),r.customerAddress,r.sourceServiceIntakeReference,r.paymentMethod,r.status,r.sourceName,...(r.items||[]).map(i=>i.name),...categoriesForRow(r)].join(' ').toLowerCase();
+    const hay=[r.documentNo,r.invoiceNo,r.receiptNo,r.customerName,r.customerEmail,r.customerPhone,window.AZPhone.display(r.customerPhone),r.customerAddress,r.sourceServiceIntakeReference,r.paymentMethod,r.status,r.sourceName,...(paBmDetails.get(r)||[]).flatMap(d=>d.items.map(i=>[i.name,i.compactName].join(" "))),...(r.items||[]).map(i=>i.name),...categoriesForRow(r)].join(' ').toLowerCase();
     const statusMatch=f.status==='all'||(f.status==='paid-not-sent'?r.status==='paid'&&r.receiptSent!==true:r.status===f.status);
     const kind=documentKindForStatus(r.status);
     const viewMatch=salesReceiptDocView==='all'||(salesReceiptDocView==='quotation'?kind==='quotation':salesReceiptDocView==='invoice'?kind==='invoice':salesReceiptDocView==='receipt'?kind==='receipt':salesReceiptDocView==='pending'?['pending','deposit-paid'].includes(normalizeStatus(r.status)):salesReceiptDocView==='paid'?normalizeStatus(r.status)==='paid':true);
@@ -1073,6 +1047,8 @@ function renderTable(){
       const itemText=itemNames.slice(0,2).join(', ')+(itemNames.length>2?` +${itemNames.length-2}`:'');
       itemHtml=`<div>${esc(itemText||'Purchase')}</div>`;
     }
+    const parts=paBmDetails.get(r);
+    if(parts)itemHtml+='<details class="az-payment-parts"><summary>'+parts.length+' item · 1 bayaran</summary>'+parts.map(p=>'<div>'+esc(p.items.map(i=>i.compactName||i.name).join(', '))+' · '+money(p.gross)+'</div>').join('')+'</details>';
     const docType=documentKindForStatus(r.status);const docLabel=docType==='quotation'?'QUOTATION':(docType==='invoice'?'INVOICE':'RECEIPT');const docNo=currentDocumentNo(r);const rowId=esc(r.id);const label=docType==='quotation'?'Quotation':(docType==='invoice'?'Invoice':'Receipt');const selected=selectedRowIds.has(r.id);
     const actions=[];
     if(isRecognizedPayment(r.status)){
@@ -1099,7 +1075,7 @@ function renderTable(){
       const nextSent=r.receiptSent===true?'0':'1';
       actions.push(iconActionButton(r.receiptSent===true?'deliverysent':'delivery',r.receiptSent===true?'Mark receipt as NOT SENT':'Mark receipt as SENT',`data-sr-receipt-sent-toggle="${rowId}" data-sr-next-sent="${nextSent}"`));
     }
-    if(refForLedger(r))actions.push(`<button class="az-sr-icon-btn" type="button" title="Prepare Shipping Label" aria-label="Prepare Shipping Label" data-sr-shipping="${rowId}">Ship</button>`);
+    if(refForLedger(r))actions.push(`<button class="az-sr-icon-btn" type="button" title="Buka Shipping Labels untuk pesanan ini" aria-label="Buka Shipping Labels untuk pesanan ini" data-sr-shipping="${rowId}">Ship</button>`);
     if(canCreatePO(r))actions.push(`<button class="az-sr-icon-btn po" type="button" title="Create Purchase Order" aria-label="Create Purchase Order" data-sr-create-po="${rowId}">PO</button>`);
     if(r.editable)actions.push(iconActionButton('edit',`Edit ${label}`,`data-sr-edit="${rowId}"`));
     actions.push(iconActionButton('delete',`Delete ${label}`,`data-sr-delete-row="${rowId}"`));
@@ -2303,23 +2279,8 @@ function bind(){
   });
   el('salesReceiptSelectAllFiltered')?.addEventListener('change',e=>setRowsSelected(visibleRows,e.target.checked));el('salesReceiptSelectPage')?.addEventListener('change',e=>setRowsSelected(currentPageRows(),e.target.checked));
   el('salesReceiptBulkDownload')?.addEventListener('click',e=>bulkDownloadSelected(e.currentTarget));el('salesReceiptBulkCopyLink')?.addEventListener('click',e=>bulkCopyLinkSelected(e.currentTarget));el('salesReceiptBulkShare')?.addEventListener('click',openBulkSharePanel);el('salesReceiptBulkDelete')?.addEventListener('click',e=>bulkDeleteSelected(e.currentTarget));
-  const customerNameInput=el('salesReceiptCustomerName');
-  customerNameInput?.addEventListener('focus',()=>{if(editingMode==='manual'){loadRegisteredCustomerLookup().then(renderRegisteredCustomerSuggestions).catch(()=>{})}});
-  customerNameInput?.addEventListener('input',()=>{onRegisteredCustomerInput().catch(()=>{})});
-  customerNameInput?.addEventListener('keydown',e=>{
-    const box=el('salesReceiptCustomerSuggestions');
-    if(!box||box.hidden||!registeredCustomerMatches.length)return;
-    if(e.key==='ArrowDown'){e.preventDefault();setRegisteredCustomerActive(registeredCustomerActiveIndex<0?0:registeredCustomerActiveIndex+1)}
-    else if(e.key==='ArrowUp'){e.preventDefault();setRegisteredCustomerActive(registeredCustomerActiveIndex<=0?registeredCustomerMatches.length-1:registeredCustomerActiveIndex-1)}
-    else if(e.key==='Enter'&&registeredCustomerActiveIndex>=0){e.preventDefault();selectRegisteredCustomer(registeredCustomerActiveIndex)}
-    else if(e.key==='Escape'){hideRegisteredCustomerSuggestions()}
-  });
-  el('salesReceiptCustomerSuggestions')?.addEventListener('pointerdown',e=>{
-    const button=e.target.closest('[data-sr-customer-index]');if(!button)return;
-    e.preventDefault();selectRegisteredCustomer(button.dataset.srCustomerIndex);
-  });
   document.addEventListener('pointerdown',e=>{
-    if(!e.target.closest('.az-sr-customer-lookup'))hideRegisteredCustomerSuggestions();
+
     if(!e.target.closest('.az1194-invoice-staff-lookup'))hideCommissionStaffSuggestions();
   });
   const staffSearch=el('salesReceiptCommissionStaffSearch');staffSearch?.addEventListener('focus',()=>renderCommissionStaffSuggestions().catch(()=>{}));staffSearch?.addEventListener('input',()=>{selectedCommissionStaff=null;renderSelectedCommissionStaff();renderCommissionStaffSuggestions().catch(()=>{})});el('salesReceiptCommissionStaffSuggestions')?.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-sr-commission-staff-index]');if(!b)return;e.preventDefault();setCommissionStaff(commissionStaffMatches[Number(b.dataset.srCommissionStaffIndex)]);});el('salesReceiptCommissionStaffClear')?.addEventListener('click',()=>setCommissionStaff(null));
@@ -2466,7 +2427,26 @@ const queueSalesReceiptsAutoLoad=()=>setTimeout(()=>autoLoadSalesReceiptsWhenAct
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',queueSalesReceiptsAutoLoad,{once:true});
 else queueSalesReceiptsAutoLoad();
 void openServiceNoteDocument();
-onAuthStateChanged(auth,user=>{if(user){startManualReceiptPaymentWatch();queueSalesReceiptsAutoLoad()}});
+let directoryUser;
+onAuthStateChanged(auth,user=>{
+  if(directoryUser!==user?.uid){
+    registeredCustomerLoaded=false;registeredCustomerCache=[];registeredCustomerLoadPromise=null;
+    if(directoryUser){manualRows=[];websiteRows=[];}
+    directoryUser=user?.uid;
+  }
+  if(user){startManualReceiptPaymentWatch();queueSalesReceiptsAutoLoad()}
+});
+if(location.pathname.startsWith('/admin/')){
+  import('/assets/js/azobss-admin-directory-v1908.mjs').then(({mountDirectory})=>mountDirectory({
+    auth,observeCounterAdmin,
+    users:loadRegisteredCustomerLookup,
+    async sales(){
+      if(!websiteRows.length&&!manualRows.length)await loadData();
+      return [...websiteRows,...manualRows].sort((a,b)=>b.saleDateMs-a.saleDateMs);
+    },
+    shipping:shippingDirectory
+  })).catch(()=>console.warn('Carian kenalan tidak dapat dimuatkan.'));
+}
 const salesReceiptsSection=el('salesreceipts');
   new MutationObserver(()=>{
     if(salesReceiptsSection.classList.contains('active'))queueSalesReceiptsAutoLoad();

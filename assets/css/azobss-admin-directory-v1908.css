@@ -1,0 +1,13 @@
+.az-directory,.az-directory *{box-sizing:border-box}
+.az-directory{position:fixed;inset:auto;margin:0;display:flex;flex-direction:column;z-index:2147483646;background:#101e30;color:#e8f4ff;border:1px solid #47758b;border-radius:13px;box-shadow:0 12px 42px #0009;padding:10px;gap:7px;font:14px/1.4 system-ui;text-align:left;overflow:auto;color-scheme:dark}
+.az-directory [hidden]{display:none!important}
+.az-directory .az-dir-head,.az-directory .az-dir-foot{display:flex;align-items:center;gap:6px;flex:none}
+.az-directory .az-dir-foot{flex-wrap:wrap}
+.az-directory .az-dir-head input{flex:1 1 auto;min-width:0;width:100%;height:37px;background:#081422;color:#fff;padding:7px 10px;border-radius:8px;border:1px solid #517289;font:inherit}
+.az-directory .az-dir-list{min-height:52px;overflow:auto;overscroll-behavior:contain}
+.az-directory button{border:1px solid #35546d;padding:6px 10px;min-height:30px;border-radius:7px;background:#192f46;color:#cbecff;font:600 12px system-ui;cursor:pointer;margin:0}
+.az-directory button.az-dir-row{display:block;width:100%;border:0;border-bottom:1px solid #29415a;background:transparent;white-space:normal;text-align:left;font-size:14px;color:#f2f7fa;padding:9px 8px;overflow-wrap:anywhere}
+.az-directory button:hover,.az-directory button.az-active{background:#15455a;color:#86f2ed}
+.az-directory small{display:block;font:12px/1.4 system-ui;color:#a9c6d9;overflow-wrap:anywhere}
+.az-directory p{font-size:13px;margin:6px;color:#bdd6e8}
+.az-directory button:focus-visible,.az-directory input:focus{outline:2px solid #67e2eb}

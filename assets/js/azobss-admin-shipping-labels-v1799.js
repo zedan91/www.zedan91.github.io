@@ -102,8 +102,13 @@ function setBusy(value){
  reprintButton.disabled=value||!count||!rows.every(row=>printState(recordFor(row.key),orderFor(row.key))==='printed'&&!changedWaybillDetails(row,recordFor(row.key)));
  dialog.querySelector('[data-sl-action="confirmWaybillPrint"]').disabled=value||!printJob?.opened;
  const dispatchButton=dialog.querySelector('[data-sl-action="dispatch"]');
- const saved=rows.map(row=>recordFor(row.key));
- if(dispatchButton)dispatchButton.disabled=value||!count||saved.some(record=>!record)||!saved.some(record=>record&&statusFor(record,orderFor(record.key)).state==='not-shipped');
+ if(dispatchButton){
+  const pending=dispatchTargets(rows);
+  const needsSave=pending.some(row=>needsDispatchSave(row));
+  dispatchButton.disabled=value||!pending.length;
+  dispatchButton.textContent=needsSave?'Simpan & tandakan dihantar':'Tandakan dihantar';
+  dispatchButton.title=value?'Tunggu sehingga selesai':!count?'Pilih pesanan dahulu':!pending.length?'Tiada pesanan yang belum dihantar':'Sahkan serahan kepada kurier untuk '+pending.length+' pesanan';
+ }
  for(const name of ['save','print','pdf','copyBatch','xlsx','csv','assignCourier']){const el=dialog.querySelector('[data-sl-action="'+name+'"]');if(el)el.disabled=value||!count||(['save','assignCourier'].includes(name)&&mode==='history')||(name==='csv'&&excelOnlyProfiles.has($('azShippingProfile1800')?.value))||(name==='xlsx'&&csvOnlyProfiles.has($('azShippingProfile1800')?.value));}
 }
 export const shipmentLabels=Object.freeze({'not-shipped':'Belum dihantar',shipped:'Sudah dihantar',delivered:'Sudah sampai',pickup:'Ambil sendiri'});
@@ -569,9 +574,9 @@ function courierPanel(row){
  const choices=carriers.map(c=>`<option value="${esc(c)}"${profile===c?' selected':''}>${esc(c)}</option>`).join('');
  return `<section class="sl-copy-panel">
  <div class="sl-copy-row"><label>Copy format only<select data-copy-selector data-key="${key}"><option value="">Select courier</option>${choices}</select></label>
- <div class="sl-quick-actions" data-copy-primary>${quickActions(row.key,profile)}</div></div>
- <div data-copy-tools hidden>${courierProfiles.has(profile)?courierButtons(row.key,profile,true):''}</div>
- <details><summary>General copy options</summary><div class="sl-quick-actions"><button type="button" data-sl-action="copyRecipient" data-key="${key}">Copy Recipient</button><button type="button" data-sl-action="copyAll" data-key="${key}">Copy All Details</button></div></details>
+ <div class="sl-quick-actions" data-copy-primary>${quickActions(row.key,profile)}</div>
+ <div class="sl-quick-actions sl-copy-general"><button type="button" data-sl-action="copyRecipient" data-key="${key}">Copy Recipient</button><button type="button" data-sl-action="copyAll" data-key="${key}">Copy All Details</button></div></div>
+ <div data-copy-tools hidden>${courierProfiles.has(profile)?courierButtons(row.key,profile,true):""}</div>
  </section>`;
 }
 function updateCopyPanel(card,profile){
@@ -584,10 +589,13 @@ function updateCopyPanel(card,profile){
  const tools=card.querySelector('[data-copy-tools]');
  tools.hidden=true;
  tools.innerHTML=courierProfiles.has(profile)?courierButtons(key,profile,true):'';
- card.querySelector('.sl-copy-panel > details').open=false;
+
  refreshCopyControls(card);
 }
 
+export function shippingDirectory(){
+ return dialog?.open&&!busy?[...history,...orders].map(row=>({...row.recipient})):[];
+}
 function dispatchControls(record,order){
  const status=statusFor(record,order);
  return `<div class="sl-dispatch-controls">${shipmentBadge(status)}${record&&status.dispatchedAtMs&&!status.carrierStatus?`<button type="button" data-sl-action="undoDispatch" data-key="${esc(record.key)}">Batal tanda dihantar</button>`:''}</div>`;
@@ -637,8 +645,20 @@ async function open(refs=[],filter=''){
 function currentRows(){
  return mode==='history'?history.filter(row=>historySelection.has(row.key)):[...selected.values()];
 }
-function validateSelection(){
- const rows=currentRows();
+function needsDispatchSave(row){
+ if(mode!=='prepare')return false;
+ const saved=recordFor(row.key);
+ if(!saved)return true;
+ if(changedWaybillDetails(row,saved))return true;
+ const order=orderFor(row.key);
+ if(!order)return false;
+ const initial=prepared(order);
+ return JSON.stringify([row.recipient,row.parcels])!==JSON.stringify([initial.recipient,initial.parcels]);
+}
+function dispatchTargets(rows){
+ return rows.filter(row=>statusFor(recordFor(row.key),orderFor(row.key)).state==='not-shipped');
+}
+function validateSelection(rows=currentRows()){
  if(!rows.length)throw new Error('Select at least one order.');
  if(mode==='prepare')for(const row of rows){
   const r=row.recipient;
@@ -647,8 +667,8 @@ function validateSelection(){
  }
  return rows;
 }
-async function save(){
- const rows=validateSelection();
+async function save(rows=currentRows()){
+ validateSelection(rows);
  if(mode==='history')return rows;
  const response=await request('/save','POST',{entries:rows.map(({source,id,revision,recipient,parcels})=>({source,id,revision,recipient,parcels}))});
  const records=response.records;
@@ -943,12 +963,25 @@ async function perform(action,key,button){
  if(action==='clear'){selected.clear();historySelection.clear();render();return;}
  if(action==='dispatch'||action==='undoDispatch'){
   const shipped=action==='dispatch';
-  const records=shipped?currentRows().map(row=>recordFor(row.key)).filter(record=>record&&statusFor(record,orderFor(record.key)).state==='not-shipped'):[recordFor(key)].filter(Boolean);
-  if(!records.length)return;
-  const confirmed=shipped?window.confirm(`Tandakan ${records.length} pesanan sebagai dihantar? Sahkan semua bungkusan telah diserahkan kepada kurier.`):window.confirm('Batal tanda dihantar untuk pesanan ini?');
+  if(busy)return;
+  const targets=shipped?dispatchTargets(currentRows()):[recordFor(key)].filter(Boolean);
+  if(!targets.length)return;
+  const pending=shipped&&mode==='prepare'?targets.filter(row=>needsDispatchSave(row)):[];
+  try{if(pending.length)validateSelection(pending);}catch(error){notify(error.message,true);return;}
+  const refs=targets.map(row=>row.reference).join(', ');
+  const prefix=pending.length?'Simpan '+pending.length+' label dan tandakan':'Tandakan';
+  const confirmed=window.confirm(shipped?prefix+' '+targets.length+' pesanan sebagai dihantar?\n'+refs+'\nSahkan semua bungkusan ini telah diserahkan kepada kurier. Tiada tempahan kurier dibuat.':'Batal tanda dihantar untuk '+refs+'?');
   if(!confirmed)return;
   setBusy(true);
   try{
+   if(pending.length){
+    const saved=await save(pending);
+    if(saved.length!==pending.length||!pending.every(row=>saved.some(r=>r.key===row.key&&r.revision===row.revision))){
+     throw new Error('Sebahagian label belum disahkan. Semak semula sebelum menanda penghantaran.');
+    }
+   }
+   const records=targets.map(row=>recordFor(row.key));
+   if(records.some((row,i)=>!row||row.revision!==targets[i].revision))throw new Error('Semak semula label sebelum menanda penghantaran.');
    const result=await request('/dispatch','POST',{shipped,entries:records.map(({key,revision})=>({key,revision}))});
    for(const updated of result.records){
     const index=history.findIndex(row=>row.key===updated.key);
@@ -1085,5 +1118,17 @@ if(dialog){
   setBusy(busy);
  });
  window.AZOBSSShippingLabels=Object.freeze({open,refForLedger});
+ document.addEventListener('azobss:contact-selected',e=>{
+   const card=e.target.closest('.sl-edit-card');
+   if(!card||busy||mode!=='prepare')return;
+   const key=e.target.dataset.key;
+   if(!selected.has(key))return;
+   const pin=card.querySelector('[data-lala-pin]');
+   if(pin)pin.value='';
+   resetManual();
+   if(shippingCopy?.key===key)void clearShippingCopy();
+   refreshLala(card,key);
+   refreshCopyControls(card);
+ });
 }
 

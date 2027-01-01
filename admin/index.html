@@ -1953,7 +1953,7 @@ body[data-dashboard-page="admin"] .topbar{
 <link rel="stylesheet" href="/assets/css/azobss-global-compact-font-more-nav.css?v=1496">
 <script defer src="/assets/js/azobss-more-nav.js?v=1585"></script>
 <link rel="stylesheet" href="/assets/css/azobss-admin-sales-receipts.css?v=1822">
-<link rel="stylesheet" href="/assets/css/azobss-admin-shipping-labels-v1799.css?v=1907">
+<link rel="stylesheet" href="/assets/css/azobss-admin-shipping-labels-v1799.css?v=1908">
 <link rel="stylesheet" href="/assets/css/azobss-service-intake.css?v=1644">
 <link rel="stylesheet" href="/assets/css/azobss-admin-service-workspace.css?v=1641">
 <link rel="stylesheet" href="/assets/css/azobss-admin-finance.css?v=1616">
@@ -4245,7 +4245,7 @@ body[data-dashboard-page="admin"] .topbar{
           </div>
           <div class="az-sr-workspace-tools" role="group" aria-label="Sales tools">
             <button class="btn gray" id="salesReceiptServiceBookingsShortcut" type="button">Service Bookings</button>
-            <button class="btn gray" id="azShippingOpen1799" type="button" aria-haspopup="dialog">Shipping Labels</button>
+            <button class="btn gray" id="azShippingOpen1799" title="Sediakan label atau semak sejarah penghantaran" type="button" aria-haspopup="dialog">Shipping Labels</button>
             <button class="btn gray" id="azWaybillNotice1815" type="button" aria-haspopup="dialog" aria-live="polite" hidden></button>
             <button class="btn gray" id="salesReceiptRefresh" type="button">↻ Refresh Sales</button>
             <button class="btn gray" id="salesReceiptExport" type="button">⇩ Export Sales CSV</button>
@@ -4335,7 +4335,7 @@ body[data-dashboard-page="admin"] .topbar{
           <label class="az-sr-bulk-select"><input id="salesReceiptSelectAllFiltered" type="checkbox"> <span>Select all filtered</span></label>
           <span id="salesReceiptSelectedCount" class="az-sr-bulk-count">0 selected</span>
           <div class="az-sr-bulk-actions" aria-label="Bulk actions">
-            <button class="btn gray" id="salesReceiptBulkShipping" type="button" disabled>Shipping Labels</button>
+            <button class="btn gray" id="salesReceiptBulkShipping" title="Buka label untuk semua pesanan dipilih" type="button" disabled>Shipping Labels</button>
             <button class="az-sr-bulk-icon download" id="salesReceiptBulkDownload" type="button" title="Download selected PDFs as ZIP" aria-label="Download selected PDFs as ZIP" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg></button>
             <button class="az-sr-bulk-icon link" id="salesReceiptBulkCopyLink" type="button" title="Copy selected PDF bundle link" aria-label="Copy selected PDF bundle link" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></svg></button>
             <button class="az-sr-bulk-icon share" id="salesReceiptBulkShare" type="button" title="Share selected PDF documents" aria-label="Share selected PDF documents" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg></button>
@@ -4429,7 +4429,7 @@ body[data-dashboard-page="admin"] .topbar{
               </label>
               <label class="az-sr-span-2 az-sr-customer-lookup-label">Customer Name
                 <div class="az-sr-customer-lookup">
-                  <input id="salesReceiptCustomerName" placeholder="Type registered customer name..." autocomplete="off">
+                  <input id="salesReceiptCustomerName" placeholder="Cari nama, telefon atau e-mel…" autocomplete="off">
                   <div id="salesReceiptCustomerSuggestions" class="az-sr-customer-suggestions" hidden></div>
                 </div>
               </label>
@@ -9757,7 +9757,7 @@ onAuthStateChanged(auth, async user => {
 
 
 
-<script type="module" src="/assets/js/azobss-global-auth.js?v=1907&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
+<script type="module" src="/assets/js/azobss-global-auth.js?v=1908&amp;activity=1846"></script><script type="module" src="/assets/js/azobss-rewards-diagnostics.js?v=1785"></script><link rel="stylesheet" href="/assets/css/azobss-rewards-diagnostics.css?v=1785">
 <script type="module" src="/assets/js/azobss-live-likes-only.js?v=1272"></script>
 <script src="/assets/js/azobss-pro-ui.js"></script>
 
@@ -11406,7 +11406,7 @@ document.addEventListener('click', async function(e){
     <div class="sl-wa-header"><h3 id="azShippingWhatsAppTitle1805">Send shipping details via WhatsApp</h3><button type="button" id="azShippingWhatsAppClose1805" aria-label="Close WhatsApp details">×</button></div>
     <div class="sl-wa-content">
       <label for="azShippingWhatsAppNumber1805">Courier counter WhatsApp number or link</label>
-      <div class="sl-wa-number"><input id="azShippingWhatsAppNumber1805" type="text" inputmode="tel" autocomplete="off" placeholder="e.g. 0123456789 or +60…" maxlength="256"><button type="button" id="azShippingWhatsAppScan1805">Scan QR</button></div>
+      <div class="sl-wa-number"><input id="azShippingWhatsAppNumber1805" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 0123456789 or +60…" maxlength="256"><button type="button" id="azShippingWhatsAppScan1805">Scan QR</button></div>
       <div class="sl-wa-camera" id="azShippingWhatsAppCamera1805" hidden>
         <video id="azShippingWhatsAppVideo1805" muted playsinline autoplay aria-label="QR camera preview"></video>
         <button type="button" id="azShippingWhatsAppStop1805">Stop camera</button>
@@ -11432,12 +11432,12 @@ document.addEventListener('click', async function(e){
     <div class="sl-wa-footer"><button type="button" id="azShippingWhatsAppCopy1805">Copy Message</button><a class="sl-wa-open" id="azShippingWhatsAppOpen1805" target="_blank" rel="noopener noreferrer" aria-disabled="true">Open WhatsApp ↗</a></div>
   </dialog>
 </dialog>
-<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1907" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
+<script type="module" src="/assets/js/azobss-admin-sales-receipts.js?v=1908" onerror="(function(){var n=document.getElementById('salesReceiptResultInfo');if(n)n.textContent='Sales & Receipts script failed to load. Refresh with Ctrl + F5.';})()"></script>
 <link rel="stylesheet" href="/assets/css/azobss-tech-delivery.css?v=1563">
 <script defer src="/assets/js/azobss-admin-tech-delivery.js?v=1874"></script>
 <script defer src="/assets/js/azobss-admin-pc-shop-orders-v1487.js?v=1874"></script>
 <script type="module" src="/assets/js/azobss-admin-business-ops-v1461.js?v=1891"></script>
-<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1907"></script>
+<script type="module" src="/assets/js/azobss-admin-service-workspace.js?v=1908"></script>
 
 <style id="az900-admin-software-key-force-dark-style">
 /*
