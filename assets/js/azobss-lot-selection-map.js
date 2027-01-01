@@ -621,6 +621,7 @@
       let estimateController = null;
       let operationController = null;
       let resumablePreparation = null;
+      let fileStartedAt = 0;
       let prepareRequestId = null;
       let activeStateCode = stateCode;
       let activeStateName = stateName || config.negeri;
@@ -736,8 +737,7 @@
       status.insertAdjacentElement('beforebegin', meter);
       let meterOwner = null;
       let lastEstimateMs = 10000;
-      function beginMeter(signal, title, duration) {
-        const started = Date.now();
+      function beginMeter(signal, title, duration, started = Date.now()) {
         const owner = {};
         meterOwner = owner;
         let timer, current = 0;
@@ -2685,14 +2685,16 @@
           operationController = new AbortController();
           const signal = operationController.signal;
           signal.addEventListener('abort', () => window.clearInterval(processingUiTimer), { once:true });
-          fileMeter = beginMeter(signal, 'Penyediaan fail', 0);
-          const processingStartedAt = Date.now();
           const resumed = Boolean(resumablePreparation);
+          if (!resumed || !fileStartedAt) fileStartedAt = Date.now();
+          const processingStartedAt = fileStartedAt;
+          fileMeter = beginMeter(signal, 'Penyediaan fail', 0, fileStartedAt);
+          let zipChecks = 0;
           const processingLotCount = Math.max(1, Number(estimate.lotCount || 1));
           const processingTiming = getLotProcessingTiming(processingLotCount);
           let prepared = resumablePreparation;
           let processingJobStatus = prepared?.jobStatus || '';
-          let reconnecting = false;
+          let reconnecting = Boolean(prepared?.transient);
           let submitting = !prepared;
           const updateProcessingUi = () => {
             if (signal.aborted) return;
@@ -2704,7 +2706,8 @@
             const stage = submitting ? 'Mengesahkan lot pilihan…' : prepared?.ready
               ? 'Menambah lot ke troli…'
               : lotJobSucceeded(processingJobStatus) ? 'Menyemak fail ZIP…' : '';
-            const progress = fileMeter.update(prepared?.ready ? 99 : lotJobSucceeded(processingJobStatus) ? 95 :
+            const zipStep = prepared?.zipStep;
+            const progress = fileMeter.update(prepared?.ready ? 99 : lotJobSucceeded(processingJobStatus) ? (zipStep === 'zip_publish' || zipStep === 'zip_connection' ? 97 : 95) :
               submitting ? Math.min(18, 2 + elapsedSeconds) : Math.max(20, lotProcessingProgress(processingJobStatus, elapsedSeconds, processingTiming)));
             const remainingText = lotProcessingRemainingText(elapsedSeconds, processingTiming);
             setAddButtonProcessing({
@@ -2716,8 +2719,15 @@
               reconnecting
             });
             if (stage) {
-              const detail = submitting ? 'Belum menerima pengesahan kerja daripada server.' : prepared?.ready ? 'Fail ZIP disahkan.' : 'Pemprosesan peta selesai. Menunggu fail ZIP disahkan.';
-              const retryText = reconnecting ? ' • Menyambung semula semakan yang sama' : '';
+              const zipInfo = {
+                registration: 'Menunggu pengesahan pendaftaran lot daripada server peta.',
+                zip_connection: 'Lot didaftarkan. Menyambung semula ke server peta untuk mengesahkan ZIP.',
+                zip_publish: 'Lot didaftarkan. Menunggu fail ZIP yang sah daripada server peta.'
+              };
+              const detail = submitting ? 'Belum menerima pengesahan kerja daripada server.' : prepared?.ready ? 'Fail ZIP disahkan.' :
+                (zipInfo[zipStep] || 'Pemprosesan peta selesai. Menunggu fail ZIP disahkan.') +
+                ' Semakan ' + Math.max(1,zipChecks) + '. Troli belum dikemas kini.';
+              const retryText = reconnecting && !prepared?.ready ? ' • Cuba semula automatik, kerja yang sama' : '';
               setStatus(status, `${stage} ${processingLotCount.toLocaleString('ms-MY')} lot.\n${detail} • Berlalu ${elapsedText}${retryText}`, 'loading');
               return;
             }
@@ -2795,6 +2805,7 @@
               throw new Error('Semakan mengambil masa lebih lama. Tekan Sambung Semakan untuk meneruskan kerja yang sama.');
             }
             const previousPrepared = prepared;
+            if (lotJobSucceeded(processingJobStatus)) zipChecks++;
             let statusUpdate;
             try {
               const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(Math.min(55000, remainingMs))]);
@@ -2821,6 +2832,7 @@
             }
             consecutiveErrors = 0;
             reconnecting = statusUpdate.transient === true;
+            if (!reconnecting) statusUpdate.zipStep = undefined;
             // 570: A temporary 202 response may contain only status fields. Merge it
             // instead of replacing the signed token and trusted selection metadata.
             prepared = {

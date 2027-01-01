@@ -11502,13 +11502,22 @@ function azobssMergeCookieHeaders(current, incoming) {
   return Array.from(values.entries()).map(([key, value]) => `${key}=${value}`).join("; ");
 }
 
+// v1916: restrict the authenticated cadastral session and range probe to eBiz.
+// Only the backend can start a connection. Never replay a form across transports.
+function lotEbizOptions1916(target, options) {
+  const dest = new URL(target);
+  if (dest.origin !== 'https://ebiz.jupem.gov.my' || dest.username || dest.password)
+    throw Error('Invalid cadastral destination');
+  return { ...options, dispatcher: lotReads1914.zipDispatcher() };
+}
+
 async function azobssJupemAuthFetch(url, options = {}, cookie = "") {
   let target = new URL(url, "https://ebiz.jupem.gov.my").toString();
   let method = String(options.method || "GET").toUpperCase();
   let body = options.body;
   let activeCookie = cookie;
   for (let redirectCount = 0; redirectCount < 6; redirectCount += 1) {
-    const response = await fetch(target, azJupemFetchOptions({
+    const response = await fetch(target, lotEbizOptions1916(target, {
       method,
       body: method === "GET" || method === "HEAD" ? undefined : body,
       redirect: "manual",
@@ -14363,6 +14372,9 @@ async function azobssRegisterJupemLotUnlocked(productCode, stateCode, jobId, log
   }
   const beforeRows = azobssParseJupemCartRows(beforeHtml);
   const beforeKeys = new Set(beforeRows.map((row) => row.key));
+  // Reuse an exact job match, leaving an existing cart row untouched.
+  if (beforeRows.some(row => row.productSelectedId === jobId))
+    return {registered:true, session, existing:true, added:null};
 
   const productUrl = `https://ebiz.jupem.gov.my/Produk/LotKadasterBerdigitCrop?id=${encodeURIComponent(jobId)}&Negeri=${encodeURIComponent(stateCode)}&type=${encodeURIComponent(productCode)}`;
   const registered = await azobssJupemAuthFetch(productUrl, {
@@ -14382,6 +14394,8 @@ async function azobssRegisterJupemLotUnlocked(productCode, stateCode, jobId, log
   let submittedUrl = "";
   let submittedStatus = 0;
   if (purchaseForm) {
+    if (/bayar|payment|checkout|paynow/i.test(new URL(purchaseForm.action).pathname))
+      throw Error('Only lot cart registration is allowed');
     const submitUrl = purchaseForm.method === "GET"
       ? `${purchaseForm.action}${purchaseForm.action.includes("?") ? "&" : "?"}${purchaseForm.body.toString()}`
       : purchaseForm.action;
@@ -14571,9 +14585,9 @@ function azobssLotDirectReadyKey(productCode, stateCode, jobId) {
 }
 
 async function azobssProbeJupemLotDirectZip(directUrl, timeoutMs = 25000) {
-  const response = await fetch(directUrl, azJupemFetchOptions({
+  const response = await fetch(directUrl, lotEbizOptions1916(directUrl, {
     method: "GET",
-    redirect: "follow",
+    redirect: "manual",
     signal: AbortSignal.timeout(timeoutMs),
     headers: azobssJupemBaseHeaders({
       "Accept": "application/zip,application/x-zip-compressed,application/octet-stream,*/*",
@@ -14651,6 +14665,8 @@ function azobssScheduleRegisteredLotCleanup(registration, cacheKey, delayMs = 15
   azobssLotCleanupTimers.set(cacheKey, timer);
 }
 
+// Keep accepted registrations even when eBiz publishes the ZIP before the cart row.
+const lotRegistered1916 = new Set();
 async function azobssEnsureJupemLotDirectReady(productCode, stateCode, jobId, options = {}) {
   const cleanProduct = cleanLotProduct(productCode);
   const cleanStateCode = cleanLotStateCode(stateCode);
@@ -14699,14 +14715,19 @@ async function azobssEnsureJupemLotDirectReady(productCode, stateCode, jobId, op
 
     // A scheduled cleanup confirms this job already has a registered cart row.
     // Subsequent ZIP checks can reuse the row while JUPEM publishes the file.
-    if (!azobssLotCleanupTimers.has(cacheKey)) {
+    if (!azobssLotCleanupTimers.has(cacheKey) && !lotRegistered1916.has(cacheKey)) {
       try {
         const registration = await azobssWithJupemCartMutationLock(
           () => azobssRegisterJupemLotUnlocked(cleanProduct, cleanStateCode, cleanJobId, false)
         );
+        if (registration?.registered) {
+          lotRegistered1916.add(cacheKey);
+          setTimeout(() => lotRegistered1916.delete(cacheKey), 15 * 60 * 1000).unref?.();
+        }
         azobssScheduleRegisteredLotCleanup(registration, cacheKey);
       } catch (error) {
         if (!azobssIsTransientJupemError(error)) throw error;
+        error.zipStep = 'registration';
         error.code = error.code || "AZOBSS_JUPEM_LOT_REGISTRATION_PENDING";
         error.jobStatus = jobStatus;
         throw error;
@@ -14729,6 +14750,7 @@ async function azobssEnsureJupemLotDirectReady(productCode, stateCode, jobId, op
     const pendingError = new Error("JUPEM masih menyelaraskan fail ZIP Lot Kadaster. Sila tunggu sebentar.");
     pendingError.code = "AZOBSS_JUPEM_LOT_DIRECT_NOT_READY";
     pendingError.jobStatus = jobStatus;
+    pendingError.zipStep = lastProbe?.error ? 'zip_connection' : 'zip_publish';
     pendingError.probe = lastProbe;
     throw pendingError;
   })();
@@ -26711,6 +26733,7 @@ async function handler(req, res) {
         version: 7,
         release: 1750,
         gpFallbackVersion: 1915,
+        zipTransportVersion: 1916,
         gpMetadataAvailable: req.url?.endsWith('?check=gp') ? await checkLotGp1915() : undefined,
         exportMode: AZOBSS_LOT_GP_EXPORT_MODE,
         clipLayerAoiExport: true,
@@ -27010,7 +27033,7 @@ async function handler(req, res) {
           filename: `${readyPayload.productType}-${readyPayload.jobId}.zip`
         }), "application/json", { "Cache-Control": "no-store" });
       } catch (error) {
-        console.error("JUPEM lot job status failed:", error && (error.stack || error.message || error));
+        console.warn("JUPEM lot status", error?.zipStep || "job", azJupemTransportFailure1750(error));
         if (azobssIsTransientJupemError(error)) {
           // 570: Never drop the signed selection token during a temporary JUPEM delay.
           // The frontend needs the same token for the next status poll.
@@ -27031,6 +27054,7 @@ async function handler(req, res) {
             zipReady: false,
             preparing: true,
             transient: true,
+            zipStep: error?.zipStep || undefined,
             selectionToken: retryToken,
             jobId: retryPayload && retryPayload.jobId || "",
             jobStatus: retryJobStatus,

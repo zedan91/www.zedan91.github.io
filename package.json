@@ -1,7 +1,7 @@
 {
   "name": "azobss-docs",
   "description": "AZOBSS documentation, PC services, PA downloader, digital tools, and AutoCAD LISP.",
-  "version": "1.0.1915",
+  "version": "1.0.1916",
   "private": true,
   "homepage": ".",
   "keywords": [
@@ -36,7 +36,8 @@
     "libheif-js": "1.23.7",
     "undici": "6.21.3",
     "qrcode": "1.5.4",
-    "puppeteer-core": "25.0.4"
+    "puppeteer-core": "25.0.4",
+    "ws": "8.23.4"
   },
   "engines": {
     "node": "20.x"
