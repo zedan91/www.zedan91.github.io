@@ -123,6 +123,7 @@ function normalizeRegisteredCustomer(docSnap){
   return {
     docId,name,username,phone:phone||data.whatsapp||data.whatsappNumber,email,role,uid,
     address:customerAddress(data)||data.shippingAddress||data.deliveryAddress,company:data.company||data.companyName,parts:data.shippingAddressParts,
+    whatsapp:data.whatsapp,whatsappNumber:data.whatsappNumber,phoneNumber:data.phoneNumber,
     search:[name,username,phone,window.AZPhone.display(phone),email,role,data.displayName,data.fullName,data.realName,data.customerName]
       .map(v=>registeredCustomerText(v).toLowerCase()).filter(Boolean).join(' ')
   };
@@ -2467,7 +2468,7 @@ onAuthStateChanged(auth,user=>{
   if(user){startManualReceiptPaymentWatch();queueSalesReceiptsAutoLoad()}
 });
 if(location.pathname.startsWith('/admin/')){
-  import('/assets/js/azobss-admin-directory-v1908.mjs').then(({mountDirectory})=>mountDirectory({
+  import('/assets/js/azobss-admin-directory-v1908.mjs?v=1910').then(({mountDirectory})=>mountDirectory({
     auth,observeCounterAdmin,
     users:loadRegisteredCustomerLookup,
     async sales(){
