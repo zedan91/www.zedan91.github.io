@@ -727,6 +727,48 @@
       const coordinateFeedback = modal.querySelector('.az-lot-coordinate-feedback');
       const locationResultsNode = modal.querySelector('.az-lot-location-results');
       const status = modal.querySelector('.az-lot-map-status');
+      // Independent of status text so wake messages and retries don't hide the clock.
+      const meter = document.createElement('div');
+      meter.className = 'az-lot-meter';
+      meter.hidden = true;
+      meter.style.cssText = 'margin:0 0 7px;color:#cffafe;font-size:12px;line-height:1.4;font-weight:600';
+      meter.innerHTML = '<div></div><progress max="100" aria-label="Kemajuan anggaran" style="display:block;width:100%;height:8px;accent-color:#2dd4bf"></progress>';
+      status.insertAdjacentElement('beforebegin', meter);
+      let meterOwner = null;
+      let lastEstimateMs = 10000;
+      function beginMeter(signal, title, duration) {
+        const started = Date.now();
+        const owner = {};
+        meterOwner = owner;
+        let timer, current = 0;
+        const render = (done = false) => {
+          if (meterOwner !== owner || signal.aborted) return;
+          const ms = Math.max(0,Date.now() - started);
+          const elapsed = Math.floor(ms / 1000);
+          const time = Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0');
+          const step = duration ? Math.round(96 * (1 - Math.exp(-1.7 * ms / duration))) : 0;
+          current = done ? 100 : Math.min(99, Math.max(1, current, step));
+          meter.hidden = false;
+          meter.firstElementChild.textContent = title + ' · ' + (done ? '' : 'Anggaran ') + current + '% · ' + time;
+          meter.lastElementChild.value = current;
+        };
+        const stop = (ok = false) => {
+          window.clearInterval(timer);
+          signal.removeEventListener('abort', cancel);
+          if (meterOwner !== owner) return;
+          if (ok) {
+            render(true);
+            if (duration) lastEstimateMs = Math.max(2000, Math.min(60000,Date.now() - started));
+          } else meter.hidden = true;
+          meterOwner = null;
+        };
+        const cancel = () => stop(false);
+        signal.addEventListener('abort',cancel,{once:true});
+        render();
+        if (duration) timer = window.setInterval(render,1000);
+        return { stop, update(value) { current = Math.max(current, value); render(); return current; } };
+      }
+
       const retryEstimateButton = document.createElement('button');
       retryEstimateButton.type = 'button';
       retryEstimateButton.textContent = 'Cuba Semula Kiraan';
@@ -2076,10 +2118,10 @@
         const elapsedSeconds = Math.max(0, Number(details.elapsedSeconds || 0));
         const timing = details.timing || getLotProcessingTiming(lotCount);
         const jobStatus = String(details.jobStatus || 'esriJobSubmitted');
-        const progress = lotProcessingProgress(jobStatus, elapsedSeconds, timing);
+        const progress = details.progress;
         const label = details.stage || `Sedang Diproses... ${progress}%`;
         const remainingText = details.stage
-          ? (details.reconnecting ? 'Menyambung semula semakan yang sama' : 'Berlalu ' + formatProcessingDuration(elapsedSeconds))
+          ? (details.reconnecting ? 'Menyambung semula semakan yang sama' : 'Berlalu ' + elapsedSeconds + ' saat')
           : lotProcessingRemainingText(elapsedSeconds, timing);
         addButton.classList.remove('is-cart-success');
         addButton.classList.add('is-processing');
@@ -2104,6 +2146,7 @@
       }
 
       function clearSummary() {
+        meter.hidden = true;
         if (estimateController) {
           estimateController.abort();
           estimateController = null;
@@ -2129,6 +2172,8 @@
         selectionSource = source;
         const controller = new AbortController();
         estimateController = controller;
+        const estimateMeter = beginMeter(controller.signal, 'Kiraan lot', lastEstimateMs);
+        let estimateDone = false;
         setStatus(status, '', '');
         const payload = { productCode, stateCode: activeStateCode, geometry, selectionMode: source === 'reference' && !referenceVertices ? 'reference' : 'manual' };
         const requestEstimate = () => postJson('/api/jupem-lot-selection/estimate', payload, '', controller.signal);
@@ -2173,6 +2218,7 @@
             : source === 'corridor' ? ' Pemilihan mengikut kawasan laluan.'
             : source === 'imported-area' ? ' Pemilihan mengikut kawasan yang diimport.' : '';
           const processingTiming = getLotProcessingTiming(estimate.lotCount);
+          estimateDone = true;
           const timingLabel = processingTiming.learned ? 'Purata proses berdasarkan rekod sebelum ini' : 'Anggaran awal proses';
           setStatus(status, `${formatNumber(estimate.lotCount, 0)} lot disahkan.${stateNotice}${sourceNotice} Harga berdasarkan saiz kawasan pilihan. ${timingLabel}: ${lotProcessingRangeText(processingTiming)}.`, 'success');
         } catch (error) {
@@ -2190,6 +2236,7 @@
           }
           setStatus(status, message + (error.diagnosticId ? ` (Rujukan: ${error.diagnosticId})` : ''), 'error');
         } finally {
+          estimateMeter.stop(estimateDone);
           if (estimateController === controller) estimateController = null;
         }
       }
@@ -2633,11 +2680,12 @@
         addButton.classList.remove('is-cart-success');
         addButton.textContent = 'Mendapatkan lot pilihan...';
         setStatus(status, '', '');
-        let processingUiTimer = 0;
+        let processingUiTimer = 0, fileMeter;
         try {
           operationController = new AbortController();
           const signal = operationController.signal;
-          await window.AZOBSSRenderWake?.wait(status, { signal });
+          signal.addEventListener('abort', () => window.clearInterval(processingUiTimer), { once:true });
+          fileMeter = beginMeter(signal, 'Penyediaan fail', 0);
           const processingStartedAt = Date.now();
           const resumed = Boolean(resumablePreparation);
           const processingLotCount = Math.max(1, Number(estimate.lotCount || 1));
@@ -2647,7 +2695,8 @@
           let reconnecting = false;
           let submitting = !prepared;
           const updateProcessingUi = () => {
-            const elapsedSeconds = Math.max(0, Math.round((Date.now() - processingStartedAt) / 1000));
+            if (signal.aborted) return;
+            const elapsedSeconds = Math.max(0, Math.floor((Date.now() - processingStartedAt) / 1000));
             const elapsedText = elapsedSeconds >= 60
               ? `${Math.floor(elapsedSeconds / 60)}m ${String(elapsedSeconds % 60).padStart(2, '0')}s`
               : `${elapsedSeconds}s`;
@@ -2655,11 +2704,12 @@
             const stage = submitting ? 'Mengesahkan lot pilihan…' : prepared?.ready
               ? 'Menambah lot ke troli…'
               : lotJobSucceeded(processingJobStatus) ? 'Menyemak fail ZIP…' : '';
-            const progress = lotProcessingProgress(processingJobStatus, elapsedSeconds, processingTiming);
+            const progress = fileMeter.update(prepared?.ready ? 99 : lotJobSucceeded(processingJobStatus) ? 95 :
+              submitting ? Math.min(18, 2 + elapsedSeconds) : Math.max(20, lotProcessingProgress(processingJobStatus, elapsedSeconds, processingTiming)));
             const remainingText = lotProcessingRemainingText(elapsedSeconds, processingTiming);
             setAddButtonProcessing({
               lotCount: processingLotCount,
-              elapsedSeconds,
+              progress, elapsedSeconds,
               timing: processingTiming,
               jobStatus: processingJobStatus,
               stage,
@@ -2685,6 +2735,8 @@
           };
           updateProcessingUi();
           processingUiTimer = (typeof window.azobssLongSessionInterval === 'function' ? window.azobssLongSessionInterval : window.setInterval)(updateProcessingUi, 1000);
+          await window.AZOBSSRenderWake?.wait(status, { signal });
+          if (signal.aborted) throw new DOMException('Operasi dibatalkan.', 'AbortError');
           const token = typeof options.getAuthToken === 'function' ? await options.getAuthToken() : '';
           if (!token) throw new Error('Sesi log masuk tidak tersedia. Sila log masuk semula.');
           if (!prepared) {
@@ -2788,6 +2840,7 @@
             updateProcessingUi();
           }
 
+          if (signal.aborted) throw new DOMException('Operasi dibatalkan.', 'AbortError');
           if (!/^esriJobSucceeded$/i.test(String(prepared.jobStatus || '')) || !prepared.downloadUrl) {
             throw new Error('Fail Lot Kadaster belum berjaya disediakan. Sila tunggu dan cuba semula.');
           }
@@ -2800,16 +2853,16 @@
                 : (confirmation || '')
             ).trim() || confirmationMessage;
           }
-          window.clearInterval(processingUiTimer);
           if (!resumed) rememberLotProcessingDuration(processingLotCount, (Date.now() - processingStartedAt) / 1000);
           resumablePreparation = null;
+          fileMeter.stop(true);
           setAddButtonSuccess();
           setStatus(status, `✓ ${confirmationMessage} Sila cek di Troli anda. Tekan X apabila selesai.`, 'success');
           // Resolve the caller after the cart is updated, but keep the Leaflet
           // modal alive. The close button will perform cleanup later.
           resolve(prepared);
         } catch (error) {
-          if (processingUiTimer) window.clearInterval(processingUiTimer);
+          fileMeter?.stop(false);
           addButton.disabled = false;
           setAddButtonDefault();
           if (resumablePreparation) addButton.textContent = 'Sambung Semakan';
@@ -2822,6 +2875,7 @@
             setStatus(status, stageLabel + (error.message || 'Server peta tidak dapat menyediakan pilihan ini.') + (error.diagnosticId ? ` (Rujukan: ${error.diagnosticId})` : ''), 'error');
           }
         } finally {
+          if (processingUiTimer) window.clearInterval(processingUiTimer);
           operationController = null;
           routeTools.disabled = false;
           if (!settled) referenceHandles.forEach((marker) => {

@@ -13852,6 +13852,16 @@ function azLotPrepareOnce1744(key, task) {
 
 const AZOBSS_LOT_GP_EXPORT_MODE = "natural-exact-aoi-line-selected-lots-v928";
 const azobssLotGpClipLayerCache = new Map();
+// Optional read-only readiness check. Fixed service, one shared check per minute.
+// Never submits a job, signs user input or accesses a cart.
+let gpHealth1915;
+function checkLotGp1915() {
+  if (!gpHealth1915 || gpHealth1915.until < Date.now()) {
+    gpHealth1915 = { until:Date.now()+60000, result:lotReads1914.gp(azobssGetLotMapConfig('1','10'),'info')
+      .then(info=>info.ok===true && info.hasClip===true).catch(()=>false) };
+  }
+  return gpHealth1915.result;
+}
 
 function azobssLotGpFeatureSetValueForType(value, dataType) {
   return /GPMultiValue/i.test(String(dataType || "")) ? [value] : value;
@@ -13868,7 +13878,9 @@ async function azobssResolveLotGpNaturalInput(estimate, auth) {
   const layerUrl = `https://ebiz.jupem.gov.my/arcgis/rest/services/Kadaster/Produk_Kadaster/MapServer/${estimate.config.lotLayer}`;
   if (!(cached && cached.expiresAt > Date.now() && cached.dataType)) {
     try {
-      const taskInfo = await azobssJupemArcGisJson(gpUrl, {}, auth, 20000);
+      const taskInfo = auth?.readRelay
+        ? { parameters: [{name:'Layers_to_Clip',dataType:(await lotReads1914.gp(estimate.config,'info')).multi ? 'GPMultiValue:GPFeatureRecordSetLayer' : 'GPFeatureRecordSetLayer'}] }
+        : await azobssJupemArcGisJson(gpUrl, {}, auth, 20000);
       const parameters = Array.isArray(taskInfo && taskInfo.parameters) ? taskInfo.parameters : [];
       const clipParameter = parameters.find((parameter) => /layers?_to_clip/i.test(String(parameter && parameter.name || "")));
       if (clipParameter && clipParameter.dataType) dataType = String(clipParameter.dataType);
@@ -13952,12 +13964,15 @@ function azobssLotGpNaturalAreaOfInterest(estimate) {
 
 async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
   const serviceUrl = `https://ebiz.jupem.gov.my/arcgis/rest/services/${estimate.config.gp}`;
-  let auth = await azobssGetJupemMapAuth(false);
+  // Reuse the estimate's server-only session. Switch routes only BEFORE a POST.
+  const session = () => typeof lotEstimateSession1914 === 'function'
+    ? lotEstimateSession1914(40000) : azobssGetJupemMapAuth(false);
+  let auth = estimate.auth?.readRelay ? estimate.auth : await session();
   let lastError = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (attempt) {
       await new Promise(resolve => setTimeout(resolve, attempt === 1 ? 1200 : 3000));
-      auth = await azobssGetJupemMapAuth(false);
+      auth = await session();
     }
     try {
       // 928: The blue circle/square/polygon is a SELECTION reference only.
@@ -13996,40 +14011,47 @@ async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
       for (const candidate of candidates) {
         let dispatched = false;
         try {
-          const submitBody = new URLSearchParams({
-            f: "json",
-            token: auth.token,
-            Layers_to_Clip: JSON.stringify(candidate.value),
-            Area_of_Interest: JSON.stringify(areaOfInterest),
-            Feature_Format: "Shapefile - SHP - .shp"
-          });
-          dispatched = true;
-          const submitResponse = await fetch(`${serviceUrl}/submitJob`, azJupemFetchOptions({
-            method: "POST",
-            redirect: "follow",
-            signal: AbortSignal.timeout(60000),
-            headers: azobssJupemBaseHeaders({
-              "Accept": "application/json,*/*",
-              "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-              "Cookie": auth.cookie,
-              "Referer": "https://ebiz.jupem.gov.my/PetaInteraktif"
-            }),
-            body: submitBody.toString()
-          }));
-          if (!submitResponse.ok) {
-            const responseError = new Error(`JUPEM GP returned HTTP ${submitResponse.status}.`);
-            responseError.status = submitResponse.status;
-            responseError.httpStatus = submitResponse.status;
-            responseError.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(submitResponse.status);
-            throw responseError;
-          }
-          const submitted = await submitResponse.json();
-          if (submitted.error || !submitted.jobId) {
-            const detail = submitted && submitted.error && (submitted.error.message || submitted.error.details && submitted.error.details.join(' '));
-            const rejection = new Error(detail || "JUPEM did not return a job ID.");
-            rejection.arcgisCode = Number(submitted?.error?.code);
-            rejection.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(rejection.arcgisCode);
-            throw rejection;
+          let submitted;
+          if (auth.readRelay) {
+            submitted = await lotReads1914.gp(estimate.config, 'submit', {
+              layers: candidate.value, aoi: areaOfInterest
+            });
+          } else {
+            const submitBody = new URLSearchParams({
+              f: "json",
+              token: auth.token,
+              Layers_to_Clip: JSON.stringify(candidate.value),
+              Area_of_Interest: JSON.stringify(areaOfInterest),
+              Feature_Format: "Shapefile - SHP - .shp"
+            });
+            dispatched = true;
+            const submitResponse = await fetch(`${serviceUrl}/submitJob`, azJupemFetchOptions({
+              method: "POST",
+              redirect: "follow",
+              signal: AbortSignal.timeout(60000),
+              headers: azobssJupemBaseHeaders({
+                "Accept": "application/json,*/*",
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                "Cookie": auth.cookie,
+                "Referer": "https://ebiz.jupem.gov.my/PetaInteraktif"
+              }),
+              body: submitBody.toString()
+            }));
+            if (!submitResponse.ok) {
+              const responseError = new Error(`JUPEM GP returned HTTP ${submitResponse.status}.`);
+              responseError.status = submitResponse.status;
+              responseError.httpStatus = submitResponse.status;
+              responseError.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(submitResponse.status);
+              throw responseError;
+            }
+            submitted = await submitResponse.json();
+            if (submitted.error || !submitted.jobId) {
+              const detail = submitted && submitted.error && (submitted.error.message || submitted.error.details && submitted.error.details.join(' '));
+              const rejection = new Error(detail || "JUPEM did not return a job ID.");
+              rejection.arcgisCode = Number(submitted?.error?.code);
+              rejection.lotExplicitRejection = [400, 401, 403, 404, 422, 429, 498, 499].includes(rejection.arcgisCode);
+              throw rejection;
+            }
           }
           return {
             jobId: String(submitted.jobId),
@@ -14043,6 +14065,8 @@ async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
             fastExactFeatureSet: preferExactSelectedFeatureSet && candidate.kind === 'exact-selected-feature-set-fast-v1269'
           };
         } catch (error) {
+          // A missing response can mean the remote job was already accepted.
+          if (auth.readRelay && !error.lotExplicitRejection) throw error;
           if (safeSubmit && dispatched && !error.lotExplicitRejection) {
             error.lotSubmitUncertain = true;
             throw error;
@@ -14055,7 +14079,7 @@ async function azobssSubmitLotGpJob(estimate, safeSubmit = false) {
       throw candidateError || new Error("JUPEM natural lot export input was rejected.");
     } catch (error) {
       lastError = error;
-      if (safeSubmit && error.lotSubmitUncertain) throw error;
+      if (auth.readRelay || (safeSubmit && error.lotSubmitUncertain)) throw error;
       if ([498, 499].includes(Number(error.httpStatus || error.arcgisCode))) {
         if (attempt === 0) {
           auth = await azobssRefreshMapAuth1747(auth);
@@ -14080,14 +14104,20 @@ function azobssIsTransientJupemError(error) {
 
 async function azobssGetLotGpJobStatus(productCode, stateCode, jobId) {
   const config = azobssGetLotMapConfig(productCode, stateCode);
-  const auth = await azobssGetJupemMapAuth(false);
-  const serviceUrl = `https://ebiz.jupem.gov.my/arcgis/rest/services/${config.gp}`;
-  const job = await azobssMapReadWithSession1747(
-    (session, ms) => azobssJupemArcGisJson(
-      `${serviceUrl}/jobs/${encodeURIComponent(String(jobId || ""))}`, {}, session, ms),
-    auth, 30000
-  );
-  return String(job.jobStatus || "esriJobUnknown");
+  const auth = await lotEstimateSession1914(30000);
+  if (auth.readRelay) return (await lotReads1914.gp(config,'status',{jobId})).jobStatus;
+  try {
+    const serviceUrl = `https://ebiz.jupem.gov.my/arcgis/rest/services/${config.gp}`;
+    const job = await azobssMapReadWithSession1747(
+      (session, ms) => azobssJupemArcGisJson(
+        `${serviceUrl}/jobs/${encodeURIComponent(String(jobId || ""))}`, {}, session, ms),
+      auth, 30000
+    );
+    return String(job.jobStatus || "esriJobUnknown");
+  } catch (error) {
+    if (!azMapHandshakeTransport1748(error)) throw error;
+    return (await lotReads1914.gp(config,'status',{jobId})).jobStatus;
+  }
 }
 
 
@@ -26680,6 +26710,8 @@ async function handler(req, res) {
         ok: true,
         version: 7,
         release: 1750,
+        gpFallbackVersion: 1915,
+        gpMetadataAvailable: req.url?.endsWith('?check=gp') ? await checkLotGp1915() : undefined,
         exportMode: AZOBSS_LOT_GP_EXPORT_MODE,
         clipLayerAoiExport: true,
         exactBoundaryClip: false,
