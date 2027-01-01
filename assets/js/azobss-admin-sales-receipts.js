@@ -3,7 +3,7 @@ import { shippingDirectory, refForLedger, readShipmentStatuses, shipmentLabels, 
 /* AZOBSS PATCH 1064: Manual Invoice registered-customer autocomplete + existing safe website invoice/receipt overrides */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
-import { getFirestore, collection, doc, documentId, where, orderBy, getDocs, getDocFromServer, addDoc, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
+import { getFirestore, collection, doc, documentId, where, orderBy, startAfter, getDocs, getDocFromServer, addDoc, setDoc, updateDoc, deleteDoc, query, limit, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js';
 
 const firebaseConfig={apiKey:'AIzaSyDuf03esBSpddXAOwuP-uOmHVRp54pZyr8',authDomain:'azobss.firebaseapp.com',projectId:'azobss',storageBucket:'azobss.firebasestorage.app',messagingSenderId:'159277716405',appId:'1:159277716405:web:17d8924b6b6380e2b77ffc'};
 const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
@@ -128,16 +128,54 @@ function normalizeRegisteredCustomer(docSnap){
       .map(v=>registeredCustomerText(v).toLowerCase()).filter(Boolean).join(' ')
   };
 }
+// Continue the original document-ID query only in the contact picker.
+let directoryPages=null;
+async function readDirectoryPages(name,size,account,visit,after=null){
+  for(;;){
+    const constraints=after?[startAfter(after),limit(size)]:[limit(size)];
+    const snap=await getDocs(query(collection(db,name),...constraints));
+    if(auth.currentUser?.uid!==account)throw Error('Sesi admin sudah tamat.');
+    if(snap.metadata?.fromCache)throw Error('Direktori luar talian');
+    snap.forEach(visit);
+    if(snap.size<size)return;
+    const next=snap.docs.at(-1);
+    if(!next||next.id===after?.id)throw Error('Halaman berulang');
+    after=next;
+  }
+}
+async function directorySales(){
+  const account=auth.currentUser?.uid;
+  if(!account)return [];
+  if(!directoryPages||loadingPromise)await loadData();
+  const pages=directoryPages;
+  if(!pages||pages.account!==account||auth.currentUser?.uid!==account)throw Error('Direktori belum tersedia');
+  if(!pages.extra)pages.extra=Promise.all(Object.entries(pages.cursors).map(async([name,after])=>{
+    const rows=[];
+    if(after)await readDirectoryPages(name,FIRESTORE_LIST_LIMIT,account,d=>{
+      const x=d.data()||{};
+      if(isAdminTestRecord(x))return;
+      if(name==='receipts'){
+        if(x.source===MANUAL_SOURCE)rows.push(normalizeManual(d.id,x));
+      }else if(!x.historyOnly&&!isManualInvoicePaymentOrder(x)&&!isInternalAutoCheckoutAttempt(x)){
+        rows.push(normalizeWebsite(d.id,x,'purchaseLogs'));
+      }
+    },after);
+    return rows;
+  })).catch(e=>{pages.extra=null;throw e});
+  const extra=await pages.extra;
+  if(pages!==directoryPages||auth.currentUser?.uid!==account)return [];
+  return [...websiteRows,...manualRows,...extra.flat()].sort((a,b)=>b.saleDateMs-a.saleDateMs);
+}
 async function loadRegisteredCustomerLookup({force=false}={}){
   if(registeredCustomerLoaded&&!force)return registeredCustomerCache;
   if(registeredCustomerLoadPromise&&!force)return registeredCustomerLoadPromise;
   const account=auth.currentUser?.uid;if(!account)return [];
   registeredCustomerLoadPromise=(async()=>{
     try{
-      const snap=await getDocs(query(collection(db,'users'),limit(REGISTERED_CUSTOMER_LOOKUP_LIMIT)));
+      const rows=[];
+      await readDirectoryPages('users',REGISTERED_CUSTOMER_LOOKUP_LIMIT,account,d=>rows.push(normalizeRegisteredCustomer(d)));
       if(auth.currentUser?.uid!==account)return [];
-      registeredCustomerCache=snap.docs
-        .map(normalizeRegisteredCustomer)
+      registeredCustomerCache=rows
         .filter(row=>row.name||row.username||row.phone||row.email)
         .sort((a,b)=>(a.name||a.username).localeCompare(b.name||b.username,undefined,{sensitivity:'base'}));
       registeredCustomerLoaded=true;
@@ -739,6 +777,8 @@ async function loadData(options={}){
       loadPremiumOrders(user,force)
     ]);
     if(auth.currentUser?.uid!==user.uid)return;
+    const tail=s=>s.size===FIRESTORE_LIST_LIMIT?s.docs.at(-1):null;
+    const cursors={receipts:tail(receiptSnap),purchaseLogs:tail(purchaseSnap)};
     const receiptDocs=[];receiptSnap.forEach(d=>receiptDocs.push({id:d.id,data:d.data()||{}}));
     receiptDeliveryStateByKey.clear();autoInvoiceEditByKey.clear();
     receiptDocs.forEach(entry=>{const x=entry.data;if(String(x.source||'')===RECEIPT_DELIVERY_STATE_SOURCE&&String(x.targetKey||''))receiptDeliveryStateByKey.set(String(x.targetKey),{...x,_docId:entry.id});if(String(x.source||'')===AUTO_INVOICE_EDIT_SOURCE&&String(x.targetKey||''))autoInvoiceEditByKey.set(String(x.targetKey).toLowerCase(),{...x,_docId:entry.id})});
@@ -764,6 +804,8 @@ async function loadData(options={}){
         orderBy(documentId(),'desc'), limit(FIRESTORE_LIST_LIMIT)));
       pcPurchases.forEach(addWebsitePurchase);
     }
+    if(auth.currentUser?.uid!==user.uid)return;
+    directoryPages={account:user.uid,cursors};
     premium.forEach((x,i)=>{
       if(x.historyOnly||isAdminTestRecord(x)||isManualInvoicePaymentOrder(x)||isInternalAutoCheckoutAttempt(x))return;
       const id=String(x.orderId||x.docId||x.id||x.billCode||('premium-'+i));const row=normalizeWebsite(id,x,'premiumOrders');const k=row.id;const existing=purchaseKeys.get(saleIdentities(row)[0]);
@@ -2461,6 +2503,7 @@ void openServiceNoteDocument();
 let directoryUser;
 onAuthStateChanged(auth,user=>{
   if(directoryUser!==user?.uid){
+    directoryPages=null;
     registeredCustomerLoaded=false;registeredCustomerCache=[];registeredCustomerLoadPromise=null;
     if(directoryUser){manualRows=[];websiteRows=[];}
     directoryUser=user?.uid;
@@ -2468,13 +2511,14 @@ onAuthStateChanged(auth,user=>{
   if(user){startManualReceiptPaymentWatch();queueSalesReceiptsAutoLoad()}
 });
 if(location.pathname.startsWith('/admin/')){
-  import('/assets/js/azobss-admin-directory-v1908.mjs?v=1910').then(({mountDirectory})=>mountDirectory({
+  import('/assets/js/azobss-admin-directory-v1908.mjs?v=1912').then(({mountDirectory})=>mountDirectory({
     auth,observeCounterAdmin,
-    users:loadRegisteredCustomerLookup,
-    async sales(){
-      if(!websiteRows.length&&!manualRows.length)await loadData();
-      return [...websiteRows,...manualRows].sort((a,b)=>b.saleDateMs-a.saleDateMs);
+    async users(){
+      const rows=await loadRegisteredCustomerLookup();
+      if(!registeredCustomerLoaded)throw Error('Pengguna belum dimuatkan');
+      return rows;
     },
+    sales:directorySales,
     shipping:shippingDirectory
   })).catch(()=>console.warn('Carian kenalan tidak dapat dimuatkan.'));
 }

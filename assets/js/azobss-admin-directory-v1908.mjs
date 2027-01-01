@@ -68,13 +68,21 @@ export function directorySnapshot(people,groups){
     .some(n=>blocked.has(phoneKey(n)));
   return {allowed,rows:googleRows(people,groups).filter(allowed)};
 }
-async function googleSync(auth){
+// Only an opt-out flag is persisted. No Google access tokens or contact data on disk.
+export function googleParameters(user,automatic){
+  const hint=user?.providerData?.find(p=>p.providerId==='google.com')?.email||
+    (user?.emailVerified?user.email:'');
+  if(automatic&&!hint)return null;
+  return {...(hint?{login_hint:hint}:{}),...(automatic?{prompt:'none'}:{})};
+}
+async function googleSync(auth,automatic){
   const user=auth.currentUser;
   if(!user)throw Error('Sila log masuk semula.');
   const {GoogleAuthProvider,reauthenticateWithPopup}=await import('https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js');
   const provider=new GoogleAuthProvider();
   provider.addScope('https://www.googleapis.com/auth/contacts.readonly');
-  provider.setCustomParameters({prompt:'select_account'});
+  if(auth.currentUser?.uid!==user.uid)throw Error('session');
+  provider.setCustomParameters(googleParameters(user,automatic));
   const result=await reauthenticateWithPopup(user,provider);
   const token=GoogleAuthProvider.credentialFromResult(result)?.accessToken;
   if(!token||result.user.uid!==user.uid)throw Error('Google ID tidak sepadan.');
@@ -129,7 +137,9 @@ export function searchDirectory(rows,query,role,allowed=()=>true){
     if(!name)continue;
     const display=globalThis.AZPhone?.display(phone)||phone;
     const hay=fold([name,display,phone,r.email,r.company,r.username,r.tags,r.address,r.city,r.postcode,r.state,r.source].join(' '));
-    if(numeric?![digits(display),digits(phone),digits(phone).replace(/^60/,'0')].some(n=>n.includes(numeric)):!terms.every(t=>hay.includes(t)))continue;
+    const phones=[digits(display),digits(phone),phoneKey(phone)];
+    const phoneMatch=numeric&&phones.some(n=>n.includes(numeric)||n.includes(digits(query)));
+    if(!phoneMatch&&!terms.every(t=>hay.includes(t)||(/^d+$/.test(t)&&phones.some(n=>n.includes(t)))))continue;
     const key=JSON.stringify([fold(name),digits(display),fold(r.email),fold(r.address),fold(r.company),r.postcode,r.city,r.state,r.country]);
     if(!results.has(key))results.set(key,{...r,name,phone,display});
   }
@@ -160,8 +170,19 @@ function node(tag,text,cls=''){
   return el;
 }
 export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
-  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css';document.head.append(style);
-  let unwatch,allowed=null,expiry;
+  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1912';document.head.append(style);
+  let unwatch,allowed=null,expiry,attempted=false;
+  const preference=()=> 'azobss.directory.disabled.'+owner;
+  function remember(disabled){
+    try{if(disabled)localStorage.setItem(preference(),'1');else localStorage.removeItem(preference());}catch{}
+  }
+  function autoConnect(){
+    if(!active||!valid()||loading||refresh||attempted||!googleParameters(auth.currentUser,true))return;
+    if(!navigator.userActivation?.isActive)return;
+    try{if(localStorage.getItem(preference()))return;}catch{return;}
+    attempted=true;
+    void sync(true,true);
+  }
   const protectedSearch=()=>!!allowed&&!loading&&Date.now()-last<300000;
   function clearProtection(){
     clearTimeout(expiry);allowed=null;google=[];refresh=null;last=0;
@@ -175,7 +196,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     active.input.setAttribute('aria-expanded','false');active.box.remove();active=null;
   }
   function reset(){
-    close();session++;owner='';clearProtection();vcf=[];loading=false;status='';
+    close();session++;attempted=false;owner='';clearProtection();vcf=[];loading=false;status='';
   }
   function pick(ctx,row){
     if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||!allowed(row)||!ctx.input.isConnected||!ctx.input.getClientRects().length||ctx.input.disabled||
@@ -210,41 +231,46 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   }
   function render(){
     const ctx=active;if(!ctx||!valid())return;
-    const {list,role,search,info,more,link}=ctx;
+    const {list,role,search,info,link,scope}=ctx;
     const ready=protectedSearch();
-    const hits=ready?searchDirectory([...google,...vcf,...ctx.records],search.value,role,allowed):[];
+    const hits=ready?searchDirectory([...google,...vcf,...ctx.records],search.value,role,allowed)
+      .filter(row=>!scope||scope.value==='all'||row.role==='supplier'):[];
     clearTimeout(expiry);
     if(ready)expiry=setTimeout(()=>{if(active===ctx&&valid())void sync(false);},Math.max(1,last+300000-Date.now()));
-    ctx.index=-1;ctx.hits=hits.slice(0,ctx.limit);list.replaceChildren();
+    ctx.index=-1;ctx.hits=hits;const fragment=document.createDocumentFragment();
     for(const row of ctx.hits){
       const btn=node('button','','az-dir-row');
       btn.append(node('strong',row.name),node('small',[row.display,row.email,row.source].filter(Boolean).join(' · ')));
       if(row.address&&role!=='courier')btn.append(node('small',row.address));
-      btn.onclick=()=>pick(ctx,row);list.append(btn);
+      btn.onclick=()=>pick(ctx,row);fragment.append(btn);
     }
+    list.replaceChildren(fragment);list.scrollTop=0;
     if(!ready)list.append(node('p',loading?'Menyemak label Personal…':'Sambung Google untuk menapis nombor Personal sebelum memaparkan cadangan. Anda masih boleh isi secara manual.'));
     else if(!hits.length)list.append(node('p',ctx.busy?'Memuatkan…':role==='courier'?'Tiada padanan. Gunakan label AZOBSS - Courier atau masukkan nombor sendiri.':'Tiada padanan. Anda boleh isi sendiri.'));
-    more.hidden=hits.length<=ctx.limit;
+    ctx.count.textContent=ready?hits.length+' padanan'+(ctx.busy?' · Memuatkan rekod…':''):'';
+    ctx.count.hidden=!ready;
     ctx.clear.hidden=!refresh&&!vcf.length;
     ctx.file.disabled=!ready;
     link.disabled=loading;link.textContent=loading?'Memuatkan…':refresh?'Segarkan Google':'Sambung Google';
     info.textContent=[status,ctx.status].filter(Boolean).join(' · ')||'Google baca sahaja · vCard WhatsApp berlabel AZOBSS atau nama mengikut kategori';
     place();
   }
-  async function sync(connect){
+  async function sync(connect,automatic=false){
     if(!valid()||loading)return;
     loading=true;status='';render();const seq=session;
     try{
-      const run=connect?await googleSync(auth):refresh;
+      if(connect)attempted=true;
+      const run=connect?await googleSync(auth,automatic):refresh;
       if(!run||seq!==session||!valid())return;
       const snapshot=await run();
       if(seq!==session||!valid())return;
-      allowed=snapshot.allowed;google=snapshot.rows;refresh=run;last=Date.now();
+      remember(false);allowed=snapshot.allowed;google=snapshot.rows;refresh=run;last=Date.now();
       status=google.length+' kenalan Google berlabel AZOBSS · Penapis Personal aktif';
     }catch(error){
       if(seq===session){
         clearProtection();
-        status=error.message==='personal-label'?'Label Personal tidak ditemui atau tiada nombor. Semak akaun Google.':'Google tidak bersambung. Cuba sambung semula.';
+        status=error.message==='personal-label'?'Label Personal tidak ditemui atau tiada nombor. Semak akaun Google.':automatic?'Pengesahan diperlukan. Tekan Sambung Google dan benarkan tetingkap log masuk.':'Google tidak bersambung. Cuba sambung semula.';
+        if(error.message==='Google 401')attempted=false;
       }
     }finally{if(seq===session){loading=false;render();}}
   }
@@ -254,23 +280,32 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     close();
     const box=node('div','','az-directory'),search=node('input',''),list=node('div','','az-dir-list');
     box.setAttribute('role','region');box.setAttribute('aria-label','Carian kenalan');
-    const more=node('button','Lihat lagi'),link=node('button','Sambung Google'),file=node('button','Buka .vcf');
+    const count=node('small',''),link=node('button','Sambung Google'),file=node('button','Buka .vcf');
     const header=node('div','','az-dir-head'),exit=node('button','×'),footer=node('div','','az-dir-foot'),info=node('small','');
-    const ctx=active={input,...to,box,search,list,more,info,link,limit:20,records:[],busy:to.role!=='courier'};
+    const ctx=active={input,...to,box,search,list,count,info,link,records:[],busy:to.role!=='courier'};
+    count.setAttribute('role','status');
+    box.append(header);
+    if(to.role==='supplier'){
+      const scope=ctx.scope=node('select','');
+      scope.setAttribute('aria-label','Skop pembekal');
+      scope.add(new Option('Dealer IT, Dealer Printer dan Supplier','suppliers'));
+      scope.add(new Option('Termasuk pengguna berdaftar','all'));
+      scope.onchange=render;
+      box.append(scope);
+    }
     search.type='search';search.autocomplete='off';search.placeholder=to.role==='courier'?'Cari kaunter courier…':to.role==='supplier'?'Cari pembekal atau pengguna…':'Cari nama, telefon, e-mel atau alamat…';
     if(typed.get(input)===input.value)search.value=input.value;
     typed.delete(input);
     search.setAttribute('aria-label',search.placeholder);exit.setAttribute('aria-label','Tutup carian');
     exit.onclick=close;header.append(search,exit);footer.append(link,file);
     const clear=node('button','Putuskan');
-    clear.onclick=()=>{session++;clearProtection();vcf=[];loading=false;status='';close();};
+    clear.onclick=()=>{remember(true);attempted=true;session++;clearProtection();vcf=[];loading=false;status='';close();};
     ctx.clear=clear;ctx.file=file;footer.append(clear);
-    box.append(header,list,more,footer,info);
+    box.append(count,list,footer,info);
     (input.closest('dialog[open]')||document.body).append(box);
     if(box.showPopover){box.popover='manual';box.showPopover();}
     input.setAttribute('aria-expanded','true');
-    more.onclick=()=>{ctx.limit+=20;render()};
-    search.oninput=()=>{ctx.limit=20;render()};
+    search.oninput=render;
     link.onclick=()=>{void sync(!refresh);render()};
     file.onclick=()=>{
       const picker=node('input','');picker.type='file';picker.accept='.vcf,text/vcard';
@@ -285,8 +320,9 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     };
     render();
     if(refresh&&!protectedSearch())void sync(false);
+    else autoConnect();
     if(to.role==='courier')return;
-    const [u,s]=await Promise.allSettled([users(),sales()]);
+    const [u,s]=await Promise.allSettled([users(),to.role==='customer'?sales():[]]);
     if(ctx!==active||!valid())return;
     if(u.status==='rejected'||s.status==='rejected')ctx.status='Sebahagian rekod belum dimuatkan';
     const records=(u.value||[]).map(r=>({...r.parts,name:r.name,username:r.username,phone:r.phone,
@@ -313,14 +349,14 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
         if(target(document.activeElement))void open(document.activeElement);
       });
     }
-    if(valid())void open(input);
+    if(valid()){void open(input);autoConnect();}
   }
   document.addEventListener('focusin',e=>{if(active&&!active.box.contains(e.target)&&e.target!==active.input)close();focus(e)});
   document.addEventListener('click',focus);
   document.addEventListener('input',e=>{
     if(!e.isTrusted||!target(e.target))return;
     if(active?.input!==e.target){typed.set(e.target,e.target.value);focus(e);}
-    if(active?.input===e.target){active.search.value=e.target.value;active.limit=20;render();}
+    if(active?.input===e.target){active.search.value=e.target.value;render();}
   });
   document.addEventListener('pointerdown',e=>{if(active&&e.target!==active.input&&!active.box.contains(e.target))close()},true);
   document.addEventListener('azobss:close-directory',close);
@@ -337,6 +373,9 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   },true);
   window.addEventListener('scroll',e=>{if(active&&!active.box.contains(e.target))place()},true);
   window.addEventListener('resize',place);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'&&active&&valid()&&refresh&&!loading)void sync(false);
+  });
   window.addEventListener('pagehide',()=>{reset();watch=false;unwatch?.();});
   document.addEventListener('close',e=>{if(active&&e.target.contains(active.input))close()},true);
   if(target(document.activeElement))focus({target:document.activeElement});

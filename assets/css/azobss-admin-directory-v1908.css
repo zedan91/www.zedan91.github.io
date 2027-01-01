@@ -11,3 +11,6 @@
 .az-directory small{display:block;font:12px/1.4 system-ui;color:#a9c6d9;overflow-wrap:anywhere}
 .az-directory p{font-size:13px;margin:6px;color:#bdd6e8}
 .az-directory button:focus-visible,.az-directory input:focus{outline:2px solid #67e2eb}
+
+.az-directory select{width:100%;flex:none;border:1px solid #47758b;border-radius:7px;color:#cbecff;background:#081422;padding:6px;font:13px system-ui}
+.az-directory [role=status]{color:#86f2ed}
