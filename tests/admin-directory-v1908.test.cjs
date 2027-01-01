@@ -27,3 +27,18 @@ test('WhatsApp vCards support G7 names and Google label, keep supplier separate'
  const rows=cards(['A - Customer','B - Dealer IT','C - Courier','Friend'].map(name=>'BEGIN:VCARD\nFN:'+name+'\nTEL;TYPE=CELL:0123456789\nEND:VCARD').join('\n'));
  a.equal(rows.length,3);a.equal(searchDirectory(rows,'dealer it','supplier').length,1);a.equal(searchDirectory(rows,'dealer','customer').length,0);a.equal(searchDirectory(rows,'','courier').length,1);
 });
+
+test('one legacy PA package, four unique logs and matching sum, not one unit',()=>{
+ const data=sale();
+ data[0].items=[{name:'PA (4 unit)',qty:1}];
+ data.slice(1).forEach((r,i)=>{r.items[0].compactName='PA'+(200+i)+' (PLS)'});
+ a.equal(audit(data).rows.length,1);a.equal(audit(data).parts.size,4);
+ data[1].items[0].compactName='PA202 (PLS)';a.equal(audit(data).parts.size,0);
+ data[1].items[0].compactName='BM D 100';a.equal(audit(data).parts.size,0);
+ data[1].items[0].compactName='PA200 (PLS)';data[0].items[0].name='PA (5 unit)';a.equal(audit(data).parts.size,0);
+});
+test('partial BM settlement remains held while raw two-unit description matches complete logs',()=>{
+ const data=sale().slice(0,3);Object.assign(data[0],{items:[{name:'BM (1 unit)',qty:1}],productName:'BM (2 unit)',gross:6});
+ data.slice(1).forEach((r,i)=>{r.gross=3;r.items[0].compactName='BM D '+i+' (KTN)'});
+ a.equal(audit(data).parts.size,2);a.equal(audit(data.slice(0,2)).parts.size,0);a.equal(audit(data.slice(0,2)).conflicts,1);
+});

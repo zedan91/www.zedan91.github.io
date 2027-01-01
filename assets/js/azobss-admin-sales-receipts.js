@@ -822,13 +822,38 @@ function saleIdentities(row){
   return [...new Set([...keys,...(row.ledgerAliases||[])])];
 }
 // Match a single settlement to its PA/BM item logs before user filters.
+// Older PA/BM checkouts stored one package line. Only trust a precise
+// package label if every item log also agrees on its product type.
+function settlementUnits(parent,children){
+  const items=parent.items||[];
+  const qty=items.reduce((n,i)=>n+Number(i.qty),0);
+  if(qty!==1||items.length!==1||parent.paBmItems?.length)return qty;
+  const hints=[parent.productName,parent.productTitle,parent.itemName,items[0].name]
+    .map(n=>String(n||'').trim().match(/^(PA|BM|Pelan Akui)\s*\(\s*([1-9]\d{0,3})\s+unit\s*\)$/i))
+    .filter(Boolean);
+  // detailedJupemProductName synthesizes 'BM (1 unit)' even when a raw
+  // productName contains an explicit multi-unit BM pack.
+  const pack=hints[0];
+  if(!pack)return qty;
+  const type=pack[1].toUpperCase()==='BM'?'BM':'PA';
+  const n=Number(pack[2]);
+  if(n!==children.length||hints.some(h=>Number(h[2])>1&&Number(h[2])!==n))return qty;
+  const codes=new Set();
+  for(const child of children){
+    const item=child.items?.[0];
+    const label=String(item?.compactName||item?.name||'').trim().toUpperCase();
+    if(!(type==='PA'?/^PA\s*\d/:/^BM\s+[A-Z0-9]/).test(label))return qty;
+    codes.add(label.replace(/\s+/g,''));
+  }
+  return codes.size===n?n:qty;
+}
 function reconciledPaBm(parent,children){
   if(parent.source!=='website'||parent.sourceName!=='premiumOrders'||parent.category!=='pabm'||
      !parent.receiptNo||children.length<2)return false;
   const cents=x=>Math.round(Number(x)*100);
   const qty=row=>(row.items||[]).reduce((n,i)=>n+Number(i.qty),0);
   const distinct=new Set(),ids=saleIdentities(parent);
-  if(qty(parent)!==children.length||!ids.length||!(cents(parent.gross)>0))return false;
+  if(settlementUnits(parent,children)!==children.length||!ids.length||!(cents(parent.gross)>0))return false;
   const norm=v=>String(v||'').trim().toLowerCase();
   for(const child of children){
     if(child.source!=='website'||child.sourceName!=='purchaseLogs'||child.category!=='pabm'||
@@ -859,7 +884,7 @@ function auditSalesRows(input){
     const [first,...rest]=saleIdentities(r);
     for(const alias of rest){const a=root(alias),b=root(first);if(a!==b)parents.set(a,b)}
   }
-  const groups=new Map(),details=new Map(),parts=new Set();
+  const groups=new Map(),details=new Map(),parts=new Set(),review=new Map();
   for(const r of input){
     if(r.status!=='paid')continue;
     const id=root(saleIdentities(r)[0]);if(!id)continue;
@@ -873,6 +898,10 @@ function auditSalesRows(input){
     if(reconciledPaBm(parent,children)){
       details.set(parent,children);
       for(const child of children)parts.add(child);
+    }else if(parent.category==="pabm"&&children.length&&children.every(r=>r.sourceName==="purchaseLogs"&&r.category==="pabm")){
+      const sum=children.reduce((n,r)=>n+Math.round(r.gross*100),0);
+      const why=sum!==Math.round(parent.gross*100)?"Jumlah item berbeza":settlementUnits(parent,children)!==children.length?"Kuantiti belum sepadan":"Semak butiran bayaran dan kos";
+      for(const child of children)review.set(child,why);
     }
   }
   let conflicts=0,numberWarnings=0;
@@ -891,7 +920,7 @@ function auditSalesRows(input){
     const conflict=Math.round(first.gross*100)!==Math.round(row.gross*100) ||
       Math.round((first.totalCost||0)*100)!==Math.round((row.totalCost||0)*100);
     if(conflict)conflicts++;
-    held.set(row,conflict?'Payment conflict · review':'Repeated payment');
+    held.set(row,conflict?(review.get(row)||'Payment conflict · review'):'Repeated payment');
   }
   return {held,conflicts,numberWarnings,details,parts,rows:input.filter(r=>!held.has(r)&&!parts.has(r))};
 }
@@ -1037,7 +1066,7 @@ function renderTable(){
   const tbody=el('salesReceiptTableBody');if(!tbody)return;
   const pages=Math.max(1,Math.ceil(visibleRows.length/PAGE_SIZE));const start=(currentPage-1)*PAGE_SIZE;const pageRows=visibleRows.slice(start,start+PAGE_SIZE);
   tbody.innerHTML=pageRows.map(r=>{
-    const isPaBmRow=categoriesForRow(r).includes('pabm');const itemNames=(r.items||[]).map(i=>isPaBmRow?(i.compactName||i.name):i.name).filter(Boolean);const qtyText=displayQty(totalRowQty(r));
+    const isPaBmRow=categoriesForRow(r).includes('pabm');const itemNames=(r.items||[]).map(i=>isPaBmRow?(i.compactName||i.name):i.name).filter(Boolean);const qtyText=displayQty(paBmDetails.get(r)?.length||totalRowQty(r));
     let itemHtml='';
     if(isPaBmRow){
       const first=itemNames.slice(0,2),more=itemNames.slice(2);
@@ -1048,6 +1077,7 @@ function renderTable(){
       itemHtml=`<div>${esc(itemText||'Purchase')}</div>`;
     }
     const parts=paBmDetails.get(r);
+    if(parts&&totalRowQty(r)===1)itemHtml='<div>'+esc((parts[0].items[0].compactName||parts[0].items[0].name||'').startsWith('BM')?'BM':'PA')+' ('+parts.length+' unit)</div>';
     if(parts)itemHtml+='<details class="az-payment-parts"><summary>'+parts.length+' item · 1 bayaran</summary>'+parts.map(p=>'<div>'+esc(p.items.map(i=>i.compactName||i.name).join(', '))+' · '+money(p.gross)+'</div>').join('')+'</details>';
     const docType=documentKindForStatus(r.status);const docLabel=docType==='quotation'?'QUOTATION':(docType==='invoice'?'INVOICE':'RECEIPT');const docNo=currentDocumentNo(r);const rowId=esc(r.id);const label=docType==='quotation'?'Quotation':(docType==='invoice'?'Invoice':'Receipt');const selected=selectedRowIds.has(r.id);
     const actions=[];
