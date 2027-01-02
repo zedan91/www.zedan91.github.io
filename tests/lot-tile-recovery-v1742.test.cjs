@@ -45,7 +45,7 @@ const route = get(server,'    const lotTileMatch = pathname.match(', '    if (pa
 const runRoute = async (replies) => {
   const c=vm.createContext({Buffer,URL,URLSearchParams,AbortSignal,sharp:null,console:{warn(){}},
     cleanLotProduct:String,cleanLotStateCode:String,
-    azRateLimitOrSend:()=>false,azJupemFetchOptions:x=>x,azobssJupemBaseHeaders:x=>x,
+    tileOptions1917:x=>x,azRateLimitOrSend:()=>false,azJupemFetchOptions:x=>x,azobssJupemBaseHeaders:x=>x,
     azobssJupemMapAuthCache:{token:'old',cookie:'old',expiresAt:1},
     calls:[], authCalls:0, replies:[...replies],
     send:(_res,status,body,type,headers)=>({status,body,type,headers})});
@@ -56,6 +56,7 @@ const runRoute = async (replies) => {
       return azobssJupemMapAuthCache;
     }
     async function azobssRefreshMapAuth1747(){azobssJupemMapAuthCache={token:'fresh',cookie:'fresh',expiresAt:1};return azobssGetJupemMapAuth();}
+    function tileSession1917(old){return old ? azobssRefreshMapAuth1747() : azobssGetJupemMapAuth()}
     async function fetch(url){ calls.push(new URL(url).searchParams.get('token')); const x=replies.shift(); return {ok:x.status===200,status:x.status,headers:{get:()=>x.type},arrayBuffer:async()=>x.body}; }
     async function handle(pathname, parsed, req, res){`+route+`}`,c);
   const [zoom,x,y]=jinjang;
@@ -83,7 +84,7 @@ test('front-end uses adjacent scope only on selected states and keeps selection 
   assert.match(front,/layer\.setUrl\(url, true\)/);
   assert.match(front,/cadastralTileStates\.delete\(event\.tile\)/);
   assert.match(front,/azobss-lot-map|jupem-lot-map/);
-  assert.match(fs.readFileSync(path.join(root,'PA-BM/index.html'),'utf8'),/azobss-lot-selection-map\.js\?v=1916/);
+  assert.match(fs.readFileSync(path.join(root,'PA-BM/index.html'),'utf8'),/azobss-lot-selection-map\.js\?v=1917/);
 });
 
 test('tile failures expose safe stage and upstream HTTP/ArcGIS status, never raw body',async()=>{

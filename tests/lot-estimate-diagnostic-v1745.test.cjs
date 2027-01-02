@@ -36,6 +36,6 @@ test('release and UI distinguish pre-submit from confirmed job',()=>{
  assert.match(front,/Number\(lotCapabilities.release \|\| 0\) < 1750/);
  assert.match(front,/let processingJobStatus = prepared\?\.jobStatus \|\| ''/);
  assert.match(front,/Belum menerima pengesahan kerja daripada server/);
- assert.match(html,/azobss-lot-selection-map\.js\?v=1916/);
+ assert.match(html,/azobss-lot-selection-map\.js\?v=1917/);
  assert.match(src,/diagnosticId, \.\.\.diagnostic/);
 });

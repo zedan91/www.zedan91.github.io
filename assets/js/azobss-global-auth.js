@@ -5012,31 +5012,10 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
         return false;
       }
 
-      if(downloadFormat === 'original'){
-        // v1090: download ZIP through the AZOBSS backend attachment endpoint so the
-        // browser receives the controlled friendly filename instead of JUPEM's long Job ID.
-        // Navigation is used instead of fetch/blob so large ZIP files can stream directly
-        // into the browser's download manager without buffering the whole ZIP in JavaScript.
-        downloadOwner.phase = 'downloading';
-        downloadOwner.label = 'Muat ZIP...';
-        if(link) if(!azobssSetLotDownloadBusyVisual(link)) link.textContent = downloadOwner.label;
-        const zipUrl = directUrl + (directUrl.includes('?') ? '&' : '?') + 'download=1&_=' + Date.now();
-        if(!azobssTriggerHiddenAttachmentDownload(zipUrl)){
-          throw new Error('Browser gagal memulakan muat turun ZIP tanpa meninggalkan halaman AZOBSS.');
-        }
-        downloadTriggered = true;
-        azobssStartPaBmDownloadCooldown(downloadOwner.key, 3500);
-        await azobssWaitForDownloadHandoffPaint();
-        try{ azobssSchedulePurchaseRecordsRefresh('NDCDB ZIP attachment download'); }catch(e){}
-        setTimeout(function(){ try{ azobssSchedulePurchaseRecordsRefresh('NDCDB ZIP attachment download delayed'); }catch(e){} }, 1800);
-        setTimeout(function(){ try{ azobssSchedulePurchaseRecordsRefresh('NDCDB ZIP attachment download delayed 2'); }catch(e){} }, 4200);
-        return false;
-      }
-
-      // DXF: after the source ZIP is ready, the AZOBSS backend returns a real binary attachment.
+      // Fetch both paid formats so that JSON errors cannot replace the page.
       downloadOwner.phase = 'downloading';
-      downloadOwner.label = 'Muat ' + downloadFormat.toUpperCase() + '...';
-      if(link) if(!azobssSetLotDownloadBusyVisual(link)) link.textContent = downloadOwner.label;
+      downloadOwner.label = downloadFormat === 'original' ? 'Muat ZIP...' : 'Muat ' + downloadFormat.toUpperCase() + '...';
+      if(link && !azobssSetLotDownloadBusyVisual(link)) link.textContent = downloadOwner.label;
       azobssSetPaBmDownloadUiLock(true, link, downloadOwner.key);
     }
 
@@ -5045,7 +5024,7 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
     const finalDownloadDeadline = Date.now() + (2 * 60 * 1000);
     for(let attempt = 0; Date.now() < finalDownloadDeadline; attempt += 1){
       try{
-        response = await azobssFetchWithTimeout(directUrl, { method:'GET', cache:'no-store' }, 30000);
+        response = await azobssFetchWithTimeout(directUrl, { method:'GET', cache:'no-store' }, isLotDownload ? 95000 : 30000);
       }catch(fetchError){
         console.warn('AZOBSS v1155 download request retry:', fetchError);
         response = null;
@@ -5072,7 +5051,7 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
     }
 
     const fallbackFlag = String(response && response.headers.get('x-azobss-browser-fallback') || '').trim();
-    if(fallbackFlag === '1'){
+    if(!isLotDownload && fallbackFlag === '1'){
       const encodedOpenUrl = response.headers.get('x-azobss-open-url') || '';
       let openUrl = '';
       try{ openUrl = decodeURIComponent(encodedOpenUrl); }catch(e){ openUrl = encodedOpenUrl; }
@@ -5115,7 +5094,7 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
     if(responseType.includes('application/json')){
       let data = null;
       try{ data = await response.json(); }catch(e){ data = null; }
-      if(data && data.openUrl){
+      if(data && data.openUrl && !isLotDownload){
         try{ if(link && !azobssSetLotDownloadBusyVisual(link)) link.textContent = 'Opening Download...'; azobssOpenDownloadFallbackWithoutLeavingPage(data.openUrl); }
         catch(e){
           const a = document.createElement('a');
@@ -5149,6 +5128,12 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
       return false;
     }
 
+    if(isLotDownload && !(downloadFormat === 'original'
+      ? /^application\/(?:zip|x-zip-compressed|octet-stream)\b/.test(responseType)
+      : /^application\/(?:dxf|acad|octet-stream)\b/.test(responseType))){
+      alert('Pelayan tidak memulangkan fail kadaster. Sila cuba lagi.');
+      return false;
+    }
     const blob = await response.blob();
     if(!blob || !blob.size){
       alert('Fail download kosong. Sila cuba lagi.');
@@ -9759,7 +9744,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1916';
+  var VERSION_TEXT = 'v1917';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

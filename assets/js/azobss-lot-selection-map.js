@@ -1577,7 +1577,7 @@
       const tileOrigin = /^(www\.)?azobss\.com$/.test(window.location.hostname) ? 'https://azobss-lot-tiles.zedan9107.workers.dev' : BACKEND_BASE;
       function cadastralTileUrl(product, state, layerMode = '') {
         const adjacent = ['10', '14', '16'].includes(String(state));
-        return `${tileOrigin}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(product)}&negeri=${encodeURIComponent(state)}${adjacent ? '&scope=adjacent' : ''}${layerMode ? '&layerMode=' + encodeURIComponent(layerMode) : ''}&v=1913${cadastralReloadSerial ? '&_azreload=' + cadastralReloadSerial : ''}`;
+        return `${tileOrigin}/api/jupem-lot-map/tile/{z}/{x}/{y}.png?produk=${encodeURIComponent(product)}&negeri=${encodeURIComponent(state)}${adjacent ? '&scope=adjacent' : ''}${layerMode ? '&layerMode=' + encodeURIComponent(layerMode) : ''}&v=1917${cadastralReloadSerial ? '&_azreload=' + cadastralReloadSerial : ''}`;
       }
 
       function scheduleCadastralTileStatus() {
@@ -1596,18 +1596,42 @@
           if (!visible) message = 'Lapisan Lot Kadaster dimatikan.';
           else if (map.getZoom() < minZoom) message = 'Zum masuk untuk melihat Lot Kadaster.';
           else if (errors) message = loaded ? 'Sebahagian tile gagal. Cuba muat semula.' : 'Tile server peta gagal. Cuba muat semula.';
-          else if (pending) message = 'Memuatkan lapisan kadaster...';
+          else if (pending) message = 'Memuatkan lapisan kadaster… ' + loaded + '/' + states.length;
           else if (loaded) message = 'Tile diterima. Jika lot tidak kelihatan, zum masuk atau semak lokasi.';
           cadastralTileStatus.textContent = message;
           cadastralTileStatus.dataset.error = String(Boolean(visible && errors && map.getZoom() >= minZoom));
         }, 180);
       }
 
+      // Phone browsers can leave an image request pending without a tileerror.
+      const tileTimers1917 = new Map();
+      function clearTileTimer1917(tile) {
+        window.clearTimeout(tileTimers1917.get(tile));
+        tileTimers1917.delete(tile);
+      }
+      function watchTile1917(tile) {
+        clearTileTimer1917(tile);
+        const backup = jupemTileRetryCounts.get(tile) === 2;
+        tileTimers1917.set(tile, window.setTimeout(() => {
+          tileTimers1917.delete(tile);
+          if (settled || !tile.isConnected || cadastralTileStates.get(tile) !== 'loading') return;
+          if (tile.complete && tile.naturalWidth === 256) {
+            cadastralTileStates.set(tile, 'loaded');
+          } else if (backup) {
+            cadastralTileStates.set(tile, 'error');
+          } else {
+            jupemTileRetryCounts.set(tile, 1);
+            retryFailedJupemTile({tile});
+          }
+          scheduleCadastralTileStatus();
+        }, backup ? 32000 : 8500));
+      }
+
       function trackPrimaryCadastralTiles(layer) {
-        layer.on('tileloadstart', event => { cadastralTileStates.set(event.tile, 'loading'); scheduleCadastralTileStatus(); });
-        layer.on('tileload', event => { if (!cadastralTileStates.has(event.tile)) return; cadastralTileStates.set(event.tile, 'loaded'); scheduleCadastralTileStatus(); });
-        layer.on('tileerror', event => { if (!cadastralTileStates.has(event.tile)) return; cadastralTileStates.set(event.tile, jupemTileRetryCounts.has(event.tile) && !event.tile.dataset.retryExhausted ? 'loading' : 'error'); scheduleCadastralTileStatus(); });
-        layer.on('tileunload', event => { cadastralTileStates.delete(event.tile); scheduleCadastralTileStatus(); });
+        layer.on('tileloadstart', event => { cadastralTileStates.set(event.tile, 'loading'); watchTile1917(event.tile); scheduleCadastralTileStatus(); });
+        layer.on('tileload', event => { clearTileTimer1917(event.tile); if (!cadastralTileStates.has(event.tile)) return; cadastralTileStates.set(event.tile, 'loaded'); scheduleCadastralTileStatus(); });
+        layer.on('tileerror', event => { clearTileTimer1917(event.tile); if (!cadastralTileStates.has(event.tile)) return; cadastralTileStates.set(event.tile, jupemTileRetryCounts.has(event.tile) && !event.tile.dataset.retryExhausted ? 'loading' : 'error'); scheduleCadastralTileStatus(); });
+        layer.on('tileunload', event => { clearTileTimer1917(event.tile); cadastralTileStates.delete(event.tile); scheduleCadastralTileStatus(); });
       }
 
       function refreshJupemOverlay(delay = 100, forceReload = true) {
@@ -1655,9 +1679,9 @@
         if (previous >= 2) { tile.dataset.retryExhausted = '1'; return; }
         const attempt = previous + 1;
         jupemTileRetryCounts.set(tile, attempt);
-        const delay = [1500, 3500][attempt - 1] + Math.floor(Math.random() * 450);
+        const delay = [600, 1050][attempt - 1] + Math.floor(Math.random() * 450);
         window.setTimeout(() => {
-          if (settled || !tile || !tile.isConnected || !tile.src) return;
+          if (settled || !tile || !tile.isConnected || !tile.src || jupemTileRetryCounts.get(tile) !== attempt) return;
           try {
             const retryUrl = new URL(tile.src, window.location.href);
             if (attempt === 2 && tileOrigin !== BACKEND_BASE) {
@@ -1668,6 +1692,7 @@
             retryUrl.searchParams.set('_azretry', String(attempt));
             retryUrl.searchParams.set('_azretryts', String(Date.now()));
             tile.src = retryUrl.toString();
+            if (cadastralTileStates.has(tile)) watchTile1917(tile);
           } catch (_) {}
         }, delay);
       }
@@ -2061,7 +2086,7 @@
         if (jupemRefreshTimer) window.clearTimeout(jupemRefreshTimer);
         if (jupemViewportSettleTimer) window.clearTimeout(jupemViewportSettleTimer);
         if (cadastralTileStatusTimer) window.clearTimeout(cadastralTileStatusTimer);
-        cadastralTileStates.clear();
+        tileTimers1917.forEach(id => window.clearTimeout(id)); tileTimers1917.clear(); cadastralTileStates.clear();
         locationSearchSerial += 1;
         document.removeEventListener('keydown', onDocumentKeyDown);
         try { window.removeEventListener('resize', applyV951CompactLayout); } catch (_) {}
