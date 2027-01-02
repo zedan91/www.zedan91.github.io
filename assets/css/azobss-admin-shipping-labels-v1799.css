@@ -165,3 +165,23 @@
 .sl-copy-panel [data-copy-tools]{margin-top:8px}
 .sl-edit-card:has([data-copy-tools]:not([hidden])) > .sl-card-head{position:static}
 .sl-copy-panel button:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
+
+/* Let the dialog scroll when the wrapped controls would squeeze out the recipient form. */
+@media(max-width:760px),(max-height:680px){
+ #azShippingDialog1799{overflow:auto;overscroll-behavior:contain}
+ #azShippingDialog1799 .sl-shell{min-height:0;max-height:none}
+ #azShippingDialog1799 .sl-workspace{flex:none;overflow:visible}
+ #azShippingDialog1799 .sl-header{position:sticky;top:0;z-index:5;background:#101c2b}
+ #azShippingDialog1799 .sl-card-head{position:static}
+ #azShippingDialog1799 .sl-recipient input{scroll-margin-block:80px}
+}
+@media(max-width:760px){
+ #azShippingDialog1799 .sl-workspace{grid-template-columns:minmax(0,1fr)}
+ #azShippingDialog1799 .sl-footer-actions,#azShippingDialog1799 .sl-sender-actions{max-width:100%;min-width:0;flex-wrap:wrap}
+ #azShippingDialog1799 .sl-footer-actions>*{max-width:100%}
+ #azShippingDialog1799 .sl-edit-card header{flex-wrap:wrap}
+}
+@media(max-width:480px){
+ #azShippingDialog1799 .sl-recipient{grid-template-columns:minmax(0,1fr)}
+ #azShippingDialog1799 .sl-recipient>*{grid-column:1/-1}
+}
