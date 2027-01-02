@@ -263,7 +263,7 @@ function node(tag,text,cls=''){
   return el;
 }
 export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
-  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1922';document.head.append(style);
+  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1923';document.head.append(style);
   let unwatch,withCards=null,allowed=null,expiry,attempted=false;
   const preference=()=> 'azobss.directory.disabled.'+owner;
   function remember(disabled){
@@ -323,6 +323,13 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     ctx.box.append(scope);
   }
 
+  // Confirm only the field, never the parent form or an implicit first match.
+  function acceptField(ctx){
+    if(ctx!==active||ctx.accept.disabled)return;
+    if(ctx.index<0)return close();
+    const option=ctx.list.children[ctx.index];
+    if(option&&!option.disabled)pick(ctx,ctx.hits[ctx.index]);
+  }
   function pick(ctx,row){
     if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||ctx.scope.value!==ctx.mode||
        (ctx.mode==='all'?(!row.card&&!['registered','customer'].includes(row.role)):googleOnly(ctx.mode)?!row.card||(ctx.mode!=='everyone'&&row.section!==ctx.mode):!allowed(row,scopeRole(ctx.mode)))||
@@ -407,6 +414,8 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     else if(!hits.length)list.append(node('p',busy?'Memuatkan…':mode==='courier'?'Tiada padanan. Gunakan label AZOBSS - Courier atau masukkan nombor sendiri.':'Tiada padanan. Anda boleh isi sendiri.'));
     ctx.count.textContent=ready?(googleOnly(mode)?cards+' kenalan'+(hits.length>cards?' · '+hits.length+' pilihan':''):hits.length+' padanan'+(busy?' · Memuatkan rekod…':'')):'';
     ctx.count.hidden=!ready;
+    ctx.accept.disabled=false;
+    ctx.accept.title='Kekalkan nilai medan dan tutup carian';
     ctx.clear.hidden=!refresh&&!vcf.length;
     ctx.file.disabled=!ready;
     link.disabled=loading;link.textContent=loading?'Memuatkan…':refresh?'Segarkan Google':'Sambung Google';
@@ -456,7 +465,13 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
       input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
     }
     exit.setAttribute('aria-label','Batal carian');exit.title='Batal carian dan pulihkan nilai asal (Esc)';
-    exit.onclick=cancel;header.append(count,exit);
+    const actions=node('div','','az-dir-actions');
+    const accept=ctx.accept=node('button','','az-dir-accept');
+    accept.setAttribute('aria-label','Sahkan medan');
+    accept.onclick=()=>acceptField(ctx);
+    exit.onclick=cancel;
+    actions.append(accept,exit);
+    header.append(count,actions);
     footer.append(link,file);
     const clear=node('button','Putuskan');
     clear.onclick=()=>{remember(true);attempted=true;session++;clearProtection();vcf=[];loading=false;status='';close();};
@@ -551,12 +566,14 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     if(e.isComposing)return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancel();return;}
     if(e.target!==c.input)return;
-    if(e.key==='Enter'&&c.index<0&&c.input.tagName!=='TEXTAREA'){e.preventDefault();e.stopImmediatePropagation();close();return;}
-    if(e.key==='Enter'&&c.index>=0&&c.list.children[c.index]?.disabled){e.preventDefault();return;}
-    if(e.key==='Enter'&&c.index>=0){e.preventDefault();e.stopImmediatePropagation();pick(c,c.hits[c.index]);return;}
+    if(e.key==='Enter'&&(c.index>=0||c.input.tagName!=='TEXTAREA')){
+      e.preventDefault();e.stopImmediatePropagation();acceptField(c);return;
+    }
     if(!['ArrowDown','ArrowUp'].includes(e.key)||!c.hits.length)return;
     e.preventDefault();c.index=Math.max(0,Math.min(c.hits.length-1,c.index+(e.key==='ArrowDown'?1:-1)));
     Array.from(c.list.children).forEach((n,i)=>n.classList.toggle('az-active',i===c.index));
+    c.accept.disabled=c.list.children[c.index].disabled;
+    c.accept.title=c.accept.disabled?'Tiada nombor sesuai':'Gunakan kenalan yang disorot';
     c.input.setAttribute('aria-activedescendant',c.list.children[c.index].id);
     c.list.children[c.index].scrollIntoView({block:'nearest'});
   },true);

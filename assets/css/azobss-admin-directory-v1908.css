@@ -4,7 +4,12 @@
 .az-directory .az-dir-head,.az-directory .az-dir-foot{display:flex;align-items:center;gap:6px;flex:none}
 .az-directory .az-dir-foot{flex-wrap:wrap}
 .az-directory .az-dir-head{justify-content:space-between}
-.az-directory .az-dir-head button{margin-left:auto}
+.az-directory .az-dir-actions{display:flex;align-items:center;gap:7px;margin-left:auto;flex:none}
+.az-directory .az-dir-actions button{display:grid;place-items:center;flex:none;width:34px;height:34px;min-width:0;padding:0;font:20px/1 system-ui}
+.az-directory .az-dir-actions button.az-dir-accept{background:#0b624f;border-color:#29b78e;color:#effff9}
+.az-directory .az-dir-actions button.az-dir-accept::before{content:"";display:block;width:7px;height:13px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
+.az-directory .az-dir-actions button.az-dir-accept:hover:not(:disabled){background:#0a8063;border-color:#48e5b7}
+.az-directory .az-dir-actions button.az-dir-accept:disabled{opacity:.5;cursor:default}
 .az-directory .az-dir-head small{font-weight:600}
 .az-directory .az-dir-list{min-height:52px;overflow:auto;overscroll-behavior:contain}
 .az-directory button{border:1px solid #35546d;padding:6px 10px;min-height:30px;border-radius:7px;background:#192f46;color:#cbecff;font:600 12px system-ui;cursor:pointer;margin:0}
@@ -39,7 +44,8 @@
 .az-directory.az-dir-inline>*{grid-column:1/-1;min-width:0}
 .az-directory.az-dir-inline .az-dir-head{display:contents}
 .az-directory.az-dir-inline .az-dir-head small{grid-column:1/-1;grid-row:2}
-.az-directory.az-dir-inline .az-dir-head button{grid-column:2;grid-row:1;width:38px;height:38px;padding:0;font:20px system-ui}
+.az-directory.az-dir-inline .az-dir-actions{grid-column:2;grid-row:1;gap:8px}
+.az-directory.az-dir-inline .az-dir-actions button{width:40px;height:40px}
 .az-directory.az-dir-inline>select{grid-column:1;grid-row:1;width:100%;min-width:0;height:38px;padding:5px 6px;font:14px system-ui}
 .az-directory.az-dir-inline .az-dir-list{
  max-height:145px;max-height:clamp(92px,19dvh,165px);min-height:0;
