@@ -697,12 +697,12 @@ test('parcel message distinguishes actual weight, volume, size and older servers
  const src=require('node:fs').readFileSync(require.resolve('../assets/js/azobss-pc-shop-v1487.js'),'utf8');
  const message=require('node:vm').runInNewContext('('+src.slice(src.indexOf('function parcelLimitMessage('),src.indexOf('function openDeliveryCheckout('))+')');
  const info=(kind,kg,pickup=true)=>message({pickup,parcelLimit:{kind,kg,maxKg:30}});
- assert.equal(info('weight',31),'Berat bungkusan 31 kg melebihi had kurier 30 kg. Sila pilih Pickup di AZOBSS.');
+ assert.equal(info('weight',31),'Parcel weight of 31 kg exceeds the courier limit of 30 kg. Choose Pickup at AZOBSS.');
  assert.match(info('weight',30.01),/30[.]01 kg/);
  assert.doesNotMatch(info('weight',31,false),/Pickup/);
- assert.match(info('volumetric',32),/mengikut saiz bungkusan 32 kg/);
+ assert.match(info('volumetric',32),/Volumetric weight of 32 kg/);
  assert.doesNotMatch(info('size'),/kg/);
- assert.match(message({pickup:true}),/berat atau saiz/);
+ assert.match(message({pickup:true}),/weight or size/);
 });
 
 function parcelExample(specs,rates){

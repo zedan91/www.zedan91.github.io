@@ -49,7 +49,7 @@ test('existing wake status is separate from main status and phase updates preser
  assert.match(pc,/backendPhase\.textContent=/);
  assert.match(source,/finally\s*\{\s*stopProcessing\(\)/);
  assert.match(source,/data-checkout-reopen/);
- assert.match(source,/Barang anda masih dalam troli/);
+ assert.match(source,/Your items are still in your cart/);
  for(const name of ['azobss-checkout.js','azobss-checkout.css','azobss-pc-shop-v1487.js']){
   const version=page.split(name+'?v=')[1]?.match(/^\d+/)?.[0];
   assert.ok(Number(version)>=1751,name);

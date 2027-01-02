@@ -57,7 +57,7 @@ document.querySelector('.az-checkout-main').addEventListener('click',event=>{
 });
 const hub=window.AZOBSSCustomerHub1538;
 if(!hub){
- stage.innerHTML='<p role="status">Checkout tidak dapat dibuka. <a href="/checkout/">Muat semula</a> atau <a href="/cart/">lihat troli</a>.</p>';
+ stage.innerHTML='<p role="status">Unable to open checkout. <a href="/checkout/">Reload</a> or <a href="/cart/">view your cart</a>.</p>';
  return;
 }
 const params=new URL(location.href).searchParams;
@@ -111,15 +111,15 @@ async function openTechCheckout(uid){
  let redirecting=false;
  let failure;
  try{
-  if(typeof window.azobssPcRequestQuote!=='function')throw Error('Checkout tidak dapat dibuka.');
+  if(typeof window.azobssPcRequestQuote!=='function')throw Error('Unable to open checkout.');
   const selection=customRequested?window.AZOBSSCustomPC1707.validateSelection(JSON.parse(params.get('custom'))):null;
   if(customRequested)window.AZOBSSCustomPC1707.selectCheckoutItems(hub.readTech(),selection);
   let marketItem=null;
   if(marketRequested){
    const id=params.get('market');
-   if(!/^MARKET-[a-zA-Z0-9_-]{1,100}$/.test(id||''))throw Error('Item Market tidak sah.');
+   if(!/^MARKET-[a-zA-Z0-9_-]{1,100}$/.test(id||''))throw Error('Invalid Market item.');
    marketItem=hub.readTech().find(item=>item.productId===id);
-   if(!marketItem)throw Error('Item Market tidak berada dalam troli.');
+   if(!marketItem)throw Error('This Market item is no longer in your cart.');
   }
   const result=marketItem?await window.azobssPcRequestQuote(null,[marketItem]):await window.azobssPcRequestQuote(selection);
   redirecting=result===true;
@@ -136,10 +136,10 @@ async function openTechCheckout(uid){
  if(redirecting||(!failure&&stage.hasAttribute('data-pc-customer-owner')))return;
  checkoutErrorOwner=uid;
  delete stage.dataset.pcCustomerOwner;
- stage.innerHTML='<p role="status"></p><button type="button" class="az-pc-shop-btn primary" data-checkout-reopen>Cuba lagi</button>';
+ stage.innerHTML='<p role="status"></p><button type="button" class="az-pc-shop-btn primary" data-checkout-reopen>Try Again</button>';
  const sessionError=['login_required','session_unavailable','checkout_session_timeout'].includes(failure?.code);
  stage.querySelector('[role="status"]').textContent=(sessionError
-  ?'Sesi log masuk belum dapat disahkan.':customRequested?'Checkout Custom PC belum dapat dibuka. Pastikan semua komponen dan kuantiti masih dalam troli.':'Checkout belum dapat dibuka.')+' Barang anda masih dalam troli.';
+  ?'We could not verify your session.':customRequested?'Unable to open Custom PC checkout. Check the components and quantities in your cart.':'Unable to open checkout.')+' Your items are still in your cart.';
  const retry=stage.querySelector('[data-checkout-reopen]');
  retry.onclick=()=>{checkoutErrorOwner=null;drawCart();};
 }
@@ -196,11 +196,11 @@ function drawCart(){
  const tech=hub.readTech(),digital=hub.readDigital();
  if(marketRequested||customRequested||techRequested||(tech.length&&!digital.length)){
   if(!uid){
-   stage.innerHTML='<p>Log masuk untuk meneruskan checkout.</p><button type="button" class="az-pc-shop-btn primary" data-auth-open="login">Log masuk</button>';
+   stage.innerHTML='<p>Sign in to continue to checkout.</p><button type="button" class="az-pc-shop-btn primary" data-auth-open="login">Sign In</button>';
   }else if(tech.length){
    if(checkoutErrorOwner!==uid)openTechCheckout(uid);
   }else{
-   stage.innerHTML='<p>Tiada produk fizikal untuk dibayar dalam troli.</p><a href="/cart/">Lihat troli</a>';
+   stage.innerHTML='<p>There are no physical products in your cart.</p><a href="/cart/">View Cart</a>';
   }
   return;
  }

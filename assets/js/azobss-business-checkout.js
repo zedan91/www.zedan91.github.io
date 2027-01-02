@@ -14,7 +14,13 @@
   async function request(path, options = {}) {
     const response = await fetch(API + path, { cache: 'no-store', signal: AbortSignal.timeout(18000), ...options });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.ok) throw Error(result.error || 'Could not start payment. Please try again.');
+    if (!response.ok || !result.ok) {
+      if (document.getElementById('azCheckoutStage')) {
+        if (response.status === 401) throw Error('Your session has expired. Please sign in again.');
+        throw Error('Unable to confirm payment status. Check My Requests & Orders before trying again.');
+      }
+      throw Error(result.error || 'Could not start payment. Please try again.');
+    }
     return result;
   }
 
@@ -214,7 +220,7 @@
       const settings = await options();
       if (!container.isConnected) return;
       const methods = order.chipOnly ? (settings.chip ? ['chip'] : []) : available(settings);
-      status.textContent = methods.length ? '' : (order.chipOnly ? 'CHIP belum tersedia. Cuba semula sebentar lagi.' : 'No payment methods are currently available.');
+      status.textContent = methods.length ? '' : (order.chipOnly ? 'CHIP is unavailable. Please try again shortly.' : 'No payment methods are currently available.');
       for (const method of methods) {
         if (method === 'bank-transfer') {
           const panel = make('details');
@@ -245,7 +251,7 @@
           const row = make('div'), marks = make('div');
           row.className = 'az-checkout-invoice-pay';
           marks.className = 'az-checkout-methods';
-          marks.setAttribute('aria-label', 'Kaedah bayaran CHIP');
+          marks.setAttribute('aria-label', 'CHIP payment methods');
           row.append(button, marks);
           container.append(row);
           showChipMethods(marks, Math.round(Number(order.confirmedTotal) * 100), getAuth);

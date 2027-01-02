@@ -52,14 +52,14 @@
       } catch (_) {}
       await pause(Math.max(0, wake.nextCheck - Date.now()));
     }
-    throw new Error('Pelayan belum sedia. Cuba lagi sebentar.');
+    throw new Error('The server is not ready. Please try again shortly.');
   }
 
   async function wait(status, {
     anchor,
     signal,
-    waiting = 'Pelayan sedang diaktifkan.',
-    stillWaiting = 'Pelayan masih diaktifkan.'
+    waiting = 'Starting the server.',
+    stillWaiting = 'The server is still starting.'
   } = {}) {
     signal?.throwIfAborted();
     if (!waking) {
@@ -107,7 +107,7 @@
         const seconds = Math.max(1, Math.ceil((wake.nextCheck - Date.now()) / 1000));
         const copy = Date.now() >= wake.startsAt + checkInterval ? stillWaiting : waiting;
         if (label.textContent !== copy) label.textContent = copy;
-        remaining.textContent = ' Semakan seterusnya dalam ' + seconds + ' saat.';
+        remaining.textContent = ' Next check in ' + seconds + ' seconds.';
       };
       tick();
       timer = setInterval(tick, 1000);
