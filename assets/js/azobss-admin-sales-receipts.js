@@ -122,7 +122,7 @@ function normalizeRegisteredCustomer(docSnap){
   const uid=registeredCustomerText(data.uid);
   return {
     docId,name,username,phone:phone||data.whatsapp||data.whatsappNumber,email,role,uid,
-    address:customerAddress(data)||data.shippingAddress||data.deliveryAddress,company:data.company||data.companyName,parts:data.shippingAddressParts,
+    address:customerAddress(data)||data.shippingAddress||data.deliveryAddress,company:data.company||data.companyName,parts:{city:data.city,state:data.state,postcode:data.postcode,country:data.country,...data.shippingAddressParts},
     whatsapp:data.whatsapp,whatsappNumber:data.whatsappNumber,phoneNumber:data.phoneNumber,
     search:[name,username,phone,window.AZPhone.display(phone),email,role,data.displayName,data.fullName,data.realName,data.customerName]
       .map(v=>registeredCustomerText(v).toLowerCase()).filter(Boolean).join(' ')
@@ -2500,10 +2500,35 @@ const queueSalesReceiptsAutoLoad=()=>setTimeout(()=>autoLoadSalesReceiptsWhenAct
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',queueSalesReceiptsAutoLoad,{once:true});
 else queueSalesReceiptsAutoLoad();
 void openServiceNoteDocument();
+// Include paid checkout recipients even when the shipping dialog is closed.
+// Cache only the recipient fields briefly in memory for this signed-in admin.
+let directoryRecipients=null;
+async function checkoutRecipients(){
+  const user=auth.currentUser;
+  if(!user)return [];
+  const current=shippingDirectory();
+  if(current.length)return current;
+  if(directoryRecipients?.uid===user.uid&&Date.now()<directoryRecipients.until)return directoryRecipients.rows;
+  const request={uid:user.uid,until:Date.now()+60000};
+  directoryRecipients=request;
+  request.rows=(async()=>{
+    const token=await user.getIdToken();
+    if(auth.currentUser?.uid!==user.uid)return [];
+    const res=await fetch(BACKEND+'/api/admin/shipping-labels',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(!res.ok)throw Error('Penghantaran tidak tersedia');
+    const data=await res.json();
+    if(!data.ok||auth.currentUser?.uid!==user.uid)throw Error('Sesi penghantaran tidak tersedia');
+    return [...(data.orders||[]),...(data.history||[])].flatMap(({recipient:r})=>r?[{
+      name:r.name,phone:r.phone,email:r.email,company:r.company,address:r.address,
+      city:r.city,state:r.state,postcode:r.postcode,country:r.country
+    }]:[]);
+  })().catch(e=>{if(directoryRecipients===request)directoryRecipients=null;throw e;});
+  return request.rows;
+}
 let directoryUser;
 onAuthStateChanged(auth,user=>{
   if(directoryUser!==user?.uid){
-    directoryPages=null;
+    directoryPages=null;directoryRecipients=null;
     registeredCustomerLoaded=false;registeredCustomerCache=[];registeredCustomerLoadPromise=null;
     if(directoryUser){manualRows=[];websiteRows=[];}
     directoryUser=user?.uid;
@@ -2511,7 +2536,7 @@ onAuthStateChanged(auth,user=>{
   if(user){startManualReceiptPaymentWatch();queueSalesReceiptsAutoLoad()}
 });
 if(location.pathname.startsWith('/admin/')){
-  import('/assets/js/azobss-admin-directory-v1908.mjs?v=1921').then(({mountDirectory})=>mountDirectory({
+  import('/assets/js/azobss-admin-directory-v1908.mjs?v=1922').then(({mountDirectory})=>mountDirectory({
     auth,observeCounterAdmin,
     async users(){
       const rows=await loadRegisteredCustomerLookup();
@@ -2519,7 +2544,7 @@ if(location.pathname.startsWith('/admin/')){
       return rows;
     },
     sales:directorySales,
-    shipping:shippingDirectory
+    shipping:checkoutRecipients
   })).catch(()=>console.warn('Carian kenalan tidak dapat dimuatkan.'));
 }
 const salesReceiptsSection=el('salesreceipts');

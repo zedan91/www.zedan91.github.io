@@ -28,3 +28,24 @@
  .az-directory .az-dir-foot{gap:4px}
  .az-directory .az-dir-foot button{padding:5px 7px}
 }
+
+/* In-flow on phones so the next form control remains a separate tap target. */
+.az-directory.az-dir-inline{
+ position:static;inset:auto;z-index:auto;grid-column:1/-1;flex:0 0 auto;
+ width:100%;min-width:0;max-width:100%;max-height:none;overflow:visible;
+ padding:7px;gap:5px;box-shadow:none;text-transform:none;letter-spacing:normal;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+}
+.az-directory.az-dir-inline>*{grid-column:1/-1;min-width:0}
+.az-directory.az-dir-inline .az-dir-head{display:contents}
+.az-directory.az-dir-inline .az-dir-head small{grid-column:1/-1;grid-row:2}
+.az-directory.az-dir-inline .az-dir-head button{grid-column:2;grid-row:1;width:38px;height:38px;padding:0;font:20px system-ui}
+.az-directory.az-dir-inline>select{grid-column:1;grid-row:1;width:100%;min-width:0;height:38px;padding:5px 6px;font:14px system-ui}
+.az-directory.az-dir-inline .az-dir-list{
+ max-height:145px;max-height:clamp(92px,19dvh,165px);min-height:0;
+ overflow-y:auto;overscroll-behavior-y:auto;scroll-padding:2px
+}
+.az-directory.az-dir-inline button.az-dir-row{min-height:44px;line-height:1.3;padding:7px;text-align:left;white-space:normal;height:auto}
+.az-directory.az-dir-inline .az-dir-foot{gap:4px;flex-wrap:wrap}
+.az-directory.az-dir-inline .az-dir-foot button{flex:1 0 auto;min-height:36px;padding:5px;font:600 12px system-ui}
+.az-directory.az-dir-inline>small{font-size:11px;line-height:1.35}

@@ -27,7 +27,7 @@ async function mountServiceIntake(){
     byId('salesServiceIntakeDialogBody').append(note,status);
     host.append(access,accessRetry,app,pdf);
   }
-  return import('./azobss-service-intake-admin.js?v=1921');
+  return import('./azobss-service-intake-admin.js?v=1922');
 }
 
 function loadServiceIntake(){

@@ -83,6 +83,15 @@ function buildBook(people,groupNames,privateKeys,phoneId,emailId){
 }
 export function directoryMatches(snapshot,scope,query,records=[],vcf=[],allowed=snapshot?.allowed){
   if(!snapshot||!allowed)return [];
+  if(scope==='all'){
+    // Keep Google card IDs and separate delivery addresses. Website aliases of
+    // private or conflicting numbers require confirmation even in all contacts.
+    const extra=records.filter(r=>r.role==='registered'||r.role==='customer').map(r=>{
+      const check=!allowed(r,'customer');
+      return check?{...r,review:true,detail:'Semak kategori sebelum guna'}:r;
+    });
+    return searchDirectory([...snapshot.book,...extra],query,'all');
+  }
   if(googleOnly(scope)){
     const rows=snapshot.book.filter(r=>scope==='everyone'||scope===r.section);
     return searchDirectory(rows,query,'google');
@@ -203,7 +212,7 @@ export function searchDirectory(rows,query,role,allowed=()=>true){
   const results=new Map();
   for(const r of rows){
     if(!allowed(r,role))continue;
-    if(r.role!==role&&!(r.role==='registered'&&role!=='courier'))continue;
+    if(role!=='all'&&r.role!==role&&!(r.role==='registered'&&role!=='courier'))continue;
     const phone=clean(r.phone);
     if(role==='courier'&&(digits(phone).length<7||!/^\+?[\d ().-]+$/.test(phone)))continue;
     const name=clean(r.name)||clean(r.company)||clean(r.username)||phone||clean(r.email);
@@ -218,6 +227,17 @@ export function searchDirectory(rows,query,role,allowed=()=>true){
   }
   return [...results.values()].sort((a,b)=>Number(b.role===role)-Number(a.role===role)||
     Number(fold(b.name).startsWith(fold(query)))-Number(fold(a.name).startsWith(fold(query))));
+}
+export function checkoutRow(r){
+  const a=r.shippingAddress||r.deliveryAddress||{},c=r.checkoutContact||{};
+  const parts=r.shippingAddressParts||a;
+  const city=clean(parts.city||c.city),postcode=clean(parts.postcode||c.postcode);
+  const state=clean(parts.state||c.state),country=clean(parts.country||c.country);
+  const street=clean(a.street||a.address);
+  const address=clean(a)||clean(a.fullAddress)||(street?[street,[postcode,city].filter(Boolean).join(' '),state,country].filter(Boolean).join(', '):clean(r.customerAddress));
+  return {name:r.customerName||[c.firstName,c.lastName].filter(Boolean).join(' '),phone:r.customerPhone||c.phone||r.whatsappNumber,
+    whatsapp:r.whatsapp,whatsappNumber:r.whatsappNumber,phoneNumber:r.phoneNumber,email:r.customerEmail||c.email,address,city,postcode,state,country,company:r.customerCompany||c.company,
+    role:'customer',source:r.source==='website'?'Pembelian online':'Jualan'};
 }
 const byId=id=>document.getElementById(id);
 const fields=['name','phone','email','address','company','postcode','city','state','country'];
@@ -243,7 +263,7 @@ function node(tag,text,cls=''){
   return el;
 }
 export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
-  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1921';document.head.append(style);
+  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1922';document.head.append(style);
   let unwatch,withCards=null,allowed=null,expiry,attempted=false;
   const preference=()=> 'azobss.directory.disabled.'+owner;
   function remember(disabled){
@@ -285,14 +305,15 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     const scope=ctx.scope=node('select','');
     scope.setAttribute('aria-label','Kategori carian kenalan');
     scope.autocomplete='off';
+    scope.add(new Option('Semua Kenalan','all'));
     scope.add(new Option('Customer','customer'));
     scope.add(new Option('Dealer IT, Dealer Printer dan Supplier','supplier'));
     if(ctx.role==='supplier')scope.add(new Option('Termasuk akaun pembekal berdaftar','registeredSuppliers'));
     scope.add(new Option('Courier','courier'));
     scope.add(new Option('Semua AZOBSS','business'));
     scope.add(new Option('Personal','personal'));
-    scope.add(new Option('Semua Kenalan (termasuk Personal)','everyone'));
-    ctx.mode=scope.value=ctx.role;
+    scope.add(new Option('Google sahaja (termasuk Personal)','everyone'));
+    ctx.mode=scope.value='all';
     scope.onchange=()=>{
       if(active!==ctx||!valid())return;
       ctx.mode=scope.value;
@@ -304,14 +325,14 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
 
   function pick(ctx,row){
     if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||ctx.scope.value!==ctx.mode||
-       (googleOnly(ctx.mode)?!row.card||(ctx.mode!=='everyone'&&row.section!==ctx.mode):!allowed(row,scopeRole(ctx.mode)))||
+       (ctx.mode==='all'?(!row.card&&!['registered','customer'].includes(row.role)):googleOnly(ctx.mode)?!row.card||(ctx.mode!=='everyone'&&row.section!==ctx.mode):!allowed(row,scopeRole(ctx.mode)))||
        (ctx.role==='courier'&&digits(row.phone).length<7)||!ctx.input.isConnected||!ctx.input.getClientRects().length||ctx.input.disabled||
        target(ctx.input)?.role!==ctx.role)return close();
     const {inputs,role,biz}=ctx;
     const invoice=inputs.name?.id==='salesReceiptCustomerName';
     const privateFields=(biz?['azBizPartyBrn','azBizPartyTin']:invoice?['salesReceiptCustomerTin','salesReceiptCustomerIdNo']:[]).map(byId).filter(Boolean);
     const values=role==='courier'?{phone:row.phone}:row;
-    if(row.card&&row.section!=='business'&&!window.confirm('Gunakan kenalan '+row.source+' ini dalam borang? Maklumat hanya disalin apabila anda sahkan.'))return cancel();
+    if((row.review||(row.card&&row.section!=='business'))&&!window.confirm('Gunakan kenalan '+row.source+' ini dalam borang? Maklumat hanya disalin apabila anda sahkan.'))return cancel();
     if(role!=='courier'&&(privateFields.some(el=>el.value.trim())||Object.entries(inputs).some(([k,el])=>el!==ctx.input&&el.value.trim()&&
       !['country'].includes(k)&&fold(el.value)!==fold(k==='phone'?row.display:row[k])))&&
       !window.confirm('Gantikan maklumat kenalan dengan '+row.name+'? Medan yang tiada dalam pilihan ini termasuk TIN dan nombor ID lama akan dikosongkan.'))return cancel();
@@ -327,10 +348,30 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     }
     ctx.input.dispatchEvent(new Event('azobss:contact-selected',{bubbles:true}));
   }
+  // Reserve real form space on phones, including landscape. Never nest the
+  // interactive controls in the input's label or the courier number flex row.
+  const compact=window.matchMedia('(max-width: 820px), (max-width: 1000px) and (max-height: 500px)');
+  function positionMode(ctx){
+    const {input,box}=ctx;
+    if(ctx.inline===compact.matches)return;
+    ctx.inline=compact.matches;
+    box.classList.toggle('az-dir-inline',ctx.inline);
+    if(ctx.inline){
+      box.removeAttribute('popover');
+      box.removeAttribute('style');
+      (input.closest('label,.sl-wa-number')||input).after(box);
+    }else{
+      (input.closest('dialog[open]')||document.body).append(box);
+      if(box.showPopover){box.popover='manual';box.showPopover();}
+    }
+  }
   function place(){
     if(!active)return;
     const {input,box}=active,b=input.getBoundingClientRect();
-    if(!input.isConnected||!b.width||b.bottom<0||b.top>innerHeight)return close();
+    if(!input.isConnected||!b.width)return close();
+    positionMode(active);
+    if(active.inline)return;
+    if(b.bottom<0||b.top>innerHeight)return close();
     const width=Math.min(innerWidth-20,Math.max(380,b.width));
     const below=innerHeight-b.bottom-12,above=b.top-12,up=below<255&&above>below;
     Object.assign(box.style,{width:width+'px',left:Math.max(10,Math.min(b.left,innerWidth-width-10))+'px',
@@ -345,20 +386,23 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     const busy=!googleOnly(mode)&&ctx.busy;
     scope.value=mode;
     scope.disabled=!ready;
-    ctx.box.classList.toggle('az-dir-private',manualPrivate(mode));
+    ctx.box.classList.toggle('az-dir-private',manualPrivate(mode)||mode==='all');
     clearTimeout(expiry);
     if(ready)expiry=setTimeout(()=>{if(active===ctx&&valid())void sync(false);},Math.max(1,last+300000-Date.now()));
     ctx.input.removeAttribute('aria-activedescendant');ctx.index=-1;ctx.hits=hits;const fragment=document.createDocumentFragment();
     for(const row of ctx.hits){
       const btn=node('button','','az-dir-row');
-      btn.id='az-choice-'+fragment.childElementCount;btn.setAttribute('role','option');
+      btn.tabIndex=-1;btn.id='az-choice-'+fragment.childElementCount;btn.setAttribute('role','option');
       btn.append(node('strong',row.name),node('small',[row.display,row.email,row.source].filter(Boolean).join(' · ')));
       if(row.detail)btn.append(node('small',row.detail));
       if(role==='courier'&&digits(row.phone).length<7){btn.disabled=true;btn.append(node('small','Tiada nombor sesuai'));}
       if(row.address&&role!=='courier')btn.append(node('small',row.address));
       btn.onclick=()=>pick(ctx,row);fragment.append(btn);
     }
-    list.replaceChildren(fragment);list.scrollTop=0;
+    const sameSearch=ctx.lastQuery===query&&ctx.lastMode===mode;
+    const scroll=sameSearch?list.scrollTop:0;
+    ctx.lastMode=mode;ctx.lastQuery=query;
+    list.replaceChildren(fragment);list.scrollTop=scroll;
     if(!ready)list.append(node('p',loading?'Menyemak label Personal…':'Sambung Google untuk menapis nombor Personal sebelum memaparkan cadangan. Anda masih boleh isi secara manual.'));
     else if(!hits.length)list.append(node('p',busy?'Memuatkan…':mode==='courier'?'Tiada padanan. Gunakan label AZOBSS - Courier atau masukkan nombor sendiri.':'Tiada padanan. Anda boleh isi sendiri.'));
     ctx.count.textContent=ready?(googleOnly(mode)?cards+' kenalan'+(hits.length>cards?' · '+hits.length+' pilihan':''):hits.length+' padanan'+(busy?' · Memuatkan rekod…':'')):'';
@@ -366,7 +410,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     ctx.clear.hidden=!refresh&&!vcf.length;
     ctx.file.disabled=!ready;
     link.disabled=loading;link.textContent=loading?'Memuatkan…':refresh?'Segarkan Google':'Sambung Google';
-    info.textContent=[status,ready?(manualPrivate(mode)?'Personal dipaparkan':'Personal ditapis'):'',googleOnly(mode)?'':ctx.status].filter(Boolean).join(' · ')||'Google baca sahaja · vCard WhatsApp berlabel AZOBSS atau nama mengikut kategori';
+    info.textContent=[status,ready?((manualPrivate(mode)||mode==='all')?'Termasuk Personal':'Personal ditapis'):'',googleOnly(mode)?'':ctx.status].filter(Boolean).join(' · ')||'Google baca sahaja · vCard WhatsApp berlabel AZOBSS atau nama mengikut kategori';
     place();
   }
   async function sync(connect,automatic=false){
@@ -383,7 +427,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
       status='Google · '+everyone+' kenalan · '+business+' AZOBSS · '+personal+' Personal';
     }catch(error){
       if(seq===session){
-        if(active)active.mode=active.role;
+        if(active)active.mode='all';
         clearProtection();
         status=error.message==='personal-label'?'Label Personal tidak ditemui atau tiada nombor. Semak akaun Google.':automatic?'Pengesahan diperlukan. Tekan Sambung Google dan benarkan tetingkap log masuk.':'Google tidak bersambung. Cuba sambung semula.';
         if(error.message==='Google 401')attempted=false;
@@ -400,7 +444,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     const header=node('div','','az-dir-head'),exit=node('button','×'),footer=node('div','','az-dir-foot'),info=node('small','');
     const original=beforeEdit.get(input)??input.value;
     beforeEdit.delete(input);
-    const ctx=active={input,...to,box,original,query:original===input.value?'':input.value,list,count,info,link,records:[],busy:to.role!=='courier'};
+    const ctx=active={input,...to,box,original,query:original===input.value?'':input.value,list,count,info,link,records:[],busy:true};
     count.setAttribute('role','status');
     box.append(header);
     scopeMenu(ctx);
@@ -418,8 +462,8 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     clear.onclick=()=>{remember(true);attempted=true;session++;clearProtection();vcf=[];loading=false;status='';close();};
     ctx.clear=clear;ctx.file=file;footer.append(clear);
     box.append(list,footer,info);
-    (input.closest('dialog[open]')||document.body).append(box);
-    if(box.showPopover){box.popover='manual';box.showPopover();}
+    positionMode(ctx);
+    if(ctx.inline)input.scrollIntoView({block:'nearest',inline:'nearest'});
     input.setAttribute('aria-expanded','true');
     link.onclick=()=>{void sync(!refresh);render()};
     file.onclick=()=>{
@@ -436,22 +480,24 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     render();
     if(refresh&&!protectedSearch())void sync(false);
     else autoConnect();
-    if(to.role==='courier')return;
-    const [u,s]=await Promise.allSettled([users(),to.role==='customer'?sales():[]]);
+    const add=async(load,convert)=>{
+      try{
+        const rows=await load();
+        if(ctx===active&&valid())ctx.records.push(...rows.map(convert));
+      }catch{ctx.status='Sebahagian rekod belum dimuatkan';}
+    };
+    let waiting=true;
+    const recipients=add(shipping,r=>({...r,role:'customer',source:'Penghantaran'})).finally(()=>{waiting=false;});
+    await Promise.all([
+      add(users,r=>({...r.parts,name:r.name,username:r.username,phone:r.phone,
+        email:r.email,address:r.address,company:r.company,whatsapp:r.whatsapp,whatsappNumber:r.whatsappNumber,phoneNumber:r.phoneNumber,role:'registered',source:'Berdaftar'})),
+      add(sales,checkoutRow)
+    ]);
     if(ctx!==active||!valid())return;
-    if(u.status==='rejected'||s.status==='rejected')ctx.status='Sebahagian rekod belum dimuatkan';
-    const records=(u.value||[]).map(r=>({...r.parts,name:r.name,username:r.username,phone:r.phone,
-      email:r.email,address:r.address,company:r.company,whatsapp:r.whatsapp,whatsappNumber:r.whatsappNumber,phoneNumber:r.phoneNumber,role:'registered',source:'Berdaftar'}));
-    if(to.role==='customer'){
-      for(const r of s.value||[]){
-        const addr=r.shippingAddress||r.deliveryAddress;
-        records.push({...r.shippingAddressParts,name:r.customerName,phone:r.customerPhone||r.whatsappNumber,
-          whatsapp:r.whatsapp,whatsappNumber:r.whatsappNumber,phoneNumber:r.phoneNumber,email:r.customerEmail,address:clean(r.customerAddress)||clean(addr)||addr?.fullAddress,company:r.customerCompany,
-          role:'customer',source:r.source==='website'?'Pembelian online':'Jualan'});
-      }
-      for(const r of shipping())records.push({...r,role:'customer',source:'Penghantaran'});
-    }
-    ctx.records=records;ctx.busy=false;render();
+    if(waiting)render();
+    await recipients;
+    if(ctx!==active||!valid())return;
+    ctx.busy=false;render();
   }
   function focus(event){
     const input=event.target;
@@ -466,7 +512,30 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     }
     if(valid()){void open(input);autoConnect();}
   }
-  document.addEventListener('focusin',e=>{if(active&&!active.box.contains(e.target)&&e.target!==active.input)close();focus(e)});
+  // A touch may turn into a scroll. Collapsing an inline row on pointerdown
+  // also moves the next field or button before the browser delivers its click.
+  let pointing=false,releasePointer;
+  const outside=el=>active&&el!==active.input&&!active.box.contains(el);
+  document.addEventListener('pointerdown',e=>{
+    clearTimeout(releasePointer);pointing=true;
+    if(outside(e.target)&&!active.inline)close();
+  },true);
+  // Touch focus can arrive after pointerup but before the synthesized click.
+  document.addEventListener('pointerup',()=>{
+    releasePointer=setTimeout(()=>{pointing=false;},450);
+  },true);
+  document.addEventListener('pointercancel',()=>{pointing=false;},true);
+  document.addEventListener('focusin',e=>{
+    if(compact.matches&&pointing)return;
+    if(outside(e.target)){
+      close();
+    }
+    focus(e);
+  });
+  document.addEventListener('click',e=>{
+    pointing=false;
+    if(outside(e.target)&&active.inline)close();
+  },true);
   document.addEventListener('click',focus);
   document.addEventListener('beforeinput',e=>{
     if(e.isTrusted&&active?.input!==e.target&&target(e.target))beforeEdit.set(e.target,e.target.value);
@@ -476,7 +545,6 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     if(active?.input!==e.target){focus(e);}
     if(active?.input===e.target){active.query=e.target.value;render();}
   });
-  document.addEventListener('pointerdown',e=>{if(active&&e.target!==active.input&&!active.box.contains(e.target))close()},true);
   document.addEventListener('azobss:close-directory',close);
   document.addEventListener('keydown',e=>{
     const c=active;if(!c)return;
@@ -495,7 +563,10 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   window.addEventListener('scroll',e=>{if(active&&!active.box.contains(e.target))place()},true);
   window.addEventListener('resize',place);
   document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='hidden'&&active&&manualPrivate(active.mode))cancel();
+    if(document.visibilityState==='hidden'&&active){
+      if(manualPrivate(active.mode))cancel();
+      else if(active.mode==='all'&&protectedSearch())close();
+    }
     if(document.visibilityState==='visible'&&active&&valid()&&refresh&&!loading)void sync(false);
   });
   window.addEventListener('pagehide',()=>{reset();watch=false;unwatch?.();});
