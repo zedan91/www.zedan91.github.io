@@ -1111,8 +1111,29 @@ function injectProfileSettingsModal() {
       <h3 id="profileSettingsTitle">Edit Profile</h3>
       <button aria-label="Close" class="auth-close-btn" id="profileSettingsClose" type="button">×</button>
     </div>
+    <style>#profileSettingsModal .auth-modal-card{width:min(570px,calc(100vw - 20px));max-height:92dvh;overflow:auto;scroll-padding-block:12px 82px}
+#profileSettingsModal .auth-modal-form{min-width:0}
+#azProfileBook{display:grid;gap:14px;min-width:0;color:#dfeafa;font:14px/1.45 system-ui}
+#azProfileBook .az-book-section{padding:14px;border:1px solid #34526a;background:#101e30;border-radius:12px;min-width:0}
+#azProfileBook .az-book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#azProfileBook .az-book-wide{grid-column:1/-1}
+#azProfileBook header,#azProfileBook .az-main{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#azProfileBook .az-book-card{border-top:1px solid #354963;padding-top:12px;margin-top:12px}
+#azProfileBook summary{font-weight:650;cursor:pointer;color:#dfeafa;overflow-wrap:anywhere;padding:6px 0}
+#azProfileBook .az-book-card summary{color:#84ebd7;font-size:13px}
+#azProfileBook small{display:block;color:#abc4d9;margin:6px 0}
+#azProfileBook label{display:grid;gap:5px;margin:0;font:600 13px/1.4 system-ui;min-width:0}
+#azProfileBook input:not([type=radio]),#azProfileBook textarea,#azProfileBook select{color:#f3f8ff;background:#0b1525;border:1px solid #49627c;border-radius:9px;padding:10px;min-width:0;width:100%;min-height:44px;font:15px/1.4 system-ui;box-sizing:border-box}
+#azProfileBook input[type=radio]{accent-color:#56e6c8;width:19px;height:19px;min-height:0;margin:0}
+#azProfileBook button{border:1px solid #30897d;background:#14453f;color:#9dffeb;padding:7px 11px;font:600 13px system-ui;border-radius:8px;cursor:pointer;min-height:36px}
+#azProfileBook button[data-remove]{border:0;background:transparent;color:#ffb1b9}
+#azProfileBook :focus-visible{outline:2px solid #60ebcf;outline-offset:2px}
+#azProfileBook button:disabled{opacity:.55;cursor:default}
+#profileSettingsForm .az-profile-actions{position:sticky;bottom:0;background:#1d2a3d;padding:10px 0;z-index:2}
+@media(max-width:460px){#azProfileBook .az-book-grid{grid-template-columns:minmax(0,1fr)}#azProfileBook .az-book-section{padding:10px}#azProfileBook input:not([type=radio]),#azProfileBook textarea,#azProfileBook select{font-size:16px}}
+</style>
     <form class="auth-modal-form" id="profileSettingsForm">
-      <label for="profileEditName">Username / Email / Name<input id="profileEditName" placeholder="Username" required type="text"></label>
+      <label for="profileEditName">Username<input readonly id="profileEditName" placeholder="Username" required type="text"></label>
       <label for="profileEditPhone">Phone Number
         <div class="phone-input-row" data-country-phone="profileEdit" data-default-dial="60">
           <div class="country-combo">
@@ -1126,6 +1147,7 @@ function injectProfileSettingsModal() {
         </div>
       </label>
       <label for="profileEditEmail">Contact Email<input id="profileEditEmail" inputmode="email" placeholder="Example: name@email.com" type="email"></label>
+      <div id="azProfileBook"></div>
       
       <div class="profile-password-box" aria-label="Membership">
         <p class="profile-password-title">Membership</p>
@@ -1154,7 +1176,7 @@ function injectProfileSettingsModal() {
         <button class="btn secondary" id="profileResetPasswordButton" type="button">Reset Password</button>
       </div>
       <p class="request-error" id="profileSettingsError"></p>
-      <div class="profile-settings-actions">
+      <div class="profile-settings-actions az-profile-actions">
         <button class="btn" id="profileSettingsSaveButton" type="submit">Save Changes</button>
         <button class="btn" id="profileSettingsCancelButton" type="button">Cancel</button>
       </div>
@@ -1621,6 +1643,140 @@ async function azobssHandleMembershipReturn(){
   try{const params=new URLSearchParams(location.search||'');if(params.get('membership')!=='return')return;const orderId=String(params.get('orderId')||'').trim();if(!orderId||!auth.currentUser)return;const err=$('profileSettingsError');if(err){err.style.color='#ffd54a';err.textContent='Checking Membership payment...';}const res=await fetch(AZOBSS_BACKEND_BASE+'/api/verify-payment?orderId='+encodeURIComponent(orderId),{cache:'no-store'});const out=await res.json().catch(()=>({}));if(out.paid||out.status==='paid'){const updated=await azobssRefreshSavedProfile();openProfileSettings();if($('profileMembershipStatus'))$('profileMembershipStatus').textContent=azobssMembershipStatusText(updated);if(err){err.style.color='#62e6a5';err.textContent='Membership payment verified and package activated.';}history.replaceState(null,'',location.pathname+location.hash);}else{openProfileSettings();if(err){err.style.color='';err.textContent='Payment is not confirmed yet. Please check again shortly.';}}}catch(_e){}
 }
 azobssCapturePendingReferral();
+// Addresses and billing stay in the authenticated service, outside the public
+// user profile, browser storage and historical sales documents.
+const customerProfileURL=AZOBSS_BACKEND_BASE+'/api/pc-shop/customer-profile';
+let customerEditor;
+function hideCustomerEditor(){
+  customerEditor?.abort.abort();
+  customerEditor=null;
+  $('azProfileBook')?.replaceChildren();
+}
+function simpleEmail(value){return /@azobss\.local$/i.test(String(value||'').trim())?'':String(value||'').trim()}
+async function customerProfileRequest(editor,body){
+  const headers=await azobssGetFirebaseAuthHeaders(false);
+  if(!headers.Authorization||editor.uid!==auth.currentUser?.uid||editor.abort.signal.aborted)throw Error('Sila log masuk semula.');
+  const response=await fetch(customerProfileURL,{headers:{...headers,'Content-Type':'application/json'},cache:'no-store',
+    signal:AbortSignal.any([editor.abort.signal,AbortSignal.timeout(20000)]),...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw Error(data.error||'Profil tidak tersedia.');
+  if(editor.uid!==auth.currentUser?.uid||editor.abort.signal.aborted)throw Error('Sesi sudah berubah.');
+  return data.profile;
+}
+function profileInput(parent,label,key,value='',limit=100,type='text',wide=false){
+  const wrap=document.createElement('label'),el=document.createElement(type==='area'?'textarea':type==='state'?'select':'input');
+  wrap.textContent=label;
+  if(wide)wrap.className='az-book-wide';
+  el.dataset.profile=key;
+  if(type==='state'){
+    el.add(new Option('Pilih negeri',''));
+    for(const name of ['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Selangor','Terengganu','Kuala Lumpur','Putrajaya','Sabah','Sarawak','Labuan'])el.add(new Option(name,name));
+  }else{
+    if(type!=='area')el.type=type;
+    el.maxLength=limit;
+  }
+  if(key==='postcode'){el.inputMode='numeric';el.pattern='[0-9]{5}';}
+  el.value=value||'';el.autocomplete='off';
+  wrap.append(el);parent.append(wrap);return el;
+}
+function showCustomerEditor(editor,book,user){
+  const host=$('azProfileBook');
+  host.innerHTML=`<div class="az-book-grid" data-person></div>
+   <section class="az-book-section"><header><strong>Alamat saya</strong><button type="button" data-add>＋ Tambah alamat</button></header>
+   <small>Alamat utama akan diisi semasa checkout. Simpan perubahan selepas mengedit.</small>
+   <div data-list></div></section>
+   <details class="az-book-section"><summary>Syarikat dan bil (pilihan)</summary><div class="az-book-grid" data-bill></div></details>`;
+  const personal=host.querySelector('[data-person]'),bill=host.querySelector('[data-bill]'),list=host.querySelector('[data-list]');
+  profileInput(personal,'Nama penuh','fullName',book.fullName||user.fullName||user.realName,'100','text',true);
+  profileInput(bill,'Nama syarikat','company',book.company||user.company,100,'text',true);
+  profileInput(bill,'SSM / BRN','brn',book.brn,40);
+  profileInput(bill,'TIN (jika perlu)','tin',book.tin,32);
+  profileInput(bill,'E-mel syarikat','companyEmail',book.companyEmail,180,'email',true);
+  profileInput(bill,'Alamat bil','billingAddress',book.billingAddress,400,'area',true);
+  const add=host.querySelector('[data-add]');
+  function append(a,main,open=false){
+    const card=document.createElement('div');card.className='az-book-card';
+    card.innerHTML=`<header><label class="az-main"><input type="radio" name="azBookMain">Utama</label><button type="button" data-remove>Padam</button></header>
+    <details><summary></summary><div class="az-book-grid"></div><small>Negara · Malaysia</small></details>`;
+    list.append(card);
+    const radio=card.querySelector('input'),grid=card.querySelector('.az-book-grid'),details=card.querySelector('details');
+    radio.checked=main;details.open=open;
+    const label=profileInput(grid,'Label (Rumah, Pejabat, Lain-lain)','label',a.label,30,'text',true);
+    const recipient=profileInput(grid,'Penerima','recipient',a.recipient);
+    profileInput(grid,'Telefon penerima','phone',a.phone,40,'tel');
+    const street=profileInput(grid,'Alamat penghantaran','street',a.street,300,'area',true);
+    street.minLength=5;
+    const city=profileInput(grid,'Bandar','city',a.city,80);
+    const postcode=profileInput(grid,'Poskod','postcode',a.postcode,5);
+    const state=profileInput(grid,'Negeri','state',a.state,60,'state',true);
+    for(const field of [label,street,city,postcode,state])field.required=true;
+    function summary(){
+      const title=[label.value||'Alamat baharu',recipient.value,street.value,city.value].filter(Boolean).join(' · ');
+      card.querySelector('summary').textContent=title;
+      radio.setAttribute('aria-label','Alamat utama '+title);
+      card.querySelector('[data-remove]').setAttribute('aria-label','Padam '+title);
+    }
+    grid.oninput=summary;summary();
+    card.querySelector('[data-remove]').onclick=()=>{
+      if(!confirm('Keluarkan alamat ini? Perubahan hanya disimpan selepas anda tekan Save Changes.'))return;
+      card.remove();if(!list.querySelector('input:checked')){const first=list.querySelector('input[type=radio]');if(first)first.checked=true;}
+      add.disabled=false;
+    };
+    add.disabled=list.children.length>=20;
+    if(open)label.focus();
+  }
+  book.addresses.forEach((a,i)=>append(a,i===book.main));
+  add.onclick=()=>append({label:['Rumah','Pejabat'][list.children.length]||'Lain-lain',recipient:personal.querySelector('input').value,phone:getPhoneWithDial('profileEdit')},!list.children.length,true);
+  host.addEventListener('invalid',e=>{const el=e.target.closest('details');if(el)el.open=true;}, {capture:true,signal:editor.abort.signal});
+  const values=box=>Object.fromEntries([...box.querySelectorAll('[data-profile]')].map(el=>[el.dataset.profile,el.value.trim()]));
+  editor.read=()=>({...values(personal),...values(bill),addresses:[...list.children].map(values),main:Math.max(0,[...list.children].findIndex(el=>el.querySelector('input:checked'))),revision:book.revision});
+}
+async function loadCustomerEditor(user){
+  hideCustomerEditor();
+  const editor=customerEditor={abort:new AbortController(),uid:auth.currentUser?.uid};
+  const host=$('azProfileBook'),save=$('profileSettingsSaveButton');
+  save.disabled=true;host.textContent='Memuatkan profil dan alamat…';
+  const email=$('profileEditEmail'),phone=$('profileEditPhone'),before=[email.value,phone.value];
+  try{
+    const book=await customerProfileRequest(editor);
+    if(editor!==customerEditor)return;
+    if(book.email&&email.value===before[0])email.value=simpleEmail(book.email);
+    if(book.phone&&phone.value===before[1]){
+      const parsed=splitPhoneToDialLocal(book.phone);
+      setPhoneDial('profileEdit',parsed.dial);phone.value=parsed.local||'';
+    }
+    showCustomerEditor(editor,book,user);save.disabled=false;
+  }catch{
+    if(editor!==customerEditor)return;
+    host.textContent='Profil tidak dapat dimuatkan. ';
+    const retry=document.createElement('button');retry.type='button';retry.textContent='Cuba semula';
+    retry.onclick=()=>loadCustomerEditor(user);host.append(retry);
+  }
+}
+async function saveCustomerEditor(){
+  const editor=customerEditor,current=getSavedUser()||{},save=$('profileSettingsSaveButton'),error=$('profileSettingsError');
+  if(!editor?.read||save.disabled||editor.uid!==auth.currentUser?.uid)return;
+  const phone=mergePhonePreserve(current.phone||current.phoneNumber||'',getPhoneWithDial('profileEdit'));
+  const email=simpleEmail($('profileEditEmail').value).toLowerCase();
+  const data={...editor.read(),phone,email};
+  save.disabled=true;error.textContent='Menyimpan…';
+  try{
+    const saved=await customerProfileRequest(editor,data);
+    if(editor!==customerEditor)return;
+    const read=editor.read;editor.read=()=>({...read(),revision:saved.revision});
+    const updated={...current,phone,phoneNumber:phone,email:email||(/@azobss\.local$/i.test(current.email)?current.email:'')};
+    if(current.usernameKey&&(phone!==current.phone||updated.email!==current.email)){
+      await setDoc(doc(db,'users',String(current.usernameKey).toLowerCase()),{phone,phoneNumber:phone,email:updated.email,updatedAt:serverTimestamp()},{merge:true});
+    }
+    if(editor!==customerEditor||editor.uid!==auth.currentUser?.uid)return;
+    saveUser(updated);syncHeader(updated);startAzobssPresenceHeartbeat(updated);
+    window.dispatchEvent(new Event('azobss:profile-updated'));
+    closeProfileSettings();
+  }catch(e){
+    if(editor===customerEditor)error.textContent=e.name==='Error'&&e.message.length<150?e.message:'Semak sambungan dan cuba simpan semula.';
+  }finally{if(editor===customerEditor)save.disabled=false;}
+}
+
 function openProfileSettings(){
   const modal=$('profileSettingsModal'); if(!modal) return;
   const user=getSavedUser() || {};
@@ -1628,7 +1784,8 @@ function openProfileSettings(){
   const parsedPhone=splitPhoneToDialLocal(user.phone || user.phoneNumber || '');
   setPhoneDial('profileEdit', parsedPhone.dial);
   if($('profileEditPhone')) $('profileEditPhone').value=parsedPhone.local || '';
-  if($('profileEditEmail')) $('profileEditEmail').value=user.email || '';
+  if($('profileEditEmail')) $('profileEditEmail').value=simpleEmail(user.email)||simpleEmail(user.contactEmail)||simpleEmail(auth.currentUser?.email);
+  void loadCustomerEditor(user);
   const err=$('profileSettingsError'); if(err) err.textContent='';
   if($('profileReferralRedeemCode')) $('profileReferralRedeemCode').value='';
   if($('profileMembershipStatus')) $('profileMembershipStatus').textContent=azobssMembershipStatusText(user);
@@ -1638,7 +1795,7 @@ function openProfileSettings(){
   loadAzobssMembershipPanel(); loadAzobssReferralPanel();
 }
 
-function closeProfileSettings(){const modal=$('profileSettingsModal'); if(modal){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');}}
+function closeProfileSettings(){hideCustomerEditor();const modal=$('profileSettingsModal'); if(modal){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');}}
 window.openSiteAuth = openSiteAuth;
 window.closeSiteAuth = closeSiteAuth;
 
@@ -8644,19 +8801,11 @@ function bindAuth() {
 
   $('profileSettingsForm')?.addEventListener('submit', async (event)=>{
     event.preventDefault();
-    const current=getSavedUser() || {};
-    const editedProfilePhone = getPhoneWithDial('profileEdit');
-    const finalProfilePhone = mergePhonePreserve(current.phone || current.phoneNumber || '', editedProfilePhone);
-    const updated={...current,
-      usernameKey: normalizeUsername($('profileEditName')?.value) || current.usernameKey || current.name || '',
-      phone: finalProfilePhone,
-      phoneNumber: finalProfilePhone,
-      email: String($('profileEditEmail')?.value||'').trim().toLowerCase()
-    };
-    saveUser(updated); await saveProfileToFirebase(updated); startAzobssPresenceHeartbeat(updated); syncHeader(updated); renderFirebaseAdminRecords(); closeProfileSettings();
+    await saveCustomerEditor();
   });
 
   onAuthStateChanged(auth, async (firebaseUser)=>{
+    if(customerEditor&&customerEditor.uid!==firebaseUser?.uid)closeProfileSettings();
     if(window.__AZOBSS_GOOGLE_AUTH_FLOW__) return;
     if(!firebaseUser){
       if(window.__AZOBSS_LOGGING_OUT__ || azobssLogoutInProgress) return;
@@ -9762,7 +9911,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1923';
+  var VERSION_TEXT = 'v1924';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

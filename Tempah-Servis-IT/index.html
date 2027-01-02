@@ -1051,6 +1051,33 @@ body.is-admin .market-nav a[href="/admin/"]{
     $('customerEmail').value=firstText(profile,['email','customerEmail'])||'';
     const savedArea=firstText(profile,['area','city','location','customerArea'])||'';const savedLat=Number(profile.locationLatitude),savedLng=Number(profile.locationLongitude);if(savedArea&&validCoords(savedLat,savedLng)&&locationDistance(savedLat,savedLng)<=SERVICE_RADIUS_KM){$('customerArea').value=savedArea;$('locationLatitude').value=String(savedLat);$('locationLongitude').value=String(savedLng);$('locationWgs84').value=firstText(profile,['locationWgs84'])||`${savedLat.toFixed(6)}, ${savedLng.toFixed(6)}`;$('floorUnit').value=firstText(profile,['floorUnit','unitNumber','floorOrUnit'])||'';$('fullAddress').value=firstText(profile,['fullAddress'])||'';const d=locationDistance(savedLat,savedLng),note=$('locationAreaNote');note.textContent=`Lokasi tersimpan • ${d.toFixed(2)} km dari kedai AZOBSS.`;note.classList.add('location-valid');}
   }
+  const contactFields=['customerName','customerPhone','customerEmail'];
+  const touched=new Set();
+  for(const id of [...contactFields,'locationSearchInput'])$(id)?.addEventListener('input',()=>touched.add(id));
+  let loadedUid='';
+  window.addEventListener('azobss:auth-state-ready',async e=>{
+    const uid=e.detail?.uid;
+    if(loadedUid&&uid!==loadedUid){
+      for(const id of [...contactFields,'locationSearchInput'])if(!touched.has(id))$(id).value='';
+      loadedUid='';
+    }
+    if(!uid||uid===loadedUid)return;
+    loadedUid=uid;
+    try{
+      const headers=await window.azobssGetFirebaseAuthHeaders(false);
+      if(!headers.Authorization||uid!==loadedUid)return;
+      const response=await fetch('https://azobss-backend.onrender.com/api/pc-shop/saved-address',{headers,cache:'no-store',signal:AbortSignal.timeout(12000)});
+      if(!response.ok)return;
+      const {profile:p,address:a}=await response.json();
+      if(!p||uid!==loadedUid||uid!==window.azobssGetCurrentFirebaseUid?.())return;
+      const put=(id,value)=>{if(value&&!touched.has(id))$(id).value=value;};
+      put('customerName',p.fullName);
+      put('customerPhone',formatServicePhone((p.phone||'').replace(/^\+?60/,'0')));
+      put('customerEmail',p.email);
+      if(a&&!$('locationWgs84').value)put('locationSearchInput',[a.street,a.postcode,a.city,a.state].filter(Boolean).join(', '));
+    }catch{/* Manual entry remains available. */}
+  });
+
   autofill();syncOnlineServiceMode();updateSummary();
 })();
 </script>
@@ -1150,7 +1177,7 @@ body.is-admin .market-nav a[href="/admin/"]{
 })();
 </script>
 <script defer src="/assets/js/azobss-page-update.js?v=1890"></script>
-<script src="/assets/js/azobss-global-auth.js?v=1923" type="module"></script>
+<script src="/assets/js/azobss-global-auth.js?v=1924" type="module"></script>
 <script defer="" src="/assets/js/azobss-pro-ui.js"></script>
 <script defer="" src="/assets/js/azobss-radio-player.js?v=372"></script>
 <script id="azobss-render-smart-prewarm-v1040" src="/scripts/azobss-render-smart-prewarm-v1040.js" defer></script>

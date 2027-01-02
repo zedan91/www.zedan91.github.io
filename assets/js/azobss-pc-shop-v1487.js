@@ -436,13 +436,14 @@ function deliveryCheckoutHtml(order){
  return '<div class="az-pc-checkout-layout"><form data-delivery-checkout'+(paymentRail?' id="azPcDeliveryCheckout"':'')+'><h4>Maklumat untuk dihubungi</h4>'+(dedicated?checkoutFields(profile,order):'')+
    '<div class="az-pc-checkout-grid">'+checkoutField('No. telefon','<input id="azPcCustomerPhone" type="tel" autocomplete="tel" required maxlength="60" placeholder=" " value="'+esc(order.customerPhone||profile.phone)+'">',true)+
    '<div class="span-2 az-pc-choice-section"><div class="az-pc-choice-title">Kaedah penerimaan</div>'+shipping+'</div>'+
+   '<style>[data-profile-address][hidden]{display:none!important}</style><label class="span-2 az-checkout-field" data-profile-address hidden><select aria-label="Alamat tersimpan" style="width:100%;min-width:0;text-overflow:ellipsis"><option value="">Masukkan alamat baharu</option></select><span class="az-checkout-field-label">Alamat tersimpan</span></label>'+
    '<label id="azPcAddressField" class="az-checkout-field span-2"><textarea id="azPcCustomerAddress" autocomplete="street-address" rows="3" maxlength="500" placeholder=" ">'+esc(profile.address)+'</textarea><span class="az-checkout-field-label">Alamat penghantaran</span></label>'+
    (dedicated?'<div class="span-2 az-checkout-address" data-checkout-address>'+
      checkoutField('Bandar','<input name="city" autocomplete="address-level2" maxlength="80" placeholder=" " value="'+esc(profile.city)+'">')+
      checkoutField('Negeri','<select name="state" autocomplete="address-level1"><option value="">Pilih negeri</option>'+['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Selangor','Terengganu','Kuala Lumpur','Putrajaya'].map(state=>'<option'+(state===profile.state?' selected':'')+'>'+state+'</option>').join('')+'</select>')+
      checkoutField('Poskod','<input name="postcode" autocomplete="postal-code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder=" " value="'+esc(profile.postcode)+'">')+
      '<div class="az-checkout-field az-checkout-country"><span class="az-checkout-field-label">Negara</span><strong>Malaysia</strong></div></div>':'')+
-   (order.savedCheckoutAddress?'<label class="span-2 az-checkout-save-address" data-save-address><input type="checkbox" name="saveShippingAddress"> Simpan alamat penghantaran ke akaun saya</label>':'')+
+   (order.savedCheckoutAddress?'<label class="span-2 az-checkout-save-address" data-save-address><input type="checkbox" name="saveShippingAddress"> Simpan sebagai alamat penghantaran utama</label>':'')+
    ((order.directCheckout?window.AZOBSSTechDelivery?.pickupCheckout:window.AZOBSSTechDelivery?.checkout)||'')+'</div>'+
    (order.directCheckout?'<section class="az-checkout-payment"><strong>Bayaran selamat melalui CHIP</strong><p>Anda akan dibawa ke halaman CHIP untuk melengkapkan bayaran. Invois disediakan semasa checkout dan resit tersedia selepas bayaran disahkan.</p></section>':'')+
    (order.newRequest?'<details class="az-checkout-notes"'+(String(order.notes||'').trim()?' open':'')+'><summary>Catatan (pilihan)</summary>'+
@@ -462,6 +463,80 @@ async function continueToChip(order,root){
    toast(error.message||'CHIP belum tersedia. Cuba semula dari invois.');
  }
 }
+async function applyCheckoutProfile(root,form,order,signal){
+ const uid=root.dataset.pcCustomerOwner;
+ if(!uid)return;
+ const fields={firstName:form.elements.firstName,phone:form.querySelector('#azPcCustomerPhone'),email:form.elements.email,
+   company:form.elements.company,street:form.querySelector('#azPcCustomerAddress'),city:form.elements.city,state:form.elements.state,postcode:form.elements.postcode};
+ const shipping=['street','city','state','postcode'];
+ const edited=new Set();
+ const before={};
+ for(const [key,el] of Object.entries(fields))if(el){
+   before[key]=el.value;
+   for(const event of ['input','change'])el.addEventListener(event,()=>edited.add(key),{signal});
+ }
+ const baseName=before.firstName,basePhone=before.phone;
+ const valid=()=>!signal.aborted&&form.isConnected&&uid===currentCustomerUid();
+ const headers=await authHeaders();
+ if(!headers.Authorization||!valid())return;
+ const response=await fetchWithTimeout(BACKEND+'/api/pc-shop/saved-address',{headers,cache:'no-store',signal},12000,'Alamat tersimpan');
+ if(!response.ok)return;
+ const {address,profile:p={}}=await response.json();
+ if(!valid())return;
+ const entries=p.addresses?.length?p.addresses:address?[address]:[];
+ const main=p.main||0;
+ const selector=form.querySelector('[data-profile-address]');
+ const choice=selector.querySelector('select');
+ entries.forEach((a,i)=>choice.add(new Option([a.label||'Alamat',a.recipient,a.street,a.city,i===main?'★ Utama':''].filter(Boolean).join(' · '),String(i))));
+ const pickup=()=>form.querySelector('input[name="azPcShipping"]:checked')?.value==='Pickup at AZOBSS';
+ const touched=k=>edited.has(k)||fields[k]?.value!==before[k];
+ function use(a,manual=false){
+   if(!valid())return;
+   const put=(key,value)=>{
+     const el=fields[key];
+     if(el&&(manual||!touched(key))&&(value||manual)){
+       el.value=value||'';before[key]=el.value;
+       edited.delete(key);
+     }
+   };
+   if(!manual){
+     if(!order.customerEmail&&p.email&&!edited.has("email"))fields.email&&(fields.email.value=p.email);
+     if(!order.customerCompany)put('company',p.company);
+   }
+   if(!manual&&(shipping.some(k=>fields[k]&&touched(k))||order.customerAddress))return;
+   if(!order.customerName||manual)put('firstName',a?.recipient||p.fullName||baseName);
+   if(!order.customerPhone||manual)put('phone',a?.phone||p.phone||basePhone);
+   if(!a)return;
+   if(fields.city){
+     for(const key of shipping)put(key,a[key]);
+     fields.postcode.dispatchEvent(new Event('input',{bubbles:true}));
+     edited.delete('postcode');
+     if(a.state&&!fields.state.value)fields.state.reportValidity();
+   }else put('street',[a.street,a.postcode,a.city,a.state].filter(Boolean).join(', '));
+ }
+ choice.value=shipping.some(k=>fields[k]&&touched(k))||order.customerAddress?'':String(main);
+ choice.addEventListener('change',()=>{
+   if(choice.value===''){
+     for(const k of shipping)if(fields[k]){fields[k].value='';fields[k].dispatchEvent(new Event('input',{bubbles:true}));}
+     use(null,true);
+     fields.street.focus();
+   }else use(entries[Number(choice.value)],true);
+ },{signal});
+ const update=()=>{
+   selector.hidden=pickup()||!entries.length;
+   if(pickup()){
+     if(!order.customerName&&!touched('firstName')&&fields.firstName)before.firstName=fields.firstName.value=p.fullName||baseName||'';
+     if(!order.customerPhone&&!touched('phone'))before.phone=fields.phone.value=p.phone||basePhone||'';
+   }else if(choice.value!==''&&entries.length){
+     const a=entries[Number(choice.value)];
+     if(!order.customerName&&!touched('firstName')&&fields.firstName&&a.recipient)before.firstName=fields.firstName.value=a.recipient;
+     if(!order.customerPhone&&!touched('phone')&&a.phone)before.phone=fields.phone.value=a.phone;
+   }
+ };
+ for(const radio of form.querySelectorAll('input[name="azPcShipping"]'))radio.addEventListener('change',update,{signal});
+ use(entries[main]);update();
+}
+
 function parcelLimitMessage(delivery){
  const {kind,kg,maxKg,estimated}=delivery.parcelLimit||{};
  const pickup=delivery.pickup?' Sila pilih Pickup di AZOBSS.':'';
@@ -509,27 +584,7 @@ function openDeliveryCheckout(order,preparedRoot=null){
    postcode.addEventListener('input',validatePostcode);
    validatePostcode();
  }
- if(saveAddress){
-   const uid=root.dataset.pcCustomerOwner;
-   const signal=modalAbort.signal;
-   const fields={street:form.querySelector('#azPcCustomerAddress'),city:form.elements.city,state:form.elements.state,postcode};
-   const initial=Object.values(fields).map(field=>field.value);
-   let edited=false;
-   for(const field of Object.values(fields))field.addEventListener('input',()=>{edited=true;},{signal});
-   (async()=>{
-     try{
-       const headers=await authHeaders();
-       if(!headers.Authorization||signal.aborted||uid!==currentCustomerUid())return;
-       const response=await fetchWithTimeout(BACKEND+'/api/pc-shop/saved-address',{headers,cache:'no-store',signal},8000,'Alamat tersimpan');
-       if(!response.ok)return;
-       const {address}=await response.json();
-       if(!address||edited||signal.aborted||!form.isConnected||uid!==currentCustomerUid())return;
-       if(Object.values(fields).some((field,index)=>field.value!==initial[index]))return;
-       for(const [key,field] of Object.entries(fields))field.value=address[key];
-       postcode.dispatchEvent(new Event('input',{bubbles:true}));
-     }catch(_){/* The customer can enter their address if loading fails. */}
-   })();
- }
+ void applyCheckoutProfile(root,form,order,modalAbort.signal).catch(()=>{});
  function updateMethods(total){
    const amount=total==null?null:Math.round(total*100);
    if(amount===methodsAmount)return;

@@ -222,7 +222,7 @@ export function searchDirectory(rows,query,role,allowed=()=>true){
     const phones=[digits(display),digits(phone),phoneKey(phone)];
     const phoneMatch=numeric&&phones.some(n=>n.includes(numeric)||n.includes(digits(query)));
     if(!phoneMatch&&!terms.every(t=>hay.includes(t)||(/^\d+$/.test(t)&&phones.some(n=>n.includes(t)))))continue;
-    const key=JSON.stringify([r.card,fold(name),phoneKey(phone)||digits(display),fold(r.email),fold(r.address),fold(r.company),r.postcode,r.city,r.state,r.country]);
+    const key=JSON.stringify([r.card,r.billingUid,r.label,fold(name),phoneKey(phone)||digits(display),fold(r.email),fold(r.address),fold(r.company),r.postcode,r.city,r.state,r.country]);
     if(!results.has(key))results.set(key,{...r,name,phone,display});
   }
   return [...results.values()].sort((a,b)=>Number(b.role===role)-Number(a.role===role)||
@@ -239,6 +239,46 @@ export function checkoutRow(r){
     whatsapp:r.whatsapp,whatsappNumber:r.whatsappNumber,phoneNumber:r.phoneNumber,email:r.customerEmail||c.email,address,city,postcode,state,country,company:r.customerCompany||c.company,
     role:'customer',source:r.source==='website'?'Pembelian online':'Jualan'};
 }
+// Payment identifiers are requested only for a selected billing contact.
+async function savedProfilePage(auth,params){
+  const user=auth.currentUser;
+  if(!user)throw Error('Sesi tamat');
+  const res=await fetch('https://azobss-backend.onrender.com/api/admin/pc-shop/customer-profiles?'+new URLSearchParams(params),{
+    headers:{Authorization:'Bearer '+await user.getIdToken()},cache:'no-store',signal:AbortSignal.timeout(15000)});
+  const data=await res.json();
+  if(!res.ok||!data.ok||user!==auth.currentUser)throw Error('Profil tidak tersedia');
+  return data;
+}
+export function savedProfileRows(profiles,users){
+  const byUid=new Map(users.filter(u=>u.uid).map(u=>[u.uid,u]));
+  return profiles.flatMap(p=>{
+    const u=byUid.get(p.uid)||{};
+    const name=p.fullName||u.name,phone=p.phone||u.phone,email=p.email||u.email;
+    const info={name,phone,email,company:p.company,role:'registered',source:'Profil pelanggan',username:u.username};
+    const rows=[];
+    if(p.company||p.billingAddress||p.companyEmail)rows.push({...info,name:p.company||name,email:p.companyEmail||email,
+      tags:[name,phone,email].join(' '),source:'Bil syarikat',address:p.billingAddress,billingUid:p.uid,revision:p.revision});
+    
+    for(const [i,a] of [...p.addresses.entries()].sort(([i],[j])=>Number(j===p.main)-Number(i===p.main))){
+      const address=[a.street,[a.postcode,a.city].filter(Boolean).join(' '),a.state,a.country].filter(Boolean).join(', ');
+      rows.push({...info,...a,name:a.recipient||name,phone:a.phone||phone,address,tags:[a.label,name,phone,email].join(' '),
+        detail:[a.label,i===p.main?'★ Utama':''].filter(Boolean).join(' · '),source:'Alamat pelanggan'});
+    }
+    if(p.fullName||p.phone||p.email)rows.push(info);
+    return rows;
+  });
+}
+async function profilePages(auth){
+  const all=[];let cursor='';
+  do{
+    const data=await savedProfilePage(auth,cursor?{cursor}:{});
+    all.push(...data.profiles);
+    if(data.next&&data.next===cursor)throw Error('Halaman berulang');
+    cursor=data.next;
+  }while(cursor);
+  return all;
+}
+
 const byId=id=>document.getElementById(id);
 const fields=['name','phone','email','address','company','postcode','city','state','country'];
 function target(input){
@@ -263,7 +303,7 @@ function node(tag,text,cls=''){
   return el;
 }
 export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
-  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1923';document.head.append(style);
+  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1924';document.head.append(style);
   let unwatch,withCards=null,allowed=null,expiry,attempted=false;
   const preference=()=> 'azobss.directory.disabled.'+owner;
   function remember(disabled){
@@ -280,6 +320,15 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   function clearProtection(){
     clearTimeout(expiry);allowed=null;withCards=null;directory=null;refresh=null;last=0;
   }
+  let profileCache;
+  function profiles(){
+    if(!profileCache||profileCache.uid!==owner||profileCache.until<Date.now()){
+      const entry=profileCache={uid:owner,until:Date.now()+60000};
+      entry.request=profilePages(auth).catch(e=>{if(entry===profileCache)profileCache=null;throw e});
+    }
+    return profileCache.request;
+  }
+  window.addEventListener('azobss:profile-updated',()=>{profileCache=null});
   const beforeEdit=new WeakMap();
   let owner='',active=null,directory=null,vcf=[],refresh=null,last=0,loading=false,status='',watch=false,session=0;
   const valid=()=>owner&&auth.currentUser?.uid===owner;
@@ -299,7 +348,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     input.dispatchEvent(new Event('change',{bubbles:true}));
   }
   function reset(){
-    close();session++;attempted=false;owner='';clearProtection();vcf=[];loading=false;status='';
+    profileCache=null;close();session++;attempted=false;owner='';clearProtection();vcf=[];loading=false;status='';
   }
   function scopeMenu(ctx){
     const scope=ctx.scope=node('select','');
@@ -330,7 +379,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     const option=ctx.list.children[ctx.index];
     if(option&&!option.disabled)pick(ctx,ctx.hits[ctx.index]);
   }
-  function pick(ctx,row){
+  async function pick(ctx,row){
     if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||ctx.scope.value!==ctx.mode||
        (ctx.mode==='all'?(!row.card&&!['registered','customer'].includes(row.role)):googleOnly(ctx.mode)?!row.card||(ctx.mode!=='everyone'&&row.section!==ctx.mode):!allowed(row,scopeRole(ctx.mode)))||
        (ctx.role==='courier'&&digits(row.phone).length<7)||!ctx.input.isConnected||!ctx.input.getClientRects().length||ctx.input.disabled||
@@ -343,8 +392,30 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     if(role!=='courier'&&(privateFields.some(el=>el.value.trim())||Object.entries(inputs).some(([k,el])=>el!==ctx.input&&el.value.trim()&&
       !['country'].includes(k)&&fold(el.value)!==fold(k==='phone'?row.display:row[k])))&&
       !window.confirm('Gantikan maklumat kenalan dengan '+row.name+'? Medan yang tiada dalam pilihan ini termasuk TIN dan nombor ID lama akan dikosongkan.'))return cancel();
+    let billing;
+    if(row.billingUid&&privateFields.length){
+      const original=[...Object.values(inputs),...privateFields].map(el=>[el,el.value]);
+      if(ctx.picking)return;
+      ctx.picking=true;
+      try{
+        billing=await savedProfilePage(auth,{billing:row.billingUid});
+        if(billing.revision!==row.revision)throw Error('changed');
+      }catch{
+        profileCache=null;
+        if(ctx===active){ctx.status='Buka semula carian untuk menyemak butiran bil.';render();}
+        return;
+      }finally{ctx.picking=false;}
+      if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||ctx.scope.value!==ctx.mode||
+        original.some(([el,value])=>!el.isConnected||el.value!==value)||target(ctx.input)?.role!==ctx.role)return;
+    }
     close();
     for(const el of privateFields)el.value='';
+    if(billing){
+      for(const [id,val] of Object.entries(invoice?{salesReceiptCustomerTin:billing.tin,salesReceiptCustomerIdNo:billing.brn,
+        salesReceiptCustomerType:'business',salesReceiptCustomerIdType:billing.brn?'BRN':''}:{azBizPartyTin:billing.tin,azBizPartyBrn:billing.brn})){
+        const el=byId(id);if(el&&!el.disabled&&!el.readOnly)el.value=val||'';
+      }
+    }
     for(const [k,el] of Object.entries(inputs)){
       if(el.disabled||el.readOnly)continue;
       const value=clean(values[k]);
@@ -352,6 +423,13 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
       else el.value=value;
       el.dispatchEvent(new Event('input',{bubbles:true}));
       el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(ctx.card&&row.label){
+      const type=ctx.card.querySelector('[data-sl-field="addressType"]');
+      const addressType=({rumah:'Home',pejabat:'Office','lain-lain':'Other'})[fold(row.label)];
+      if(type&&addressType&&Array.from(type.options).some(o=>o.value===addressType)){
+        type.value=addressType;type.dispatchEvent(new Event('change',{bubbles:true}));
+      }
     }
     ctx.input.dispatchEvent(new Event('azobss:contact-selected',{bubbles:true}));
   }
@@ -502,9 +580,11 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
       }catch{ctx.status='Sebahagian rekod belum dimuatkan';}
     };
     let waiting=true;
-    const recipients=add(shipping,r=>({...r,role:'customer',source:'Penghantaran'})).finally(()=>{waiting=false;});
+    const registered=users();
+    const saved=add(async()=>savedProfileRows(await profiles(),await registered),r=>r);
+    const recipients=Promise.all([saved,add(shipping,r=>({...r,role:'customer',source:'Penghantaran'}))]).finally(()=>{waiting=false;});
     await Promise.all([
-      add(users,r=>({...r.parts,name:r.name,username:r.username,phone:r.phone,
+      add(()=>registered,r=>({...r.parts,name:r.name,username:r.username,phone:r.phone,
         email:r.email,address:r.address,company:r.company,whatsapp:r.whatsapp,whatsappNumber:r.whatsappNumber,phoneNumber:r.phoneNumber,role:'registered',source:'Berdaftar'})),
       add(sales,checkoutRow)
     ]);
