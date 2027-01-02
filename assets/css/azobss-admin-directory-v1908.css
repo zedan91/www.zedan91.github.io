@@ -3,7 +3,9 @@
 .az-directory [hidden]{display:none!important}
 .az-directory .az-dir-head,.az-directory .az-dir-foot{display:flex;align-items:center;gap:6px;flex:none}
 .az-directory .az-dir-foot{flex-wrap:wrap}
-.az-directory .az-dir-head input{flex:1 1 auto;min-width:0;width:100%;height:37px;background:#081422;color:#fff;padding:7px 10px;border-radius:8px;border:1px solid #517289;font:inherit}
+.az-directory .az-dir-head{justify-content:space-between}
+.az-directory .az-dir-head button{margin-left:auto}
+.az-directory .az-dir-head small{font-weight:600}
 .az-directory .az-dir-list{min-height:52px;overflow:auto;overscroll-behavior:contain}
 .az-directory button{border:1px solid #35546d;padding:6px 10px;min-height:30px;border-radius:7px;background:#192f46;color:#cbecff;font:600 12px system-ui;cursor:pointer;margin:0}
 .az-directory button.az-dir-row{display:block;width:100%;border:0;border-bottom:1px solid #29415a;background:transparent;white-space:normal;text-align:left;font-size:14px;color:#f2f7fa;padding:9px 8px;overflow-wrap:anywhere}

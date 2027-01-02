@@ -48,25 +48,50 @@ export function phoneKey(value){
 const personalTag=name=>/^(?:019\s*[-–—]\s*)?personal(?:\s*[-–—:]|\s*$)/i.test(clean(name));
 export function directorySnapshot(people,groups){
   const privateGroups=new Set(groups.filter(g=>personalTag(g.name)).map(g=>g.resourceName).filter(Boolean));
-  const blocked=new Set();
-  let hasRoot=false;
+  const groupNames=new Map(groups.map(g=>[g.resourceName,g.name]));
   const roots=new Set(groups.filter(g=>/^(?:019\s*[-–—]\s*)?personal$/i.test(clean(g.name))).map(g=>g.resourceName));
+  const index=new Map();
+  let hasRoot=false,hasPrivatePhone=false;
+  const phoneId=value=>{const k=phoneKey(value);return k&&'p:'+k};
+  const emailId=value=>clean(value)&&'e:'+clean(value).toLowerCase();
+  // Conflicting roles or a private/review identifier always override another source.
   for(const person of people){
     const memberships=(person.memberships||[]).map(m=>m.contactGroupMembership?.contactGroupResourceName);
-    if(!memberships.some(group=>privateGroups.has(group)))continue;
-    if(memberships.some(group=>roots.has(group)))hasRoot=true;
-    for(const p of person.phoneNumbers||[]){
-      for(const number of [p.canonicalForm,p.value]){
-        const key=phoneKey(number);
-        if(key)blocked.add(key);
-      }
+    const tags=memberships.map(id=>groupNames.get(id)).filter(Boolean);
+    const privateContact=memberships.some(id=>privateGroups.has(id));
+    if(memberships.some(id=>roots.has(id)))hasRoot=true;
+    const phones=(person.phoneNumbers||[]).flatMap(p=>[phoneId(p.canonicalForm),phoneId(p.value)]).filter(Boolean);
+    if(privateContact&&phones.length)hasPrivatePhone=true;
+    const role=roleFor(tags);
+    if(!privateContact&&!role&&!tags.some(t=>/perlu semakan/i.test(t)||Object.values(labels).some(re=>re.test(t))))continue;
+    for(const k of [...phones,...(person.emailAddresses||[]).map(e=>emailId(e.value))]){
+      if(!k)continue;
+      index.set(k,privateContact||!role||(index.has(k)&&index.get(k)!==role)?'blocked':role);
     }
   }
-  if(!hasRoot||!blocked.size)throw Error('personal-label');
-  const allowed=row=>![row.phone,row.whatsapp,row.whatsappNumber,row.customerPhone,row.phoneNumber,
-    /^[+()\d .-]+$/.test(clean(row.name))?row.name:'']
-    .some(n=>blocked.has(phoneKey(n)));
-  return {allowed,rows:googleRows(people,groups).filter(allowed)};
+  if(!hasRoot||!hasPrivatePhone)throw Error('personal-label');
+  function withCards(imported){
+    const roles=new Map(index);
+    for(const row of imported){
+      for(const id of [phoneId(row.phone),emailId(row.email)]){
+        if(id)roles.set(id,roles.has(id)&&roles.get(id)!==row.role?'blocked':row.role);
+      }
+    }
+    return function allowed(row,scope){
+      const expected=scope||(row.role==='registered'?null:row.role);
+      const ids=[row.phone,row.whatsapp,row.whatsappNumber,row.customerPhone,row.phoneNumber,
+        /^[+()\d .-]+$/.test(clean(row.name))?row.name:''].map(phoneId);
+      ids.push(emailId(row.email),emailId(row.customerEmail));
+      const known=ids.map(k=>roles.get(k)).filter(Boolean);
+      if(known.some(role=>role==='blocked'||(expected&&role!==expected)))return false;
+      // A registered account can supplement a PO only for a verified dealer or supplier.
+      if(row.role==='registered'&&scope==='supplier'&&!known.includes('supplier'))return false;
+      const suffix=clean(row.name).match(/ - (Dealer IT|Dealer Printer|Supplier|Courier|Customer(?: Software)?|Family|Friends|Others|Kerja Ukur|Khidmat Pelanggan|Bilik Sewa|Rumah Sewa|Praktikal|Personal|Perlu Semakan)$/i);
+      return !suffix||!!expected&&labels[expected]?.test('AZOBSS - '+suffix[1]);
+    };
+  }
+  const allowed=withCards([]);
+  return {allowed,withCards,rows:googleRows(people,groups).filter(row=>allowed(row,row.role))};
 }
 // Only an opt-out flag is persisted. No Google access tokens or contact data on disk.
 export function googleParameters(user,automatic){
@@ -129,7 +154,7 @@ export function searchDirectory(rows,query,role,allowed=()=>true){
   const numeric=/^[+()\d\s.-]+$/.test(query)?digits(query).replace(/^0060|^60/,'0'):'';
   const results=new Map();
   for(const r of rows){
-    if(!allowed(r))continue;
+    if(!allowed(r,role))continue;
     if(r.role!==role&&!(r.role==='registered'&&role!=='courier'))continue;
     const phone=clean(r.phone);
     if(role==='courier'&&(digits(phone).length<7||!/^\+?[\d ().-]+$/.test(phone)))continue;
@@ -139,7 +164,7 @@ export function searchDirectory(rows,query,role,allowed=()=>true){
     const hay=fold([name,display,phone,r.email,r.company,r.username,r.tags,r.address,r.city,r.postcode,r.state,r.source].join(' '));
     const phones=[digits(display),digits(phone),phoneKey(phone)];
     const phoneMatch=numeric&&phones.some(n=>n.includes(numeric)||n.includes(digits(query)));
-    if(!phoneMatch&&!terms.every(t=>hay.includes(t)||(/^d+$/.test(t)&&phones.some(n=>n.includes(t)))))continue;
+    if(!phoneMatch&&!terms.every(t=>hay.includes(t)||(/^\d+$/.test(t)&&phones.some(n=>n.includes(t)))))continue;
     const key=JSON.stringify([fold(name),digits(display),fold(r.email),fold(r.address),fold(r.company),r.postcode,r.city,r.state,r.country]);
     if(!results.has(key))results.set(key,{...r,name,phone,display});
   }
@@ -170,8 +195,8 @@ function node(tag,text,cls=''){
   return el;
 }
 export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
-  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1912';document.head.append(style);
-  let unwatch,allowed=null,expiry,attempted=false;
+  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1919';document.head.append(style);
+  let unwatch,withCards=null,allowed=null,expiry,attempted=false;
   const preference=()=> 'azobss.directory.disabled.'+owner;
   function remember(disabled){
     try{if(disabled)localStorage.setItem(preference(),'1');else localStorage.removeItem(preference());}catch{}
@@ -185,21 +210,31 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   }
   const protectedSearch=()=>!!allowed&&!loading&&Date.now()-last<300000;
   function clearProtection(){
-    clearTimeout(expiry);allowed=null;google=[];refresh=null;last=0;
+    clearTimeout(expiry);allowed=null;withCards=null;google=[];refresh=null;last=0;
   }
-  const typed=new WeakMap();
+  const beforeEdit=new WeakMap();
   let owner='',active=null,google=[],vcf=[],refresh=null,last=0,loading=false,status='',watch=false,session=0;
   const valid=()=>owner&&auth.currentUser?.uid===owner;
   function close(){
     if(!active)return;
     clearTimeout(expiry);
-    active.input.setAttribute('aria-expanded','false');active.box.remove();active=null;
+    active.input.setAttribute('aria-expanded','false');active.input.removeAttribute('aria-controls');active.input.removeAttribute('aria-activedescendant');active.box.remove();active=null;
+  }
+  function cancel(){
+    if(!active)return;
+    const {input,inputs,role,original,query}=active;
+    close();
+    if(!input.isConnected||input.value!==query||input.value===original)return;
+    if(input===inputs.phone&&role!=='courier'&&window.AZPhone)window.AZPhone.set(input,original);
+    else input.value=original;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.dispatchEvent(new Event('change',{bubbles:true}));
   }
   function reset(){
     close();session++;attempted=false;owner='';clearProtection();vcf=[];loading=false;status='';
   }
   function pick(ctx,row){
-    if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||!allowed(row)||!ctx.input.isConnected||!ctx.input.getClientRects().length||ctx.input.disabled||
+    if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||!allowed(row,ctx.role)||!ctx.input.isConnected||!ctx.input.getClientRects().length||ctx.input.disabled||
        target(ctx.input)?.role!==ctx.role)return close();
     const {inputs,role,biz}=ctx;
     const invoice=inputs.name?.id==='salesReceiptCustomerName';
@@ -207,7 +242,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     const values=role==='courier'?{phone:row.phone}:row;
     if(role!=='courier'&&(privateFields.some(el=>el.value.trim())||Object.entries(inputs).some(([k,el])=>el!==ctx.input&&el.value.trim()&&
       !['country'].includes(k)&&fold(el.value)!==fold(k==='phone'?row.display:row[k])))&&
-      !window.confirm('Gantikan maklumat kenalan dengan '+row.name+'? Medan yang tiada dalam pilihan ini termasuk TIN dan nombor ID lama akan dikosongkan.'))return;
+      !window.confirm('Gantikan maklumat kenalan dengan '+row.name+'? Medan yang tiada dalam pilihan ini termasuk TIN dan nombor ID lama akan dikosongkan.'))return cancel();
     close();
     for(const el of privateFields)el.value='';
     for(const [k,el] of Object.entries(inputs)){
@@ -231,15 +266,16 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   }
   function render(){
     const ctx=active;if(!ctx||!valid())return;
-    const {list,role,search,info,link,scope}=ctx;
+    const {list,role,query,info,link,scope}=ctx;
     const ready=protectedSearch();
-    const hits=ready?searchDirectory([...google,...vcf,...ctx.records],search.value,role,allowed)
+    const hits=ready?searchDirectory([...google,...vcf,...ctx.records],query,role,allowed)
       .filter(row=>!scope||scope.value==='all'||row.role==='supplier'):[];
     clearTimeout(expiry);
     if(ready)expiry=setTimeout(()=>{if(active===ctx&&valid())void sync(false);},Math.max(1,last+300000-Date.now()));
-    ctx.index=-1;ctx.hits=hits;const fragment=document.createDocumentFragment();
+    ctx.input.removeAttribute('aria-activedescendant');ctx.index=-1;ctx.hits=hits;const fragment=document.createDocumentFragment();
     for(const row of ctx.hits){
       const btn=node('button','','az-dir-row');
+      btn.id='az-choice-'+fragment.childElementCount;btn.setAttribute('role','option');
       btn.append(node('strong',row.name),node('small',[row.display,row.email,row.source].filter(Boolean).join(' · ')));
       if(row.address&&role!=='courier')btn.append(node('small',row.address));
       btn.onclick=()=>pick(ctx,row);fragment.append(btn);
@@ -264,7 +300,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
       if(!run||seq!==session||!valid())return;
       const snapshot=await run();
       if(seq!==session||!valid())return;
-      remember(false);allowed=snapshot.allowed;google=snapshot.rows;refresh=run;last=Date.now();
+      remember(false);withCards=snapshot.withCards;allowed=withCards(vcf);google=snapshot.rows;refresh=run;last=Date.now();
       status=google.length+' kenalan Google berlabel AZOBSS · Penapis Personal aktif';
     }catch(error){
       if(seq===session){
@@ -278,34 +314,40 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     const to=target(input);if(!to||!valid()||!input.isConnected||!input.getClientRects().length)return;
     if(active?.input===input)return;
     close();
-    const box=node('div','','az-directory'),search=node('input',''),list=node('div','','az-dir-list');
+    const box=node('div','','az-directory'),list=node('div','','az-dir-list');
     box.setAttribute('role','region');box.setAttribute('aria-label','Carian kenalan');
     const count=node('small',''),link=node('button','Sambung Google'),file=node('button','Buka .vcf');
     const header=node('div','','az-dir-head'),exit=node('button','×'),footer=node('div','','az-dir-foot'),info=node('small','');
-    const ctx=active={input,...to,box,search,list,count,info,link,records:[],busy:to.role!=='courier'};
+    const original=beforeEdit.get(input)??input.value;
+    beforeEdit.delete(input);
+    const ctx=active={input,...to,box,original,query:original===input.value?'':input.value,list,count,info,link,records:[],busy:to.role!=='courier'};
     count.setAttribute('role','status');
     box.append(header);
     if(to.role==='supplier'){
       const scope=ctx.scope=node('select','');
       scope.setAttribute('aria-label','Skop pembekal');
       scope.add(new Option('Dealer IT, Dealer Printer dan Supplier','suppliers'));
-      scope.add(new Option('Termasuk pengguna berdaftar','all'));
+      scope.add(new Option('Termasuk akaun pembekal berdaftar','all'));
       scope.onchange=render;
       box.append(scope);
     }
-    search.type='search';search.autocomplete='off';search.placeholder=to.role==='courier'?'Cari kaunter courier…':to.role==='supplier'?'Cari pembekal atau pengguna…':'Cari nama, telefon, e-mel atau alamat…';
-    if(typed.get(input)===input.value)search.value=input.value;
-    typed.delete(input);
-    search.setAttribute('aria-label',search.placeholder);exit.setAttribute('aria-label','Tutup carian');
-    exit.onclick=close;header.append(search,exit);footer.append(link,file);
+    list.id='az-contact-options';list.setAttribute('role','listbox');
+    list.setAttribute('aria-label','Cadangan kenalan');
+    input.setAttribute('aria-controls',list.id);
+    input.autocomplete='off';
+    if(input.tagName==='INPUT'&&['text','tel','email','search'].includes(input.type)){
+      input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
+    }
+    exit.setAttribute('aria-label','Batal carian');exit.title='Batal carian dan pulihkan nilai asal (Esc)';
+    exit.onclick=cancel;header.append(count,exit);
+    footer.append(link,file);
     const clear=node('button','Putuskan');
     clear.onclick=()=>{remember(true);attempted=true;session++;clearProtection();vcf=[];loading=false;status='';close();};
     ctx.clear=clear;ctx.file=file;footer.append(clear);
-    box.append(count,list,footer,info);
+    box.append(list,footer,info);
     (input.closest('dialog[open]')||document.body).append(box);
     if(box.showPopover){box.popover='manual';box.showPopover();}
     input.setAttribute('aria-expanded','true');
-    search.oninput=render;
     link.onclick=()=>{void sync(!refresh);render()};
     file.onclick=()=>{
       const picker=node('input','');picker.type='file';picker.accept='.vcf,text/vcard';
@@ -315,7 +357,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
         if(f.size>5000000){ctx.status='Had vCard 5 MB';render();return;}
         const rows=cards(await f.text());if(seq!==session||!valid())return;
         if(!protectedSearch())return;
-        vcf=rows.filter(allowed);ctx.status=vcf.length+' kenalan vCard untuk sesi ini';render();
+        allowed=withCards(rows);vcf=rows;ctx.status=vcf.filter(r=>allowed(r,r.role)).length+' kenalan vCard untuk sesi ini';render();
       };picker.click();
     };
     render();
@@ -353,22 +395,27 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   }
   document.addEventListener('focusin',e=>{if(active&&!active.box.contains(e.target)&&e.target!==active.input)close();focus(e)});
   document.addEventListener('click',focus);
+  document.addEventListener('beforeinput',e=>{
+    if(e.isTrusted&&active?.input!==e.target&&target(e.target))beforeEdit.set(e.target,e.target.value);
+  },true);
   document.addEventListener('input',e=>{
     if(!e.isTrusted||!target(e.target))return;
-    if(active?.input!==e.target){typed.set(e.target,e.target.value);focus(e);}
-    if(active?.input===e.target){active.search.value=e.target.value;render();}
+    if(active?.input!==e.target){focus(e);}
+    if(active?.input===e.target){active.query=e.target.value;render();}
   });
   document.addEventListener('pointerdown',e=>{if(active&&e.target!==active.input&&!active.box.contains(e.target))close()},true);
   document.addEventListener('azobss:close-directory',close);
   document.addEventListener('keydown',e=>{
     const c=active;if(!c)return;
-    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return;}
-    if(e.target!==c.input&&e.target!==c.search)return;
-    if(e.key==='Enter'&&e.target===c.search&&c.index<0){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(e.isComposing)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancel();return;}
+    if(e.target!==c.input)return;
+    if(e.key==='Enter'&&c.index<0&&c.input.tagName!=='TEXTAREA'){e.preventDefault();e.stopImmediatePropagation();close();return;}
     if(e.key==='Enter'&&c.index>=0){e.preventDefault();e.stopImmediatePropagation();pick(c,c.hits[c.index]);return;}
     if(!['ArrowDown','ArrowUp'].includes(e.key)||!c.hits.length)return;
     e.preventDefault();c.index=Math.max(0,Math.min(c.hits.length-1,c.index+(e.key==='ArrowDown'?1:-1)));
     Array.from(c.list.children).forEach((n,i)=>n.classList.toggle('az-active',i===c.index));
+    c.input.setAttribute('aria-activedescendant',c.list.children[c.index].id);
     c.list.children[c.index].scrollIntoView({block:'nearest'});
   },true);
   window.addEventListener('scroll',e=>{if(active&&!active.box.contains(e.target))place()},true);
