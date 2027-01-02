@@ -17253,45 +17253,100 @@ async function fetchPelanAkuiCandidates(noPA, negeri) {
   return result || { response:null, buffer:Buffer.alloc(0), url:'', firstText:'', contentType:'', validFile:false, mode:'pa-fast-failed' };
 }
 
-async function azobssFetchPaRecordFile(record, itemCode, negeri) {
-  const rawInputs = azobssUnique([
-    azobssExtractNoPaFromUrl(record && record.downloadUrl),
-    azobssExtractNoPaFromUrl(record && record.url),
-    record && record.noPA,
-    record && record.noPa,
-    record && record.pa,
-    record && record.itemCode,
-    itemCode && `PA${itemCode}.TIF`,
-    itemCode && `PA ${itemCode}.TIF`
-  ]);
-
-  // v1136: the same PA is often stored in several cosmetic forms (8174,
-  // PA8174, PA 8174.TIF, URL query values). Retrying the source resolver for
-  // every spelling can multiply a temporary source timeout into several
-  // minutes. Collapse them to unique PA numbers and prefer the paid record's
-  // canonical itemCode first.
-  const normalized = [];
-  const seenDigits = new Set();
-  const preferredDigits = String(itemCode || '').replace(/[^0-9]/g, '');
-  if (preferredDigits) {
-    seenDigits.add(preferredDigits);
-    normalized.push(`PA${preferredDigits}.TIF`);
-  }
-  for (const input of rawInputs) {
-    const digits = String(input || '').replace(/\.tif$/i, '').replace(/^PA/i, '').replace(/[^0-9]/g, '');
-    if (!digits || seenDigits.has(digits)) continue;
-    seenDigits.add(digits);
-    normalized.push(`PA${digits}.TIF`);
-    if (normalized.length >= 2) break; // paid PA records should resolve to one PA; allow one legacy alternate only
-  }
-
-  let last = null;
-  for (const input of normalized) {
-    last = await fetchPelanAkuiCandidates(input, negeri);
-    if (last && last.validFile) return last;
-  }
-  return last || { response: null, buffer: Buffer.alloc(0), url: "", firstText: "", validFile: false };
+// Paid PA only. Fetch under the same verified eBiz origin as cadastral files.
+// The purchase and its quota are checked separately on every poll.
+const paInFlight = new Map();
+function completePaPdf(bytes) {
+  return azobssBufferIsPdf(bytes) && bytes.length > 80 &&
+    bytes.subarray(-1024).toString('latin1').trimEnd().endsWith('%%EOF');
 }
+async function preparePaidPa(itemCode, negeri) {
+  const state = azobssCanonicalStateName(negeri);
+  const candidates = azobssBuildPaPriorityCandidates(itemCode, state);
+  const safeName = 'PA' + itemCode;
+  const cached = azobssGetPaSourceCache(itemCode, state);
+  const deadline = AbortSignal.timeout(70000);
+  async function asPdf(bytes) {
+    if (completePaPdf(bytes)) return bytes;
+    if (!azobssBufferIsConvertibleImage(bytes)) return null;
+    const pdf = await convertTifBufferToPdfBuffer(bytes, safeName, state);
+    return completePaPdf(pdf) ? pdf : null;
+  }
+  if (cached) {
+    try {
+      const pdf = await asPdf(cached.buffer);
+      if (pdf) return pdf;
+    } catch (_) { /* A bad cached TIFF must not prevent a fresh read. */ }
+    azobssPaSourceCache.delete(azobssPaSourceCacheKey(itemCode, state));
+  }
+  let cookie = '';
+  async function get(url, ms, direct) {
+    const headers = azobssJupemBaseHeaders(cookie ? {Cookie: cookie} : {});
+    const response = await fetch(url, lotEbizOptions1916(url, {
+      method:'GET', headers, redirect:'manual',
+      signal:AbortSignal.any([deadline, AbortSignal.timeout(ms)])
+    }, lotReads1914.paDispatcher(direct)));
+    cookie = azobssMergeCookieHeaders(cookie, azobssExtractCookieHeader(response.headers));
+    return response;
+  }
+  // Prefer the eBiz relay. If unavailable try direct verified TLS, then
+  // refresh the anonymous eBiz session for a final canonical/legacy read.
+  const attempts = [candidates[0], candidates[0], ...candidates.slice(0, 2)];
+  for (let i = 0; i < attempts.length && !deadline.aborted; i++) {
+    if (i === 2) {
+      try {
+        const landing = await get('https://ebiz.jupem.gov.my/', 7000, false);
+        await landing.body?.cancel();
+      } catch (_) {}
+    }
+    try {
+      const url = attempts[i];
+      const response = await get(url, i === 1 ? 11000 : 19000, i === 1);
+      if (response.status !== 200 || Number(response.headers.get('content-length')) > 67108864) {
+        await response.body?.cancel();
+        continue;
+      }
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of response.body) {
+        size += chunk.byteLength;
+        if (size > 67108864) throw Error('PA exceeds transfer limit');
+        chunks.push(chunk);
+      }
+      const buffer = Buffer.concat(chunks, size);
+      if (size <= 80 || azobssLooksHtmlOrJsonError(buffer)) continue;
+      const pdf = await asPdf(buffer);
+      if (!pdf) continue;
+      azobssSetPaSourceCache(itemCode, state, {validFile:true,buffer,url,response});
+      return pdf;
+    } catch (error) {
+      console.warn('Paid PA read attempt', i + 1, error?.cause?.code || error?.name || 'failed');
+    }
+  }
+  return null;
+}
+async function waitForPaidPa(itemCode, negeri, waitMs) {
+  const key = azobssPaSourceCacheKey(itemCode, negeri);
+  let task = paInFlight.get(key);
+  if (!task) {
+    if (paInFlight.size >= 8) return undefined;
+    task = preparePaidPa(itemCode, negeri).catch(() => null);
+    paInFlight.set(key, task);
+    task.then(() => {
+      // Retain a completed result long enough for the next poll, including errors.
+      setTimeout(() => {
+        if (paInFlight.get(key) === task) paInFlight.delete(key);
+      }, 18000).unref();
+    });
+  }
+  let timer;
+  try {
+    return await Promise.race([task, new Promise(resolve => {timer = setTimeout(resolve, waitMs);})]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 
 function azobssDirectFallbackEnabled() {
   return String(process.env.AZOBSS_DISABLE_PABM_DIRECT_FALLBACK || "") !== "1";
@@ -26705,6 +26760,7 @@ async function handler(req, res) {
         gpFallbackVersion: 1915,
         zipTransportVersion: 1916,
         lotDownloadVersion: 1917,
+        paDownloadVersion: 1918,
         gpMetadataAvailable: req.url?.endsWith('?check=gp') ? await checkLotGp1915() : undefined,
         exportMode: AZOBSS_LOT_GP_EXPORT_MODE,
         clipLayerAoiExport: true,
@@ -27769,30 +27825,11 @@ if (pathname === "/api/pa-bm-download" && req.method === "GET") {
     const negeri = cleanState(record.negeri || record.state || "");
     if (!itemCode || !negeri) return azobssPaBmDownloadError(res, 400, "Invalid PA record.");
 
-    const paResult = await azobssFetchPaRecordFile(record, itemCode, negeri);
-    const paSourceIsPdf = !!(paResult && azobssBufferIsPdf(paResult.buffer));
-    const paSourceIsImage = !!(paResult && azobssBufferIsConvertibleImage(paResult.buffer));
-    if (!paResult || !paResult.validFile || (!paSourceIsPdf && !paSourceIsImage)) {
-      const fallbackUrl = azobssFirstPaFallbackUrl(record, itemCode, negeri);
-      const fallbackSent = await azobssReturnBrowserFallbackDownload(req, res, ref, record, nowMs, "PA", fallbackUrl, `PA${itemCode}.TIF`, downloadAttemptId);
-      if (fallbackSent) return;
-      return azobssPaBmDownloadError(res, 502, "PA file is temporarily unavailable from the source server. Please try again in a moment. Your download quota was not used.");
-    }
-
-    const safeName = ("PA" + itemCode).replace(/[^A-Z0-9_-]/gi, "");
-    let pdfBuffer = paSourceIsPdf ? paResult.buffer : null;
-    if (!pdfBuffer) {
-      try {
-        pdfBuffer = await convertTifBufferToPdfBuffer(paResult.buffer, safeName, negeri);
-      } catch (convertError) {
-        console.error("PA controlled PDF conversion failed:", convertError && (convertError.stack || convertError.message || convertError));
-        return azobssPaBmDownloadError(res, 500, "PA PDF conversion failed. Your download quota was not used.");
-      }
-    }
-    if (!azobssBufferIsPdf(pdfBuffer)) {
-      return azobssPaBmDownloadError(res, 500, "PA PDF conversion produced an invalid file. Your download quota was not used.");
-    }
-
+    const safeName = "PA" + itemCode;
+    const pdfBuffer = await waitForPaidPa(itemCode, negeri, downloadAttemptId ? 8000 : 75000);
+    if (res.destroyed || req.aborted) return;
+    if (pdfBuffer === undefined) return azobssPaBmDownloadPreparing(res, "preparingPA", "PDF PA sedang disediakan. Kuota belum digunakan.");
+    if (!completePaPdf(pdfBuffer)) return azobssPaBmDownloadError(res, 502, "PDF PA belum dapat disahkan daripada JUPEM. Sila cuba semula. Kuota tidak digunakan.");
     try {
       await azobssIncrementPurchaseDownload(ref, record, nowMs, downloadAttemptId);
     } catch (e) {

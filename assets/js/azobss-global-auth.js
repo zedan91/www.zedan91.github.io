@@ -4930,6 +4930,7 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
   const downloadOwner = {
     key: downloadKey || directUrl,
     link: link || null,
+    originalTitle: link?.getAttribute?.("title"),
     startedAt: Date.now(),
     phase: isLotDownload ? 'preparing' : 'downloading',
     label: isLotDownload ? 'Sedang Proses...' : 'Downloading...'
@@ -5021,12 +5022,18 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
 
     let response = null;
     let lastPreparingData = null;
+    let paBlob = null;
     const finalDownloadDeadline = Date.now() + (2 * 60 * 1000);
     for(let attempt = 0; Date.now() < finalDownloadDeadline; attempt += 1){
       try{
-        response = await azobssFetchWithTimeout(directUrl, { method:'GET', cache:'no-store' }, isLotDownload ? 95000 : 30000);
+        response = await azobssFetchWithTimeout(directUrl, { method:'GET', cache:'no-store' }, isLotDownload ? 95000 : recordType === 'PA' ? 45000 : 30000);
+        if(recordType === 'PA' && response.status === 200 && /^application\/pdf\b/i.test(response.headers.get('content-type') || '')){
+          const file = await response.blob();
+          if(!file.size || await file.slice(0,5).text() !== '%PDF-' || !(await file.slice(-1024).text()).trimEnd().endsWith('%%EOF')) throw Error('PDF PA tidak lengkap');
+          paBlob = file;
+        }
       }catch(fetchError){
-        console.warn('AZOBSS v1155 download request retry:', fetchError);
+        console.warn('AZOBSS download retry', fetchError?.name);
         response = null;
         await new Promise(function(resolve){ window.setTimeout(resolve, Math.min(5000, 1200 + attempt * 500)); });
         continue;
@@ -5040,7 +5047,10 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
       const elapsedMinutes = Math.floor(elapsedSeconds / 60);
       const elapsedRemainder = String(elapsedSeconds % 60).padStart(2, '0');
       downloadOwner.label = (isLotDownload ? ('Muat ' + downloadFormat.toUpperCase()) : 'Downloading') + `... ${elapsedMinutes}:${elapsedRemainder}`;
-      if(link) if(!azobssSetLotDownloadBusyVisual(link)) link.textContent = downloadOwner.label;
+      if(link){
+        if(recordType === 'PA') link.title = 'Menyediakan PDF PA · ' + elapsedSeconds + ' saat';
+        if(!azobssSetLotDownloadBusyVisual(link)) link.textContent = downloadOwner.label;
+      }
       const waitMs = Math.max(1500, Math.min(10000, Number(lastPreparingData.retryAfterMs || 4000)));
       await new Promise(function(resolve){ setTimeout(resolve, waitMs); });
     }
@@ -5086,7 +5096,7 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
     }
 
     if(!response){
-      alert('Download gagal dimulakan. Sila cuba lagi.');
+      alert(recordType === 'PA' ? 'Sambungan muat turun PDF PA terputus. Semak fail dan kuota sebelum cuba lagi.' : 'Download gagal dimulakan. Sila cuba lagi.');
       return false;
     }
 
@@ -5134,7 +5144,11 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
       alert('Pelayan tidak memulangkan fail kadaster. Sila cuba lagi.');
       return false;
     }
-    const blob = await response.blob();
+    if(recordType === 'PA' && !paBlob){
+      alert('Pelayan tidak memulangkan PDF PA yang sah. Sila cuba semula.');
+      return false;
+    }
+    const blob = paBlob || await response.blob();
     if(!blob || !blob.size){
       alert('Fail download kosong. Sila cuba lagi.');
       return false;
@@ -5186,6 +5200,10 @@ async function azobssClientControlledDownload(encodedPayload, linkEl, clickEvent
     }
     // v1451 hard release: normalize both the original node and any replacement
     // created by a purchase-list refresh, then repeat cleanup after render races.
+    if(link && recordType === 'PA'){
+      if(downloadOwner.originalTitle == null) link.removeAttribute('title');
+      else link.setAttribute('title',downloadOwner.originalTitle);
+    }
     if(link) azobssNormalizePaBmDownloadButton(link);
     azobssReleasePaBmDownloadUi(downloadOwner);
     azobssSchedulePaBmDownloadUiRelease(downloadOwner);
@@ -9744,7 +9762,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1917';
+  var VERSION_TEXT = 'v1918';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 
