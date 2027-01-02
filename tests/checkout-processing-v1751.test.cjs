@@ -241,3 +241,29 @@ test('a pending initial wake never blocks adding a build or invalidates a newer 
  const previous=resolve;f.clock.now+=62000;f.visit();previous({ok:false});await new Promise(done=>setImmediate(done));
  f.visit();assert.equal(f.sent.length,2);
 });
+
+test('checkout Settings saves and removes an address once without the optional presence scheduler',async()=>{
+ const authSource=fs.readFileSync(path.join(root,'assets/js/azobss-global-auth.js'),'utf8');
+ const section=(from,to)=>authSource.slice(authSource.indexOf(from),authSource.indexOf(to,authSource.indexOf(from)));
+ const user={uid:'qa',usernameKey:'qa',email:'qa@example.org',phone:'0123456789'};
+ let saved=[],timers=new Set(),writes=0,notifications=0,closed=0;
+ const fields={profileSettingsSaveButton:{},profileSettingsError:{},profileEditEmail:{value:user.email}};
+ const context={
+  $:key=>fields[key],auth:{currentUser:user},getSavedUser:()=>user,simpleEmail:v=>v,getPhoneWithDial:()=>user.phone,mergePhonePreserve:(_,v)=>v,
+  azobssPresenceHeartbeatTimer:null,upsertOnlineUser(){},saveUser(){},syncHeader(){},Event,
+  customerProfileRequest:async(_,body)=>{saved=body.addresses;return {revision:++writes}},
+  closeProfileSettings(){closed++;context.customerEditor=null},
+  clearInterval:id=>timers.delete(id),
+  window:{dispatchEvent:e=>{if(e.type==='azobss:profile-updated')notifications++},setInterval:(fn,ms)=>{assert.equal(ms,60000);timers.add(fn);return fn}}
+ };
+ vm.runInNewContext(section('function startAzobssPresenceHeartbeat(','async function recordLoginHistory(')+section('async function saveCustomerEditor(','function openProfileSettings(){'),context);
+ for(const addresses of [[{label:'Test'}],[]]){
+  fields.profileSettingsSaveButton.disabled=false;
+  context.customerEditor={uid:user.uid,read:()=>({addresses})};
+  await Promise.all([context.saveCustomerEditor(),context.saveCustomerEditor()]);
+  assert.equal(saved,addresses);
+  assert.equal(fields.profileSettingsError.textContent,'');
+  assert.equal(timers.size,1);
+ }
+ assert.deepEqual([writes,closed,notifications],[2,2,2]);
+});

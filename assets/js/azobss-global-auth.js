@@ -1748,7 +1748,7 @@ function showCustomerEditor(editor,book,user){
     const previous=originalLabels.get(el);
     return [el.dataset.profile,previous&&previous.display===el.value?previous.original:el.value.trim()];
   }));
-  editor.read=()=>({...values(personal),...values(bill),addresses:[...list.children].map(values),main:Math.max(0,[...list.children].findIndex(el=>el.querySelector('input:checked'))),revision:book.revision});
+  editor.read=()=>({...values(personal),...values(bill),addresses:[...list.children].map(values),main:Math.max(0,[...list.children].findIndex(el=>el.querySelector('input:checked'))),revision:editor.revision});
 }
 async function loadCustomerEditor(user){
   hideCustomerEditor();
@@ -1764,6 +1764,7 @@ async function loadCustomerEditor(user){
       const parsed=splitPhoneToDialLocal(book.phone);
       setPhoneDial('profileEdit',parsed.dial);phone.value=parsed.local||'';
     }
+    editor.revision=book.revision;
     showCustomerEditor(editor,book,user);save.disabled=false;
   }catch{
     if(editor!==customerEditor)return;
@@ -1779,20 +1780,35 @@ async function saveCustomerEditor(){
   const email=simpleEmail($('profileEditEmail').value).toLowerCase();
   const data={...editor.read(),phone,email};
   save.disabled=true;error.textContent='Saving…';
+  const active=()=>editor===customerEditor&&editor.uid===auth.currentUser?.uid;
   try{
-    const saved=await customerProfileRequest(editor,data);
-    if(editor!==customerEditor)return;
-    const read=editor.read;editor.read=()=>({...read(),revision:saved.revision});
+    let saved;
+    try{
+      saved=await customerProfileRequest(editor,data);
+    }catch(e){
+      if(active())error.textContent=e?.name==='Error'&&e.message?.length<150?e.message:'Could not confirm the save. Reopen Settings to check your changes before retrying.';
+      return;
+    }
+    if(!active())return;
+    editor.revision=saved.revision;
+    // The private profile is committed. A later sync failure must not trigger another save.
+    window.dispatchEvent(new Event('azobss:profile-updated'));
     const updated={...current,phone,phoneNumber:phone,email:email||(/@azobss\.local$/i.test(current.email)?current.email:'')};
     if(current.usernameKey&&(phone!==current.phone||updated.email!==current.email)){
-      await setDoc(doc(db,'users',String(current.usernameKey).toLowerCase()),{phone,phoneNumber:phone,email:updated.email,updatedAt:serverTimestamp()},{merge:true});
+      try{
+        await setDoc(doc(db,'users',String(current.usernameKey).toLowerCase()),{phone,phoneNumber:phone,email:updated.email,updatedAt:serverTimestamp()},{merge:true});
+      }catch{
+        if(active())error.textContent='Your profile was saved, but your account contact details could not be synced. Please reopen Settings to review them.';
+        return;
+      }
     }
-    if(editor!==customerEditor||editor.uid!==auth.currentUser?.uid)return;
-    saveUser(updated);syncHeader(updated);startAzobssPresenceHeartbeat(updated);
-    window.dispatchEvent(new Event('azobss:profile-updated'));
+    if(!active())return;
+    error.textContent='';
     closeProfileSettings();
-  }catch(e){
-    if(editor===customerEditor)error.textContent=e.name==='Error'&&e.message.length<150?e.message:'Check your connection and try saving again.';
+    try{saveUser(updated);syncHeader(updated);}
+    catch{console.warn('Profile saved. Local account refresh failed.');}
+    try{startAzobssPresenceHeartbeat(updated);}
+    catch{console.warn('Profile saved. Presence refresh unavailable.');}
   }finally{if(editor===customerEditor)save.disabled=false;}
 }
 
@@ -3348,13 +3364,18 @@ async function removeOnlineUser(user){
   catch(error){ console.warn('Firebase online user remove failed:', error); }
 }
 function startAzobssPresenceHeartbeat(user){
-  const u = user || getSavedUser();
-  if(!u || !u.usernameKey) return;
-  if(azobssPresenceHeartbeatTimer) clearInterval(azobssPresenceHeartbeatTimer);
+  const u=user||getSavedUser();
+  if(!u?.usernameKey)return;
+  if(azobssPresenceHeartbeatTimer!=null)clearInterval(azobssPresenceHeartbeatTimer);
+  azobssPresenceHeartbeatTimer=null;
   upsertOnlineUser(u);
-  azobssPresenceHeartbeatTimer = window.azobssLongSessionInterval(()=>{
-    if(document.visibilityState !== 'hidden') upsertOnlineUser(getSavedUser() || u);
-  }, 60000);
+  const tick=()=>{
+    if(document.visibilityState!=='hidden')upsertOnlineUser(getSavedUser()||u);
+  };
+  // Checkout and other standalone pages can run without the long-session script.
+  azobssPresenceHeartbeatTimer=typeof window.azobssLongSessionInterval==='function'
+    ?window.azobssLongSessionInterval(tick,60000)
+    :window.setInterval(tick,60000);
 }
 async function recordLoginHistory(user, action='login'){
   const u = user || getSavedUser();
@@ -9930,7 +9951,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1926';
+  var VERSION_TEXT = 'v1927';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 
