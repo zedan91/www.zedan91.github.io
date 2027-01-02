@@ -1105,7 +1105,7 @@ function injectProfileSettingsModal() {
   if (document.getElementById('profileSettingsModal')) return;
   const wrap = document.createElement('div');
   wrap.innerHTML = `
-<div aria-hidden="true" class="auth-modal" id="profileSettingsModal">
+<div aria-hidden="true" class="auth-modal" id="profileSettingsModal" lang="en">
   <div aria-labelledby="profileSettingsTitle" aria-modal="true" class="auth-modal-card" role="dialog">
     <div class="auth-modal-top">
       <h3 id="profileSettingsTitle">Edit Profile</h3>
@@ -1151,13 +1151,13 @@ function injectProfileSettingsModal() {
       
       <div class="profile-password-box" aria-label="Membership">
         <p class="profile-password-title">Membership</p>
-        <p class="profile-password-help">Beli pakej Membership untuk dapat diskaun pembelian Software dan CAD Tools mengikut tempoh pakej. Membership tidak membuka akses PA/BM.</p>
+        <p class="profile-password-help">Get discounts on Software and CAD Tools while your membership is active. Membership does not include PA/BM access.</p>
         <div id="profileMembershipStatus" class="auth-reset-note">No active Membership.</div>
         <div id="profileMembershipPackages" style="display:grid;gap:10px;margin-top:10px"></div>
       </div>
       <div class="profile-password-box" aria-label="Redeem Invite Code">
         <p class="profile-password-title">Redeem Invite Code</p>
-        <p class="profile-password-help">Kongsi invite link kamu. Bila pengguna baru berjaya register dan redeem code, kamu dapat Referral Credit one-off untuk pendaftaran itu. Invite Code tidak membuka PA/BM.</p>
+        <p class="profile-password-help">Share your invite link to earn a one-time credit for each new user who registers and redeems your code. Invite codes do not include PA/BM access.</p>
         <div id="profileReferralOwn" class="auth-reset-note">Loading your Invite Code...</div>
         <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:8px">
           <label for="profileReferralLink" style="flex:1;min-width:220px">Your Invite Link<input id="profileReferralLink" readonly type="text"></label>
@@ -1590,7 +1590,7 @@ const AZOBSS_BACKEND_BASE='https://azobss-backend.onrender.com';
 function azobssMembershipStatusText(user){
   const u=user||{};const exp=Number(u.membershipBenefitExpiresAtMs||0)||0;const active=!!u.membershipBenefitActive&&exp>Date.now();
   if(!active)return 'No active Membership. Choose a package below.';
-  const label=String(u.membershipBenefitPackageName||'Membership');const until=new Date(exp).toLocaleDateString();const d=u.membershipDiscountByCategory&&typeof u.membershipDiscountByCategory==='object'?u.membershipDiscountByCategory:{};
+  const label=String(u.membershipBenefitPackageName||'Membership');const until=new Date(exp).toLocaleDateString('en-GB');const d=u.membershipDiscountByCategory&&typeof u.membershipDiscountByCategory==='object'?u.membershipDiscountByCategory:{};
   return `${label} active until ${until} • Software ${Number(d.software||0)||0}% • CAD Tools ${Number(d.cadTools||0)||0}% discount. PA/BM access is not included.`;
 }
 async function azobssRefreshSavedProfile(){
@@ -1655,12 +1655,24 @@ function hideCustomerEditor(){
 function simpleEmail(value){return /@azobss\.local$/i.test(String(value||'').trim())?'':String(value||'').trim()}
 async function customerProfileRequest(editor,body){
   const headers=await azobssGetFirebaseAuthHeaders(false);
-  if(!headers.Authorization||editor.uid!==auth.currentUser?.uid||editor.abort.signal.aborted)throw Error('Sila log masuk semula.');
+  if(!headers.Authorization||editor.uid!==auth.currentUser?.uid||editor.abort.signal.aborted)throw Error('Please sign in again.');
   const response=await fetch(customerProfileURL,{headers:{...headers,'Content-Type':'application/json'},cache:'no-store',
     signal:AbortSignal.any([editor.abort.signal,AbortSignal.timeout(20000)]),...(body?{method:'POST',body:JSON.stringify(body)}:{})});
   const data=await response.json();
-  if(!response.ok||!data.ok)throw Error(data.error||'Profil tidak tersedia.');
-  if(editor.uid!==auth.currentUser?.uid||editor.abort.signal.aborted)throw Error('Sesi sudah berubah.');
+  if(!response.ok||!data.ok){
+    const errors=new Map([
+      ['login_required','Please sign in again.'],
+      ['Semak maklumat profil.','Check your profile details.'],
+      ['Masukkan e-mel sebenar.','Enter a valid contact email address.'],
+      ['Semak nombor telefon.','Check the phone number.'],
+      ['Maksimum 20 alamat.','You can save up to 20 addresses.'],
+      ['Lengkapkan label, alamat, bandar, negeri dan poskod lima digit.','Enter an address label, street address, city, state and five-digit postcode.'],
+      ['Pilih alamat utama.','Select a default address.']
+    ]);
+    if(response.status===409)throw Error('Your profile has changed. Reopen Settings before saving.');
+    throw Error(errors.get(data.error)||'Unable to access your profile. Please try again.');
+  }
+  if(editor.uid!==auth.currentUser?.uid||editor.abort.signal.aborted)throw Error('Your session has changed. Please reopen Settings.');
   return data.profile;
 }
 function profileInput(parent,label,key,value='',limit=100,type='text',wide=false){
@@ -1669,7 +1681,7 @@ function profileInput(parent,label,key,value='',limit=100,type='text',wide=false
   if(wide)wrap.className='az-book-wide';
   el.dataset.profile=key;
   if(type==='state'){
-    el.add(new Option('Pilih negeri',''));
+    el.add(new Option('Select a state',''));
     for(const name of ['Johor','Kedah','Kelantan','Melaka','Negeri Sembilan','Pahang','Perak','Perlis','Pulau Pinang','Selangor','Terengganu','Kuala Lumpur','Putrajaya','Sabah','Sarawak','Labuan'])el.add(new Option(name,name));
   }else{
     if(type!=='area')el.type=type;
@@ -1682,43 +1694,47 @@ function profileInput(parent,label,key,value='',limit=100,type='text',wide=false
 function showCustomerEditor(editor,book,user){
   const host=$('azProfileBook');
   host.innerHTML=`<div class="az-book-grid" data-person></div>
-   <section class="az-book-section"><header><strong>Alamat saya</strong><button type="button" data-add>＋ Tambah alamat</button></header>
-   <small>Alamat utama akan diisi semasa checkout. Simpan perubahan selepas mengedit.</small>
+   <section class="az-book-section"><header><strong>My Addresses</strong><button type="button" data-add>＋ Add Address</button></header>
+   <small>Checkout uses your default address. Select Save Changes to keep your edits.</small>
    <div data-list></div></section>
-   <details class="az-book-section"><summary>Syarikat dan bil (pilihan)</summary><div class="az-book-grid" data-bill></div></details>`;
+   <details class="az-book-section"><summary>Company and Billing (optional)</summary><div class="az-book-grid" data-bill></div></details>`;
   const personal=host.querySelector('[data-person]'),bill=host.querySelector('[data-bill]'),list=host.querySelector('[data-list]');
-  profileInput(personal,'Nama penuh','fullName',book.fullName||user.fullName||user.realName,'100','text',true);
-  profileInput(bill,'Nama syarikat','company',book.company||user.company,100,'text',true);
+  profileInput(personal,'Full Name','fullName',book.fullName||user.fullName||user.realName,'100','text',true);
+  profileInput(bill,'Company Name','company',book.company||user.company,100,'text',true);
   profileInput(bill,'SSM / BRN','brn',book.brn,40);
-  profileInput(bill,'TIN (jika perlu)','tin',book.tin,32);
-  profileInput(bill,'E-mel syarikat','companyEmail',book.companyEmail,180,'email',true);
-  profileInput(bill,'Alamat bil','billingAddress',book.billingAddress,400,'area',true);
+  profileInput(bill,'TIN (optional)','tin',book.tin,32);
+  profileInput(bill,'Company Email','companyEmail',book.companyEmail,180,'email',true);
+  profileInput(bill,'Billing Address','billingAddress',book.billingAddress,400,'area',true);
   const add=host.querySelector('[data-add]');
+  // Show previous built-in labels in English without renaming saved addresses.
+  const legacyLabels=new Map([['Rumah','Home'],['Pejabat','Office'],['Lain-lain','Other']]);
+  const originalLabels=new WeakMap();
   function append(a,main,open=false){
     const card=document.createElement('div');card.className='az-book-card';
-    card.innerHTML=`<header><label class="az-main"><input type="radio" name="azBookMain">Utama</label><button type="button" data-remove>Padam</button></header>
-    <details><summary></summary><div class="az-book-grid"></div><small>Negara · Malaysia</small></details>`;
+    card.innerHTML=`<header><label class="az-main"><input type="radio" name="azBookMain">Default</label><button type="button" data-remove>Remove</button></header>
+    <details><summary></summary><div class="az-book-grid"></div><small>Country · Malaysia</small></details>`;
     list.append(card);
     const radio=card.querySelector('input'),grid=card.querySelector('.az-book-grid'),details=card.querySelector('details');
     radio.checked=main;details.open=open;
-    const label=profileInput(grid,'Label (Rumah, Pejabat, Lain-lain)','label',a.label,30,'text',true);
-    const recipient=profileInput(grid,'Penerima','recipient',a.recipient);
-    profileInput(grid,'Telefon penerima','phone',a.phone,40,'tel');
-    const street=profileInput(grid,'Alamat penghantaran','street',a.street,300,'area',true);
+    const label=profileInput(grid,'Address Label (Home, Office, Other)','label',legacyLabels.get(a.label)||a.label?.replace(/^Penghantaran (\d+)$/,'Delivery $1'),30,'text',true);
+    if(a.label&&label.value!==a.label)originalLabels.set(label,{original:a.label,display:label.value});
+    const recipient=profileInput(grid,'Recipient Name','recipient',a.recipient);
+    profileInput(grid,'Recipient Phone','phone',a.phone,40,'tel');
+    const street=profileInput(grid,'Delivery Address','street',a.street,300,'area',true);
     street.minLength=5;
-    const city=profileInput(grid,'Bandar','city',a.city,80);
-    const postcode=profileInput(grid,'Poskod','postcode',a.postcode,5);
-    const state=profileInput(grid,'Negeri','state',a.state,60,'state',true);
+    const city=profileInput(grid,'City','city',a.city,80);
+    const postcode=profileInput(grid,'Postcode','postcode',a.postcode,5);
+    const state=profileInput(grid,'State','state',a.state,60,'state',true);
     for(const field of [label,street,city,postcode,state])field.required=true;
     function summary(){
-      const title=[label.value||'Alamat baharu',recipient.value,street.value,city.value].filter(Boolean).join(' · ');
+      const title=[label.value||'New address',recipient.value,street.value,city.value].filter(Boolean).join(' · ');
       card.querySelector('summary').textContent=title;
-      radio.setAttribute('aria-label','Alamat utama '+title);
-      card.querySelector('[data-remove]').setAttribute('aria-label','Padam '+title);
+      radio.setAttribute('aria-label','Default address · '+title);
+      card.querySelector('[data-remove]').setAttribute('aria-label','Remove address · '+title);
     }
     grid.oninput=summary;summary();
     card.querySelector('[data-remove]').onclick=()=>{
-      if(!confirm('Keluarkan alamat ini? Perubahan hanya disimpan selepas anda tekan Save Changes.'))return;
+      if(!confirm('Remove this address? Select Save Changes to confirm the removal.'))return;
       card.remove();if(!list.querySelector('input:checked')){const first=list.querySelector('input[type=radio]');if(first)first.checked=true;}
       add.disabled=false;
     };
@@ -1726,16 +1742,19 @@ function showCustomerEditor(editor,book,user){
     if(open)label.focus();
   }
   book.addresses.forEach((a,i)=>append(a,i===book.main));
-  add.onclick=()=>append({label:['Rumah','Pejabat'][list.children.length]||'Lain-lain',recipient:personal.querySelector('input').value,phone:getPhoneWithDial('profileEdit')},!list.children.length,true);
+  add.onclick=()=>append({label:['Home','Office'][list.children.length]||'Other',recipient:personal.querySelector('input').value,phone:getPhoneWithDial('profileEdit')},!list.children.length,true);
   host.addEventListener('invalid',e=>{const el=e.target.closest('details');if(el)el.open=true;}, {capture:true,signal:editor.abort.signal});
-  const values=box=>Object.fromEntries([...box.querySelectorAll('[data-profile]')].map(el=>[el.dataset.profile,el.value.trim()]));
+  const values=box=>Object.fromEntries([...box.querySelectorAll('[data-profile]')].map(el=>{
+    const previous=originalLabels.get(el);
+    return [el.dataset.profile,previous&&previous.display===el.value?previous.original:el.value.trim()];
+  }));
   editor.read=()=>({...values(personal),...values(bill),addresses:[...list.children].map(values),main:Math.max(0,[...list.children].findIndex(el=>el.querySelector('input:checked'))),revision:book.revision});
 }
 async function loadCustomerEditor(user){
   hideCustomerEditor();
   const editor=customerEditor={abort:new AbortController(),uid:auth.currentUser?.uid};
   const host=$('azProfileBook'),save=$('profileSettingsSaveButton');
-  save.disabled=true;host.textContent='Memuatkan profil dan alamat…';
+  save.disabled=true;host.textContent='Loading your profile and addresses…';
   const email=$('profileEditEmail'),phone=$('profileEditPhone'),before=[email.value,phone.value];
   try{
     const book=await customerProfileRequest(editor);
@@ -1748,8 +1767,8 @@ async function loadCustomerEditor(user){
     showCustomerEditor(editor,book,user);save.disabled=false;
   }catch{
     if(editor!==customerEditor)return;
-    host.textContent='Profil tidak dapat dimuatkan. ';
-    const retry=document.createElement('button');retry.type='button';retry.textContent='Cuba semula';
+    host.textContent='Unable to load your profile. ';
+    const retry=document.createElement('button');retry.type='button';retry.textContent='Try Again';
     retry.onclick=()=>loadCustomerEditor(user);host.append(retry);
   }
 }
@@ -1759,7 +1778,7 @@ async function saveCustomerEditor(){
   const phone=mergePhonePreserve(current.phone||current.phoneNumber||'',getPhoneWithDial('profileEdit'));
   const email=simpleEmail($('profileEditEmail').value).toLowerCase();
   const data={...editor.read(),phone,email};
-  save.disabled=true;error.textContent='Menyimpan…';
+  save.disabled=true;error.textContent='Saving…';
   try{
     const saved=await customerProfileRequest(editor,data);
     if(editor!==customerEditor)return;
@@ -1773,7 +1792,7 @@ async function saveCustomerEditor(){
     window.dispatchEvent(new Event('azobss:profile-updated'));
     closeProfileSettings();
   }catch(e){
-    if(editor===customerEditor)error.textContent=e.name==='Error'&&e.message.length<150?e.message:'Semak sambungan dan cuba simpan semula.';
+    if(editor===customerEditor)error.textContent=e.name==='Error'&&e.message.length<150?e.message:'Check your connection and try saving again.';
   }finally{if(editor===customerEditor)save.disabled=false;}
 }
 
@@ -9911,7 +9930,7 @@ try { window.dispatchEvent(new CustomEvent('azobss:global-auth-ready', { detail:
   if(window.__AZOBSS_ADMIN_VERSION_BADGE_1298__) return;
   window.__AZOBSS_ADMIN_VERSION_BADGE_1298__ = true;
 
-  var VERSION_TEXT = 'v1924';
+  var VERSION_TEXT = 'v1925';
   var BADGE_ID = 'azobssAdminVersionBadge1298';
   var STYLE_ID = 'azobssAdminVersionBadgeStyle1298';
 

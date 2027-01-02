@@ -426,7 +426,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     }
     if(ctx.card&&row.label){
       const type=ctx.card.querySelector('[data-sl-field="addressType"]');
-      const addressType=({rumah:'Home',pejabat:'Office','lain-lain':'Other'})[fold(row.label)];
+      const addressType=({home:'Home',office:'Office',other:'Other',rumah:'Home',pejabat:'Office','lain-lain':'Other'})[fold(row.label)];
       if(type&&addressType&&Array.from(type.options).some(o=>o.value===addressType)){
         type.value=addressType;type.dispatchEvent(new Event('change',{bubbles:true}));
       }
