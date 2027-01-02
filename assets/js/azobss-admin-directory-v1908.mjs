@@ -46,11 +46,58 @@ export function phoneKey(value){
   return d;
 }
 const personalTag=name=>/^(?:019\s*[-–—]\s*)?personal(?:\s*[-–—:]|\s*$)/i.test(clean(name));
+const businessTag=name=>/^(?:011\s*[-–—]\s*)?azobss(?:\s*[-–—:]|\s*$)/i.test(clean(name));
+const manualPrivate=scope=>scope==='personal'||scope==='everyone';
+const googleOnly=scope=>scope==='business'||manualPrivate(scope);
+const scopeRole=scope=>scope==='registeredSuppliers'?'supplier':scope;
+
+// Keep Google card identity separate from the phone choices displayed for that card.
+function buildBook(people,groupNames,privateKeys,phoneId,emailId){
+  const book=[],seen=new Set(),totals={everyone:0,personal:0,business:0};
+  for(const p of people){
+    if(p.resourceName&&seen.has(p.resourceName))continue;
+    if(p.resourceName)seen.add(p.resourceName);
+    const tags=(p.memberships||[]).map(m=>groupNames.get(m.contactGroupMembership?.contactGroupResourceName)).filter(Boolean);
+    const numbers=new Map(),emails=(p.emailAddresses||[]).map(e=>clean(e.value)).filter(Boolean);
+    for(const n of p.phoneNumbers||[]){
+      const phone=clean(n.canonicalForm||n.value);
+      if(phone&&!numbers.has(phoneKey(phone)||phone))numbers.set(phoneKey(phone)||phone,phone);
+    }
+    const privateCard=tags.some(personalTag);
+    const overlap=[...numbers.values()].some(n=>privateKeys.has(phoneId(n)))||emails.some(e=>privateKeys.has(emailId(e)));
+    const business=!privateCard&&!overlap&&tags.some(businessTag)&&!tags.some(t=>/perlu semakan/i.test(t));
+    const section=privateCard?'personal':business?'business':'other';
+    const card=++totals.everyone;
+    if(section!=='other')totals[section]++;
+    const a=p.addresses?.[0]||{},company=clean(p.organizations?.[0]?.name);
+    const name=clean(p.names?.[0]?.displayName)||company||emails[0]||numbers.values().next().value||'Tanpa nama';
+    const detail=tags.filter(t=>(businessTag(t)||personalTag(t))&&!/^(personal|azobss)$/i.test(t)).join(' · ');
+    const source=privateCard?'Personal':business?'AZOBSS':overlap?'Semak · Personal':'Lain-lain';
+    for(const phone of numbers.size?numbers.values():['']){
+      book.push({card,section,name,phone,company,role:'google',email:emails[0],emails,
+        address:a.formattedValue,postcode:a.postalCode,state:a.region,city:a.city,country:a.country,
+        source,detail,tags:[source,...tags,...emails,...(p.addresses||[]).map(a=>a.formattedValue)].join(' ')});
+    }
+  }
+  return {book,totals};
+}
+export function directoryMatches(snapshot,scope,query,records=[],vcf=[],allowed=snapshot?.allowed){
+  if(!snapshot||!allowed)return [];
+  if(googleOnly(scope)){
+    const rows=snapshot.book.filter(r=>scope==='everyone'||scope===r.section);
+    return searchDirectory(rows,query,'google');
+  }
+  const role=scopeRole(scope);
+  if(!Object.hasOwn(labels,role))return [];
+  return searchDirectory([...snapshot.rows,...vcf,...records],query,role,allowed)
+    .filter(row=>role!=='supplier'||scope==='registeredSuppliers'||row.role==='supplier');
+}
+
 export function directorySnapshot(people,groups){
   const privateGroups=new Set(groups.filter(g=>personalTag(g.name)).map(g=>g.resourceName).filter(Boolean));
   const groupNames=new Map(groups.map(g=>[g.resourceName,g.name]));
   const roots=new Set(groups.filter(g=>/^(?:019\s*[-–—]\s*)?personal$/i.test(clean(g.name))).map(g=>g.resourceName));
-  const index=new Map();
+  const index=new Map(),privateKeys=new Set();
   let hasRoot=false,hasPrivatePhone=false;
   const phoneId=value=>{const k=phoneKey(value);return k&&'p:'+k};
   const emailId=value=>clean(value)&&'e:'+clean(value).toLowerCase();
@@ -66,6 +113,7 @@ export function directorySnapshot(people,groups){
     if(!privateContact&&!role&&!tags.some(t=>/perlu semakan/i.test(t)||Object.values(labels).some(re=>re.test(t))))continue;
     for(const k of [...phones,...(person.emailAddresses||[]).map(e=>emailId(e.value))]){
       if(!k)continue;
+      if(privateContact)privateKeys.add(k);
       index.set(k,privateContact||!role||(index.has(k)&&index.get(k)!==role)?'blocked':role);
     }
   }
@@ -91,7 +139,7 @@ export function directorySnapshot(people,groups){
     };
   }
   const allowed=withCards([]);
-  return {allowed,withCards,rows:googleRows(people,groups).filter(row=>allowed(row,row.role))};
+  return {...buildBook(people,groupNames,privateKeys,phoneId,emailId),allowed,withCards,rows:googleRows(people,groups).filter(row=>allowed(row,row.role))};
 }
 // Only an opt-out flag is persisted. No Google access tokens or contact data on disk.
 export function googleParameters(user,automatic){
@@ -165,7 +213,7 @@ export function searchDirectory(rows,query,role,allowed=()=>true){
     const phones=[digits(display),digits(phone),phoneKey(phone)];
     const phoneMatch=numeric&&phones.some(n=>n.includes(numeric)||n.includes(digits(query)));
     if(!phoneMatch&&!terms.every(t=>hay.includes(t)||(/^\d+$/.test(t)&&phones.some(n=>n.includes(t)))))continue;
-    const key=JSON.stringify([fold(name),digits(display),fold(r.email),fold(r.address),fold(r.company),r.postcode,r.city,r.state,r.country]);
+    const key=JSON.stringify([r.card,fold(name),phoneKey(phone)||digits(display),fold(r.email),fold(r.address),fold(r.company),r.postcode,r.city,r.state,r.country]);
     if(!results.has(key))results.set(key,{...r,name,phone,display});
   }
   return [...results.values()].sort((a,b)=>Number(b.role===role)-Number(a.role===role)||
@@ -195,7 +243,7 @@ function node(tag,text,cls=''){
   return el;
 }
 export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
-  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1919';document.head.append(style);
+  const style=document.createElement('link');style.rel='stylesheet';style.href='/assets/css/azobss-admin-directory-v1908.css?v=1921';document.head.append(style);
   let unwatch,withCards=null,allowed=null,expiry,attempted=false;
   const preference=()=> 'azobss.directory.disabled.'+owner;
   function remember(disabled){
@@ -210,10 +258,10 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   }
   const protectedSearch=()=>!!allowed&&!loading&&Date.now()-last<300000;
   function clearProtection(){
-    clearTimeout(expiry);allowed=null;withCards=null;google=[];refresh=null;last=0;
+    clearTimeout(expiry);allowed=null;withCards=null;directory=null;refresh=null;last=0;
   }
   const beforeEdit=new WeakMap();
-  let owner='',active=null,google=[],vcf=[],refresh=null,last=0,loading=false,status='',watch=false,session=0;
+  let owner='',active=null,directory=null,vcf=[],refresh=null,last=0,loading=false,status='',watch=false,session=0;
   const valid=()=>owner&&auth.currentUser?.uid===owner;
   function close(){
     if(!active)return;
@@ -233,13 +281,37 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   function reset(){
     close();session++;attempted=false;owner='';clearProtection();vcf=[];loading=false;status='';
   }
+  function scopeMenu(ctx){
+    const scope=ctx.scope=node('select','');
+    scope.setAttribute('aria-label','Kategori carian kenalan');
+    scope.autocomplete='off';
+    scope.add(new Option('Customer','customer'));
+    scope.add(new Option('Dealer IT, Dealer Printer dan Supplier','supplier'));
+    if(ctx.role==='supplier')scope.add(new Option('Termasuk akaun pembekal berdaftar','registeredSuppliers'));
+    scope.add(new Option('Courier','courier'));
+    scope.add(new Option('Semua AZOBSS','business'));
+    scope.add(new Option('Personal','personal'));
+    scope.add(new Option('Semua Kenalan (termasuk Personal)','everyone'));
+    ctx.mode=scope.value=ctx.role;
+    scope.onchange=()=>{
+      if(active!==ctx||!valid())return;
+      ctx.mode=scope.value;
+      render();
+      ctx.input.focus({preventScroll:true});
+    };
+    ctx.box.append(scope);
+  }
+
   function pick(ctx,row){
-    if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||!allowed(row,ctx.role)||!ctx.input.isConnected||!ctx.input.getClientRects().length||ctx.input.disabled||
+    if(active!==ctx||!valid()||!protectedSearch()||!ctx.hits.includes(row)||ctx.scope.value!==ctx.mode||
+       (googleOnly(ctx.mode)?!row.card||(ctx.mode!=='everyone'&&row.section!==ctx.mode):!allowed(row,scopeRole(ctx.mode)))||
+       (ctx.role==='courier'&&digits(row.phone).length<7)||!ctx.input.isConnected||!ctx.input.getClientRects().length||ctx.input.disabled||
        target(ctx.input)?.role!==ctx.role)return close();
     const {inputs,role,biz}=ctx;
     const invoice=inputs.name?.id==='salesReceiptCustomerName';
     const privateFields=(biz?['azBizPartyBrn','azBizPartyTin']:invoice?['salesReceiptCustomerTin','salesReceiptCustomerIdNo']:[]).map(byId).filter(Boolean);
     const values=role==='courier'?{phone:row.phone}:row;
+    if(row.card&&row.section!=='business'&&!window.confirm('Gunakan kenalan '+row.source+' ini dalam borang? Maklumat hanya disalin apabila anda sahkan.'))return cancel();
     if(role!=='courier'&&(privateFields.some(el=>el.value.trim())||Object.entries(inputs).some(([k,el])=>el!==ctx.input&&el.value.trim()&&
       !['country'].includes(k)&&fold(el.value)!==fold(k==='phone'?row.display:row[k])))&&
       !window.confirm('Gantikan maklumat kenalan dengan '+row.name+'? Medan yang tiada dalam pilihan ini termasuk TIN dan nombor ID lama akan dikosongkan.'))return cancel();
@@ -266,10 +338,14 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   }
   function render(){
     const ctx=active;if(!ctx||!valid())return;
-    const {list,role,query,info,link,scope}=ctx;
+    const {list,role,query,info,link,scope,mode}=ctx;
     const ready=protectedSearch();
-    const hits=ready?searchDirectory([...google,...vcf,...ctx.records],query,role,allowed)
-      .filter(row=>!scope||scope.value==='all'||row.role==='supplier'):[];
+    const hits=ready?directoryMatches(directory,mode,query,ctx.records,vcf,allowed):[];
+    const cards=googleOnly(mode)?new Set(hits.map(r=>r.card)).size:0;
+    const busy=!googleOnly(mode)&&ctx.busy;
+    scope.value=mode;
+    scope.disabled=!ready;
+    ctx.box.classList.toggle('az-dir-private',manualPrivate(mode));
     clearTimeout(expiry);
     if(ready)expiry=setTimeout(()=>{if(active===ctx&&valid())void sync(false);},Math.max(1,last+300000-Date.now()));
     ctx.input.removeAttribute('aria-activedescendant');ctx.index=-1;ctx.hits=hits;const fragment=document.createDocumentFragment();
@@ -277,18 +353,20 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
       const btn=node('button','','az-dir-row');
       btn.id='az-choice-'+fragment.childElementCount;btn.setAttribute('role','option');
       btn.append(node('strong',row.name),node('small',[row.display,row.email,row.source].filter(Boolean).join(' · ')));
+      if(row.detail)btn.append(node('small',row.detail));
+      if(role==='courier'&&digits(row.phone).length<7){btn.disabled=true;btn.append(node('small','Tiada nombor sesuai'));}
       if(row.address&&role!=='courier')btn.append(node('small',row.address));
       btn.onclick=()=>pick(ctx,row);fragment.append(btn);
     }
     list.replaceChildren(fragment);list.scrollTop=0;
     if(!ready)list.append(node('p',loading?'Menyemak label Personal…':'Sambung Google untuk menapis nombor Personal sebelum memaparkan cadangan. Anda masih boleh isi secara manual.'));
-    else if(!hits.length)list.append(node('p',ctx.busy?'Memuatkan…':role==='courier'?'Tiada padanan. Gunakan label AZOBSS - Courier atau masukkan nombor sendiri.':'Tiada padanan. Anda boleh isi sendiri.'));
-    ctx.count.textContent=ready?hits.length+' padanan'+(ctx.busy?' · Memuatkan rekod…':''):'';
+    else if(!hits.length)list.append(node('p',busy?'Memuatkan…':mode==='courier'?'Tiada padanan. Gunakan label AZOBSS - Courier atau masukkan nombor sendiri.':'Tiada padanan. Anda boleh isi sendiri.'));
+    ctx.count.textContent=ready?(googleOnly(mode)?cards+' kenalan'+(hits.length>cards?' · '+hits.length+' pilihan':''):hits.length+' padanan'+(busy?' · Memuatkan rekod…':'')):'';
     ctx.count.hidden=!ready;
     ctx.clear.hidden=!refresh&&!vcf.length;
     ctx.file.disabled=!ready;
     link.disabled=loading;link.textContent=loading?'Memuatkan…':refresh?'Segarkan Google':'Sambung Google';
-    info.textContent=[status,ctx.status].filter(Boolean).join(' · ')||'Google baca sahaja · vCard WhatsApp berlabel AZOBSS atau nama mengikut kategori';
+    info.textContent=[status,ready?(manualPrivate(mode)?'Personal dipaparkan':'Personal ditapis'):'',googleOnly(mode)?'':ctx.status].filter(Boolean).join(' · ')||'Google baca sahaja · vCard WhatsApp berlabel AZOBSS atau nama mengikut kategori';
     place();
   }
   async function sync(connect,automatic=false){
@@ -300,10 +378,12 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
       if(!run||seq!==session||!valid())return;
       const snapshot=await run();
       if(seq!==session||!valid())return;
-      remember(false);withCards=snapshot.withCards;allowed=withCards(vcf);google=snapshot.rows;refresh=run;last=Date.now();
-      status=google.length+' kenalan Google berlabel AZOBSS · Penapis Personal aktif';
+      remember(false);withCards=snapshot.withCards;allowed=withCards(vcf);directory=snapshot;refresh=run;last=Date.now();
+      const {everyone,business,personal}=snapshot.totals;
+      status='Google · '+everyone+' kenalan · '+business+' AZOBSS · '+personal+' Personal';
     }catch(error){
       if(seq===session){
+        if(active)active.mode=active.role;
         clearProtection();
         status=error.message==='personal-label'?'Label Personal tidak ditemui atau tiada nombor. Semak akaun Google.':automatic?'Pengesahan diperlukan. Tekan Sambung Google dan benarkan tetingkap log masuk.':'Google tidak bersambung. Cuba sambung semula.';
         if(error.message==='Google 401')attempted=false;
@@ -323,14 +403,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     const ctx=active={input,...to,box,original,query:original===input.value?'':input.value,list,count,info,link,records:[],busy:to.role!=='courier'};
     count.setAttribute('role','status');
     box.append(header);
-    if(to.role==='supplier'){
-      const scope=ctx.scope=node('select','');
-      scope.setAttribute('aria-label','Skop pembekal');
-      scope.add(new Option('Dealer IT, Dealer Printer dan Supplier','suppliers'));
-      scope.add(new Option('Termasuk akaun pembekal berdaftar','all'));
-      scope.onchange=render;
-      box.append(scope);
-    }
+    scopeMenu(ctx);
     list.id='az-contact-options';list.setAttribute('role','listbox');
     list.setAttribute('aria-label','Cadangan kenalan');
     input.setAttribute('aria-controls',list.id);
@@ -411,6 +484,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancel();return;}
     if(e.target!==c.input)return;
     if(e.key==='Enter'&&c.index<0&&c.input.tagName!=='TEXTAREA'){e.preventDefault();e.stopImmediatePropagation();close();return;}
+    if(e.key==='Enter'&&c.index>=0&&c.list.children[c.index]?.disabled){e.preventDefault();return;}
     if(e.key==='Enter'&&c.index>=0){e.preventDefault();e.stopImmediatePropagation();pick(c,c.hits[c.index]);return;}
     if(!['ArrowDown','ArrowUp'].includes(e.key)||!c.hits.length)return;
     e.preventDefault();c.index=Math.max(0,Math.min(c.hits.length-1,c.index+(e.key==='ArrowDown'?1:-1)));
@@ -421,6 +495,7 @@ export function mountDirectory({auth,observeCounterAdmin,users,sales,shipping}){
   window.addEventListener('scroll',e=>{if(active&&!active.box.contains(e.target))place()},true);
   window.addEventListener('resize',place);
   document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden'&&active&&manualPrivate(active.mode))cancel();
     if(document.visibilityState==='visible'&&active&&valid()&&refresh&&!loading)void sync(false);
   });
   window.addEventListener('pagehide',()=>{reset();watch=false;unwatch?.();});

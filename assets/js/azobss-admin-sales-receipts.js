@@ -2511,7 +2511,7 @@ onAuthStateChanged(auth,user=>{
   if(user){startManualReceiptPaymentWatch();queueSalesReceiptsAutoLoad()}
 });
 if(location.pathname.startsWith('/admin/')){
-  import('/assets/js/azobss-admin-directory-v1908.mjs?v=1919').then(({mountDirectory})=>mountDirectory({
+  import('/assets/js/azobss-admin-directory-v1908.mjs?v=1921').then(({mountDirectory})=>mountDirectory({
     auth,observeCounterAdmin,
     async users(){
       const rows=await loadRegisteredCustomerLookup();
